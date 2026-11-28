@@ -903,7 +903,7 @@ function toggleStoreHours(e) {
         if (toggleTextEl) {
             toggleTextEl.innerText = isHidden
                 ? (typeof ct === 'function' ? ct('hours_collapse') : '收合')
-                : (typeof ct === 'function' ? ct('hours_expand') : '展開');
+                : (typeof ct === 'function' ? ct('hours_label') : '營業時間');
         }
     }
 }
@@ -917,7 +917,7 @@ function renderStoreOperatingHours() {
     const t = (key, fallback) => (typeof ct === 'function' ? ct(key) : fallback);
     if (toggleTextEl) {
         const isShown = (displayEl.style.display === 'block');
-        toggleTextEl.innerText = isShown ? t('hours_collapse', '收合') : t('hours_expand', '展開');
+        toggleTextEl.innerText = isShown ? t('hours_collapse', '收合') : t('hours_label', '營業時間');
     }
 
     const twTime = getTaiwanDate();
@@ -1013,7 +1013,7 @@ function renderStoreOperatingHours() {
     }
 }
 
-function syncHoursStatusPreview(storeStatusOverride) {
+function syncHoursStatusPreview(storeStatusOverride, isOpenOverride) {
     const todayPreviewEl = document.getElementById('hours-today-preview');
     const sepEl = document.getElementById('hours-status-sep');
     const statusEl = document.getElementById('store-status');
@@ -1021,10 +1021,25 @@ function syncHoursStatusPreview(storeStatusOverride) {
     const activeStatus = storeStatusOverride || (typeof resolveStoreStatus === 'function' ? resolveStoreStatus(storeConfig) : 'open');
     const isTodayOff = todayPreviewEl.dataset?.isTodayOff === '1';
     const hasStatus = Boolean(statusEl && statusEl.style.display !== 'none');
-    const hideDuplicateOff = isTodayOff && activeStatus === 'closed' && hasStatus;
-    todayPreviewEl.style.display = hideDuplicateOff ? 'none' : 'inline';
+    const t = (key, fallback) => (typeof ct === 'function' ? ct(key) : fallback);
+    const hasConfigured = typeof hasConfiguredOperatingHours === 'function' ? hasConfiguredOperatingHours(storeConfig) : true;
+
+    let hidePreview = false;
+    if (isTodayOff) {
+        if (activeStatus === 'closed') {
+            hidePreview = true;
+        } else if (activeStatus === 'open' && isOpenOverride === false && statusEl) {
+            statusEl.innerText = t('hours_today_off', '今日公休');
+            statusEl.className = 'store-status paused';
+            hidePreview = true;
+        } else if (isOpenOverride === true && !hasConfigured) {
+            hidePreview = true;
+        }
+    }
+
+    todayPreviewEl.style.display = hidePreview ? 'none' : 'inline';
     if (sepEl) {
-        sepEl.style.display = (hasStatus && !hideDuplicateOff) ? 'inline' : 'none';
+        sepEl.style.display = (hasStatus && !hidePreview) ? 'inline' : 'none';
     }
 }
 
@@ -2137,7 +2152,7 @@ function checkStoreStatus() {
     if (!['paused', 'closed'].includes(storeStatus) && !window.isSubmitting && typeof updateFooterButtonState === 'function') {
         updateFooterButtonState();
     }
-    syncHoursStatusPreview(storeStatus);
+    syncHoursStatusPreview(storeStatus, isOpen);
 }
 
 async function fetchWaitingCounter() {
