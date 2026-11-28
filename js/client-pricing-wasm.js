@@ -619,8 +619,8 @@
         return;
     }
 
-    const WASM_JS_PATH = '/wasm/pricing-engine/pricing_wasm.js?v=20261108_wasm_pricing_v1';
-    const WASM_BG_PATH = '/wasm/pricing-engine/pricing_wasm_bg.wasm?v=20261108_wasm_pricing_v1';
+    const WASM_JS_PATH = '/wasm/pricing-engine/pricing_wasm.js?v=20261128_category_bundle_v1';
+    const WASM_BG_PATH = '/wasm/pricing-engine/pricing_wasm_bg.wasm?v=20261128_category_bundle_v1';
 
     PricingWasm.readyPromise = (async function initWasmEngine() {
         try {

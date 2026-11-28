@@ -1,3 +1,4 @@
+use crate::category_bundle::category_bundle_discount;
 use crate::graph::effective_groups;
 use crate::types::*;
 use rust_decimal::Decimal;
@@ -472,59 +473,16 @@ pub fn validate_unified_order_items(
         });
     }
 
-    // Category bundle discount pass
-    for cat in &catalog.categories {
-        let rule_val = cat.pricing_rules.as_ref();
-        let rule: Option<serde_json::Value> = match rule_val {
-            Some(serde_json::Value::String(s)) => serde_json::from_str(s).ok(),
-            Some(v) => Some(v.clone()),
-            None => None,
-        };
-
-        if let Some(r) = rule {
-            let bundle_qty = r.get("bundle_qty").and_then(|v| v.as_u64()).map(|q| q as usize);
-            let bundle_price = r.get("bundle_price").and_then(|v| {
-                if let Some(n) = v.as_f64() {
-                    Decimal::from_str_exact(&n.to_string()).ok()
-                } else if let Some(s) = v.as_str() {
-                    s.parse::<Decimal>().ok()
-                } else {
-                    None
-                }
-            });
-
-            if let (Some(b_qty), Some(b_price)) = (bundle_qty, bundle_price) {
-                if b_qty > 0 {
-                    let mut prices: Vec<Decimal> = Vec::new();
-                    for raw_item in items {
-                        let id = raw_item.get("itemId").and_then(|v| v.as_str())
-                            .or_else(|| raw_item.get("item_id").and_then(|v| v.as_str()));
-                        if let Some(item_id) = id {
-                            if let Some(prod) = catalog.products.iter().find(|p| p.id == item_id) {
-                                if prod.category_id == cat.id {
-                                    if let Some(qty) = raw_item.get("quantity").and_then(|q| q.as_u64()) {
-                                        for _ in 0..qty {
-                                            prices.push(prod.get_price());
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    prices.sort_by(|a, b| b.cmp(a));
-                    let count = prices.len() / b_qty;
-                    if count > 0 {
-                        let take_count = count * b_qty;
-                        let sum_orig: Decimal = prices[0..take_count].iter().sum();
-                        let target_discount = sum_orig - (b_price * Decimal::from(count));
-                        if target_discount > Decimal::ZERO {
-                            merchandise_subtotal -= target_discount;
-                        }
-                    }
-                }
-            }
-        }
-    }
+    let bundle_items = items.iter().filter_map(|item| {
+        let id = item
+            .get("itemId")
+            .and_then(|value| value.as_str())
+            .or_else(|| item.get("item_id").and_then(|value| value.as_str()))?;
+        let product = catalog.products.iter().find(|product| product.id == id)?;
+        let quantity = item.get("quantity")?.as_u64()?;
+        Some((product.category_id.as_str(), product.get_price(), quantity))
+    });
+    merchandise_subtotal -= category_bundle_discount(&catalog.categories, bundle_items);
 
     if merchandise_subtotal < Decimal::ZERO {
         merchandise_subtotal = Decimal::ZERO;
