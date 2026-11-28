@@ -6,13 +6,13 @@
     <link rel="stylesheet" href="/css/staff-order.css?v=20261122_staff_shadcn_v1">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title id="page-title" data-i18n="page_default_title">線上點餐</title>
-    <link rel="preload" href="/index.css?v=20261125_delivery_v1" as="style">
+    <link rel="preload" href="/index.css?v=20261129_header_dining_align_v1" as="style">
     <link rel="preload" href="/js/store-notice-format.js?v=20261111_store_notice_v1" as="script">
     <link rel="preload" href="/js/menu-schedule.js?v=20261121_collection_qr_v1" as="script">
     <link rel="preload" href="/js/client-i18n.js?v=20261127_delivery_schedule_v1" as="script">
     <link rel="preload" href="/js/client-core.js?v=20261128_dinein_toggle_v1" as="script">
     <link rel="preload" href="/js/client-menu.js?v=20261127_delivery_schedule_v1" as="script">
-    <link rel="stylesheet" href="/index.css?v=20261125_delivery_v1">
+    <link rel="stylesheet" href="/index.css?v=20261129_header_dining_align_v1">
     <style>html.tenant-resolution-failed body > :not(#tenant-resolution-error) { display: none !important; }</style>
     <script>
         try {
@@ -345,17 +345,7 @@
             </div>
         </div>
         <div class="store-header-tags">
-            <!-- QR Attribution Channel Pill (Tags / Channels / Special Links) -->
-            <div id="qr-channel-banner" class="qr-channel-banner" style="display: none;">
-                <svg class="qr-channel-banner-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
-                    <line x1="7" y1="7" x2="7.01" y2="7"></line>
-                </svg>
-                <span class="qr-channel-banner-text">
-                    <span data-i18n="qr_channel_banner_prefix">Tag：</span><strong id="qr-channel-banner-label"></strong>
-                </span>
-            </div>
-            <!-- Compact Uber-Style Dining Mode Switcher / Locked Pill (Corner of Store Header) -->
+            <!-- Compact Uber-Style Dining Mode Switcher / Locked Pill (Right Corner of Store Header) -->
             <div id="dining-option-wrapper" class="dining-option-wrapper" style="display: none;">
                 <div class="dining-segmented-control" role="tablist" data-i18n-aria-label="dining_method_label" aria-label="用餐方式">
                     <button type="button" class="dining-seg-btn active" id="btn-dining-takeaway" role="tab"

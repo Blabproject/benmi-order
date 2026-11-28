@@ -1139,9 +1139,12 @@ test('Inactive physical table migrated to takeaway QR channel resolves cleanly a
   db.close();
 });
 
-test('Frontend Tag banner renders clean Tag label without table subtitle for ?ch= and migrated inactive ?table=', async () => {
+test('Frontend omits customer Tag banner for ?ch= and migrated inactive ?table= while preserving channel attribution and right-aligned dining switcher', async () => {
   const { JSDOM } = require('jsdom');
   const html = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
+  const indexCss = fs.readFileSync(path.resolve(__dirname, '../index.css'), 'utf8');
+  assert.match(indexCss, /\.store-header-tags\s*\{[^}]*justify-content:\s*flex-end;/);
+  assert.match(indexCss, /\.dining-option-wrapper\s*\{[^}]*margin-inline-start:\s*auto;/);
   const i18nCode = fs.readFileSync(path.resolve(__dirname, '../js/client-i18n.js'), 'utf8');
   const coreCode = fs.readFileSync(path.resolve(__dirname, '../js/client-core.js'), 'utf8');
   const checkoutCode = fs.readFileSync(path.resolve(__dirname, '../js/client-checkout.js'), 'utf8');
@@ -1209,7 +1212,7 @@ test('Frontend Tag banner renders clean Tag label without table subtitle for ?ch
     return { w, doc: w.document, diningOptionsPicked, realApplyPickup: `${applyPickupFnCode}\n${setDiningFnCode}` };
   }
 
-  // Case 1: ?ch=ch_supper with stale cached benmi_table_number='宵夜' clears table mode and shows Tag: 宵夜
+  // Case 1: ?ch=ch_supper with stale cached benmi_table_number='宵夜' clears table mode and omits Tag banner
   const case1 = await runScenario({
     search: '?tenant_id=zhenbaochufang&ch=ch_supper&lang=en',
     cachedTable: '宵夜',
@@ -1220,22 +1223,10 @@ test('Frontend Tag banner renders clean Tag label without table subtitle for ?ch
   assert.equal(case1.w.sessionStorage.getItem('benmi_table_number'), null);
   assert.equal(case1.w.currentTableNumber, null);
   assert.equal(case1.doc.getElementById('table-order-banner').style.display, 'none');
-  const chBanner1 = case1.doc.getElementById('qr-channel-banner');
-  assert.equal(chBanner1.style.display, 'flex');
-  assert.match(chBanner1.textContent.replace(/\s+/g, ' ').trim(), /^Tag: 宵夜$/);
-  assert.ok(!chBanner1.textContent.includes('Table QR ordering'));
-  assert.ok(!chBanner1.textContent.includes('served directly to your table'));
-
-  // Verify zh-TW and vi translations on #qr-channel-banner
-  case1.w.setClientLocale('vi', { skipMenuRerender: true, skipOrderStatusSync: true });
-  case1.w.renderQrChannelBanner();
-  assert.match(chBanner1.textContent.replace(/\s+/g, ' ').trim(), /^Tag: 宵夜$/);
-  case1.w.setClientLocale('zh-TW', { skipMenuRerender: true, skipOrderStatusSync: true });
-  case1.w.renderQrChannelBanner();
-  assert.match(chBanner1.textContent.replace(/\s+/g, ' ').trim(), /^Tag：宵夜$/);
+  assert.equal(case1.doc.getElementById('qr-channel-banner'), null);
 
   // Case 2: Legacy printed ?table=宵夜 where physical table is deactivated (is_active=false)
-  // migrates to active '宵夜' takeaway QR channel cleanly
+  // migrates to active '宵夜' takeaway QR channel cleanly without rendering a Tag banner
   const case2 = await runScenario({
     search: '?tenant_id=zhenbaochufang&table=%E5%AE%B5%E5%A4%9C&lang=en',
     cachedTable: null,
@@ -1248,9 +1239,7 @@ test('Frontend Tag banner renders clean Tag label without table subtitle for ?ch
   assert.equal(case2.w.currentQrChannel.id, 'ch_supper');
   assert.equal(case2.w.__lastDiningOption, 'takeaway');
   assert.equal(case2.doc.getElementById('table-order-banner').style.display, 'none');
-  const chBanner2 = case2.doc.getElementById('qr-channel-banner');
-  assert.equal(chBanner2.style.display, 'flex');
-  assert.match(chBanner2.textContent.replace(/\s+/g, ' ').trim(), /^Tag: 宵夜$/);
+  assert.equal(case2.doc.getElementById('qr-channel-banner'), null);
 
   // Case 3: Active dine-in table ?table=6桌 preserves #table-order-banner and dine_in
   const case3 = await runScenario({
@@ -1264,7 +1253,7 @@ test('Frontend Tag banner renders clean Tag label without table subtitle for ?ch
   assert.equal(case3.w.__lastDiningOption, 'dine_in');
   assert.equal(case3.doc.getElementById('table-order-banner').style.display, 'flex');
   assert.equal(case3.doc.getElementById('table-order-banner-label').innerText || case3.doc.getElementById('table-order-banner-label').textContent, '6桌');
-  assert.equal(case3.doc.getElementById('qr-channel-banner').style.display, 'none');
+  assert.equal(case3.doc.getElementById('qr-channel-banner'), null);
 
   // Case 4: customer_choice QR channel (?ch=ch_in_store) with stale sessionStorage append/table state
   // NEVER enters append mode (#append-mode-banner hidden), AND shows BOTH top & checkout Takeaway/Dine-in switchers.

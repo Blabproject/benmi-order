@@ -502,12 +502,12 @@ html.is-edit-order-loading #cart-summary {
     box-shadow: 0 3px 10px rgba(0, 185, 0, 0.28), 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
-/* Header Corner Bar: Tag pill + Uber-style Dining Mode Capsule */
+/* Header Corner Bar: Uber-style Dining Mode Capsule */
 .store-header-tags {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     row-gap: 0;
     column-gap: 8px;
 }
@@ -590,45 +590,6 @@ html.is-edit-order-loading #cart-summary {
     .dining-option-wrapper .dining-seg-btn {
         min-height: 36px;
     }
-}
-
-.qr-channel-banner {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    inline-size: fit-content;
-    max-inline-size: 100%;
-    min-block-size: 28px;
-    margin-block-start: 6px;
-    padding: 4px 11px;
-    border-radius: 999px;
-    box-sizing: border-box;
-    background: #ecfdf5;
-    color: #065f46;
-    border: 1px solid #a7f3d0;
-}
-
-.qr-channel-banner-icon {
-    display: block;
-    flex-shrink: 0;
-    color: #059669;
-}
-
-.qr-channel-banner-text {
-    min-inline-size: 0;
-    font-weight: 600;
-    font-size: 13px;
-    color: #065f46;
-    letter-spacing: 0.1px;
-    line-height: 1.4;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.qr-channel-banner-text strong {
-    font-weight: 800;
-    color: #047857;
 }
 
 /* Menu Collection Switcher (Mobile-First, Clean Minimalist Segmented Control) */
