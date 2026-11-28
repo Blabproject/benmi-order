@@ -1,3 +1,4 @@
+import OrderCode from '../../../js/order-code.js';
 import type { Env } from '../types/env';
 import type { TenantContext } from '../types/tenant';
 import { json } from '../utils/http';
@@ -165,6 +166,19 @@ export function pushOrderReceiptInBackground(env: Env, id: string | undefined, c
 
 export async function handleOrderReceiptWebhook(env: Env, tenantCtx: TenantContext | null | undefined, userId: string, text: string, replyToken?: string): Promise<boolean> {
   if (!tenantCtx) return false;
+  const pickupCode = text.match(/^取餐號碼：([^\n]+)\n\n/)?.[1];
+  if (pickupCode && text.includes('\n📦 訂單內容：\n')) {
+    const { results } = await env.DB.prepare(`SELECT r.id, o.display_key
+      FROM orders o JOIN line_order_receipts r ON r.tenant_id = o.tenant_id AND r.order_key = o.key
+      WHERE o.tenant_id = ? AND o.user_id = ? AND r.user_id = o.user_id
+        AND r.flow = 'create' AND r.created_at > ? AND substr(o.display_key, -length(?)) = ?`)
+      .bind(tenantCtx.tenantId, userId, Date.now() - MAX_AGE, pickupCode, pickupCode)
+      .all<{ id: string; display_key: string }>();
+    const receipts = results.filter(row => OrderCode.format(row.display_key) === pickupCode);
+    if (receipts.length === 1) await deliverOrderReceipt(env, receipts[0].id, tenantCtx, replyToken);
+    // Only the committed receipt may be sent. Cron can deliver when the pickup number is ambiguous.
+    return true;
+  }
   const marker = text.match(/^確認參考：([0-9a-f-]{36})$/im);
   const flow: Flow | null = text.includes('[更換品項') ? 'modify' : text.includes('[加點') ? 'append'
     : text.includes('訂單編號：') && text.includes('📦 訂單內容：') ? 'create' : null;

@@ -10,6 +10,7 @@ require.extensions['.ts'] = (module, file) => module._compile(ts.transpileModule
 const receipts = require('../benmi-worker-official/src/modules/line-order-receipts.ts');
 const orders = require('../benmi-worker-official/src/modules/orders.ts');
 const line = require('../benmi-worker-official/src/modules/line.ts');
+const OrderCode = require('../js/order-code.js');
 const userId = 'U' + 'a'.repeat(32);
 const tenant = { tenantId: 'tenant-a', brandName: 'Shop A', orderPrefix: 'A', features: ['dine_in'], lineChannelToken: 'test-secret' };
 function fixture(t) {
@@ -159,7 +160,8 @@ test('receipt storage failure rolls back order/items, while guests do not requir
 
 function client(t, permissionState = 'granted', contextType = 'utou') {
   const calls = [], send = [];
-  const sandbox = { window: {}, document: { readyState: 'loading', addEventListener() {} }, URLSearchParams,
+  const sandbox = { window: {}, document: { readyState: 'loading', addEventListener() {}, getElementById: () => null }, URLSearchParams,
+    OrderCode, storeConfig: {},
     WORKER_BASE: 'https://worker.test', crypto, AbortSignal, setTimeout, clearTimeout,
     console: { error() {}, warn() {}, log() {} },
     liff: { isInClient: () => true, getContext: () => ({ type: contextType }), permission: { query: async () => ({ state: permissionState }) }, sendMessages: async messages => send.push(messages) },
@@ -182,7 +184,7 @@ test('client sends LIFF normally, but after two errors uses Push without creatin
   const notification = { id: 'receipt', token: 'secret-capability' };
   const context = { tenantId: 'tenant-a', flow: 'create', orderKey: 'A-T001' };
   await c.sandbox.sendOrderConfirmation([{ type: 'text', text: 'Order' }], context, notification, diagnostic);
-  assert(c.send[0][0].text.includes('確認參考：receipt')); assert(!c.send[0][0].text.includes(notification.token)); assert.equal(c.calls.length, 0);
+  assert.equal(c.send[0][0].text, 'Order'); assert.equal(c.calls.length, 0);
   let attempts = 0;
   c.sandbox.liff.sendMessages = async () => { attempts++; throw Object.assign(new Error('No chat'), { code: '403' }); };
   c.sandbox.setTimeout = callback => { queueMicrotask(callback); return 0; };
@@ -190,6 +192,43 @@ test('client sends LIFF normally, but after two errors uses Push without creatin
   assert.equal(attempts, 2); assert.equal(c.calls.filter(x => x.url.includes('/order-receipt/push')).length, 1);
   assert.equal(c.calls.some(x => x.url.includes('/api/create')), false);
   assert.equal(c.calls[0].body.permissionState, 'granted');
+});
+
+test('pickup-only checkout text triggers one reply for the correct customer and tenant', async t => {
+  const f = fixture(t), result = await create(f);
+  const c = client(t), diagnostic = await c.sandbox.getLiffDeliveryDiagnostic();
+  const message = c.sandbox.formatOrderTextMessage(result.displayKey, '2026-11-28', '22:12', 100, '');
+  await c.sandbox.sendOrderConfirmation([{ type: 'text', text: message }], {
+    tenantId: tenant.tenantId, flow: 'create', orderKey: result.key
+  }, result.notification, diagnostic);
+  const [sent] = c.send[0];
+  assert(sent.text.startsWith(`取餐號碼：${OrderCode.format(result.displayKey)}\n\n`));
+  assert.doesNotMatch(sent.text, /訂單編號：|訂單參考：|確認參考：/);
+  assert(!sent.text.includes(result.key));
+  assert(!sent.text.includes(result.notification.id));
+  const webhook = (recipient, target = tenant) => line.handleLineWebhook(req({ events: [{
+    type: 'message', source: { userId: recipient }, replyToken: 'pickup-reply', message: sent
+  }] }), f.env, { waitUntil() {} }, target);
+  await webhook('U' + 'b'.repeat(32));
+  await webhook(userId, { ...tenant, tenantId: 'other' });
+  assert.equal(f.requests.length, 0);
+  await webhook(userId);
+  await webhook(userId);
+  await push(f, result.notification);
+  assert.equal(f.requests.length, 1);
+  assert(f.requests[0].url.endsWith('/reply'));
+  assert.equal(f.row(result.notification.id).method, 'reply');
+  assert.equal(f.db.prepare('SELECT COUNT(*) n FROM orders').get().n, 1);
+});
+
+test('ambiguous pickup numbers leave both receipts available for scheduled delivery', async t => {
+  const f = fixture(t), first = await create(f), second = await create(f, { uuid: 'second-request' });
+  const pickup = OrderCode.format(first.displayKey);
+  f.db.prepare('UPDATE orders SET display_key = ? WHERE key = ?').run(`OTHER${pickup}`, second.key);
+  assert.equal(await receipts.handleOrderReceiptWebhook(f.env, tenant, userId, `取餐號碼：${pickup}\n\n📦 訂單內容：\nMeal`, 'ambiguous-reply'), true);
+  assert.equal(f.requests.length, 0);
+  assert.equal(f.row(first.notification.id).status, 'pending');
+  assert.equal(f.row(second.notification.id).status, 'pending');
 });
 
 test('permanent LINE errors are recorded and capability replays do not consume more quota', async t => {
@@ -271,7 +310,7 @@ test('paged receipts obey message count; continuation is bound to recipient and 
 
 test('oversized client text uses committed Push receipt before attempting a rejected LIFF message', async t => {
   const c = client(t), diagnostic = await c.sandbox.getLiffDeliveryDiagnostic();
-  await c.sandbox.sendOrderConfirmation([{ type: 'text', text: '長'.repeat(5000) }], { tenantId: 'tenant-a', flow: 'create' }, { id: 'receipt', token: 'capability' }, diagnostic);
+  await c.sandbox.sendOrderConfirmation([{ type: 'text', text: '長'.repeat(5001) }], { tenantId: 'tenant-a', flow: 'create' }, { id: 'receipt', token: 'capability' }, diagnostic);
   assert.equal(c.send.length, 0);
   assert.equal(c.calls.length, 1);
   assert(c.calls[0].url.includes('/order-receipt/push'));

@@ -235,6 +235,7 @@ async function getLiffDeliveryDiagnostic() {
     const contextType = context?.type || null;
     return {
         permissionState, isInClient, contextType,
+        lineUserId: isInClient && /^U[0-9a-f]{32}$/i.test(context?.userId) ? context.userId : null,
         deliveryMode: !isInClient || ['prompt', 'unavailable'].includes(permissionState)
             || ['none', 'external'].includes(contextType) ? 'push' : 'reply'
     };
@@ -277,7 +278,7 @@ async function sendOrderConfirmation(messages, context, notification, diagnostic
         await requestOrderConfirmationPush(notification, context.tenantId);
         return;
     }
-    const trackedMessages = notification?.id ? messages.map(message => message.type === 'text'
+    const trackedMessages = notification?.id && context.flow !== 'create' ? messages.map(message => message.type === 'text'
         ? { ...message, text: `${message.text}\n確認參考：${notification.id}` } : message) : messages;
     if (notification?.id && trackedMessages.some(message => message.type === 'text' && message.text.length > 5000)) {
         await requestOrderConfirmationPush(notification, context.tenantId);
@@ -2352,15 +2353,10 @@ function resolveOptionDisplayName(val) {
 }
 
 // 8.1 Định dạng nội dung tin nhắn đơn hàng
-function formatOrderTextMessage(orderNum, dateInput, timeInput, currentTotal, mainNote, canonical = false, displayKey = orderNum) {
+function formatOrderTextMessage(orderNum, dateInput, timeInput, currentTotal, mainNote, canonical = false) {
     const zhNumbers = ['第一份', '第二份', '第三份', '第四份', '第五份', '第六份', '第七份', '第八份', '第九份', '第十份'];
-    // Legacy LINE readers use 訂單編號 as the lookup key. Keep it exact;
-    // the separate receipt label is presentation-only, including UUID-key orders.
-    let msg = `訂單編號：${orderNum}\n\n`;
-    if (!canonical) {
-        const displayCode = OrderCode.format(displayKey);
-        if (displayCode && displayCode !== orderNum) msg = `取餐號碼：${displayCode}\n` + msg;
-    }
+    // The legacy submission protocol still needs the original reference.
+    let msg = canonical ? `訂單編號：${orderNum}\n\n` : `取餐號碼：${OrderCode.format(orderNum)}\n\n`;
 
     const globalFlavor = formatGlobalCustomizationsText();
     if (globalFlavor) {
@@ -3429,8 +3425,7 @@ async function doSubmitOrderExecution(dateInput, timeInput) {
         const structuredItems = buildStructuredCartItems();
         const mainNote = document.getElementById('note') ? document.getElementById('note').value : '';
         const orderUuid = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : ('ord_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9));
-        let orderNum = generateOrderNumber(diningOption);
-        let msg = formatOrderTextMessage(orderNum, dateInput, timeInput, currentTotal, mainNote);
+        const orderNum = generateOrderNumber(diningOption);
 
         const deliveryDiagnostic = await getLiffDeliveryDiagnostic();
         const isDesktop = !deliveryDiagnostic.isInClient;
@@ -3605,7 +3600,7 @@ async function doSubmitOrderExecution(dateInput, timeInput) {
         const orderPayload = {
             key: orderNum,
             uuid: orderUuid,
-            userId: userId,
+            userId: userId.startsWith('guest_') && deliveryDiagnostic.lineUserId ? deliveryDiagnostic.lineUserId : userId,
             customer: customerName,
             customer_locale: _coCustomerLocale(),
             time: `${dateInput} ${timeInput}`,
@@ -3661,11 +3656,7 @@ async function doSubmitOrderExecution(dateInput, timeInput) {
         }
 
         const resData = await res.json().catch(() => ({}));
-        if (resData && resData.key) {
-            orderNum = resData.displayKey || resData.key;
-            msg = formatOrderTextMessage(resData.key, dateInput, timeInput, currentTotal, mainNote, false, orderNum);
-            msg += `\n訂單參考：${resData.key}`;
-        }
+        const msg = formatOrderTextMessage(resData.displayKey || orderNum, dateInput, timeInput, currentTotal, mainNote);
 
         orderSubmittedSuccessfully = true;
         setAllSubmitButtonsState(true, _coT('btn_order_submitted', null, '訂單已送出'), { cursor: 'not-allowed', opacity: '0.6' });

@@ -253,8 +253,8 @@ test('actual checkout groups display text while canonical stored text stays comp
   assert.equal(displayed.split('First note').length - 1, 1);
   assert.ok(canonical.includes('第1份 先選米'));
   assert.ok(!canonical.includes('第 1 份:'));
-  assert.match(displayed, /訂單編號：key/);
-  assert.match(sandbox.formatOrderTextMessage('ZBCF1109-T001', 'date', 'time', 140, ''), /^取餐號碼：1109-T001\n訂單編號：ZBCF1109-T001\n/);
+  assert.doesNotMatch(displayed, /訂單編號：/);
+  assert.match(sandbox.formatOrderTextMessage('ZBCF1109-T001', 'date', 'time', 140, ''), /^取餐號碼：1109-T001\n\n/);
   assert.match(sandbox.formatOrderTextMessage('ZBCF1109-T001', 'date', 'time', 140, '', true), /^訂單編號：ZBCF1109-T001\n/);
   assert.match(displayed, /📦 訂單內容：/);
   assert.match(displayed, /總金額：\$140/);
