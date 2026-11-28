@@ -1139,12 +1139,12 @@ test('Inactive physical table migrated to takeaway QR channel resolves cleanly a
   db.close();
 });
 
-test('Frontend omits customer Tag banner for ?ch= and migrated inactive ?table= while preserving channel attribution and right-aligned dining switcher', async () => {
+test('Frontend omits customer Tag banner for ?ch= and migrated inactive ?table= while preserving channel attribution and left-aligned dining switcher', async () => {
   const { JSDOM } = require('jsdom');
   const html = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
   const indexCss = fs.readFileSync(path.resolve(__dirname, '../index.css'), 'utf8');
-  assert.match(indexCss, /\.store-header-tags\s*\{[^}]*justify-content:\s*flex-end;/);
-  assert.match(indexCss, /\.dining-option-wrapper\s*\{[^}]*margin-inline-start:\s*auto;/);
+  assert.match(indexCss, /\.store-header-tags\s*\{[^}]*justify-content:\s*flex-start;/);
+  assert.doesNotMatch(indexCss, /\.dining-option-wrapper\s*\{[^}]*margin-inline-start:\s*auto;/);
   const i18nCode = fs.readFileSync(path.resolve(__dirname, '../js/client-i18n.js'), 'utf8');
   const coreCode = fs.readFileSync(path.resolve(__dirname, '../js/client-core.js'), 'utf8');
   const checkoutCode = fs.readFileSync(path.resolve(__dirname, '../js/client-checkout.js'), 'utf8');
