@@ -100,15 +100,38 @@ body {
 }
 
 .store-status {
+    display: inline-flex;
+    align-items: center;
     background-color: #059669;
-    color: white;
+    color: #ffffff;
     font-size: 13px;
     font-weight: 800;
-    padding: 4px 11px;
+    padding: 3px 10px;
     border-radius: 99px;
-    align-self: flex-start;
-    box-shadow: 0 2px 6px rgba(5, 150, 105, 0.2);
+    line-height: 1.35;
     white-space: nowrap;
+}
+
+.store-hours-summary {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.hours-status-sep {
+    color: #94a3b8;
+    font-weight: 700;
+    font-size: 14px;
+    line-height: 1;
+}
+
+.hours-today-preview {
+    font-size: 14px;
+    font-weight: 600;
+    color: #374151;
+    line-height: 1.4;
 }
 
 .store-status-wrapper {
@@ -159,7 +182,7 @@ body {
 }
 
 .store-status.closed {
-    background-color: #9ca3af;
+    background-color: #64748b;
 }
 
 .store-status.busy {

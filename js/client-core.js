@@ -1002,16 +1002,29 @@ function renderStoreOperatingHours() {
 
     if (todayPreviewEl) {
         if (isTodayOpen) {
-            todayPreviewEl.innerHTML = `${t('hours_today', '今日')} <strong style="color: #111827;">${todayHoursStr}</strong>`;
-            todayPreviewEl.style.background = '#f0fdf4';
-            todayPreviewEl.style.color = '#059669';
-            todayPreviewEl.style.borderColor = '#bbf7d0';
+            if (todayPreviewEl.dataset) todayPreviewEl.dataset.isTodayOff = '0';
+            todayPreviewEl.innerHTML = todayHoursStr;
+            todayPreviewEl.style.color = '';
         } else {
-            todayPreviewEl.innerHTML = `<strong style="color: #dc2626;">${t('hours_today_off', '今日公休')}</strong>`;
-            todayPreviewEl.style.background = '#fef2f2';
-            todayPreviewEl.style.color = '#dc2626';
-            todayPreviewEl.style.borderColor = '#fca5a5';
+            if (todayPreviewEl.dataset) todayPreviewEl.dataset.isTodayOff = '1';
+            todayPreviewEl.innerHTML = `<span style="color: #dc2626; font-weight: 700;">${t('hours_today_off', '今日公休')}</span>`;
         }
+        if (typeof syncHoursStatusPreview === 'function') syncHoursStatusPreview();
+    }
+}
+
+function syncHoursStatusPreview(storeStatusOverride) {
+    const todayPreviewEl = document.getElementById('hours-today-preview');
+    const sepEl = document.getElementById('hours-status-sep');
+    const statusEl = document.getElementById('store-status');
+    if (!todayPreviewEl) return;
+    const activeStatus = storeStatusOverride || (typeof resolveStoreStatus === 'function' ? resolveStoreStatus(storeConfig) : 'open');
+    const isTodayOff = todayPreviewEl.dataset?.isTodayOff === '1';
+    const hasStatus = Boolean(statusEl && statusEl.style.display !== 'none');
+    const hideDuplicateOff = isTodayOff && activeStatus === 'closed' && hasStatus;
+    todayPreviewEl.style.display = hideDuplicateOff ? 'none' : 'inline';
+    if (sepEl) {
+        sepEl.style.display = (hasStatus && !hideDuplicateOff) ? 'inline' : 'none';
     }
 }
 
@@ -1078,7 +1091,7 @@ function applyTenantTheme(tenant, skipLocaleInit = false) {
     }
 
     const statusEl = document.getElementById('store-status');
-    if (statusEl) statusEl.style.display = 'block';
+    if (statusEl) statusEl.style.display = 'inline-flex';
 
     const hoursRow = document.getElementById('store-hours-row');
     if (hoursRow) hoursRow.style.display = 'flex';
@@ -2124,6 +2137,7 @@ function checkStoreStatus() {
     if (!['paused', 'closed'].includes(storeStatus) && !window.isSubmitting && typeof updateFooterButtonState === 'function') {
         updateFooterButtonState();
     }
+    syncHoursStatusPreview(storeStatus);
 }
 
 async function fetchWaitingCounter() {
