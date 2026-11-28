@@ -903,7 +903,7 @@ function toggleStoreHours(e) {
         if (toggleTextEl) {
             toggleTextEl.innerText = isHidden
                 ? (typeof ct === 'function' ? ct('hours_collapse') : '收合')
-                : (typeof ct === 'function' ? ct('hours_label') : '營業時間');
+                : (typeof ct === 'function' ? ct('hours_expand') : '展開');
         }
     }
 }
@@ -917,7 +917,7 @@ function renderStoreOperatingHours() {
     const t = (key, fallback) => (typeof ct === 'function' ? ct(key) : fallback);
     if (toggleTextEl) {
         const isShown = (displayEl.style.display === 'block');
-        toggleTextEl.innerText = isShown ? t('hours_collapse', '收合') : t('hours_label', '營業時間');
+        toggleTextEl.innerText = isShown ? t('hours_collapse', '收合') : t('hours_expand', '展開');
     }
 
     const twTime = getTaiwanDate();
@@ -1002,44 +1002,16 @@ function renderStoreOperatingHours() {
 
     if (todayPreviewEl) {
         if (isTodayOpen) {
-            if (todayPreviewEl.dataset) todayPreviewEl.dataset.isTodayOff = '0';
-            todayPreviewEl.innerHTML = todayHoursStr;
-            todayPreviewEl.style.color = '';
+            todayPreviewEl.innerHTML = `${t('hours_today', '今日')} <strong style="color: #111827;">${todayHoursStr}</strong>`;
+            todayPreviewEl.style.background = '#f0fdf4';
+            todayPreviewEl.style.color = '#059669';
+            todayPreviewEl.style.borderColor = '#bbf7d0';
         } else {
-            if (todayPreviewEl.dataset) todayPreviewEl.dataset.isTodayOff = '1';
-            todayPreviewEl.innerHTML = `<span style="color: #dc2626; font-weight: 700;">${t('hours_today_off', '今日公休')}</span>`;
+            todayPreviewEl.innerHTML = `<strong style="color: #dc2626;">${t('hours_today_off', '今日公休')}</strong>`;
+            todayPreviewEl.style.background = '#fef2f2';
+            todayPreviewEl.style.color = '#dc2626';
+            todayPreviewEl.style.borderColor = '#fca5a5';
         }
-        if (typeof syncHoursStatusPreview === 'function') syncHoursStatusPreview();
-    }
-}
-
-function syncHoursStatusPreview(storeStatusOverride, isOpenOverride) {
-    const todayPreviewEl = document.getElementById('hours-today-preview');
-    const sepEl = document.getElementById('hours-status-sep');
-    const statusEl = document.getElementById('store-status');
-    if (!todayPreviewEl) return;
-    const activeStatus = storeStatusOverride || (typeof resolveStoreStatus === 'function' ? resolveStoreStatus(storeConfig) : 'open');
-    const isTodayOff = todayPreviewEl.dataset?.isTodayOff === '1';
-    const hasStatus = Boolean(statusEl && statusEl.style.display !== 'none');
-    const t = (key, fallback) => (typeof ct === 'function' ? ct(key) : fallback);
-    const hasConfigured = typeof hasConfiguredOperatingHours === 'function' ? hasConfiguredOperatingHours(storeConfig) : true;
-
-    let hidePreview = false;
-    if (isTodayOff) {
-        if (activeStatus === 'closed') {
-            hidePreview = true;
-        } else if (activeStatus === 'open' && isOpenOverride === false && statusEl) {
-            statusEl.innerText = t('hours_today_off', '今日公休');
-            statusEl.className = 'store-status paused';
-            hidePreview = true;
-        } else if (isOpenOverride === true && !hasConfigured) {
-            hidePreview = true;
-        }
-    }
-
-    todayPreviewEl.style.display = hidePreview ? 'none' : 'inline';
-    if (sepEl) {
-        sepEl.style.display = (hasStatus && !hidePreview) ? 'inline' : 'none';
     }
 }
 
@@ -1106,7 +1078,7 @@ function applyTenantTheme(tenant, skipLocaleInit = false) {
     }
 
     const statusEl = document.getElementById('store-status');
-    if (statusEl) statusEl.style.display = 'inline-flex';
+    if (statusEl) statusEl.style.display = 'block';
 
     const hoursRow = document.getElementById('store-hours-row');
     if (hoursRow) hoursRow.style.display = 'flex';
@@ -2152,7 +2124,6 @@ function checkStoreStatus() {
     if (!['paused', 'closed'].includes(storeStatus) && !window.isSubmitting && typeof updateFooterButtonState === 'function') {
         updateFooterButtonState();
     }
-    syncHoursStatusPreview(storeStatus, isOpen);
 }
 
 async function fetchWaitingCounter() {
