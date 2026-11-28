@@ -692,9 +692,13 @@ test("checkout refreshes canonical options in both languages and preserves a ren
       currentLocale: locale,
       document: { documentElement: { lang: locale } },
       WORKER_BASE: "https://worker.example",
-      AbortSignal,
+      createCheckoutTimeoutSignal: (timeoutMs) => ({ signal: AbortSignal.timeout(timeoutMs), clear() {} }),
       getTenantIdFromUrl: () => "tenant",
-      fetch: async () => { refreshed++; return { ok: true, json: async () => fresh }; },
+      fetch: async (_url, { signal }) => {
+        assert.ok(signal instanceof AbortSignal);
+        refreshed++;
+        return { ok: true, json: async () => fresh };
+      },
       buildStructuredCartItems: () => [{ itemId: "meal" }],
       resolveCatalogItem: key => ({ itemId: key === oldKey ? "meal" : "other" }),
       parseCartKey: () => ({ catSlug: "food", origName: "Old meal" }),
