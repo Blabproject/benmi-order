@@ -1,3 +1,4 @@
+pub mod category_bundle;
 pub mod graph;
 pub mod prerequisites;
 pub mod round_builder;
