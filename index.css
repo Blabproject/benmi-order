@@ -45,6 +45,12 @@ body {
     margin-right: auto;
 }
 
+.store-details {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
 .store-header-top {
     display: flex;
     align-items: center;
@@ -362,13 +368,9 @@ html.is-edit-order-loading #cart-summary {
     gap: 8px;
     font-size: 14.5px;
     line-height: 22px;
-    margin-bottom: 10px;
+    margin-bottom: 0;
     font-weight: 500;
     color: #374151;
-}
-
-.store-detail-row:last-child {
-    margin-bottom: 0;
 }
 
 .detail-icon {
@@ -513,7 +515,7 @@ html.is-edit-order-loading #cart-summary {
 }
 
 .dining-option-wrapper {
-    margin-block-start: 6px;
+    margin-block-start: 10px;
     max-inline-size: 100%;
 }
 
@@ -588,6 +590,10 @@ html.is-edit-order-loading #cart-summary {
 @media (pointer: coarse) {
     .dining-option-wrapper .dining-seg-btn {
         min-height: 36px;
+    }
+
+    .client-lang-select {
+        min-height: 44px;
     }
 }
 
@@ -3766,27 +3772,13 @@ input[type="checkbox"] {
     transform: scale(0.99);
 }
 
-/* Minimalist Language Dropdown Row in Store Details */
+/* Compact Language Dropdown Pill in Header Controls Row */
 .store-lang-row {
+    display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    min-height: 44px;
-}
-
-.store-lang-label-wrap {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    min-width: 0;
-}
-
-.store-lang-label {
-    font-weight: 700;
-    color: #111827;
-    font-size: 15.5px;
-    line-height: 1.4;
-    cursor: pointer;
+    margin-inline-start: auto;
+    margin-block-start: 10px;
+    max-inline-size: 100%;
 }
 
 .client-lang-select-wrap {
@@ -3796,17 +3788,24 @@ input[type="checkbox"] {
     flex-shrink: 0;
 }
 
+.client-lang-globe {
+    position: absolute;
+    inset-inline-start: 11px;
+    pointer-events: none;
+    color: #475569;
+}
+
 .client-lang-select {
     appearance: none;
     -webkit-appearance: none;
     min-height: 40px;
-    min-width: 132px;
-    padding: 8px 34px 8px 14px;
+    min-width: 0;
+    padding: 6px 30px 6px 32px;
     background: #ffffff;
     color: #0f172a;
     border: 1px solid #cbd5e1;
     border-radius: 999px;
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 700;
     line-height: 1.25;
     cursor: pointer;
@@ -3823,7 +3822,7 @@ input[type="checkbox"] {
 
 .client-lang-chevron {
     position: absolute;
-    right: 12px;
+    right: 11px;
     pointer-events: none;
     color: #059669;
 }
@@ -3837,8 +3836,8 @@ input[type="checkbox"] {
     .client-lang-select {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
-        padding: 8px 14px;
+        gap: 6px;
+        padding: 6px 12px 6px 32px;
     }
 
     .client-lang-select::picker-icon {

@@ -6,13 +6,13 @@
     <link rel="stylesheet" href="/css/staff-order.css?v=20261122_staff_shadcn_v1">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title id="page-title" data-i18n="page_default_title">線上點餐</title>
-    <link rel="preload" href="/index.css?v=20261129_header_dining_left_v1" as="style">
+    <link rel="preload" href="/index.css?v=20261129_header_controls_row_v1" as="style">
     <link rel="preload" href="/js/store-notice-format.js?v=20261111_store_notice_v1" as="script">
     <link rel="preload" href="/js/menu-schedule.js?v=20261121_collection_qr_v1" as="script">
     <link rel="preload" href="/js/client-i18n.js?v=20261127_delivery_schedule_v1" as="script">
     <link rel="preload" href="/js/client-core.js?v=20261128_dinein_toggle_v1" as="script">
     <link rel="preload" href="/js/client-menu.js?v=20261127_delivery_schedule_v1" as="script">
-    <link rel="stylesheet" href="/index.css?v=20261129_header_dining_left_v1">
+    <link rel="stylesheet" href="/index.css?v=20261129_header_controls_row_v1">
     <style>html.tenant-resolution-failed body > :not(#tenant-resolution-error) { display: none !important; }</style>
     <script>
         try {
@@ -320,32 +320,9 @@
                 <span id="store-announcement"
                     style="font-size: 15.5px; font-weight: 500; color: #374151; line-height: 1.4; word-break: break-word; flex: 1;"></span>
             </div>
-            <div class="store-detail-row store-lang-row" id="client-lang-switcher" style="display: none;">
-                <div class="store-lang-label-wrap">
-                    <svg class="detail-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                        stroke="#4b5563" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"
-                        aria-hidden="true">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <line x1="2" y1="12" x2="22" y2="12"></line>
-                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-                    </svg>
-                    <label for="client-lang-select" class="store-lang-label" data-i18n="lang_label">語言</label>
-                </div>
-                <div class="client-lang-select-wrap">
-                    <select id="client-lang-select" name="locale" class="client-lang-select"
-                        data-i18n-aria-label="lang_select_aria" aria-label="選擇語言"
-                        onchange="setClientLocale(this.value)">
-                    </select>
-                    <svg class="client-lang-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
-                        aria-hidden="true">
-                        <polyline points="6 9 12 15 18 9"></polyline>
-                    </svg>
-                </div>
-            </div>
         </div>
         <div class="store-header-tags">
-            <!-- Compact Uber-Style Dining Mode Switcher / Locked Pill (Right Corner of Store Header) -->
+            <!-- Compact Uber-Style Dining Mode Switcher / Locked Pill (Left Corner of Store Header) -->
             <div id="dining-option-wrapper" class="dining-option-wrapper" style="display: none;">
                 <div class="dining-segmented-control" role="tablist" data-i18n-aria-label="dining_method_label" aria-label="用餐方式">
                     <button type="button" class="dining-seg-btn active" id="btn-dining-takeaway" role="tab"
@@ -385,6 +362,26 @@
                         </svg>
                         <span class="dining-seg-text" data-i18n="dining_dinein">店內用餐</span>
                     </button>
+                </div>
+            </div>
+            <div class="store-lang-row" id="client-lang-switcher" style="display: none;">
+                <div class="client-lang-select-wrap">
+                    <svg class="client-lang-globe" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"
+                        aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="2" y1="12" x2="22" y2="12"></line>
+                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                    </svg>
+                    <select id="client-lang-select" name="locale" class="client-lang-select"
+                        data-i18n-aria-label="lang_select_aria" aria-label="選擇語言"
+                        onchange="setClientLocale(this.value)">
+                    </select>
+                    <svg class="client-lang-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                        aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
                 </div>
             </div>
         </div>

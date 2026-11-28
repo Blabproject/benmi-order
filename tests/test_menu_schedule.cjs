@@ -1145,6 +1145,7 @@ test('Frontend omits customer Tag banner for ?ch= and migrated inactive ?table= 
   const indexCss = fs.readFileSync(path.resolve(__dirname, '../index.css'), 'utf8');
   assert.match(indexCss, /\.store-header-tags\s*\{[^}]*justify-content:\s*flex-start;/);
   assert.doesNotMatch(indexCss, /\.dining-option-wrapper\s*\{[^}]*margin-inline-start:\s*auto;/);
+  assert.match(indexCss, /\.store-lang-row\s*\{[^}]*margin-inline-start:\s*auto;/);
   const i18nCode = fs.readFileSync(path.resolve(__dirname, '../js/client-i18n.js'), 'utf8');
   const coreCode = fs.readFileSync(path.resolve(__dirname, '../js/client-core.js'), 'utf8');
   const checkoutCode = fs.readFileSync(path.resolve(__dirname, '../js/client-checkout.js'), 'utf8');
