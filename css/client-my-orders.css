@@ -7,7 +7,7 @@
 }
 .my-orders-fab {
   right: var(--orders-right); bottom: var(--orders-bottom); width: 56px; height: 56px;
-  background: #172133; color: #fff;
+  background: var(--primary, #00b900); color: #073313;
 }
 .my-orders-launcher { z-index: 110; }
 .my-orders-fab-state { display: none; }
@@ -48,15 +48,17 @@ body:has(#desktop-center-auth-overlay[style*="flex"]) #desktop-auth-bar:has(.my-
 @media (max-width: 360px) {
   .desktop-auth-inner:has(.my-orders-header-button:not([hidden])) .desktop-auth-badge { display: none; }
 }
-.my-orders-launcher[data-tone="waiting"] { background: #80500b; }
-.my-orders-launcher[data-tone="preparing"] { background: #156057; }
-.my-orders-launcher[data-tone="ready"] { background: #08723a; box-shadow: 0 0 0 4px #c9f1db, 0 5px 16px #15203338; }
+.my-orders-launcher[data-tone="ready"] { box-shadow: 0 0 0 4px #c9f1db, 0 5px 16px #15203338; }
 .my-orders-count {
   position: absolute; top: -5px; right: -4px; display: grid; place-items: center; min-width: 22px; min-height: 22px;
   padding: 0 3px; border: 2px solid #fff; border-radius: 99px; background: #08723a; color: #fff;
   font-size: .72rem; font-weight: 750;
 }
-.my-orders-fab svg { width: 24px; height: 24px; flex: none; }
+.my-orders-launcher .my-orders-count { background: #d62436; }
+.my-orders-fab svg {
+  width: 24px; height: 24px; flex: none; color: #fff;
+  filter: drop-shadow(0 0 1px #073313);
+}
 .my-orders-header svg, .my-orders-shortcut svg { width: 20px; height: 20px; }
 .my-orders-shortcuts {
   position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;

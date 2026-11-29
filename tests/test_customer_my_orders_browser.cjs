@@ -102,6 +102,8 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     const header = page.locator('#desktop-auth-bar');
     const headerButton = header.getByRole('button', { name: '我的訂單' });
     await floating.locator('#my-orders-fab-state').getByText('餐點製作中').waitFor();
+    const fabBackground = () => floating.evaluate(button => getComputedStyle(button).backgroundColor);
+    assert.equal(await fabBackground(), 'rgb(0, 185, 0)');
     assert.equal(await floating.locator('.my-orders-count').textContent(), ' 1');
     const cart = page.locator('.footer-inner');
     assert.equal(await header.isHidden(), true);
@@ -134,12 +136,14 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     await page.evaluate(() => window.__ordersRefresh.forEach(refresh => refresh()));
     await dialog.getByRole('heading', { name: '餐點已備妥' }).waitFor();
     assert.equal(await floating.getAttribute('data-tone'), 'ready');
+    assert.equal(await fabBackground(), 'rgb(0, 185, 0)');
 
     status = 'PICKED_UP';
     await page.evaluate(() => window.__ordersRefresh.forEach(refresh => refresh()));
     await dialog.locator('.my-orders-pill[data-tone=done]').getByText('已完成', { exact: true }).waitFor();
     assert.equal(await dialog.getByRole('button', { name: '歷史訂單' }).getAttribute('aria-pressed'), 'true');
     assert.equal(await floating.locator('.my-orders-count').isHidden(), true);
+    assert.equal(await fabBackground(), 'rgb(0, 185, 0)');
     await dialog.getByRole('button', { name: '歷史訂單' }).click();
     await dialog.getByRole('button', { name: '再次訂購' }).click();
     await dialog.getByText('原價 NT$100，目前 NT$135', { exact: true }).waitFor();
