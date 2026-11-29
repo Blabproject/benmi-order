@@ -101,7 +101,9 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     const historyShortcut = shortcuts.getByRole('button', { name: '歷史訂單' });
     const header = page.locator('#desktop-auth-bar');
     const headerButton = header.getByRole('button', { name: '我的訂單' });
-    await floating.locator('#my-orders-fab-state').getByText('餐點製作中').waitFor();
+    const fabState = floating.locator('#my-orders-fab-state');
+    await fabState.getByText('餐點製作中').waitFor();
+    assert.equal(await fabState.evaluate(label => getComputedStyle(label).color), 'rgb(255, 255, 255)');
     const fabBackground = () => floating.evaluate(button => getComputedStyle(button).backgroundColor);
     assert.equal(await fabBackground(), 'rgb(0, 185, 0)');
     assert.equal(await floating.locator('.my-orders-count').textContent(), ' 1');

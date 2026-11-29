@@ -7,7 +7,7 @@
 }
 .my-orders-fab {
   right: var(--orders-right); bottom: var(--orders-bottom); width: 56px; height: 56px;
-  background: var(--primary, #00b900); color: #073313;
+  background: var(--primary, #00b900); color: #fff;
 }
 .my-orders-launcher { z-index: 110; }
 .my-orders-fab-state { display: none; }
