@@ -209,7 +209,7 @@
     </script>
     <script src="/js/orders-display.js?v=20261121_settings_react_v1" data-staff-only></script>
 <link rel="stylesheet" href="/css/client-option-groups.css?v=20261118_multi_portion_copy_v1">
-  <link rel="stylesheet" href="/css/client-my-orders.css?v=20261129_my_orders_fab_v1">
+  <link rel="stylesheet" href="/css/client-my-orders.css?v=20261129_my_orders_browser_v1">
   <link rel="stylesheet" href="/css/payments.css?v=20261118_webview_compat_v1">
 </head>
 
@@ -251,6 +251,13 @@
                     <span data-i18n="desktop_login_btn">LINE 帳號登入</span>
                 </button>
             </div>
+            <button type="button" id="my-orders-header-button" class="my-orders-header-button" aria-haspopup="dialog"
+                aria-controls="my-orders" aria-describedby="my-orders-header-status" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 3h14v18l-3.5-2.5L12 21l-3.5-2.5L5 21zM9 8h6m-6 4h4"/></svg>
+                <span data-i18n="my_orders_title">我的訂單</span>
+                <span class="my-orders-count" data-my-orders-count aria-hidden="true" hidden></span>
+                <span class="my-orders-sr" id="my-orders-header-status"></span>
+            </button>
         </div>
     </div>
     <div class="store-header" id="store-header-box">
@@ -1219,7 +1226,7 @@
   <script src="/js/payment-session.js?v=20261127_webview_compat_v1"></script>
   <script src="/js/payment-view.js?v=20261101_payment_result_v1"></script>
   <script src="/js/payment-actions.js?v=20261109_order_code_v1"></script>
-  <script src="/js/client-my-orders.js?v=20261129_my_orders_fab_v1"></script>
+  <script src="/js/client-my-orders.js?v=20261129_my_orders_browser_v1"></script>
   <script src="/js/client-payments.js?v=20261125_delivery_v1"></script>
     <script type="module" src="/frontend/apps/staff-order/entry.ts"></script>
 </body>

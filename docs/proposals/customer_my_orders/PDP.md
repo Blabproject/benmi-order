@@ -2,7 +2,7 @@
 
 ## Mục tiêu
 
-Đặt nút nổi hình hóa đơn phía trên giỏ hàng. Menu cung 90° mở hai mục Đơn hiện tại và Lịch sử đơn. Nút hiển thị số đơn đang xử lý và mở rộng để hiện trạng thái, ưu tiên đơn sẵn sàng. Khi khách cuộn thực đơn, nút thu gọn về hình tròn. Khi Worker xác nhận đơn mới, mở thẳng màn hình theo dõi cho khách đã đăng nhập LINE. Nút quay lại đưa khách về menu.
+Trong trình duyệt ngoài LINE, đặt nút Đơn hàng của tôi ở bên phải header. Trong LINE LIFF, bố trí nút nổi hình hóa đơn phía trên giỏ, mở hai mục Đơn hiện tại và Lịch sử đơn qua menu cung 90°. Cả hai nút đều hiển thị số đơn đang xử lý. Nút nổi mở rộng để hiện trạng thái, ưu tiên đơn sẵn sàng, và thu gọn khi cuộn. Khi Worker xác nhận đơn mới, mở thẳng màn hình theo dõi cho khách đã đăng nhập LINE. Nút quay lại đưa khách về menu.
 
 ## Luồng dữ liệu
 

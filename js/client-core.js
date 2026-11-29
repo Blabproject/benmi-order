@@ -1825,38 +1825,39 @@ async function updateDesktopAuthUI() {
         console.warn('[LIFF] Desktop initialization notice:', initErr);
     }
 
-    if (!isDesktopOutsideLiff()) {
-        if (bar) bar.style.display = 'none';
-        if (centerOverlay) centerOverlay.style.display = 'none';
-        if (pageBody) pageBody.classList.remove('desktop-guest-locked');
-        syncOrderStickyLayout();
-        window.__storeAuthCleared = true;
-        maybeShowStoreNotice();
-        return;
+    let inLine = /Line\//i.test(window.navigator?.userAgent || '');
+    let isLoggedIn = false;
+    if (isLiffInitialized && typeof liff !== 'undefined') {
+        try {
+            if (typeof liff.isInClient === 'function') inLine = liff.isInClient();
+            if (typeof liff.isLoggedIn === 'function') isLoggedIn = liff.isLoggedIn();
+        } catch (e) {
+            console.warn('[LIFF] Browser context check notice:', e);
+        }
     }
 
+    const showBrowserHeader = !window.isStaffOrderMode && !inLine;
+    const needsLogin = isDesktopOutsideLiff() && !isLoggedIn;
     const loggedInEl = document.getElementById('desktop-auth-logged-in');
     const loggedOutEl = document.getElementById('desktop-auth-logged-out');
 
-    let isLoggedIn = false;
-    try {
-        if (isLiffInitialized && typeof liff !== 'undefined' && typeof liff.isLoggedIn === 'function') {
-            isLoggedIn = liff.isLoggedIn();
-        }
-    } catch(e) {
-        console.warn('[LIFF] isLoggedIn check notice:', e);
+    if (bar) bar.style.display = showBrowserHeader ? 'block' : 'none';
+    if (loggedInEl) loggedInEl.style.display = showBrowserHeader && isLoggedIn ? 'flex' : 'none';
+    if (loggedOutEl) loggedOutEl.style.display = showBrowserHeader && !isLoggedIn ? 'flex' : 'none';
+    window.CustomerMyOrders?.setBrowserMode?.(showBrowserHeader);
+
+    if (centerOverlay) centerOverlay.style.display = needsLogin ? 'flex' : 'none';
+    if (pageBody) pageBody.classList.toggle('desktop-guest-locked', needsLogin);
+    window.__storeAuthCleared = !needsLogin;
+    syncOrderStickyLayout();
+
+    if (needsLogin) {
+        document.getElementById('store-notice-modal')?.classList.remove('is-open');
+        return;
     }
 
-    if (isLoggedIn) {
-        if (bar) bar.style.display = 'block';
-        if (loggedOutEl) loggedOutEl.style.display = 'none';
-        if (loggedInEl) loggedInEl.style.display = 'flex';
-        if (centerOverlay) centerOverlay.style.display = 'none';
-        if (pageBody) pageBody.classList.remove('desktop-guest-locked');
-        syncOrderStickyLayout();
-        window.__storeAuthCleared = true;
-        maybeShowStoreNotice();
-
+    maybeShowStoreNotice();
+    if (showBrowserHeader && isLoggedIn) {
         try {
             const profile = await liff.getProfile();
             if (profile) {
@@ -1871,17 +1872,7 @@ async function updateDesktopAuthUI() {
                 }
             }
         } catch(e) {}
-    } else {
-        window.__storeAuthCleared = false;
-        const noticeModal = document.getElementById('store-notice-modal');
-        if (noticeModal) noticeModal.classList.remove('is-open');
-        if (bar) bar.style.display = 'none';
-        if (loggedInEl) loggedInEl.style.display = 'none';
-        if (loggedOutEl) loggedOutEl.style.display = 'none';
-        if (centerOverlay) centerOverlay.style.display = 'flex';
-        if (pageBody) pageBody.classList.add('desktop-guest-locked');
     }
-    syncOrderStickyLayout();
 }
 
 // --- STORE STATUS & BUSINESS HOURS ---
