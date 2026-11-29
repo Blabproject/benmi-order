@@ -40,6 +40,13 @@ body:has(#desktop-center-auth-overlay[style*="flex"]) #desktop-auth-bar:has(.my-
 @media (max-width: 520px) {
   .desktop-auth-inner:has(.my-orders-header-button:not([hidden])) { gap: 8px; }
   .desktop-auth-inner:has(.my-orders-header-button:not([hidden])) .desktop-auth-text { display: none; }
+  .desktop-auth-inner:has(.my-orders-header-button:not([hidden])) .desktop-auth-prompt { min-width: 0; }
+  .desktop-auth-inner:has(.my-orders-header-button:not([hidden])) .btn-line-login {
+    min-height: 48px; padding-inline: 9px; white-space: normal; flex-shrink: 1;
+  }
+}
+@media (max-width: 360px) {
+  .desktop-auth-inner:has(.my-orders-header-button:not([hidden])) .desktop-auth-badge { display: none; }
 }
 .my-orders-launcher[data-tone="waiting"] { background: #80500b; }
 .my-orders-launcher[data-tone="preparing"] { background: #156057; }

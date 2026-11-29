@@ -174,6 +174,11 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     assert.equal(await floating.isHidden(), true);
     const narrowHeader = await headerButton.boundingBox();
     assert.ok(narrowHeader.x + narrowHeader.width < 320);
+    await page.evaluate(() => setClientLocale('vi'));
+    const translatedHeader = header.getByRole('button', { name: 'Đơn hàng của tôi' });
+    const translatedBox = await translatedHeader.boundingBox();
+    assert.ok(translatedBox.x + translatedBox.width < 320);
+    await page.evaluate(() => setClientLocale('zh-TW'));
     const signedOutReads = currentReads;
     await headerButton.click();
     await dialog.getByRole('button', { name: '歷史訂單' }).click();
