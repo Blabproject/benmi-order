@@ -207,8 +207,17 @@ async function swipeQueue(page, direction, options) {
 
     const info = await page.locator('#list-left .tile-info').first().boundingBox();
     const touchPoint = { x: info.x + info.width * 0.75, y: info.y + 20 };
+    const firstCustomer = await page.locator('#list-left .tile-customer').first().innerText();
     await touchGesture(page, touchPoint, { x: touchPoint.x - 20, y: touchPoint.y });
-    assert(await page.locator('#live-panel-pending').isVisible(), 'Short movements do not switch queues');
+    assert(await page.locator('#reviewModal').isVisible(), 'A tap with a small horizontal drift opens the order on the first touch');
+    assert.equal(await page.locator('#review-customer').innerText(), firstCustomer);
+    await page.evaluate(() => closeModal());
+
+    await touchGesture(page, touchPoint, { x: touchPoint.x - 32, y: touchPoint.y });
+    assert(await page.locator('#live-panel-pending').isVisible(), 'An incomplete swipe does not switch queues');
+    assert(!(await page.locator('#reviewModal').isVisible()), 'An incomplete swipe does not open an order');
+    await touchGesture(page, touchPoint, { x: touchPoint.x - 20, y: touchPoint.y }, { cancel: true });
+    assert(!(await page.locator('#reviewModal').isVisible()), 'A cancelled tap does not open an order');
     await touchGesture(page, { x: 375, y: touchPoint.y }, { x: 200, y: touchPoint.y });
     assert(await page.locator('#live-panel-pending').isVisible(), 'Screen-edge gestures are reserved for the browser');
     const button = await page.locator('#list-left .tile-action-btn').first().boundingBox();

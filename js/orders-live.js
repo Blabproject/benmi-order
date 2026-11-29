@@ -118,6 +118,11 @@ function setLiveMobileStation(station) {
 function initLiveMobileSwipe() {
   const view = document.getElementById("view-live");
   if (!view) return;
+  const tileSelector = ".tile[data-order-key]";
+  const interactiveSelector = 'button, a, input, select, textarea, [role="button"], [contenteditable]';
+  const maxTapHorizontalDrift = 24;
+  const maxTapVerticalDrift = 12;
+  const maxTapDuration = 350;
   let gesture = null;
   let touchTarget = null;
   let suppressedClickTarget = null;
@@ -140,6 +145,7 @@ function initLiveMobileSwipe() {
       touchTarget.removeEventListener("touchmove", onTouchMove);
       touchTarget.removeEventListener("touchend", onTouchEnd);
       touchTarget.removeEventListener("touchcancel", clearGesture);
+      touchTarget.removeEventListener("pointercancel", onPointerCancel);
     }
     touchTarget = null;
     gesture = null;
@@ -150,21 +156,27 @@ function initLiveMobileSwipe() {
     suppressedClickTarget = null;
     if (!isLiveMobilePortrait() || activeTab !== "live" || event.touches.length !== 1) return;
     const target = event.target;
-    if (!target.closest(".live-panel-body") || target.closest('button, a, input, select, textarea, [role="button"], [contenteditable]')) return;
+    if (!target.closest(".live-panel-body") || target.closest(interactiveSelector)) return;
     const touch = event.touches[0];
     // Reserve screen edges for the browser/system back gesture.
     if (touch.clientX < 24 || touch.clientX > window.innerWidth - 24) return;
     gesture = {
       id: touch.identifier, x: touch.clientX, y: touch.clientY,
       startedAt: Date.now(), station: liveMobileStation,
-      target: target.closest(".tile") || target, horizontal: false
+      target: target.closest(tileSelector) || target, horizontal: false,
+      moved: false, withinTapBounds: true
     };
     // Touch events retain their original target, even if polling replaces its card.
     touchTarget = target;
     touchTarget.addEventListener("touchmove", onTouchMove, { passive: false });
     touchTarget.addEventListener("touchend", onTouchEnd, { passive: false });
     touchTarget.addEventListener("touchcancel", clearGesture, { passive: true });
+    touchTarget.addEventListener("pointercancel", onPointerCancel, { passive: true });
   }, { passive: true });
+
+  function onPointerCancel(event) {
+    if (event.pointerType === "touch") clearGesture();
+  }
 
   function onTouchMove(event) {
     if (!gesture) return;
@@ -178,11 +190,13 @@ function initLiveMobileSwipe() {
     const diffY = touch.clientY - gesture.y;
     const dx = Math.abs(diffX);
     const dy = Math.abs(diffY);
-    if (dy > 12 && dy >= dx) {
+    if (dy > maxTapVerticalDrift && dy >= dx) {
       clearGesture();
       return;
     }
-    if (dx >= 16 && dx >= dy * 1.5) {
+    gesture.moved = true;
+    if (dx > maxTapHorizontalDrift || dy > maxTapVerticalDrift) gesture.withinTapBounds = false;
+    if ((gesture.horizontal || dx > maxTapHorizontalDrift) && dx >= dy * 1.5) {
       gesture.horizontal = true;
       if (event.cancelable) event.preventDefault();
 
@@ -213,14 +227,35 @@ function initLiveMobileSwipe() {
     if (!touch) return;
     const dx = touch.clientX - completed.x;
     const dy = touch.clientY - completed.y;
-    const horizontal = Math.abs(dx) >= 48 && Math.abs(dx) >= Math.abs(dy) * 1.5;
-    if (completed.horizontal || horizontal) {
-      // A swipe on a clickable card must not open the order after finger release.
+    const absX = Math.abs(dx);
+    const absY = Math.abs(dy);
+    const horizontal = absX >= absY * 1.5;
+    const swipe = horizontal && absX >= 48;
+    const now = Date.now();
+    const elapsed = now - completed.startedAt;
+    // A short horizontal drift can lose its native click before it becomes a swipe.
+    const tap = completed.moved && completed.withinTapBounds && horizontal && absX > 0 &&
+      absX <= maxTapHorizontalDrift && absY <= maxTapVerticalDrift && elapsed <= maxTapDuration;
+    const sameStation = (tap || swipe) && activeTab === "live" &&
+      liveMobileStation === completed.station && isLiveMobilePortrait();
+    let tapTarget = null;
+    if (tap && sameStation && completed.target.matches(tileSelector)) {
+      const releaseTarget = document.elementFromPoint(touch.clientX, touch.clientY);
+      if (releaseTarget?.closest(tileSelector) === completed.target && !releaseTarget.closest(interactiveSelector)) {
+        tapTarget = completed.target;
+      }
+    }
+    if (tapTarget || completed.horizontal || swipe) {
+      // Suppress the native click after a handled tap or swipe.
       suppressedClickTarget = completed.target;
-      suppressClickUntil = Date.now() + 400;
+      suppressClickUntil = now + 400;
       if (event.cancelable) event.preventDefault();
     }
-    if (!horizontal || Date.now() - completed.startedAt > 800 || !isLiveMobilePortrait() || activeTab !== "live" || liveMobileStation !== completed.station) {
+    if (tapTarget) {
+      tapTarget.click();
+      return;
+    }
+    if (!swipe || elapsed > 800 || !sameStation) {
       const split = getSplit();
       if (split) {
         split.classList.add("is-animating");
