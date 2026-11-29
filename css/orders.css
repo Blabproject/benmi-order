@@ -11910,17 +11910,53 @@ body.bundle-wizard-open > :not(#bundle-wizard):not(#imageModal):not(script) { vi
   }
 
   /* Mobile Phone Content Typography & Proportion Balance (Keeps Tablet >= 768px Large Touch Sizes, Harmonizes Phone Screens) */
+  .main-layout {
+    --pos-phone-left: max(14px, env(safe-area-inset-left, 0px));
+    --pos-phone-right: max(14px, env(safe-area-inset-right, 0px));
+  }
+
   .main-topbar {
-    height: 48px !important;
-    min-height: 48px !important;
-    flex-wrap: nowrap !important;
-    padding: 0 12px 0 6px !important;
+    height: auto;
+    min-height: 64px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px var(--pos-phone-right) 8px var(--pos-phone-left);
   }
 
   .main-topbar-left,
   .main-topbar-right {
-    flex-wrap: nowrap !important;
-    min-width: 0 !important;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+
+  .main-topbar-left {
+    flex: 1 1 auto;
+  }
+
+  .main-topbar-right {
+    margin-left: auto;
+    gap: 8px;
+  }
+
+  body.is-staff-order-active .main-topbar {
+    flex-wrap: wrap;
+  }
+
+  body.is-staff-order-active .main-topbar-left {
+    flex-basis: auto;
+    overflow: visible;
+  }
+
+  .main-topbar #btn-staff-order-pill,
+  .main-topbar .store-status-pill {
+    font-size: var(--pos-text-meta) !important;
+    white-space: nowrap;
+  }
+
+  .main-topbar .store-status-menu {
+    min-width: 0;
+    width: 320px;
+    max-width: calc(100vw - var(--pos-phone-left) - var(--pos-phone-right));
   }
 
   .page-main-title {
@@ -12107,10 +12143,7 @@ body.bundle-wizard-open > :not(#bundle-wizard):not(#imageModal):not(script) { vi
     border-right: none !important;
     border-bottom: 1px solid #e2e8f0 !important;
     background: #f8fafc !important;
-    padding: 8px 10px !important;
-    overflow-x: auto !important;
-    white-space: nowrap !important;
-    -webkit-overflow-scrolling: touch !important;
+    padding: 8px var(--pos-phone-right) 8px var(--pos-phone-left) !important;
     box-sizing: border-box !important;
     flex-shrink: 0 !important;
   }
@@ -12134,7 +12167,7 @@ body.bundle-wizard-open > :not(#bundle-wizard):not(#imageModal):not(script) { vi
     align-items: center !important;
     padding: 6px 14px 6px 8px !important;
     margin-bottom: 0 !important;
-    margin-right: 6px !important;
+    margin-right: 8px !important;
     min-height: 48px !important;
     border-radius: 999px !important;
     border: 1.5px solid #e2e8f0 !important;
@@ -12165,7 +12198,7 @@ body.bundle-wizard-open > :not(#bundle-wizard):not(#imageModal):not(script) { vi
     width: 100% !important;
     flex: 1 1 0;
     height: auto;
-    padding: 10px 8px 40px !important;
+    padding: 12px var(--pos-phone-right) 40px var(--pos-phone-left) !important;
     box-sizing: border-box !important;
   }
 
@@ -13022,6 +13055,8 @@ html.no-flex-gap .printer-report-row > * + * { margin-left: 8px; }
 @media (max-width: 680px) {
   html.no-flex-gap .sidebar-nav > .sidebar-nav-item + .sidebar-nav-item { margin-top: 6px !important; }
   html.no-flex-gap .main-topbar-left > * + * { margin-left: 8px; }
+  html.no-flex-gap .main-topbar-right { padding-left: 8px; }
+  html.no-flex-gap .main-topbar > div { margin-top: 4px; margin-bottom: 4px; }
 }
 
 /* Order detail dialogs and POS shell */
