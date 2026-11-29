@@ -27,7 +27,7 @@ function fixture({
     URLSearchParams, AbortController, setTimeout, clearTimeout,
     localStorage: { getItem: key => storage.get(key) || null, setItem: (key, value) => storage.set(key, value) },
     WORKER_BASE: 'https://example.invalid', getTenantIdFromUrl: () => 'print-test',
-    lastOrdersETag: '', latestOrders: [], knownOrderKeys: new Set(), knownOrderRounds: new Map(),
+    posSessionVersion: 0, isPosAuthLocked: () => false, lastOrdersETag: '', latestOrders: [], knownOrderKeys: new Set(), knownOrderRounds: new Map(),
     knownOrderModified: new Set(), unacknowledgedAppends: new Map(), isFirstLoad: true,
     pendingNewOrders: [],
     processingKeys: new Set(), localOverrides: {}, sortByPickupTimeAsc: () => 0,

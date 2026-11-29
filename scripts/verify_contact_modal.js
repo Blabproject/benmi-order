@@ -13,8 +13,12 @@ console.log("=================================================");
 
 const ordersHtml = fs.readFileSync(path.join(__dirname, '../orders.html'), 'utf-8');
 const posHistoryPanelTsx = fs.readFileSync(path.join(__dirname, '../frontend/apps/pos/PosHistoryPanel.tsx'), 'utf-8');
-const historyBridgeTsx = fs.readFileSync(path.join(__dirname, '../frontend/apps/pos/history-bridge.tsx'), 'utf-8');
+const historyEntryTsx = fs.readFileSync(path.join(__dirname, '../frontend/apps/pos/history-entry.tsx'), 'utf-8');
+const coreJs = fs.readFileSync(path.join(__dirname, '../js/orders-core.js'), 'utf-8');
 const modalsJs = fs.readFileSync(path.join(__dirname, '../js/orders-modals.js'), 'utf-8');
+const posShellTsx = fs.readFileSync(path.join(__dirname, '../frontend/apps/pos/PosShell.tsx'), 'utf-8');
+const dineInTsx = fs.readFileSync(path.join(__dirname, '../frontend/apps/pos/settings/DineInSettings.tsx'), 'utf-8');
+const reportsTsx = fs.readFileSync(path.join(__dirname, '../frontend/apps/pos/settings/ReportsSettings.tsx'), 'utf-8');
 const i18nJs = fs.readFileSync(path.join(__dirname, '../js/orders-i18n.js'), 'utf-8');
 
 let errors = 0;
@@ -36,7 +40,6 @@ const requiredIds = [
   'id="blab-contact-context-banner"',
   'id="blab-context-banner-title"',
   'id="blab-context-banner-desc"',
-  'id="i18n-blab-status-online"',
   'id="i18n-btn-modal-blab-line"',
   'id="i18n-blab-upgrade-title"',
   'id="i18n-blab-upgrade-sub"',
@@ -49,26 +52,27 @@ for (const id of requiredIds) {
   assert(ordersHtml.includes(id), `Required semantic element ${id} present in orders.html`);
 }
 
-// 2. Check call sites in orders.html
+// 2. Check workspace call sites
 assert(
-  ordersHtml.includes('id="tab-support"') && ordersHtml.includes("openBlabContactModal('support')"),
+  posShellTsx.includes("id === 'support' ? openBlabContactModal('support')"),
   'tab-support calls openBlabContactModal(\'support\')'
 );
 
 assert(
-  ordersHtml.includes('id="i18n-btn-contact-upgrade"') && ordersHtml.includes("openBlabContactModal('upgrade')"),
+  dineInTsx.includes('id="setting-dinein-locked-body"') && dineInTsx.includes("actions.openBlabContactModal('upgrade')"),
   'Dine-in locked upgrade button calls openBlabContactModal(\'upgrade\')'
 );
 
 assert(
-  ordersHtml.includes('id="setting-reports-locked-body"') && ordersHtml.includes("openBlabContactModal('upgrade')"),
+  reportsTsx.includes('id="setting-reports-locked-body"') && reportsTsx.includes("actions.openBlabContactModal('upgrade')"),
   'Reports locked upgrade button calls openBlabContactModal(\'upgrade\')'
 );
 
 // 3. Check POS History React module for clean SVG icons (No childish emojis)
 assert(!posHistoryPanelTsx.includes('📦'), 'Emoji 📦 eliminated from frontend/apps/pos/PosHistoryPanel.tsx');
 assert(!posHistoryPanelTsx.includes('💬'), 'Emoji 💬 eliminated from frontend/apps/pos/PosHistoryPanel.tsx');
-assert(historyBridgeTsx.includes("openBlabContactModal?.('history')"), 'frontend/apps/pos/history-bridge.tsx calls openBlabContactModal(\'history\')');
+assert(historyEntryTsx.includes('onOpenSupport={host.openSupport}') && coreJs.includes('openBlabContactModal("history")'),
+  'History connects its support callback to the History contact modal');
 
 // 4. Verify DOM VM logic & I18N
 const elements = {};
@@ -77,11 +81,13 @@ function getMockElement(id) {
     elements[id] = {
       id,
       innerText: '',
+      textContent: '',
       innerHTML: '',
       style: { display: 'none', background: '', borderColor: '' },
       querySelector: () => null,
       querySelectorAll: () => [],
       classList: { add() {}, remove() {}, contains() { return false; }, toggle() {} },
+      focus() {},
       setAttribute() {},
       getAttribute() { return null; }
     };
@@ -94,11 +100,13 @@ const sandbox = {
     getElementById(id) {
       return getMockElement(id);
     },
+    querySelector() { return null; },
     querySelectorAll() { return []; },
     addEventListener() {},
     removeEventListener() {}
   },
   window: {},
+  reviewingOrder: null,
   addEventListener() {},
   removeEventListener() {},
   getTenantIdFromUrl: () => 'test',
@@ -117,23 +125,22 @@ vm.runInContext(modalsJs, context);
 // Test context banner dynamic updates
 vm.runInContext("openBlabContactModal('history')", context);
 assert(
-  getMockElement('blab-context-banner-title').innerText.includes('歷史訂單進階調閱') ||
-  getMockElement('blab-context-banner-title').innerText.includes('Tra cứu dữ liệu'),
-  `openBlabContactModal('history') banner title set correctly (${getMockElement('blab-context-banner-title').innerText})`
+  getMockElement('blab-context-banner-title').textContent.includes('歷史訂單進階調閱') ||
+  getMockElement('blab-context-banner-title').textContent.includes('Tra cứu dữ liệu'),
+  `openBlabContactModal('history') banner title set correctly (${getMockElement('blab-context-banner-title').textContent})`
 );
 
 vm.runInContext("openBlabContactModal('upgrade')", context);
 assert(
-  getMockElement('blab-context-banner-title').innerText.includes('方案升級') ||
-  getMockElement('blab-context-banner-title').innerText.includes('Mở khóa tính năng'),
-  `openBlabContactModal('upgrade') banner title set correctly (${getMockElement('blab-context-banner-title').innerText})`
+  getMockElement('blab-context-banner-title').textContent.includes('方案升級') ||
+  getMockElement('blab-context-banner-title').textContent.includes('Mở khóa tính năng'),
+  `openBlabContactModal('upgrade') banner title set correctly (${getMockElement('blab-context-banner-title').textContent})`
 );
 
 vm.runInContext("openBlabContactModal('support')", context);
 assert(
-  getMockElement('blab-context-banner-title').innerText.includes('即時專屬支援管道') ||
-  getMockElement('blab-context-banner-title').innerText.includes('Kênh kết nối kỹ thuật'),
-  `openBlabContactModal('support') banner title set correctly (${getMockElement('blab-context-banner-title').innerText})`
+  getMockElement('blab-contact-context-banner').style.display === 'none',
+  "General support hides the order-specific banner"
 );
 
 // Test I18N switching
@@ -141,10 +148,6 @@ vm.runInContext("setLanguage('vi')", context);
 assert(
   getMockElement('i18n-modal-blab-title').innerText === 'Hỗ trợ kỹ thuật & Liên hệ BLAB',
   `Vietnamese modal title translated correctly: "${getMockElement('i18n-modal-blab-title').innerText}"`
-);
-assert(
-  getMockElement('i18n-blab-status-online').innerText === 'Trực tuyến',
-  `Vietnamese online badge translated correctly: "${getMockElement('i18n-blab-status-online').innerText}"`
 );
 assert(
   getMockElement('i18n-btn-modal-blab-close').innerText === 'Đóng',
@@ -155,10 +158,6 @@ vm.runInContext("setLanguage('zh-TW')", context);
 assert(
   getMockElement('i18n-modal-blab-title').innerText === 'BLAB 客服與技術支援',
   `Traditional Chinese modal title translated correctly: "${getMockElement('i18n-modal-blab-title').innerText}"`
-);
-assert(
-  getMockElement('i18n-blab-status-online').innerText === '線上',
-  `Traditional Chinese online badge translated correctly: "${getMockElement('i18n-blab-status-online').innerText}"`
 );
 assert(
   getMockElement('i18n-btn-modal-blab-close').innerText === '關閉',

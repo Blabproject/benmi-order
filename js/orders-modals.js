@@ -86,7 +86,8 @@ function initOrderDetailHeaderScroll() {
 window.initOrderDetailHeaderScroll = initOrderDetailHeaderScroll;
 
 function openReview(orderKey) {
-  const order = (latestOrders || []).find(o => o && o.key === orderKey) || (typeof lastHistoryOrders !== "undefined" ? (lastHistoryOrders || []).find(o => o && o.key === orderKey) : null);
+  const order = (latestOrders || []).find(o => o && o.key === orderKey)
+    || (typeof posHistoryController !== "undefined" ? posHistoryController?.findOrder(orderKey) : null);
   if (!order) return;
   reviewingOrder = order;
   if (typeof unacknowledgedAppends !== "undefined") {

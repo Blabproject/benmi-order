@@ -33,6 +33,29 @@ const WORKER_BASE = _isDev
     : "https://benmi-worker-official.thuanmnc.workers.dev");
 window.WORKER_BASE = WORKER_BASE;
 
+let posHistoryController = null;
+let posHistoryReadyTenant = "";
+let posSessionVersion = 0;
+const posHistoryHost = {
+  connect(controller) {
+    posHistoryController = controller;
+  },
+  getContext() {
+    const tenantId = getTenantIdFromUrl();
+    return {
+      tenantId: tenantId === posHistoryReadyTenant && !isPosAuthLocked() ? tenantId : "",
+      sessionVersion: posSessionVersion,
+      locale: window.currentLang === "vi" ? "vi" : "zh-TW",
+      dineInSupported: isDineInSupported()
+    };
+  },
+  workerBase: WORKER_BASE,
+  fetcher: posApiFetch,
+  resolveOptionLabel: id => window.posOptionIdMap?.get(id),
+  openReview: key => openReview(key),
+  openSupport: () => openBlabContactModal("history")
+};
+
 var POS_SVG = {
   takeaway: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:-1px; margin-right:4px;"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path><path d="M3 6h18"></path><path d="M16 10a4 4 0 0 1-8 0"></path></svg>`,
   dineIn: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:-1px; margin-right:4px;"><path d="M18 2v6a3 3 0 0 1-3 3 3 3 0 0 1-3-3V2"></path><path d="M15 2v10"></path><path d="M15 14v8"></path><path d="M6 2v20"></path><path d="M6 2a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3"></path></svg>`,
@@ -252,7 +275,12 @@ function isPosAuthLocked() {
 
 function setPosAuthLockedState(locked) {
   var next = Boolean(locked);
+  if (next !== isPosAuthLocked()) posSessionVersion += 1;
   window.__posAuthLocked = next;
+  if (next) {
+    posHistoryReadyTenant = "";
+    posHistoryController?.syncContext();
+  }
   if (typeof document !== "undefined") {
     if (document.documentElement && document.documentElement.classList && typeof document.documentElement.classList.toggle === "function") {
       document.documentElement.classList.toggle("pos-auth-locked", next);
@@ -328,17 +356,16 @@ function handlePosUnauthorizedResponse(tenantId) {
   if (typeof currentOrderKey !== "undefined") currentOrderKey = null;
   if (typeof isFirstLoad !== "undefined") isFirstLoad = true;
   if (typeof lastOrdersETag !== "undefined") lastOrdersETag = "";
+  lockPosForLogin(tid);
   if (typeof renderAll === "function") {
     try { renderAll(); } catch (e) {}
   }
-  if (typeof window.renderHistory === "function") {
-    try { window.renderHistory([]); } catch (e) {}
-  }
-  lockPosForLogin(tid);
 }
 
 function posApiFetch(input, init) {
   var nextInit = init ? Object.assign({}, init) : {};
+  var tenantId = getTenantIdFromUrl();
+  var sessionVersion = posSessionVersion;
   var token = getPosSessionToken();
   if (token) {
     nextInit.headers = mergePosRequestHeaders(init && init.headers, false, token);
@@ -348,8 +375,9 @@ function posApiFetch(input, init) {
       var reqUrl = typeof input === "string" ? input : (input && input.url ? input.url : "");
       if (reqUrl.indexOf("/api/pos/session") === -1 && reqUrl.indexOf("/api/payments/") === -1) {
         response.clone().json().then(function (data) {
-          if (data && data.error === "POS_AUTH_REQUIRED") {
-            handlePosUnauthorizedResponse();
+          if (data && data.error === "POS_AUTH_REQUIRED" && sessionVersion === posSessionVersion &&
+              tenantId === getTenantIdFromUrl() && token === getPosSessionToken()) {
+            handlePosUnauthorizedResponse(tenantId);
           }
         }).catch(function () {});
       }
@@ -360,8 +388,8 @@ function posApiFetch(input, init) {
 
 function refreshActivePosTabAfterLogin() {
   var tab = typeof activeTab !== "undefined" ? activeTab : window.activeTab;
-  if (tab === "history" && typeof window.fetchHistoryOrders === "function") {
-    window.fetchHistoryOrders(true);
+  if (tab === "history") {
+    posHistoryController?.open(true);
   } else if (tab === "reports" && typeof window.fetchReportData === "function") {
     window.fetchReportData(undefined, true);
   } else if (tab === "menu" && typeof loadMenuData === "function") {
@@ -377,6 +405,8 @@ function refreshActivePosTabAfterLogin() {
 
 function unlockPosAfterLogin(tenantId) {
   setPosAuthLockedState(false);
+  posHistoryReadyTenant = tenantId || getTenantIdFromUrl();
+  posHistoryController?.syncContext();
   if (typeof window.syncPOSSettingsView === "function") {
     window.syncPOSSettingsView();
   }
@@ -440,7 +470,9 @@ async function bootstrapPosApp() {
       return;
     }
     setPosAuthLockedState(true);
+    var sessionVersion = posSessionVersion;
     var sessionCheck = await verifyStoredPosSession(tenantId);
+    if (tenantId !== getTenantIdFromUrl() || sessionVersion !== posSessionVersion) return;
     if (sessionCheck.checked && !sessionCheck.authenticated) {
       clearPosSessionToken(tenantId);
       lockPosForLogin(tenantId);
@@ -452,6 +484,10 @@ async function bootstrapPosApp() {
     }
   }
 
+  if (getTenantIdFromUrl() !== tenantId || isPosAuthLocked()) return;
+  posHistoryReadyTenant = tenantId;
+  posHistoryController?.syncContext();
+  if (activeTab === "history") posHistoryController?.open();
   fetchOrders();
   loadStoreStatus();
   if (!isPosAuthLocked() && !window.__posShiftStarted && typeof checkInitialSessionModal === "function") {
@@ -597,6 +633,7 @@ function applyTenantBranding(tenant) {
         : (Array.isArray(tenant.features) ? (tenant.features.includes("multilingual") || tenant.features.includes("i18n")) : false)
     );
   }
+  posHistoryController?.syncContext();
   document.documentElement.style.setProperty('--primary', '#00b900');
   initMobileBrandInfo();
 }
@@ -678,6 +715,7 @@ function updatePosOptionIdMap(data) {
       if (o.id && o.name) map.set(String(o.id), o.name);
     }));
   }
+  posHistoryController?.syncContext();
 }
 window.updatePosOptionIdMap = updatePosOptionIdMap;
 
@@ -1398,14 +1436,7 @@ function switchTab(tab) {
   if (tab === "live") {
     renderAll();
   } else if (tab === "history") {
-    if (typeof updateHistoryFilterVisibility === "function") {
-      updateHistoryFilterVisibility();
-    }
-    if (typeof fetchHistoryOrders === "function") {
-      fetchHistoryOrders();
-    } else if (typeof renderHistory === "function") {
-      renderHistory(typeof lastHistoryOrders !== "undefined" ? lastHistoryOrders : []);
-    }
+    posHistoryController?.open();
   } else if (tab === "reports") {
     if (typeof fetchReportData === "function") {
       fetchReportData(typeof currentReportRange !== "undefined" ? currentReportRange : "today");
@@ -1516,6 +1547,9 @@ async function fetchOrders() {
   try {
     const tenantId = getTenantIdFromUrl();
     if (!tenantId) return;
+    const sessionVersion = posSessionVersion;
+    const isCurrentSession = () => sessionVersion === posSessionVersion &&
+      tenantId === getTenantIdFromUrl() && !isPosAuthLocked();
     const headers = { "X-Tenant-ID": tenantId };
     if (lastOrdersETag) {
       headers["If-None-Match"] = lastOrdersETag;
@@ -1528,9 +1562,7 @@ async function fetchOrders() {
 
     const fetchImpl = typeof posApiFetch === "function" ? posApiFetch : fetch;
     const response = await fetchImpl(`${WORKER_BASE}/api/orders?tenant_id=${tenantId}`, fetchOptions);
-    if (response.status === 401) {
-      return;
-    }
+    if (!isCurrentSession() || response.status === 401) return;
     if (response.status === 304) {
       // Even on 304, re-check snooze expiration for new alert
       if (typeof updateNewAlert === "function") updateNewAlert();
@@ -1539,10 +1571,11 @@ async function fetchOrders() {
     }
     if (!response.ok) throw new Error(`fetch failed: ${response.status}`);
 
+    let orders = await response.json();
+    if (!isCurrentSession()) return;
+
     const etag = response.headers.get("ETag");
     if (etag) lastOrdersETag = etag;
-
-    let orders = await response.json();
     if (!Array.isArray(orders)) orders = [];
 
     // Deduplicate
@@ -1611,7 +1644,10 @@ async function fetchOrders() {
     });
 
     // Check for new staff arrivals (which arrive directly as ACCEPTED)
-    if (latestOrders.some(o=>o.source === "staff") && typeof checkStaffOrderingCapability === "function") await checkStaffOrderingCapability();
+    if (latestOrders.some(o=>o.source === "staff") && typeof checkStaffOrderingCapability === "function") {
+      await checkStaffOrderingCapability();
+      if (!isCurrentSession()) return;
+    }
     const newStaffArrivals = newArrivals.filter(o => o && o.source === "staff" && o.status === "ACCEPTED");
     const hasNewStaffOrders = !isFirstLoad && newStaffArrivals.length > 0;
 
@@ -1643,8 +1679,6 @@ async function fetchOrders() {
     }
     console.error(e);
     window.PosLiveOrders?.error(String(e?.message || e));
-    const histEl = document.getElementById("list-history");
-    if (histEl) histEl.innerHTML = `<div style="text-align:center; padding: 22px; color:#d32f2f;">-</div>`;
   } finally {
     if (timeoutId) clearTimeout(timeoutId);
     isFetchingOrders = false;
@@ -1677,11 +1711,6 @@ function renderAll() {
     .slice()
     .sort(sortByPickupTimeAsc);
 
-  const historyOrders = currentOrders
-    .filter(o => o && ["PICKED_UP", "REJECTED", "PAID"].includes(o.status))
-    .slice()
-    .sort((a, b) => (b?.createdAt || 0) - (a?.createdAt || 0));
-
   const cLeft = document.getElementById("count-left");
   if (cLeft) cLeft.innerText = String(leftOrders.length);
   const cRight = document.getElementById("count-right");
@@ -1711,22 +1740,9 @@ function renderAll() {
     if (preserveMobileScroll) captureLiveScrollPositions();
     if (typeof renderLiveOrderLists === "function") renderLiveOrderLists(leftOrders, rightOrders);
     if (preserveMobileScroll) restoreLiveScrollPositions();
-  } else if (activeTab === "history") {
-    if (typeof lastHistoryOrders !== "undefined" && Array.isArray(lastHistoryOrders) && lastHistoryOrders.length > 0) {
-      const existingKeys = new Set(lastHistoryOrders.map(o => o.key));
-      historyOrders.forEach(o => {
-        if (o && o.key && !existingKeys.has(o.key)) {
-          lastHistoryOrders.unshift(o);
-          existingKeys.add(o.key);
-        }
-      });
-      if (typeof renderHistory === "function") renderHistory(lastHistoryOrders);
-    } else if (typeof fetchHistoryOrders === "function") {
-      fetchHistoryOrders();
-    } else if (typeof renderHistory === "function") {
-      renderHistory(historyOrders);
-    }
   }
+
+  posHistoryController?.receiveFinishedOrders(currentOrders, activeTab === "history");
 
   if (typeof refreshOrderDetail === "function") refreshOrderDetail(false);
 }

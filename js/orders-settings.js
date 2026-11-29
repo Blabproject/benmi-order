@@ -414,9 +414,7 @@ async function loadStoreStatus() {
   if (typeof updateDiningFilterStats === "function" && typeof orders !== "undefined") {
     updateDiningFilterStats(orders);
   }
-  if (typeof updateHistoryFilterVisibility === "function") {
-    updateHistoryFilterVisibility();
-  }
+  if (typeof posHistoryController !== "undefined") posHistoryController?.syncContext();
   if (typeof window.syncMenuScheduleEntryButtonVisibility === "function") {
     window.syncMenuScheduleEntryButtonVisibility();
   }
@@ -568,9 +566,7 @@ async function loadOperatingHours() {
   renderScheduledPickupSetting();
   renderPaymentMethodsSetting();
   renderDineInSetting();
-  if (typeof updateHistoryFilterVisibility === "function") {
-    updateHistoryFilterVisibility();
-  }
+  if (typeof posHistoryController !== "undefined") posHistoryController?.syncContext();
   if (typeof window.syncMenuScheduleEntryButtonVisibility === "function") {
     window.syncMenuScheduleEntryButtonVisibility();
   }
@@ -782,9 +778,7 @@ async function saveDineInSetting() {
     });
     if (!res.ok) throw new Error("API returned " + res.status);
     window.allowDineIn = allowDineIn;
-    if (typeof updateHistoryFilterVisibility === "function") {
-      updateHistoryFilterVisibility();
-    }
+    if (typeof posHistoryController !== "undefined") posHistoryController?.syncContext();
     if (typeof updateDiningFilterStats === "function" && typeof orders !== "undefined") {
       updateDiningFilterStats(orders);
     }

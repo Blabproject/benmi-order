@@ -42,14 +42,30 @@ async function fixture(page) {
         headers: { 'Access-Control-Allow-Origin': '*' }
       });
     }
+    if (url.pathname === '/api/orders/history-all') {
+      return route.fulfill({
+        json: [{
+          key: 'fixture-archived', displayKey: 'K1004-very-long-order-identifier-0123456789',
+          customer: 'Khách có tên rất dài để kiểm tra khả năng đọc trên máy tính bảng',
+          status: 'PAID', diningOption: 'dine_in', total: 1500, createdAt: Date.now(),
+          content: '1 x 招牌餐點 $1500'
+        }],
+        headers: { 'Access-Control-Allow-Origin': '*' }
+      });
+    }
     return route.fulfill({ body: '{}', contentType: 'application/json' });
   });
   await page.addInitScript(() => {
     window.setInterval = () => 0;
-    window.fetch = async () => ({ ok: true, headers: new Headers(), json: async () => ({}) });
+    window.__posShiftStarted = true;
+    const realFetch = window.fetch.bind(window);
+    window.fetch = async (url, init) => String(url).includes('/api/orders/history-all')
+      ? realFetch(url, init)
+      : { ok: true, headers: new Headers(), json: async () => ({}) };
     window.confirm = () => true;
   });
   await page.goto('http://pos.test/orders.html?tenant=fixture');
+  await page.evaluate(() => bootstrapPosApp());
   await seed(page);
 }
 
@@ -250,7 +266,8 @@ async function run() {
         await assertNoOverflow(page, ['#changeModal .modal-content', '#changeModal .modal-actions']);
         await page.evaluate(() => { closeModal(); switchTab('settings'); switchSettingTab('setting-card-hours'); renderOperatingHours(); });
         await assertTouchTargets(page);
-        await page.evaluate(async () => { switchTab('history'); await fetchHistoryOrders(); renderHistory(latestOrders); });
+        await page.evaluate(() => switchTab('history'));
+        await page.locator('.history-tile').first().waitFor();
         await assertTouchTargets(page);
         await assertNoOverflow(page, ['.history-card', '#view-history']);
       }
