@@ -150,9 +150,7 @@ test('Vite dist/ bundle coexists with legacy pages and serves POS React sandbox 
   // Verify dist/orders.html and dist/index.html load local JS/CSS bundles cleanly without 404s
   await page.route('**/api/**', route => route.fulfill({ json: [] }));
   await page.route('**/bootstrap*', route => route.fulfill({ json: {} }));
-  await page.goto(`${baseUrl}/orders.html?tenant=demo&env=dev`, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => typeof switchTab === 'function' && typeof window.fetchHistoryOrders === 'function');
-  await page.evaluate(() => switchTab('history'));
+  await page.goto(`${baseUrl}/orders.html?tenant=demo&env=dev#history`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#pos-history-react-root #history-search-input');
   await page.goto(`${baseUrl}/payment-result.html?tenant_id=demo&payment_id=11111111-1111-4111-8111-111111111111`, {
     waitUntil: 'domcontentloaded'

@@ -3271,20 +3271,6 @@ function applyLanguageToDOM() {
   if (fDinein) fDinein.innerText = dict.filterDineIn || "內用";
   document.querySelector('#dining-filter-bar .dining-filter-group')?.setAttribute('aria-label', dict.diningOption);
 
-  // View History Headers & Search
-  const histTitle = document.getElementById("i18n-history-title");
-  if (histTitle) histTitle.innerText = dict.historyTitle;
-  const histSub = document.getElementById("i18n-history-sub");
-  if (histSub) histSub.innerText = dict.historySub;
-  const histSearch = document.getElementById("history-search-input");
-  if (histSearch) histSearch.placeholder = dict.historySearchPlaceholder || "搜尋訂單編號 / 顧客姓名 / 桌號...";
-  const histFAll = document.getElementById("i18n-hist-filter-all");
-  if (histFAll) histFAll.innerText = dict.historyFilterAll || "全部";
-  const histFDine = document.getElementById("i18n-hist-filter-dinein");
-  if (histFDine) histFDine.innerText = dict.historyFilterDineIn || "內用";
-  const histFTake = document.getElementById("i18n-hist-filter-takeaway");
-  if (histFTake) histFTake.innerText = dict.historyFilterTakeaway || "外帶";
-
   // BLAB Support & Contact Modal
   const blabSupportLabels = {
     "i18n-blab-support-channel": "blabSupportChannel",
@@ -4274,4 +4260,5 @@ applyLanguageToDOM = function () {
   const tableLabel=document.getElementById('table-editor-label');
   if (tableLabel) tableLabel.placeholder=t('tableNamePlaceholder');
   if (window.PaymentPOS && typeof PaymentPOS.translate === 'function') PaymentPOS.translate();
+  if (typeof posHistoryController !== "undefined") posHistoryController?.syncContext();
 };

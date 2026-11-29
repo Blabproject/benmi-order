@@ -239,6 +239,21 @@ test('Legacy Android WebView without Chrome 86+ APIs can open Live and History o
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
 
+  const historyOrder = {
+    key: 'hist-002',
+    displayKey: '1127-H002',
+    customer: 'Legacy History Guest',
+    status: 'PAID',
+    diningOption: 'dine_in',
+    tableNumber: 'A1',
+    source: 'legacy',
+    content: '2 x 特調飲品 $90',
+    subtotal: 90,
+    total: 90,
+    time: '11:30',
+    createdAt: Date.now() - 3600 * 1000
+  };
+
   await page.route('**/*', route => {
     const { hostname, pathname } = new URL(route.request().url());
     if (hostname === 'pos.test' && pathname === '/orders.html') {
@@ -246,6 +261,9 @@ test('Legacy Android WebView without Chrome 86+ APIs can open Live and History o
     }
     if (hostname === 'pos.test' && /^\/(assets|css|js)\/[\w.-]+$/.test(pathname)) {
       return route.fulfill({ path: path.join(dist, pathname.slice(1)) });
+    }
+    if (pathname === '/api/orders/history-all') {
+      return route.fulfill({ json: [historyOrder], headers: { 'Access-Control-Allow-Origin': '*' } });
     }
     if (pathname.includes('/api/payments/orders/')) {
       return route.fulfill({ json: { order_key: 'live-001', payments: [], refunds: [], paid_total: 0 } });
@@ -259,6 +277,7 @@ test('Legacy Android WebView without Chrome 86+ APIs can open Live and History o
   // Remove Web APIs introduced after Chrome 79 to reproduce older Android System WebViews
   await page.addInitScript(() => {
     window.setInterval = () => 0;
+    window.__posShiftStarted = true;
     delete Element.prototype.replaceChildren;
     delete Document.prototype.replaceChildren;
     delete DocumentFragment.prototype.replaceChildren;
@@ -280,6 +299,8 @@ test('Legacy Android WebView without Chrome 86+ APIs can open Live and History o
   });
 
   await page.goto('https://pos.test/orders.html?tenant=fixture&platform=app');
+  await page.evaluate(() => bootstrapPosApp());
+  await page.waitForFunction(() => !isFetchingOrders);
   await page.evaluate(() => {
     window.currentTenantFeatures = ['dine_in'];
     const liveOrder = {
@@ -295,24 +316,7 @@ test('Legacy Android WebView without Chrome 86+ APIs can open Live and History o
       time: '12:00',
       createdAt: Date.now()
     };
-    const historyOrder = {
-      key: 'hist-002',
-      displayKey: '1127-H002',
-      customer: 'Legacy History Guest',
-      status: 'DONE',
-      diningOption: 'dine_in',
-      tableNumber: 'A1',
-      source: 'legacy',
-      content: '2 x 特調飲品 $90',
-      subtotal: 90,
-      total: 90,
-      time: '11:30',
-      createdAt: Date.now() - 3600 * 1000
-    };
-    window.__historyFixture = [historyOrder];
     latestOrders = [liveOrder];
-    lastHistoryOrders = [historyOrder];
-    currentOrders = [historyOrder];
     applyLanguageToDOM();
     renderAll();
   });
@@ -334,10 +338,7 @@ test('Legacy Android WebView without Chrome 86+ APIs can open Live and History o
   });
 
   // 2. History card click must open #reviewModal visibly
-  await page.evaluate(() => {
-    switchTab('history');
-    renderHistory(window.__historyFixture);
-  });
+  await page.evaluate(() => switchTab('history'));
   await page.getByText('Legacy History Guest').first().click();
   await page.waitForFunction(() => {
     const modal = document.getElementById('reviewModal');
