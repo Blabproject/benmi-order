@@ -57,6 +57,7 @@ body:has(#desktop-center-auth-overlay[style*="flex"]) .my-orders-launcher { z-in
   font-size: .8rem; font-weight: 700; line-height: 1.25; box-shadow: 0 2px 6px #15203322;
 }
 body:has(.my-orders-shortcuts[open]) { overflow: hidden; }
+body:has(.my-orders-shortcuts[open]) .my-orders-launcher { visibility: hidden; }
 @media (max-width: 1023px) {
   body:has(.my-orders-launcher:not([hidden])) {
     padding-bottom: max(calc(115px + env(safe-area-inset-bottom, 12px)), calc(var(--orders-footer-height, 0px) + 84px));
