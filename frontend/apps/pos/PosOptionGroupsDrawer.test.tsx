@@ -61,7 +61,7 @@ describe('PosOptionGroupsDrawer', () => {
     const nameInput = document.querySelector<HTMLInputElement>('[data-field="name"]')!;
     expect(nameInput.value).toBe('Kích cỡ');
 
-    const helpBtn = document.querySelector<HTMLButtonElement>('[data-action="help"][data-help="required"]')!;
+    const helpBtn = document.querySelector<HTMLButtonElement>('[data-action="help"][data-help="openOnAdd"]')!;
     expect(helpBtn).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(helpBtn);
     expect(helpBtn).toHaveAttribute('aria-expanded', 'true');

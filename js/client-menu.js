@@ -29,7 +29,8 @@ function _cmT(key, vars, zhFallback, viFallback) {
 function shouldAutoOpenItemOptions(rule) {
     if (!rule) return false;
     if (Number(rule.version) !== 3) return rule.autoPopup !== false;
-    return (rule.groups || []).some(group => group.included || Number(group.minSelection ?? group.minQuantity ?? 0) > 0);
+    return rule.openOnAdd === true || (rule.groups || []).some(group =>
+        group.included || Number(group.minSelection ?? group.minQuantity ?? 0) > 0);
 }
 
 // --- FETCH DATA ---
@@ -600,7 +601,9 @@ function handleItemCardClick(catSlug, itemName, event) {
 
     const shouldBundleAutoPopup = shouldAutoOpenItemOptions(bundleRule);
 
-    if (bundleRule && shouldBundleAutoPopup) {
+    if (Number(bundleRule?.version) === 3 && bundleRule.openOnAdd === true) {
+        updateQty(catSlug, itemName, 1);
+    } else if (bundleRule && shouldBundleAutoPopup) {
         if (typeof openBundleBuilderModal === 'function') {
             openBundleBuilderModal(catSlug, itemName, currentQty > 0 ? 0 : 0);
         }

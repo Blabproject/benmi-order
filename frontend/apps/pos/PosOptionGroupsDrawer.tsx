@@ -1077,6 +1077,7 @@ export function PosOptionGroupsDrawer({
             effectiveOpts.reduce((sum, o) => sum + Number(o.quantity || 1), 0),
           ]
         : [draft.minSelection, draft.maxSelection];
+      const popupRequired = draft.included || Number(minVal) >= 1;
 
       return (
         <>
@@ -1094,25 +1095,21 @@ export function PosOptionGroupsDrawer({
           <section>
             <h3>{tr('ugRules')}</h3>
             <div className="ug-list">
-              {renderToggle(
-                'required',
-                'ugRequired',
-                draft.included ? Number(minVal) > 0 : drawer.required,
-                draft.scope === 'order' || draft.included
-                  ? null
-                  : { dataKey: 'required', textKey: 'ugRequiredHelp' },
-                Boolean(draft.included)
+              {!isOrder && renderToggle(
+                'openOnAdd',
+                'ugOpenOnAdd',
+                popupRequired || draft.openOnAdd === true,
+                { dataKey: 'openOnAdd', textKey: 'ugOpenOnAddHelp' },
+                popupRequired
               )}
-              {draft.included || drawer.required
-                ? renderStepper(
-                    'minSelection',
-                    'ugMin',
-                    minVal,
-                    1,
-                    Boolean(draft.included),
-                    drawer.ruleErrors.minSelection || ''
-                  )
-                : null}
+              {renderStepper(
+                'minSelection',
+                'ugMin',
+                minVal,
+                0,
+                Boolean(draft.included),
+                drawer.ruleErrors.minSelection || ''
+              )}
               {renderStepper(
                 'maxSelection',
                 'ugMax',

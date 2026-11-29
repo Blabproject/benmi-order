@@ -90,7 +90,7 @@ function makeBlankGroupDraft(scope: 'item' | 'order', name = ''): OptionGroupDra
     maxSelection: 1,
     allowRepeats: false,
     included: false,
-    autoPopup: false,
+    openOnAdd: false,
     i18n: {},
     options: [],
     sources: [],
@@ -185,7 +185,7 @@ function makeGroupDraftFromEntity(
     maxSelection,
     allowRepeats,
     included,
-    autoPopup: Boolean(included || minSelection > 0),
+    openOnAdd: group.scope !== 'order' && group.openOnAdd === true,
     options: (group.options || []).map((o) => cloneValue(o)),
     sources: cloneValue(group.sources || []),
     itemIds: group.scope === 'order' ? [] : computeAffectedProductIds(group, catalog),
@@ -218,7 +218,7 @@ function validateRouteAndDraft(
   catalog: OptionCatalogDto | null,
   locale: PosLocale
 ): { error: string; ruleErrors: OptionDrawerState['ruleErrors'] } {
-  const { route, draft, required } = state;
+  const { route, draft } = state;
   if (route.page === 'product') {
     const p = draft as ProductDraft;
     if (!String(p.name || '').trim()) {
@@ -228,7 +228,7 @@ function validateRouteAndDraft(
   }
   if (route.page === 'group') {
     const g = draft as OptionGroupDraft;
-    const ruleErrors = computeSelectionErrors(g, required, catalog, locale);
+    const ruleErrors = computeSelectionErrors(g, catalog, locale);
     if (!String(g.name || '').trim()) {
       return { error: translatePos(locale, 'ugInvalid'), ruleErrors };
     }
@@ -569,7 +569,6 @@ export function createOptionGroupsStore(bridge: OptionGroupsHostBridge) {
         kind: 'product',
         draft,
         original: entitySnapshot('product', draft),
-        required: false,
         ruleErrors: {},
         optionsOnly,
         stack: [],
@@ -626,7 +625,6 @@ export function createOptionGroupsStore(bridge: OptionGroupsHostBridge) {
           kind: 'group',
           draft: blank,
           original: entitySnapshot('group', blank),
-          required: false,
           ruleErrors: {},
           optionsOnly: false,
           stack: [],
@@ -669,7 +667,6 @@ export function createOptionGroupsStore(bridge: OptionGroupsHostBridge) {
         : { page: 'group' }
     );
 
-    const required = Boolean(draft.included || Number(draft.minSelection) > 0);
     if (!wasOpen) bridge.onDrawerOpenChange?.(true);
     setSnapshot((prev) => ({
       ...prev,
@@ -679,7 +676,6 @@ export function createOptionGroupsStore(bridge: OptionGroupsHostBridge) {
         kind: 'group',
         draft,
         original: entitySnapshot('group', draft),
-        required,
         ruleErrors: {},
         optionsOnly: false,
         stack: [],
@@ -819,7 +815,6 @@ export function createOptionGroupsStore(bridge: OptionGroupsHostBridge) {
         kind: 'group',
         draft,
         original: entitySnapshot('group', draft),
-        required: false,
         ruleErrors: {},
         optionsOnly: false,
         stack: [scopeEntry],
@@ -936,22 +931,11 @@ export function createOptionGroupsStore(bridge: OptionGroupsHostBridge) {
         const g = next.draft as OptionGroupDraft;
         if (field === 'name') {
           g.name = String(value);
-        } else if (field === 'required') {
-          const req = Boolean(value);
-          next.required = req;
-          if (req && Number(g.minSelection) < 1) {
-            g.minSelection = 1;
-          } else if (!req) {
-            g.minSelection = 0;
-          }
-          g.autoPopup = Boolean(g.included || Number(g.minSelection) > 0);
+        } else if (field === 'openOnAdd') {
+          g.openOnAdd = Boolean(value);
         } else if (field === 'minSelection') {
           const raw = String(value).trim();
           g.minSelection = raw === '' ? '' : Number(raw);
-          if (raw !== '' && Number.isFinite(Number(raw)) && Number(raw) >= 1) {
-            next.required = true;
-          }
-          g.autoPopup = Boolean(g.included || Number(g.minSelection) > 0);
         } else if (field === 'maxSelection') {
           const raw = String(value).trim();
           g.maxSelection = raw === '' ? '' : Number(raw);
@@ -964,9 +948,7 @@ export function createOptionGroupsStore(bridge: OptionGroupsHostBridge) {
             const [minC, maxC] = computeSelectionRules({ ...g, included: true }, snapshot.catalog);
             g.minSelection = minC;
             g.maxSelection = maxC;
-            next.required = true;
           }
-          g.autoPopup = Boolean(g.included || Number(g.minSelection) > 0);
         } else if (field.startsWith('i18n.')) {
           const parts = field.split('.');
           const loc = parts[1];
@@ -974,7 +956,7 @@ export function createOptionGroupsStore(bridge: OptionGroupsHostBridge) {
           if (loc && prop) g.i18n = writeI18nValue(g.i18n, loc, prop, String(value));
         }
 
-        next.ruleErrors = computeSelectionErrors(g, next.required, snapshot.catalog, locale);
+        next.ruleErrors = computeSelectionErrors(g, snapshot.catalog, locale);
         next.error = next.ruleErrors.minSelection || next.ruleErrors.maxSelection || '';
         return next;
       }
@@ -1077,23 +1059,19 @@ export function createOptionGroupsStore(bridge: OptionGroupsHostBridge) {
       const curMin = Number(g.minSelection || 0);
       const curMax = Number(g.maxSelection || 0);
       if (key === 'minSelection') {
-        const minBound = next.required ? 1 : 0;
-        const nextMin = Math.min(999, Math.max(minBound, curMin + delta));
+        const nextMin = Math.min(999, Math.max(0, curMin + delta));
         g.minSelection = nextMin;
         if (nextMin > curMax) {
           g.maxSelection = nextMin;
         }
-        next.required = nextMin >= 1;
-        g.autoPopup = Boolean(g.included || nextMin > 0);
       } else {
         const nextMax = Math.min(999, Math.max(1, curMax + delta));
         g.maxSelection = nextMax;
         if (nextMax < curMin) {
-          g.minSelection = next.required ? Math.max(1, nextMax) : nextMax;
-          g.autoPopup = Boolean(g.included || Number(g.minSelection) > 0);
+          g.minSelection = nextMax;
         }
       }
-      next.ruleErrors = computeSelectionErrors(g, next.required, snapshot.catalog, locale);
+      next.ruleErrors = computeSelectionErrors(g, snapshot.catalog, locale);
       next.error = next.ruleErrors.minSelection || next.ruleErrors.maxSelection || '';
       return next;
     });
@@ -1104,7 +1082,7 @@ export function createOptionGroupsStore(bridge: OptionGroupsHostBridge) {
     updateDrawer((prev) => {
       if (prev.kind !== 'group' || prev.route.page !== 'group') return prev;
       const g = prev.draft as OptionGroupDraft;
-      const ruleErrors = computeSelectionErrors(g, prev.required, snapshot.catalog, locale);
+      const ruleErrors = computeSelectionErrors(g, snapshot.catalog, locale);
       return {
         ...prev,
         ruleErrors,
@@ -1741,7 +1719,9 @@ export function createOptionGroupsStore(bridge: OptionGroupsHostBridge) {
       if (targetDraft.i18n !== undefined) {
         payload.i18n = cleanI18n(targetDraft.i18n);
       }
-      if (kind === 'group' && Array.isArray(payload.options)) {
+      if (kind === 'group') {
+        const group = targetDraft as OptionGroupDraft;
+        payload.autoPopup = group.included || Number(group.minSelection) > 0 || group.openOnAdd === true;
         payload.options = (payload.options as OptionCatalogOptionDto[]).map((opt) =>
           opt && opt.i18n !== undefined ? { ...opt, i18n: cleanI18n(opt.i18n) } : opt
         );

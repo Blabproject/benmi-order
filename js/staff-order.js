@@ -171,6 +171,9 @@ window.StaffOrder = (() => {
     const resolveFn = typeof resolveCatalogItem === 'function' ? resolveCatalogItem : (window.resolveCatalogItem || (() => null));
     const itemInfo = resolveFn(key);
     const bundleRule = itemInfo?.bundleRule || itemInfo?.targetItem?.bundleRule;
+    if (Number(bundleRule?.version) === 3) {
+      return (bundleRule.groups || []).some(group => group.included || Number(group.minSelection ?? group.minQuantity ?? 0) > 0);
+    }
     if (bundleRule && typeof shouldAutoOpenItemOptions === 'function' && shouldAutoOpenItemOptions(bundleRule)) {
       return true;
     }

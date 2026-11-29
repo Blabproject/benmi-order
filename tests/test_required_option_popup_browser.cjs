@@ -27,7 +27,7 @@ async function pageFor(browser, lang, viewport) {
   return page;
 }
 
-test('required toggle alone controls POS saving and mobile option popup behavior', async () => {
+test('POS separates the optional popup from minimum selection and mobile opens the right portion', async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
   try {
     for (const lang of ['vi', 'zh-TW']) {
@@ -63,30 +63,42 @@ test('required toggle alone controls POS saving and mobile option popup behavior
       await pos.locator('[data-field="option.name"]').fill(lang === 'vi' ? 'Thêm trứng' : '加蛋');
       await pos.locator('[data-field="option.price"]').fill('5');
       await pos.locator('[data-action="apply"]').click();
-      assert.equal(await pos.locator('[data-field="required"]').isChecked(), false);
-      assert.equal(await pos.locator('[data-field="autoPopup"]').count(), phase === 'before' ? 1 : 0);
-      await shot(pos, `pos-${lang}`);
-      if (phase !== 'before') {
-        // Native pointer, label and keyboard events must all retain their state after rerender.
-        await pos.locator('[data-field="required"]').click();
-        assert.equal(await pos.locator('[data-field="minSelection"]').inputValue(), '1');
-        await pos.locator('label[for="ug-required"]').click();
+      if (phase === 'before') {
         assert.equal(await pos.locator('[data-field="required"]').isChecked(), false);
-        await pos.locator('[data-field="required"]').focus();
-        await pos.keyboard.press('Space');
-        assert.equal(await pos.locator('[data-field="required"]').isChecked(), true);
+        assert.equal(await pos.locator('[data-field="autoPopup"]').count(), 1);
+      } else {
+        const popup = pos.locator('[data-field="openOnAdd"]');
+        const minimum = pos.locator('[data-field="minSelection"]');
+        const label = pos.locator('label[for="ug-openOnAdd"]');
+        assert.equal(await label.textContent(), lang === 'vi' ? 'Hiện cửa sổ tùy chọn tự động' : '自動顯示選項視窗');
+        assert.equal(await popup.isChecked(), false);
+        await pos.locator('[data-key="minSelection"][data-delta="1"]').click();
+        assert.equal(await minimum.inputValue(), '1');
+        assert.equal(await popup.isChecked(), true);
+        assert.equal(await popup.isDisabled(), true);
+        await pos.locator('[data-key="minSelection"][data-delta="-1"]').click();
+        assert.equal(await minimum.inputValue(), '0');
+        assert.equal(await popup.isChecked(), false);
+        assert.equal(await popup.isEnabled(), true);
+        await label.click();
+        assert.equal(await popup.isChecked(), true);
+        await minimum.fill('2');
+        assert.equal(await popup.isDisabled(), true);
+        await minimum.fill('0');
+        assert.equal(await popup.isChecked(), true);
         await pos.locator('[data-action="save"]').click();
-        assert.equal(await pos.evaluate(() => posts[0].minSelection), 1);
-        assert.equal(await pos.evaluate(() => posts[0].autoPopup), true);
+        assert.equal(await pos.evaluate(() => posts[0].minSelection), 0);
+        assert.equal(await pos.evaluate(() => posts[0].openOnAdd), true);
         await pos.evaluate(() => UnifiedMenu.group(testCatalog.groups[0].id));
-        assert.equal(await pos.locator('[data-field="required"]').isChecked(), true);
-        await pos.locator('[data-field="required"]').click();
+        assert.equal(await popup.isChecked(), true);
+        assert.equal(await minimum.inputValue(), '0');
+        await popup.focus();
+        await pos.keyboard.press('Space');
         await pos.locator('[data-action="save"]').click();
         assert.equal(await pos.evaluate(() => posts[1].minSelection), 0);
-        assert.equal(await pos.evaluate(() => posts[1].autoPopup), false);
-        await pos.evaluate(() => UnifiedMenu.group(testCatalog.groups[0].id));
-        assert.equal(await pos.locator('[data-field="required"]').isChecked(), false);
+        assert.equal(await pos.evaluate(() => posts[1].openOnAdd), false);
       }
+      await shot(pos, `pos-${lang}`);
       assert.deepEqual(errors, []);
       await pos.close();
 
@@ -139,6 +151,22 @@ test('required toggle alone controls POS saving and mobile option popup behavior
         assert.equal(await page.evaluate(() => Object.values(cart)[0]), 2);
         await shot(page, `liff-required-${lang}`);
         await page.locator('[data-close]').click();
+        await page.evaluate(() => {
+          const rule = bootstrapData.catalog[0].items[0].bundleRule;
+          rule.groups[0].minSelection = 0;
+          rule.openOnAdd = true;
+        });
+        await page.locator('.card-main').click();
+        await page.locator('#unified-option-modal').waitFor({ state: 'visible' });
+        assert.equal(await page.evaluate(() => Object.values(cart)[0]), 2);
+        await page.locator('[data-confirm]').click();
+        assert.equal(await page.evaluate(() => Object.values(cart)[0]), 3);
+        assert.equal(await page.evaluate(() => Object.values(bundleCartData)[0][2].groups[0].items.length), 0);
+        await page.evaluate(() => {
+          const rule = bootstrapData.catalog[0].items[0].bundleRule;
+          delete rule.openOnAdd;
+          rule.groups[0].minSelection = 1;
+        });
         await page.locator('.card-main').click();
         await page.locator('#unified-option-modal').waitFor({ state: 'visible' });
       }

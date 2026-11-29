@@ -962,6 +962,25 @@ test('autoPopup is derived from required or included groups and ignores legacy i
   await ok(await f.save('group', { ...requiredGroup, revision: savedDrink.revision, minSelection: 0, autoPopup: true }));
   c = await f.api.loadOptionCatalog(f.env, 'a');
   assert.equal(f.api.projectOptionRule(c, 'a_main').autoPopup, false);
+
+  await ok(await f.save('group', { ...optionalGroup, revision: savedSpice.revision, openOnAdd: true }));
+  c = await f.api.loadOptionCatalog(f.env, 'a');
+  savedSpice = c.groups.find((g) => g.id === 'a_spice');
+  rule = f.api.projectOptionRule(c, 'a_main');
+  assert.equal(rule.openOnAdd, true);
+  assert.equal(savedSpice.minSelection, 0);
+  const emptyAddOns = [{ itemId: 'a_main', quantity: 1, subtotal: 100,
+    bundleSelections: { portions: [{ groups: rule.groups.map(group => ({ groupId: group.id, items: [] })) }] } }];
+  assert.equal((await f.api.validateUnifiedOrderItems(f.env, 'a', emptyAddOns)).valid, true);
+
+  await ok(await f.save('group', { ...optionalGroup, revision: savedSpice.revision }));
+  c = await f.api.loadOptionCatalog(f.env, 'a');
+  savedSpice = c.groups.find((g) => g.id === 'a_spice');
+  assert.equal(savedSpice.openOnAdd, true);
+  await ok(await f.save('group', { ...optionalGroup, revision: savedSpice.revision, openOnAdd: false }));
+  c = await f.api.loadOptionCatalog(f.env, 'a');
+  savedSpice = c.groups.find((g) => g.id === 'a_spice');
+  assert.equal(f.api.projectOptionRule(c, 'a_main').openOnAdd, undefined);
   await ok(await f.save('group', { ...optionalGroup, revision: savedSpice.revision, included: true, autoPopup: false }));
   c = await f.api.loadOptionCatalog(f.env, 'a');
   assert.equal(f.api.projectOptionRule(c, 'a_main').autoPopup, true);

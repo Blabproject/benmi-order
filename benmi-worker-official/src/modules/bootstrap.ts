@@ -204,6 +204,7 @@ export interface BootstrapBundleGroup {
 export interface BootstrapBundleRule {
   version: number;
   autoPopup?: boolean;
+  openOnAdd?: boolean;
   groups: BootstrapBundleGroup[];
 }
 
