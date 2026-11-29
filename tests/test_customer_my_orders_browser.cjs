@@ -133,6 +133,9 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     assert.equal(submitted.items[0].itemId, 'meal');
     assert.deepEqual(await page.evaluate(() => ({ cart: window.cart, submitting: window.isSubmitting,
       pending: sessionStorage.getItem('order_detail_pending:fixture') })), { cart: {}, submitting: false, pending: null });
+    await dialog.locator('.my-orders-card').getByRole('button', { name: '返回菜單' }).click();
+    await dialog.waitFor({ state: 'hidden' });
+    assert.equal(await page.evaluate(() => window.scrollY), 0);
     assert.ok(currentReads >= 4);
     assert.deepEqual(errors, []);
   } finally {

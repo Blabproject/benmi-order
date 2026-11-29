@@ -25,6 +25,7 @@
     let navigating = false;
     let account = null;
     let refreshing = false;
+    let returnToMenuTop = false;
 
     function node(tag, className, value) {
         const el = document.createElement(tag);
@@ -258,6 +259,7 @@
             details.append(node('summary', '', tx('details')), detailItems(detail));
             card.append(details);
             if (terminal.has(order.status)) card.append(action('reorder', () => preview(order.id)));
+            else if (returnToMenuTop) card.append(action('menu', close));
         } else {
             card.append(action('details', () => loadDetail(order.id)));
         }
@@ -465,6 +467,8 @@
         content.replaceChildren();
         if (trigger?.offsetWidth) trigger.focus({ preventScroll: true });
         trigger = null;
+        if (returnToMenuTop) window.scrollTo(0, 0);
+        returnToMenuTop = false;
         if (/^#my-orders(?:\/|$)/.test(location.hash)) history.replaceState(history.state, '', location.pathname + location.search);
         void refresh();
     }
@@ -546,7 +550,9 @@
         track(result) {
             const id = result?.orderId || result?.key;
             if (!id || !accessToken()) return false;
-            return open(null, id);
+            const opened = open(null, id);
+            returnToMenuTop = opened;
+            return opened;
         },
     };
 
