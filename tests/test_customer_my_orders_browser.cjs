@@ -108,7 +108,7 @@ test('customer storefront tracks status and reorders at the confirmed current pr
 
     status = 'PICKED_UP';
     await page.evaluate(() => window.__ordersRefresh.forEach(refresh => refresh()));
-    await dialog.getByText('已完成', { exact: true }).waitFor();
+    await dialog.locator('.my-orders-pill[data-tone=done]').getByText('已完成', { exact: true }).waitFor();
     assert.equal(await dialog.getByRole('button', { name: '歷史訂單' }).getAttribute('aria-pressed'), 'true');
     assert.equal(await floating.isHidden(), true);
     await dialog.getByRole('button', { name: '歷史訂單' }).click();
