@@ -2,7 +2,7 @@
 
 ## Mục tiêu
 
-Đặt một lối vào ở đầu thực đơn, với hai tab Đơn hiện tại và Lịch sử đơn. Khi Worker xác nhận đơn mới, mở thẳng màn hình theo dõi cho khách đã đăng nhập LINE. Nút quay lại đưa khách về menu. Thanh phía trên giỏ hàng ưu tiên đơn sẵn sàng và biến mất khi quán xử lý xong đơn cuối cùng.
+Đặt nút nổi hình hóa đơn phía trên giỏ hàng. Menu cung 90° mở hai mục Đơn hiện tại và Lịch sử đơn. Nút hiển thị số đơn đang xử lý và mở rộng để hiện trạng thái, ưu tiên đơn sẵn sàng. Khi khách cuộn thực đơn, nút thu gọn về hình tròn. Khi Worker xác nhận đơn mới, mở thẳng màn hình theo dõi cho khách đã đăng nhập LINE. Nút quay lại đưa khách về menu.
 
 ## Luồng dữ liệu
 

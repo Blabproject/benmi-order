@@ -34,9 +34,13 @@ test('customer storefront tracks status and reorders at the confirmed current pr
   let status = 'ACCEPTED';
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => {
+    const external = new URLSearchParams(location.search).has('external');
+    window.__signedIn = !external || new URLSearchParams(location.search).has('signed_in');
     window.liff = {
-      init: async () => {}, isLoggedIn: () => true, isInClient: () => true, getAccessToken: () => 'synthetic-token',
+      init: async () => {}, isLoggedIn: () => window.__signedIn, isInClient: () => !external,
+      getAccessToken: () => 'synthetic-token',
       getProfile: async () => ({ userId: 'U' + 'a'.repeat(32), displayName: 'Fixture Customer' }),
+      login: () => { window.__loginStarted = true; },
     };
     const setIntervalOriginal = window.setInterval;
     window.__ordersRefresh = [];
@@ -91,11 +95,29 @@ test('customer storefront tracks status and reorders at the confirmed current pr
   try {
     await page.goto(origin + '/?tenant_id=fixture');
     const dialog = page.locator('#my-orders');
-    const floating = page.locator('#my-orders-active');
-    await floating.getByText('餐點製作中', { exact: false }).waitFor();
+    const floating = page.locator('#my-orders-launcher');
+    const shortcuts = page.locator('#my-orders-shortcuts');
+    const current = shortcuts.getByRole('button', { name: '進行中' });
+    const history = shortcuts.getByRole('button', { name: '歷史訂單' });
+    await floating.locator('#my-orders-fab-state').getByText('餐點製作中').waitFor();
+    assert.equal(await floating.locator('.my-orders-count').textContent(), ' 1');
     const cart = page.locator('.footer-inner');
-    assert.ok((await floating.boundingBox()).y < (await cart.boundingBox()).y);
+    const buttonBox = await floating.boundingBox();
+    assert.ok(buttonBox.y + buttonBox.height + 15 <= (await cart.boundingBox()).y);
+
     await floating.click();
+    const [currentBox, historyBox] = await Promise.all([current.boundingBox(), history.boundingBox()]);
+    assert.ok(currentBox.x > historyBox.x && currentBox.y < historyBox.y);
+    await page.keyboard.press('Escape');
+    await shortcuts.waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => !window.history.state?.myOrdersShortcuts);
+    await floating.click();
+    await page.goBack();
+    await shortcuts.waitFor({ state: 'hidden' });
+    await floating.click();
+    await current.click();
+    await dialog.getByRole('heading', { name: '餐點製作中' }).waitFor();
+    await dialog.getByRole('button', { name: '查看訂單明細' }).click();
     await dialog.getByRole('heading', { name: '餐點製作中' }).waitFor();
     assert.equal(await dialog.locator('.my-orders-code').textContent(), 'A028');
     await dialog.getByText('查看訂單明細', { exact: true }).click();
@@ -110,7 +132,7 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     await page.evaluate(() => window.__ordersRefresh.forEach(refresh => refresh()));
     await dialog.locator('.my-orders-pill[data-tone=done]').getByText('已完成', { exact: true }).waitFor();
     assert.equal(await dialog.getByRole('button', { name: '歷史訂單' }).getAttribute('aria-pressed'), 'true');
-    assert.equal(await floating.isHidden(), true);
+    assert.equal(await floating.locator('.my-orders-count').isHidden(), true);
     await dialog.getByRole('button', { name: '歷史訂單' }).click();
     await dialog.getByRole('button', { name: '再次訂購' }).click();
     await dialog.getByText('原價 NT$100，目前 NT$135', { exact: true }).waitFor();
@@ -137,6 +159,29 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     await dialog.waitFor({ state: 'hidden' });
     await page.waitForFunction(() => window.scrollY === 0);
     assert.ok(currentReads >= 4);
+
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto(origin + '/?tenant_id=fixture&external=1');
+    await page.locator('#desktop-center-auth-overlay').waitFor();
+    assert.equal(await page.locator('#desktop-auth-bar').isHidden(), true);
+    const signedOutReads = currentReads;
+    await floating.click();
+    await page.mouse.click(16, 16);
+    await shortcuts.waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => !window.history.state?.myOrdersShortcuts);
+    await floating.click();
+    await history.click();
+    const login = dialog.getByRole('button', { name: '登入 LINE' });
+    await login.waitFor();
+    assert.equal(await dialog.getByRole('button', { name: '歷史訂單' }).getAttribute('aria-pressed'), 'true');
+    assert.equal(currentReads, signedOutReads);
+    await login.click();
+    await page.waitForFunction(() => window.__loginStarted);
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('my_orders_tab:fixture')), 'history');
+    status = 'PICKED_UP';
+    await page.goto(origin + '/?tenant_id=fixture&external=1&signed_in=1');
+    await dialog.getByRole('button', { name: '再次訂購' }).waitFor();
+    assert.equal(await dialog.getByRole('button', { name: '歷史訂單' }).getAttribute('aria-pressed'), 'true');
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

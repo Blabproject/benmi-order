@@ -1,16 +1,17 @@
 /* Customer order tracking and history for the storefront. */
 (function () {
     const dialog = document.getElementById('my-orders');
-    if (!dialog || window.isStaffOrderMode) {
-        document.querySelectorAll('[data-my-orders-open]').forEach(button => { button.hidden = true; });
-        return;
-    }
+    const launcher = document.getElementById('my-orders-launcher');
+    const shortcuts = document.getElementById('my-orders-shortcuts');
+    if (!dialog || !launcher || !shortcuts || window.isStaffOrderMode) return;
 
     const content = document.getElementById('my-orders-content');
     const back = document.getElementById('my-orders-back');
     const backLabel = document.getElementById('my-orders-back-label');
     const announcement = document.getElementById('my-orders-announcement');
-    const activeBar = document.getElementById('my-orders-active');
+    const launcherStatus = document.getElementById('my-orders-launcher-status');
+    const launcherState = document.getElementById('my-orders-fab-state');
+    const launcherHint = document.getElementById('my-orders-fab-hint');
     const tabs = [...dialog.querySelectorAll('[data-orders-tab]')];
     const badges = [...document.querySelectorAll('[data-my-orders-count]'), document.getElementById('my-orders-current-count')];
     const tx = (key, variables) => ct('my_orders_' + key, variables);
@@ -39,17 +40,6 @@
         button.type = 'button';
         button.addEventListener('click', handler);
         return button;
-    }
-
-    function icon(path) {
-        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('aria-hidden', 'true');
-        const child = document.createElementNS(svg.namespaceURI, 'path');
-        for (const [key, value] of Object.entries({ d: path, fill: 'none', stroke: 'currentColor',
-            'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })) child.setAttribute(key, value);
-        svg.append(child);
-        return svg;
     }
 
     function accessToken() {
@@ -110,19 +100,11 @@
             badge.textContent = count ? ' ' + (badge.id ? '(' + count + ')' : count) : '';
         });
         activeOrder = data?.orders.find(order => order.status === 'DONE') || data?.orders[0] || null;
-        activeBar.hidden = !activeOrder;
-        if (!activeOrder) return;
-        const state = status(activeOrder);
-        activeBar.dataset.tone = state.tone;
-        const paths = {
-            waiting: 'M12 8v4l2 2m7-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
-            preparing: 'M3 10h18M5 10v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8M9 5a3 3 0 0 1 6 0M4 7l16-3',
-            ready: 'M5 8h14l1 12H4L5 8Zm4 0V6a3 3 0 0 1 6 0v2',
-        };
-        const copy = node('span', 'my-orders-active-copy');
-        copy.append(node('strong', '', [code(activeOrder), tx(state.key)].filter(Boolean).join(' · ')),
-            node('span', '', tx(state.hint)));
-        activeBar.replaceChildren(icon(paths[state.tone]), copy, icon('m9 18 6-6-6-6'));
+        const state = activeOrder ? status(activeOrder) : null;
+        launcher.dataset.tone = state?.tone || '';
+        launcherState.textContent = state ? tx(state.key) : '';
+        if (state) launcherHint.hidden = true;
+        launcherStatus.textContent = state ? tx('active_count', { n: count }) + ' · ' + tx(state.key) : '';
     }
 
     function setTab(next) {
@@ -140,8 +122,10 @@
     function showError(error, retry) {
         if (error.message === 'LINE_LOGIN_REQUIRED') {
             message('login', !accessToken() ? 'login_button' : 'retry', () => {
-                if (!accessToken()) triggerDesktopLineLogin();
-                else retry();
+                if (accessToken()) return retry();
+                try { sessionStorage.setItem('my_orders_tab:' + getTenantIdFromUrl(), tab); } catch {}
+                close();
+                void triggerDesktopLineLogin();
             });
         } else {
             message('error', 'retry', retry);
@@ -477,20 +461,21 @@
         void refresh();
     }
 
-    function open(opener = null, id = null) {
+    function open(opener = null, id = null, next = 'current') {
         if (!dialog.open) {
             if (typeof dialog.showModal !== 'function') return false;
             trigger = opener;
             dialog.showModal();
             back.focus();
         }
-        const generation = view;
         if (id) void loadDetail(id);
-        else if (accessToken()) void loadList('current');
+        else if (accessToken()) void loadList(next);
         else {
+            setTab(next);
+            const generation = view;
             message('loading');
             ensureLiffReady().catch(() => {}).then(() => {
-                if (dialog.open && generation === view) void loadList('current');
+                if (dialog.open && generation === view) void loadList(next);
             });
         }
         return true;
@@ -541,8 +526,62 @@
         }
     }
 
-    document.querySelectorAll('[data-my-orders-open]').forEach(button => button.addEventListener('click', () => open(button)));
-    activeBar.addEventListener('click', () => open(activeBar, activeOrder?.id));
+    function closeShortcuts() {
+        if (!shortcuts.open) return;
+        shortcuts.close();
+        if (history.state?.myOrdersShortcuts) history.back();
+    }
+
+    const footer = document.querySelector('#page-body-content .footer');
+    function positionLauncher() {
+        const height = footer?.offsetHeight || 0;
+        document.documentElement.style.setProperty('--orders-footer-height', height + 'px');
+        document.documentElement.style.setProperty('--orders-bottom-inset', height ? '0px' : 'env(safe-area-inset-bottom, 0px)');
+    }
+    positionLauncher();
+    if (footer && typeof ResizeObserver !== 'undefined') new ResizeObserver(positionLauncher).observe(footer);
+    window.addEventListener('resize', positionLauncher);
+
+    let scrollEnd;
+    window.addEventListener('scroll', () => {
+        launcherHint.hidden = true;
+        launcher.dataset.scrolling = '';
+        clearTimeout(scrollEnd);
+        scrollEnd = setTimeout(() => { delete launcher.dataset.scrolling; }, 180);
+    }, { passive: true });
+
+    launcher.hidden = typeof shortcuts.showModal !== 'function';
+    if (!launcher.hidden) {
+        try {
+            if (!localStorage.getItem('my_orders_fab_seen')) {
+                localStorage.setItem('my_orders_fab_seen', '1');
+                launcherHint.hidden = false;
+                setTimeout(() => { launcherHint.hidden = true; }, 5000);
+            }
+        } catch {}
+    }
+    launcher.addEventListener('click', () => {
+        launcherHint.hidden = true;
+        shortcuts.showModal();
+        launcher.setAttribute('aria-expanded', 'true');
+        if (!history.state?.myOrdersShortcuts) history.pushState({ ...history.state, myOrdersShortcuts: true }, '');
+    });
+    shortcuts.addEventListener('close', () => launcher.setAttribute('aria-expanded', 'false'));
+    shortcuts.addEventListener('cancel', event => {
+        event.preventDefault();
+        closeShortcuts();
+    });
+    shortcuts.addEventListener('click', event => {
+        if (event.target === shortcuts) closeShortcuts();
+    });
+    document.getElementById('my-orders-shortcuts-close').addEventListener('click', closeShortcuts);
+    window.addEventListener('popstate', () => {
+        if (shortcuts.open && !history.state?.myOrdersShortcuts) shortcuts.close();
+    });
+    shortcuts.querySelectorAll('[data-my-orders-shortcut]').forEach(button => button.addEventListener('click', () => {
+        closeShortcuts();
+        open(launcher, null, button.dataset.myOrdersShortcut);
+    }));
     back.addEventListener('click', () => selected ? loadList(tab) : close());
     tabs.forEach(button => button.addEventListener('click', () => loadList(button.dataset.ordersTab)));
     dialog.addEventListener('close', closed);
@@ -563,7 +602,19 @@
     window.addEventListener('DOMContentLoaded', () => {
         const deepLink = location.hash.match(/^#my-orders(?:\/([a-zA-Z0-9_-]{1,160}))?$/);
         ensureLiffReady().catch(() => {}).then(() => {
-            if (deepLink && !dialog.open) open(null, accessToken() ? deepLink[1] : null);
+            const token = accessToken();
+            let savedTab;
+            if (token) {
+                const key = 'my_orders_tab:' + getTenantIdFromUrl();
+                try {
+                    savedTab = sessionStorage.getItem(key);
+                    sessionStorage.removeItem(key);
+                } catch {}
+            }
+            if (!dialog.open) {
+                if (deepLink) open(null, token ? deepLink[1] : null);
+                else if (savedTab === 'current' || savedTab === 'history') open(launcher, null, savedTab);
+            }
             void refresh();
         });
     });

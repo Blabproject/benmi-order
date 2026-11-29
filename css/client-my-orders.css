@@ -1,26 +1,72 @@
-[data-my-orders-open][hidden], #my-orders-active[hidden], [data-my-orders-count][hidden], #my-orders-current-count[hidden] { display: none; }
-body:has(#desktop-auth-logged-in[style*="flex"]) #desktop-auth-bar[style*="block"] ~ #store-header-box .my-orders-entry--store { display: none; }
-.my-orders-entry {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none;
-  min-height: 48px; padding: 0 9px; border-radius: 10px; border: 1px solid #dbe3ed;
-  background: white; color: #172133; font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer;
+[data-my-orders-count][hidden], #my-orders-current-count[hidden], .my-orders-launcher[hidden], .my-orders-fab-hint[hidden] { display: none; }
+.my-orders-fab, .my-orders-shortcut {
+  position: fixed; display: grid; place-items: center; border: 0; border-radius: 50%;
+  cursor: pointer; font: inherit; box-shadow: 0 5px 16px #15203338;
+  --orders-right: max(16px, env(safe-area-inset-right, 0px));
+  --orders-bottom: calc(var(--orders-footer-height, 0px) + 16px + var(--orders-bottom-inset, env(safe-area-inset-bottom, 0px)));
 }
-.my-orders-entry--auth { margin-left: auto; background: #172133; color: #fff; border-color: #64748b; }
-.my-orders-entry svg, .my-orders-header svg, .my-orders-active svg { width: 18px; height: 18px; flex: none; }
-.my-orders-count { display: grid; place-items: center; min-width: 20px; min-height: 20px; padding: 0 3px; border-radius: 99px; color: #fff; background: #087e3d; font-size: .72rem; }
-.footer:has(#my-orders-active:not([hidden])) { flex-direction: column; align-items: center; }
-.my-orders-active {
-  width: calc(100% - 28px); max-width: 572px; min-height: 54px; margin: 7px auto 0; padding: 6px 12px;
-  display: flex; align-items: center; gap: 10px; text-align: left; border: 0; border-radius: 12px;
-  background: #eaf7ee; color: #096333; font: inherit; cursor: pointer;
+.my-orders-fab {
+  right: var(--orders-right); bottom: var(--orders-bottom); width: 56px; height: 56px;
+  background: #172133; color: #fff;
 }
-.my-orders-active[data-tone="waiting"] { background: #fff3de; color: #80500b; }
-.my-orders-active[data-tone="ready"] { background: #087e3d; color: #fff; }
-.my-orders-active-copy { flex: 1; min-width: 0; }
-.my-orders-active-copy strong, .my-orders-active-copy span { display: block; }
-.my-orders-active-copy span { font-size: .76rem; margin-top: 2px; }
+.my-orders-launcher { z-index: 110; }
+.my-orders-fab-state { display: none; }
+.my-orders-launcher[data-tone]:not([data-tone=""]):not([data-scrolling]) {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: max-content; max-width: min(245px, 75vw); padding: 0 15px; border-radius: 28px;
+}
+.my-orders-launcher[data-tone]:not([data-tone=""]):not([data-scrolling]) .my-orders-fab-state {
+  display: block; font-size: .86rem; line-height: 1.2; font-weight: 700;
+}
+.my-orders-fab-hint {
+  position: absolute; right: calc(100% + 10px); top: 50%; transform: translateY(-50%);
+  min-width: max-content; padding: 7px 10px; border-radius: 8px; background: #172133;
+  color: #fff; font-size: .8rem; font-weight: 700; pointer-events: none;
+}
+body:has(#desktop-center-auth-overlay[style*="flex"]) .my-orders-launcher { z-index: 10001; }
+.my-orders-launcher[data-tone="waiting"] { background: #80500b; }
+.my-orders-launcher[data-tone="preparing"] { background: #156057; }
+.my-orders-launcher[data-tone="ready"] { background: #08723a; box-shadow: 0 0 0 4px #c9f1db, 0 5px 16px #15203338; }
+.my-orders-count {
+  position: absolute; top: -5px; right: -4px; display: grid; place-items: center; min-width: 22px; min-height: 22px;
+  padding: 0 3px; border: 2px solid #fff; border-radius: 99px; background: #08723a; color: #fff;
+  font-size: .72rem; font-weight: 750;
+}
+.my-orders-fab svg { width: 24px; height: 24px; flex: none; }
+.my-orders-header svg, .my-orders-shortcut svg { width: 20px; height: 20px; }
+.my-orders-shortcuts {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; background: transparent; overflow: hidden;
+}
+.my-orders-shortcuts::backdrop { background: #1118272e; }
+.my-orders-shortcut {
+  width: 48px; height: 48px; background: #fff; color: #172133;
+  animation: my-orders-shortcut-in 240ms cubic-bezier(.22,.61,.36,1) both;
+}
+.my-orders-shortcut--current {
+  right: calc(var(--orders-right) + 4px); bottom: calc(var(--orders-bottom) + 104px);
+  --orders-enter-x: 0; --orders-enter-y: 52px;
+}
+.my-orders-shortcut--history {
+  right: calc(var(--orders-right) + 96px); bottom: calc(var(--orders-bottom) + 51px);
+  --orders-enter-x: 48px; --orders-enter-y: 30px;
+}
+.my-orders-shortcut span {
+  position: absolute; right: calc(100% + 8px); width: max-content; max-width: min(110px, 29vw);
+  padding: 7px 9px; border-radius: 8px; background: #fff; color: inherit;
+  font-size: .8rem; font-weight: 700; line-height: 1.25; box-shadow: 0 2px 6px #15203322;
+}
+body:has(.my-orders-shortcuts[open]) { overflow: hidden; }
 @media (max-width: 1023px) {
-  body:has(#my-orders-active:not([hidden])) { padding-bottom: calc(178px + env(safe-area-inset-bottom, 12px)); }
+  body:has(.my-orders-launcher:not([hidden])) {
+    padding-bottom: max(calc(115px + env(safe-area-inset-bottom, 12px)), calc(var(--orders-footer-height, 0px) + 84px));
+  }
+}
+@keyframes my-orders-shortcut-in {
+  from { opacity: 0; transform: translate(var(--orders-enter-x), var(--orders-enter-y)) scale(.75); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .my-orders-shortcut { animation: none; }
 }
 .my-orders {
   --mo-green: #08723a; --mo-border: #dce4ed; --mo-muted: #4c5a6d;
@@ -85,4 +131,4 @@ body:has(.my-orders[open]) { overflow: hidden; }
 .my-orders-quote li { padding: 9px 0; border-bottom: 1px solid var(--mo-border); }
 .my-orders-page-note { padding: 0 4px; }
 .my-orders-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.my-orders button:focus-visible, .my-orders summary:focus-visible, .my-orders-entry:focus-visible, .my-orders-active:focus-visible { outline: 2px solid #1674cc; outline-offset: 2px; }
+.my-orders button:focus-visible, .my-orders summary:focus-visible, .my-orders-fab:focus-visible, .my-orders-shortcut:focus-visible { outline: 2px solid #1674cc; outline-offset: 2px; }

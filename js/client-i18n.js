@@ -23,6 +23,8 @@
     var CLIENT_I18N = {
         'zh-TW': {
             my_orders_title: "我的訂單",
+            my_orders_close_shortcuts: "關閉訂單選單",
+            my_orders_active_count: "{n} 筆進行中",
             my_orders_menu: "返回菜單",
             my_orders_back: "返回訂單",
             my_orders_current: "進行中",
@@ -428,6 +430,8 @@
 
         'en': {
             my_orders_title: "My orders",
+            my_orders_close_shortcuts: "Close order shortcuts",
+            my_orders_active_count: "{n} orders in progress",
             my_orders_menu: "Back to menu",
             my_orders_back: "Back to orders",
             my_orders_current: "In progress",
@@ -827,6 +831,8 @@
 
         'vi': {
             my_orders_title: "Đơn hàng của tôi",
+            my_orders_close_shortcuts: "Đóng menu đơn hàng",
+            my_orders_active_count: "{n} đơn đang xử lý",
             my_orders_menu: "Quay lại menu",
             my_orders_back: "Quay lại danh sách đơn",
             my_orders_current: "Đơn hiện tại",
