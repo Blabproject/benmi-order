@@ -288,6 +288,7 @@ test('Full SQLite migrations + zhenbaochufang seed + bootstrap + config shifts +
   assert.equal(bsRes.status, 200);
   const bsData = await bsRes.json();
   assert.equal(bsData.bootstrapVersion, 9);
+  assert.equal(typeof bsData.menuCatalogRevision, 'number');
   assert.equal(bsData.tenant.operatingShifts.length, 3);
   const friedRiceCat = bsData.catalog.find(c => c.id === 'cat_zb_fried_rice');
   assert.ok(friedRiceCat, 'Category D present in catalog');

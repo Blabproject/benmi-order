@@ -30,11 +30,13 @@ test('customer storefront tracks status and reorders at the confirmed current pr
   const errors = [];
   let currentReads = 0;
   let quotePrice = 135;
+  let submitted;
   let status = 'ACCEPTED';
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => {
     window.liff = {
       init: async () => {}, isLoggedIn: () => true, isInClient: () => true, getAccessToken: () => 'synthetic-token',
+      getProfile: async () => ({ userId: 'U' + 'a'.repeat(32), displayName: 'Fixture Customer' }),
     };
     const setIntervalOriginal = window.setInterval;
     window.__ordersRefresh = [];
@@ -56,6 +58,11 @@ test('customer storefront tracks status and reorders at the confirmed current pr
           liffEndpointUrl: origin + '/?tenant_id=fixture' };
         break;
       case '/api/tenant/bootstrap': value = menu; break;
+      case '/api/create':
+        submitted = route.request().postDataJSON();
+        status = 'NEW';
+        value = { success: true, orderId: order.id, key: 'internal-order-key', displayKey: order.displayKey };
+        break;
       case '/api/customer/orders':
         assert.equal(route.request().headers().authorization, 'Bearer synthetic-token');
         currentReads++;
@@ -120,6 +127,12 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     await dialog.waitFor({ state: 'hidden' });
     assert.deepEqual(await page.evaluate(() => window.cart), { 'food_餐點 A': 1 });
     assert.equal(await page.evaluate(() => window.customizeData['food_餐點 A'][0].note), '不加蔥');
+    await page.evaluate(() => doSubmitOrderExecution('2026-11-29', '18:40'));
+    await dialog.getByRole('heading', { name: '等待店家確認' }).waitFor();
+    assert.equal(submitted.total, 135);
+    assert.equal(submitted.items[0].itemId, 'meal');
+    assert.deepEqual(await page.evaluate(() => ({ cart: window.cart, submitting: window.isSubmitting,
+      pending: sessionStorage.getItem('order_detail_pending:fixture') })), { cart: {}, submitting: false, pending: null });
     assert.ok(currentReads >= 4);
     assert.deepEqual(errors, []);
   } finally {

@@ -359,9 +359,11 @@
             const quantity = nextCart[key] || 0;
             nextCart[key] = quantity + line.quantity;
             notes[key] ||= [];
-            bundles[key] ||= [];
+            const hasGroups = Boolean(product.item.bundleRule?.groups?.length);
+            if (hasGroups) bundles[key] ||= [];
             for (const portion of line.portions) {
-                bundles[key].push({ portionIndex: bundles[key].length, groups: portion.groups });
+                if (hasGroups) bundles[key].push({ portionIndex: bundles[key].length, groups: portion.groups });
+                else if (portion.groups.length) throw new Error('REORDER_CHANGED');
                 notes[key].push({ note: [line.note, portion.note].filter(Boolean).join('\n') });
             }
         }
