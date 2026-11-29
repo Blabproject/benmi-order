@@ -309,6 +309,11 @@
         }
     }
 
+    function renderDetail(detail) {
+        content.replaceChildren(trackingCard(detail.order, detail));
+        if (!terminal.has(detail.order.status)) content.append(node('p', 'my-orders-refresh', tx('auto')));
+    }
+
     async function loadDetail(id) {
         const generation = ++view;
         selected = id;
@@ -323,8 +328,7 @@
             if (generation !== view) return;
             setTab(terminal.has(detail.order.status) ? 'history' : 'current');
             lastDetail = detail;
-            content.replaceChildren(trackingCard(detail.order, detail));
-            if (!terminal.has(detail.order.status)) content.append(node('p', 'my-orders-refresh', tx('auto')));
+            renderDetail(detail);
         } catch (error) {
             if (generation === view) showError(error, () => loadDetail(id));
         } finally {
@@ -516,7 +520,7 @@
                     if (terminal.has(detail.order.status)) setTab('history');
                     if (!wasTerminal || detail.order.status !== lastDetail.order.status) announcement.textContent = tx(status(detail.order).key);
                     lastDetail = detail;
-                    content.replaceChildren(trackingCard(detail.order, detail));
+                    renderDetail(detail);
                 }
             } else if (!selected && content.querySelector('[data-orders-tail]') && !cursor && !data.nextCursor) {
                 const cards = content.querySelectorAll('article');

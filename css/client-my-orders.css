@@ -76,8 +76,8 @@ body:has(.my-orders[open]) { overflow: hidden; }
 .my-orders-meta dt { color: var(--mo-muted); font-size: .87rem; }
 .my-orders-meta dd { margin: 0; text-align: right; font-size: .92rem; font-weight: 650; }
 .my-orders-meta .my-orders-code, .my-orders-meta .my-orders-total { font-size: 1.25rem; font-weight: 800; }
-.my-orders-details summary { min-height: 48px; display: grid; place-items: center; border-radius: 99px; border: 1px solid var(--mo-border); cursor: pointer; font-size: .88rem; font-weight: 650; }
-.my-orders-details summary::after { content: '⌄'; position: absolute; justify-self: end; margin-right: 14px; }
+.my-orders-details summary { position: relative; min-height: 48px; display: grid; place-items: center; border-radius: 99px; border: 1px solid var(--mo-border); cursor: pointer; font-size: .88rem; font-weight: 650; }
+.my-orders-details summary::after { content: '⌄'; position: absolute; right: 14px; }
 .my-orders-details[open] summary::after { content: '⌃'; }
 .my-orders-details p, .my-orders-quote li p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 5px 0; }
 .my-orders-empty, .my-orders-refresh { text-align: center; color: var(--mo-muted); padding: 12px 4px; font-size: .88rem; }
