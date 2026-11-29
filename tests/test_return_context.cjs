@@ -12,7 +12,7 @@ let currentOrderKey = null;
 let pendingNewOrders = [];
 let unacknowledgedAppends = new Map();
 let currentStoreStatus = 'open';
-let lastHistoryOrders = [];
+let archivedOrders = [];
 let latestOrders = [];
 
 const mockDom = {
@@ -65,9 +65,9 @@ const sandbox = {
   latestOrders,
   get latestOrders() { return latestOrders; },
   set latestOrders(v) { latestOrders = v; },
-  lastHistoryOrders,
-  get lastHistoryOrders() { return lastHistoryOrders; },
-  set lastHistoryOrders(v) { lastHistoryOrders = v; },
+  archivedOrders,
+  get archivedOrders() { return archivedOrders; },
+  set archivedOrders(v) { archivedOrders = v; },
   sessionStorage: { getItem: () => 'setting-card-hours', setItem: () => {} },
   t: k => k,
   getTenantIdFromUrl: () => 'fixture',
@@ -91,7 +91,7 @@ const sandbox = {
   },
   openReview: (key) => {
     sandbox.lastOpenedReviewKey = key;
-    const order = latestOrders.find(o => o.key === key) || lastHistoryOrders.find(o => o.key === key);
+    const order = latestOrders.find(o => o.key === key) || archivedOrders.find(o => o.key === key);
     if (order) reviewingOrder = order;
   }
 };
@@ -129,7 +129,7 @@ console.log('✅ Test 1 Passed: Returns to settings tab & sub-tab after acceptin
 // Test 2: User is on tab-history, viewing order HIST-001, reviews new order, accepts -> reopens HIST-001
 activeTab = 'history';
 reviewingOrder = { key: 'HIST-001', status: 'PAID' };
-lastHistoryOrders = [{ key: 'HIST-001', status: 'PAID' }];
+archivedOrders = [{ key: 'HIST-001', status: 'PAID' }];
 pendingNewOrders = [{ key: 'ORDER-NEW-2', status: 'NEW' }];
 latestOrders = [{ key: 'ORDER-NEW-2', status: 'NEW' }];
 

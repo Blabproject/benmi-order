@@ -690,12 +690,8 @@
         const found = latestOrders.find(o => o && String(o.key) === String(orderKey));
         if (found) return found;
       }
-      if (typeof lastHistoryOrders !== 'undefined' && Array.isArray(lastHistoryOrders)) {
-        const found = lastHistoryOrders.find(o => o && String(o.key) === String(orderKey));
-        if (found) return found;
-      }
-      if (typeof historyOrders !== 'undefined' && Array.isArray(historyOrders)) {
-        const found = historyOrders.find(o => o && String(o.key) === String(orderKey));
+      if (typeof posHistoryController !== 'undefined') {
+        const found = posHistoryController?.findOrder(String(orderKey));
         if (found) return found;
       }
       if (typeof reviewingOrder !== 'undefined' && reviewingOrder && String(reviewingOrder.key) === String(orderKey)) {

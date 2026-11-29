@@ -181,6 +181,7 @@ function createApiRouterMock() {
         '/api/menu/modifier-library',
       ].includes(pathname) || (pathname === '/api/config' && req.method() === 'POST');
 
+      if (pathname === '/api/orders/history-all') calls.historyAuthHeaders.push(auth);
       if (isLockedStore && isPosProtected && !hasValidSession) {
         if (pathname === '/api/orders') calls.unauthOrders += 1;
         return fulfillJson({ ok: false, error: 'POS_AUTH_REQUIRED' }, 401);
@@ -191,8 +192,12 @@ function createApiRouterMock() {
         return fulfillJson(sampleOrders);
       }
       if (pathname === '/api/orders/history-all') {
-        calls.historyAuthHeaders.push(auth);
-        return fulfillJson([]);
+        return fulfillJson([{
+          ...sampleOrders[0],
+          key: 'ORD-ARCHIVE-001',
+          customer: isLockedStore ? 'Locked store archive' : 'Open store archive',
+          status: 'PAID'
+        }]);
       }
       if (pathname === '/api/reports/items-analytics') {
         calls.reportsAuthHeaders.push(auth);
@@ -244,9 +249,10 @@ for (const [browserName, engine] of Object.entries({ chromium, webkit })) {
     await api.install(page);
 
     // 1. Cold open on locked tenant bainianxiaoshi
-    await page.goto(`${baseUrl}/orders.html?tenant=bainianxiaoshi&env=dev`);
+    await page.goto(`${baseUrl}/orders.html?tenant=bainianxiaoshi&env=dev#history`);
     await page.locator('#storeActivationModal.force-show.pin-only-mode').waitFor({ state: 'visible' });
 
+    assert.deepEqual(api.calls.historyAuthHeaders, [], 'Locked tenant must not request History before login');
     assert.equal(api.calls.unauthOrders, 0, 'Locked tenant must not request /api/orders before login');
     assert.equal(await page.locator('#startShiftModal').isVisible(), false, 'Shift modal must stay hidden before PIN login');
     assert.equal(await page.locator('#activation-tenant-group').isVisible(), false, 'Tenant input group must be hidden in PIN-only mode');
@@ -304,6 +310,8 @@ for (const [browserName, engine] of Object.entries({ chromium, webkit })) {
     await page.click('#btn-submit-activation');
     await page.locator('#storeActivationModal').waitFor({ state: 'hidden' });
     await page.locator('#i18n-btn-start-shift').click();
+    await page.getByText('Locked store archive').waitFor();
+    await page.evaluate(() => switchTab('live'));
 
     await page.waitForFunction(() => document.body.innerText.includes('陳小姐'));
     const storedToken = await page.evaluate(() => localStorage.getItem('pos_session_token_bainianxiaoshi'));
@@ -312,7 +320,7 @@ for (const [browserName, engine] of Object.entries({ chromium, webkit })) {
 
     // Switch across React workspaces -> Bearer header attached cleanly
     await page.evaluate(() => switchTab('history'));
-    await page.waitForFunction(() => Boolean(document.getElementById('pos-history-react-root')));
+    await page.getByText('Locked store archive').waitFor();
     assert.ok(api.calls.historyAuthHeaders.some((h) => h === `Bearer ${storedToken}`));
 
     await page.evaluate(() => switchTab('reports'));
@@ -332,8 +340,8 @@ for (const [browserName, engine] of Object.entries({ chromium, webkit })) {
     await page.reload();
     await page.locator('#i18n-btn-start-shift').click();
     assert.equal(await page.locator('#storeActivationModal').isVisible(), false);
-    await page.evaluate(() => switchTab('live'));
-    await page.waitForFunction(() => document.body.innerText.includes('陳小姐'));
+    await page.evaluate(() => switchTab('history'));
+    await page.getByText('Locked store archive').waitFor();
 
     // 5. Logout button in Settings -> Device Pairing (48px target + zh-TW/vi)
     await page.evaluate(() => {
@@ -354,25 +362,32 @@ for (const [browserName, engine] of Object.entries({ chromium, webkit })) {
     await page.locator('#storeActivationModal.force-show.pin-only-mode').waitFor({ state: 'visible' });
     assert.equal(await page.evaluate(() => localStorage.getItem('pos_session_token_bainianxiaoshi')), null);
     assert.ok(api.calls.logouts >= 1);
+    await page.getByText('Locked store archive').waitFor({ state: 'detached' });
+    await page.evaluate(() => switchTab('history'));
 
     // 6. Remote revocation (401 POS_AUTH_REQUIRED during polling) immediately re-locks POS
     await page.fill('#activation-pin', '10175846');
     await page.click('#btn-submit-activation');
     await page.locator('#storeActivationModal').waitFor({ state: 'hidden' });
-    await page.evaluate(() => switchTab('live'));
-    await page.waitForFunction(() => document.body.innerText.includes('陳小姐'));
+    await page.getByText('Locked store archive').waitFor();
+    const renewedToken = await page.evaluate(() => localStorage.getItem('pos_session_token_bainianxiaoshi'));
+    assert.notEqual(renewedToken, storedToken);
+    assert.ok(api.calls.historyAuthHeaders.includes(`Bearer ${renewedToken}`));
 
     api.revokeAll();
     await page.evaluate(() => fetchOrders());
     await page.locator('#storeActivationModal.force-show.pin-only-mode').waitFor({ state: 'visible' });
     assert.equal(await page.evaluate(() => localStorage.getItem('pos_session_token_bainianxiaoshi')), null);
 
+    await page.getByText('Locked store archive').waitFor({ state: 'detached' });
+
     // 7. Tenant WITHOUT pos_web_login stays 100% open & Logout row hidden
     const openPage = await browser.newPage({ viewport: { width: 1024, height: 768 }, hasTouch: true });
     openPage.on('pageerror', (err) => pageErrors.push(err.message));
     await api.install(openPage);
-    await openPage.goto(`${baseUrl}/orders.html?tenant=benmi&env=dev`);
+    await openPage.goto(`${baseUrl}/orders.html?tenant=benmi&env=dev#history`);
     await openPage.locator('#i18n-btn-start-shift').click();
+    await openPage.getByText('Open store archive').waitFor();
     assert.equal(await openPage.locator('#storeActivationModal').isVisible(), false);
     await openPage.evaluate(() => {
       switchTab('settings');

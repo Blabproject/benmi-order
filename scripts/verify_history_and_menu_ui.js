@@ -13,19 +13,19 @@ console.log('====================================================\n');
 const rootDir = path.resolve(__dirname, '..');
 
 // 1. Emoji Prohibition Check in targeted files
-console.log('1. Checking for emojis in React POS History modules and orders-menu.js...');
+console.log('1. Checking for emojis in React POS History modules and the POS catalog...');
 const posHistorySources = [
   'frontend/apps/pos/PosHistoryPanel.tsx',
-  'frontend/apps/pos/history-bridge.tsx',
+  'frontend/apps/pos/history-entry.tsx',
   'frontend/apps/pos/history-store.ts',
   'frontend/shared/contracts/history-model.ts',
   'frontend/shared/i18n/pos-dictionary.ts',
   'frontend/shared/ui/PosIcons.tsx'
 ].map(rel => [rel, fs.readFileSync(path.join(rootDir, rel), 'utf8')]);
 const posHistoryPanelTsx = posHistorySources[0][1];
-const historyBridgeTsx = posHistorySources[1][1];
+const historyEntryTsx = posHistorySources[1][1];
 const historyStoreTs = posHistorySources[2][1];
-const menuJs = fs.readFileSync(path.join(rootDir, 'js/orders-menu.js'), 'utf8');
+const menuCatalogTsx = fs.readFileSync(path.join(rootDir, 'frontend/apps/pos/MenuCatalogLists.tsx'), 'utf8');
 
 // Common emojis to guard against in POS code
 const forbiddenEmojis = ['📅', '📂', '📁', '⚙️', '✏️', '🗑️', '🍽️', '🏷️', '🧪', '🟢', '🔴', '📷', '➕', '📦', '🪑'];
@@ -34,15 +34,15 @@ forbiddenEmojis.forEach(emoji => {
     for (const [rel, src] of posHistorySources) {
         assert(!src.includes(emoji), `Forbidden emoji found in ${rel}: ${emoji}`);
     }
-    assert(!menuJs.includes(emoji), `Forbidden emoji found in js/orders-menu.js: ${emoji}`);
+    assert(!menuCatalogTsx.includes(emoji), `Forbidden emoji found in menu catalog editor: ${emoji}`);
 });
-console.log('  ✓ No forbidden emojis found in React POS History modules & js/orders-menu.js');
+console.log('  ✓ No forbidden emojis found in React POS History modules & menu catalog editor');
 
 // 2. HTML & React Mount Elements Check
 console.log('2. Verifying DOM structure in orders.html and PosHistoryPanel.tsx...');
 const ordersHtml = fs.readFileSync(path.join(rootDir, 'orders.html'), 'utf8');
 assert(ordersHtml.includes('id="pos-history-react-root"'), 'Missing #pos-history-react-root mount in orders.html');
-assert(ordersHtml.includes('src="/frontend/apps/pos/history-bridge.tsx"'), 'Missing history-bridge module script in orders.html');
+assert(ordersHtml.includes('src="/frontend/apps/pos/history-entry.tsx"'), 'Missing history-entry module script in orders.html');
 
 const requiredHistoryIds = [
     'history-search-input',
@@ -161,19 +161,19 @@ assert(priceInputMatch && parseInt(priceInputMatch[1], 10) <= 56, `menu-item-pri
 
 console.log('  ✓ History uses Tailwind + shadcn/ui and menu editor classes are verified');
 
-// 5. TypeScript / React Bridge Logic & Method Verification
+// 5. TypeScript / React History Logic & Method Verification
 console.log('5. Verifying function signatures & logic...');
-assert(historyBridgeTsx.includes('onHistorySearchInput'), 'Missing onHistorySearchInput in frontend/apps/pos/history-bridge.tsx');
-assert(historyBridgeTsx.includes('clearHistorySearch'), 'Missing clearHistorySearch in frontend/apps/pos/history-bridge.tsx');
-assert(historyBridgeTsx.includes('setHistoryFilter'), 'Missing setHistoryFilter in frontend/apps/pos/history-bridge.tsx');
+assert(historyEntryTsx.includes('store.setSearchQuery'), 'Missing search handler in frontend/apps/pos/history-entry.tsx');
+assert(historyEntryTsx.includes('store.clearSearch'), 'Missing clear handler in frontend/apps/pos/history-entry.tsx');
+assert(historyEntryTsx.includes('store.setFilterType'), 'Missing filter handler in frontend/apps/pos/history-entry.tsx');
 assert(historyStoreTs.includes('searchQuery'), 'Missing searchQuery state in frontend/apps/pos/history-store.ts');
 assert(historyStoreTs.includes('filterType'), 'Missing filterType state in frontend/apps/pos/history-store.ts');
 
-assert(menuJs.includes('menu-item-status-pill'), 'Missing menu-item-status-pill rendering in js/orders-menu.js');
-assert(menuJs.includes('status-dot'), 'Missing status-dot rendering in js/orders-menu.js');
-assert(menuJs.includes('POS_SVG.grip'), 'Missing POS_SVG.grip in js/orders-menu.js');
+assert(menuCatalogTsx.includes('menu-item-status-block'), 'Missing stock status block in menu catalog editor');
+assert(menuCatalogTsx.includes('stock-toggle-dot'), 'Missing stock toggle dot in menu catalog editor');
+assert(menuCatalogTsx.includes('menu-item-drag-handle'), 'Missing item drag handle in menu catalog editor');
 
-console.log('  ✓ React/TS history bridge, filters, and status pill renderers verified');
+console.log('  ✓ React/TS history entry, filters, and status pill renderers verified');
 
 // 6. Detailed Search & Filter Execution Verification
 console.log('6. Running simulated search & filter tests with real-world sample orders...');

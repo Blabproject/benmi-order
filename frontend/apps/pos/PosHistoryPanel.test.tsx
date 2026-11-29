@@ -1,18 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { PosHistoryPanel } from './PosHistoryPanel';
-import { createHistoryBridgeStore } from './history-store';
+import { createHistoryStore } from './history-store';
 import { DEFAULT_SANDBOX_ORDERS, SANDBOX_REFERENCE_NOW_MS } from './history-fixtures';
 
 describe('PosHistoryPanel integrated POS component', () => {
   it('maintains legacy IDs, bilingual parity, dine-in visibility, and support/review callbacks', () => {
-    const store = createHistoryBridgeStore({
+    const store = createHistoryStore({
       initialLocale: 'zh-TW',
       initialDineInSupported: true,
       expandMode: 'latest',
       nowMs: SANDBOX_REFERENCE_NOW_MS
     });
-    store.renderHistory(DEFAULT_SANDBOX_ORDERS, true);
+    store.setSession('demo', 1);
+    store.receiveFinishedOrders(DEFAULT_SANDBOX_ORDERS);
 
     const onSelectOrder = vi.fn();
     const onOpenSupport = vi.fn();
@@ -97,20 +98,19 @@ describe('PosHistoryPanel integrated POS component', () => {
     expect(container.querySelector('#history-total-summary-badge')).toHaveTextContent('3 單');
 
     // Hide dine-in filter group cleanly when tenant disables dine-in
-    store.updateFilterVisibility(false);
+    store.setContext('zh-TW', false);
     rerender(renderWithSnapshot());
     expect(container.querySelector('#history-filter-group')).not.toBeVisible();
 
     // Switch locale to Vietnamese cleanly without mixed scripts
-    store.setLocale('vi');
-    store.updateFilterVisibility(true);
+    store.setContext('vi', true);
     rerender(renderWithSnapshot());
     expect(container.querySelector('#i18n-hist-filter-dinein')).toHaveTextContent('Tại bàn');
     expect(container.querySelector('#i18n-hist-filter-takeaway')).toHaveTextContent('Mang về');
   });
 
   it('renders QR channel Tag badge on history cards and allows filtering by tag', () => {
-    const store = createHistoryBridgeStore({
+    const store = createHistoryStore({
       initialLocale: 'vi',
       initialDineInSupported: true,
       expandMode: 'all',
@@ -128,7 +128,8 @@ describe('PosHistoryPanel integrated POS component', () => {
       },
       ...DEFAULT_SANDBOX_ORDERS.slice(1)
     ];
-    store.renderHistory(taggedOrders, true);
+    store.setSession('demo', 1);
+    store.receiveFinishedOrders(taggedOrders);
 
     const renderWithSnapshot = () => {
       const snap = store.getSnapshot();
