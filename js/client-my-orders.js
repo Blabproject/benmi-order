@@ -467,7 +467,7 @@
         content.replaceChildren();
         if (trigger?.offsetWidth) trigger.focus({ preventScroll: true });
         trigger = null;
-        if (returnToMenuTop) window.scrollTo(0, 0);
+        if (returnToMenuTop) window.scrollTo({ top: 0, behavior: 'instant' });
         returnToMenuTop = false;
         if (/^#my-orders(?:\/|$)/.test(location.hash)) history.replaceState(history.state, '', location.pathname + location.search);
         void refresh();

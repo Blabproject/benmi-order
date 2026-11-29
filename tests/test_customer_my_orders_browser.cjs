@@ -135,7 +135,7 @@ test('customer storefront tracks status and reorders at the confirmed current pr
       pending: sessionStorage.getItem('order_detail_pending:fixture') })), { cart: {}, submitting: false, pending: null });
     await dialog.locator('.my-orders-card').getByRole('button', { name: '返回菜單' }).click();
     await dialog.waitFor({ state: 'hidden' });
-    assert.equal(await page.evaluate(() => window.scrollY), 0);
+    await page.waitForFunction(() => window.scrollY === 0);
     assert.ok(currentReads >= 4);
     assert.deepEqual(errors, []);
   } finally {
