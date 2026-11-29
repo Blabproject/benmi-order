@@ -3624,6 +3624,7 @@ async function doSubmitOrderExecution(dateInput, timeInput) {
         }
 
         const resData = await res.json().catch(() => ({}));
+        if (resData.success && typeof DetailCheckout !== 'undefined') DetailCheckout.completed();
         const msg = formatOrderTextMessage(resData.displayKey || orderNum, dateInput, timeInput, currentTotal, mainNote);
 
         orderSubmittedSuccessfully = true;
@@ -3642,9 +3643,25 @@ async function doSubmitOrderExecution(dateInput, timeInput) {
         const orderSuccessTitle = _coT('alert_order_success_title', null, '訂單已送出成功！');
         const orderSuccessMsg = _coT('alert_order_success_body', null, '店家已收到您的訂單，請在 LINE 查看訂單確認與進度。');
 
-        customAlert(_coSuccessAlertHtml(orderSuccessTitle, orderSuccessMsg), () => {
-            if (typeof closeAndExitLiff === 'function') closeAndExitLiff();
-        });
+        let trackingOpened = false;
+        try {
+            trackingOpened = Boolean(window.CustomerMyOrders?.track(resData));
+            if (trackingOpened) {
+                isSubmitting = false;
+                const noteInput = document.getElementById('note');
+                if (noteInput) noteInput.value = '';
+                setAllSubmitButtonsState(false, _coT('btn_submit_order', null, '確認下單'), { cursor: 'pointer', opacity: '1' });
+                if (typeof renderDynamicCatalog === 'function') renderDynamicCatalog({ resetOrderOptions: true });
+                updateFooterButtonState();
+            }
+        } catch (trackingError) {
+            console.warn('[Checkout] Order tracking unavailable:', trackingError);
+        }
+        if (!trackingOpened) {
+            customAlert(_coSuccessAlertHtml(orderSuccessTitle, orderSuccessMsg), () => {
+                if (typeof closeAndExitLiff === 'function') closeAndExitLiff();
+            });
+        }
 
         // Gửi xác nhận LINE chạy ngầm, không chặn thông báo thành công của người dùng
         sendOrderConfirmation([{ type: 'text', text: msg }], {

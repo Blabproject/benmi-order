@@ -1,3 +1,4 @@
+import { verifyLineCustomer } from './line-customer-identity';
 import OrderCode from '../../../js/order-code.js';
 import type { Env } from '../types/env';
 import type { Order } from '../types';
@@ -206,12 +207,7 @@ async function create(request:Request,env:Env,tenant:TenantContext) {
  let verifiedUser:string|null=null;
  if(typeof input.lineAccessToken==='string' && tenant.liffId) {
   try {
-   const verification=await fetch('https://api.line.me/oauth2/v2.1/verify?access_token='+encodeURIComponent(input.lineAccessToken),{signal:AbortSignal.timeout(8000)});
-   const v:any=await verification.json();
-   if(verification.ok && String(v.client_id)===tenant.liffId.split('-')[0] && v.expires_in>0) {
-    const profile=await fetch('https://api.line.me/v2/profile',{headers:{Authorization:'Bearer '+input.lineAccessToken},signal:AbortSignal.timeout(8000)});
-    const user:any=await profile.json();if(profile.ok && /^U[0-9a-f]{32}$/i.test(user.userId))verifiedUser=user.userId;
-   }
+   verifiedUser=await verifyLineCustomer(input.lineAccessToken,tenant.liffId);
   }catch{} // Web receipt remains available when LINE identity cannot be verified.
  }
  const now=Date.now();

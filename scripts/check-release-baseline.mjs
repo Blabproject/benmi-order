@@ -74,6 +74,8 @@ const suites = [
   ['staff-table-sync', ['--test', 'tests/test_staff_table_sync_browser.cjs']],
   ['staff-print', ['--test', 'tests/test_staff_print.cjs', 'tests/test_staff_pos.cjs']],
   ['staff-capability-schema', ['--test', 'tests/test_staff_capability_schema.cjs']],
+  ['customer-my-orders', ['--test', 'tests/test_customer_my_orders.cjs']],
+  ['customer-my-orders-browser', ['--test', 'tests/test_customer_my_orders_browser.cjs']],
   ['order-identity', ['tests/test_order_identity.cjs']],
   ['linepay-runtime', ['--test', 'tests/test_linepay.cjs', 'tests/test_payment_redirect.cjs']],
   ['payment-workspace-runtime', ['--test', 'tests/test_payment_workspace.cjs']],
@@ -117,6 +119,7 @@ const PHASE_3_ISOLATED_NAMES = new Set([
 
 // Suites that launch Playwright browsers or Miniflare sandboxes share a heavy-slot budget so GPU/CPU threads aren't thrashed.
 const HEAVY_SUITES = new Set([
+  'customer-my-orders-browser',
   'staff-browser',
   'staff-runtime',
   'pos-tablet-layout-webkit',

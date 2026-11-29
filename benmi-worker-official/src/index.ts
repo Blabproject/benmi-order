@@ -1,3 +1,4 @@
+import { handleCustomerOrders } from './modules/customer-orders';
 import { handlePaymentRoute, processPayments } from './modules/payments';
 import { tenantIsDeleted } from './utils/tenant-lifecycle';
 import { getOptionCatalog, saveOptionEntity } from './modules/option-groups';
@@ -80,6 +81,8 @@ export default {
       if (path.startsWith('/api/') && !['/api/health','/api/marketplace','/api/marketplace/tenants'].includes(path)
         && await tenantIsDeleted(env.DB, tenantId)) return json({ error: 'TENANT_DELETED' }, 410, { 'Cache-Control': 'no-store' });
       const tenantCtx = await resolveTenantContext(tenantId, env);
+
+      if (path === '/api/customer/orders' || path.startsWith('/api/customer/orders/')) return handleCustomerOrders(request, env, tenantCtx);
 
       if (path.startsWith('/api/payments/')) return handlePaymentRoute(request, env, tenantCtx, path);
 

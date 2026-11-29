@@ -1338,6 +1338,7 @@ export async function getTenantBootstrap(request: Request, env: Env): Promise<Re
         }
       }
       (payload as any).unifiedMenu = true;
+      (payload as any).menuCatalogRevision = options.revision || 0;
     }
     const i18nEnabled = isMultilingualCanaryEnabled(tenantId, env, {
       features: tenantCtx?.features || [],

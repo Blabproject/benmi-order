@@ -9,8 +9,8 @@
     <link rel="preload" href="/index.css?v=20261129_restore_hours_header_v1" as="style">
     <link rel="preload" href="/js/store-notice-format.js?v=20261111_store_notice_v1" as="script">
     <link rel="preload" href="/js/menu-schedule.js?v=20261121_collection_qr_v1" as="script">
-    <link rel="preload" href="/js/client-i18n.js?v=20261202_remove_dinein_note_v1" as="script">
-    <link rel="preload" href="/js/client-core.js?v=20261130_liff_table_picker_v3" as="script">
+    <link rel="preload" href="/js/client-i18n.js?v=20261203_my_orders_release_v1" as="script">
+    <link rel="preload" href="/js/client-core.js?v=20261203_my_orders_release_v1" as="script">
     <link rel="preload" href="/js/client-menu.js?v=20261129_option_popup" as="script">
     <link rel="stylesheet" href="/index.css?v=20261129_restore_hours_header_v1">
     <style>html.tenant-resolution-failed body > :not(#tenant-resolution-error) { display: none !important; }</style>
@@ -209,6 +209,7 @@
     </script>
     <script src="/js/orders-display.js?v=20261121_settings_react_v1" data-staff-only></script>
 <link rel="stylesheet" href="/css/client-option-groups.css?v=20261118_multi_portion_copy_v1">
+  <link rel="stylesheet" href="/css/client-my-orders.css?v=20261129_my_orders_v1">
   <link rel="stylesheet" href="/css/payments.css?v=20261118_webview_compat_v1">
 </head>
 
@@ -240,6 +241,10 @@
                 <span id="desktop-user-name" class="desktop-user-name" data-i18n="desktop_guest">顧客</span>
                 <span class="desktop-auth-badge" data-i18n="desktop_logged_in">已登入</span>
             </div>
+            <button type="button" class="my-orders-entry my-orders-entry--auth" data-my-orders-open aria-haspopup="dialog">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 3h14v18l-3.5-2.5L12 21l-3.5-2.5L5 21zM9 8h6m-6 4h4"/></svg>
+                <span data-i18n="my_orders_title">我的訂單</span><span class="my-orders-count" data-my-orders-count hidden></span>
+            </button>
             <div class="desktop-auth-prompt" id="desktop-auth-logged-out" style="display: flex;">
                 <span class="desktop-auth-text" data-i18n="desktop_login_prompt">請先登入 LINE 帳號以開始選購餐點</span>
                 <button type="button" class="btn-line-login" onclick="triggerDesktopLineLogin()">
@@ -264,6 +269,10 @@
             <div class="store-status-wrapper">
                 <div id="store-status" class="store-status" style="display: none;" data-i18n="status_open">營業中</div>
                 <div id="waiting-counter-badge" class="waiting-badge" style="display: none;"></div>
+                <button type="button" class="my-orders-entry my-orders-entry--store" data-my-orders-open aria-haspopup="dialog">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 3h14v18l-3.5-2.5L12 21l-3.5-2.5L5 21zM9 8h6m-6 4h4"/></svg>
+                <span data-i18n="my_orders_title">我的訂單</span><span class="my-orders-count" data-my-orders-count hidden></span>
+            </button>
             </div>
         </div>
         <div class="store-details">
@@ -931,6 +940,7 @@
         </div><!-- /container -->
 
         <div class="footer">
+            <button type="button" id="my-orders-active" class="my-orders-active" aria-haspopup="dialog" hidden></button>
             <div class="footer-inner">
                 <div class="total-wrap" onclick="scrollToSec('sec-checkout')">
                     <div class="footer-cart-icon-wrap"
@@ -957,6 +967,25 @@
             </div>
         </div>
     </div><!-- /page-body-content -->
+
+    <dialog id="my-orders" class="my-orders" aria-labelledby="my-orders-title">
+        <div class="my-orders-shell">
+            <header class="my-orders-header">
+                <button type="button" id="my-orders-back" class="my-orders-back" aria-labelledby="my-orders-back-label">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7m-7 7h14"/></svg>
+                    <span class="my-orders-sr" id="my-orders-back-label" data-i18n="my_orders_menu">返回菜單</span>
+                </button>
+                <h1 id="my-orders-title" data-i18n="my_orders_title">我的訂單</h1>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 3h14v18l-3.5-2.5L12 21l-3.5-2.5L5 21zM9 8h6m-6 4h4"/></svg>
+            </header>
+            <nav class="my-orders-tabs" aria-labelledby="my-orders-title">
+                <button type="button" data-orders-tab="current" aria-pressed="true"><span data-i18n="my_orders_current">進行中</span><span id="my-orders-current-count" hidden></span></button>
+                <button type="button" data-orders-tab="history" aria-pressed="false" data-i18n="my_orders_history">歷史訂單</button>
+            </nav>
+            <div id="my-orders-content" class="my-orders-content" tabindex="-1"></div>
+            <p id="my-orders-announcement" class="my-orders-sr" role="status"></p>
+        </div>
+    </dialog>
 
     <div id="custom-alert" class="custom-alert-overlay">
         <div class="custom-alert-box">
@@ -1128,8 +1157,8 @@
     <script src="/js/menu-schedule.js?v=20261121_collection_qr_v1"></script>
     <script src="/js/client-pricing-wasm.js?v=20261128_category_bundle_v1"></script>
     <script src="/js/store-notice-format.js?v=20261111_store_notice_v1"></script>
-    <script src="/js/client-i18n.js?v=20261202_remove_dinein_note_v1"></script>
-    <script src="/js/client-core.js?v=20261130_liff_table_picker_v3"></script>
+    <script src="/js/client-i18n.js?v=20261203_my_orders_release_v1"></script>
+    <script src="/js/client-core.js?v=20261203_my_orders_release_v1"></script>
     <script src="/js/client-menu.js?v=20261129_option_popup"></script>
     <script src="/js/client-customizations.js?v=20261118_multi_portion_copy_v1"></script>
     <script src="/js/client-bundle.js?v=20261125_staff_only_v1"></script>
@@ -1162,7 +1191,7 @@
   <script src="/js/order-detail-view.js?v=20261119_print_options_v2"></script>
   <script src="/js/order-detail-checkout.js?v=20261127_webview_compat_v1"></script>
   <script src="/js/line-order-presentation.js?v=20261030_line_portions_v3"></script>
-    <script src="/js/client-checkout.js?v=20261130_liff_table_picker_v3"></script>
+    <script src="/js/client-checkout.js?v=20261203_my_orders_release_v1"></script>
     <script src="/js/staff-order.js?v=20261129_option_popup"></script>
     <script>
         if (window.__TENANT_RESOLUTION_FAILED) {
@@ -1175,6 +1204,7 @@
   <script src="/js/payment-session.js?v=20261127_webview_compat_v1"></script>
   <script src="/js/payment-view.js?v=20261101_payment_result_v1"></script>
   <script src="/js/payment-actions.js?v=20261109_order_code_v1"></script>
+  <script src="/js/client-my-orders.js?v=20261129_my_orders_v1"></script>
   <script src="/js/client-payments.js?v=20261125_delivery_v1"></script>
     <script type="module" src="/frontend/apps/staff-order/entry.ts"></script>
 </body>
