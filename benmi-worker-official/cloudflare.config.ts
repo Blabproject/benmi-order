@@ -12,7 +12,6 @@ export default (ctx: ConfigContext) => {
 		throw new Error(`Unknown Cloudflare mode: ${ctx.mode}. Use dev, test, staging, or production.`);
 	}
 	const exploreSeo = {
-		EXPLORE_SEO_MODE: bindings.text(ctx.mode === "dev" ? "off" : "pilot"),
 		EXPLORE_SEO_PILOT_IDS: bindings.text('["maozhanggui","qiaqiamawan1","qiaqiamawan2"]'),
 		EXPLORE_SEO_EXCLUDED_IDS: bindings.text('["blab_demo"]'),
 	};
@@ -45,6 +44,7 @@ export default (ctx: ConfigContext) => {
 					},
 					env: {
 						...exploreSeo,
+						EXPLORE_SEO_MODE: bindings.text("pilot"),
 						BUILD_COMMIT: bindings.text(metadata.commit),
 						BUILD_ENVIRONMENT: bindings.text(metadata.environment),
 						BUILD_DIRTY: bindings.text(String(metadata.dirty)),
@@ -113,6 +113,7 @@ export default (ctx: ConfigContext) => {
 					},
 					env: {
 						...exploreSeo,
+						EXPLORE_SEO_MODE: bindings.text("off"),
 						PAYMENT_ALLOW_LIVE_IN_DEV: bindings.text("true"),
 						BUILD_COMMIT: bindings.text(metadata.commit),
 						BUILD_ENVIRONMENT: bindings.text(metadata.environment),
@@ -182,6 +183,7 @@ export default (ctx: ConfigContext) => {
 					},
 					env: {
 						...exploreSeo,
+						EXPLORE_SEO_MODE: bindings.text("public"),
 						BUILD_COMMIT: bindings.text(metadata.commit),
 						BUILD_ENVIRONMENT: bindings.text(metadata.environment),
 						BUILD_DIRTY: bindings.text(String(metadata.dirty)),
