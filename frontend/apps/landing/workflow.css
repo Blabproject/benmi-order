@@ -1,0 +1,129 @@
+@keyframes isoFlowForward {
+  from { stroke-dashoffset: 48; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes isoFlowReverse {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: 48; }
+}
+@keyframes isoBarPulse {
+  0%, 100% { transform: scaleY(0.45); }
+  50% { transform: scaleY(1); }
+}
+@keyframes isoFloatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes isoCloudDrift {
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(10px); }
+}
+@keyframes isoScanLine {
+  0%, 100% { transform: translateY(0px); opacity: 0.9; }
+  50% { transform: translateY(15px); opacity: 0.35; }
+}
+@keyframes isoPingRing {
+  0% { transform: scale(0.85); opacity: 0.7; }
+  70% { transform: scale(1.45); opacity: 0; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+
+.iso-scene .iso-flow-1,
+.iso-scene .iso-flow-2,
+.iso-scene .iso-flow-3 {
+  stroke-dasharray: 10 14;
+  stroke-linecap: round;
+}
+
+.iso-scene .iso-bar {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+}
+
+.iso-scene .iso-ping-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.iso-scene .iso-flow-1 {
+  animation: isoFlowForward 1.6s linear infinite;
+}
+.iso-scene .iso-flow-2 {
+  animation: isoFlowForward 1.4s linear infinite;
+}
+.iso-scene .iso-flow-3 {
+  animation: isoFlowForward 1.5s linear infinite;
+}
+.iso-scene .iso-bar-1 { animation: isoBarPulse 2.2s ease-in-out infinite 0s; }
+.iso-scene .iso-bar-2 { animation: isoBarPulse 2.2s ease-in-out infinite 0.35s; }
+.iso-scene .iso-bar-3 { animation: isoBarPulse 2.2s ease-in-out infinite 0.7s; }
+.iso-scene .iso-bar-4 { animation: isoBarPulse 2.2s ease-in-out infinite 1.05s; }
+.iso-scene .iso-bar-5 { animation: isoBarPulse 2.2s ease-in-out infinite 1.4s; }
+.iso-scene .iso-float {
+  animation: isoFloatSlow 4.2s ease-in-out infinite;
+}
+.iso-scene .iso-cloud-1 {
+  animation: isoCloudDrift 9s ease-in-out infinite;
+}
+.iso-scene .iso-cloud-2 {
+  animation: isoCloudDrift 11s ease-in-out infinite reverse;
+}
+.iso-scene .iso-scan {
+  animation: isoScanLine 2.4s ease-in-out infinite;
+}
+.iso-scene .iso-ping-ring {
+  animation: isoPingRing 2.6s ease-out infinite;
+}
+
+.iso-scene.is-paused *,
+.iso-scene.is-paused *::before,
+.iso-scene.is-paused *::after {
+  animation-play-state: paused !important;
+}
+
+/* Step Focus & Dimming Transitions */
+.iso-phase-group {
+  transition: opacity 0.35s ease, filter 0.35s ease;
+}
+.iso-scene[data-active-step="1"] .iso-pipe.iso-phase-2,
+.iso-scene[data-active-step="1"] .iso-pipe.iso-phase-3,
+.iso-scene[data-active-step="2"] .iso-pipe.iso-phase-1,
+.iso-scene[data-active-step="2"] .iso-pipe.iso-phase-3,
+.iso-scene[data-active-step="3"] .iso-pipe.iso-phase-1,
+.iso-scene[data-active-step="3"] .iso-pipe.iso-phase-2 {
+  opacity: 0.42;
+}
+.iso-scene[data-active-step="1"] .iso-landmark.iso-phase-2,
+.iso-scene[data-active-step="1"] .iso-landmark.iso-phase-3,
+.iso-scene[data-active-step="2"] .iso-landmark.iso-phase-1,
+.iso-scene[data-active-step="2"] .iso-landmark.iso-phase-3,
+.iso-scene[data-active-step="3"] .iso-landmark.iso-phase-1,
+.iso-scene[data-active-step="3"] .iso-landmark.iso-phase-2 {
+  opacity: 0.88;
+}
+.iso-scene[data-active-step="1"] .iso-phase-1,
+.iso-scene[data-active-step="2"] .iso-phase-2,
+.iso-scene[data-active-step="3"] .iso-phase-3 {
+  opacity: 1;
+}
+.iso-floor-label {
+  paint-order: stroke;
+  stroke: #FFFFFF;
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+}
+
+.iso-badge-btn {
+  cursor: pointer;
+  transition: transform 0.25s ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.iso-badge-btn:hover {
+  transform: scale(1.1);
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .iso-phase-group, .iso-badge-btn { transition: none; }
+}

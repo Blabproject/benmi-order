@@ -14,12 +14,12 @@ const LEGACY_ROOT_FILES = [
   '_build.json',
   'index.css',
   'staff-order.html',
-  'landing.html',
   'benmi_logo.png',
   'blab_icon.png',
   'blab_logo.png',
   'bsc_logo.png',
   'hero_app_mockup.png',
+  'landing-share-v1.jpg',
   'line-pay-logo.png',
   'zhadan_logo.jpg',
   'zhadan_logo.png'
@@ -95,6 +95,7 @@ export default defineConfig({
       input: {
         'pos-sandbox': path.resolve(rootDir, 'frontend/apps/pos/sandbox.html'),
         index: path.resolve(rootDir, 'index.html'),
+        landing: path.resolve(rootDir, 'landing.html'),
         orders: path.resolve(rootDir, 'orders.html'),
         'payment-result': path.resolve(rootDir, 'payment-result.html'),
         marketplace: path.resolve(rootDir, 'marketplace.html')
