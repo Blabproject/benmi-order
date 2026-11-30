@@ -22,6 +22,7 @@ import { handleStaffRoute } from './modules/staff';
 import { getTenantBootstrap } from './modules/bootstrap';
 import { getItemAnalyticsReport } from './modules/reports';
 import { getMarketplaceTenants } from './modules/marketplace';
+import { getExploreStores } from './modules/explore-stores';
 import { getTableStatus } from './modules/tables';
 import { requestOrderReceiptPush, processPendingOrderReceipts } from './modules/line-order-receipts';
 import { recordLiffClientError } from './modules/line-client-telemetry';
@@ -43,6 +44,10 @@ export default {
       // 1. Admin API Routes
       if (path.startsWith("/api/admin")) {
         return handleAdminRoute(request, env, path);
+      }
+
+      if (request.method === 'GET' && (path === '/api/marketplace/stores' || path.startsWith('/api/marketplace/stores/'))) {
+        return getExploreStores(request, env, path);
       }
 
       const webhookTenant = path.match(/^\/webhook\/([a-zA-Z0-9_-]+)(?:\/verify\/[a-f0-9-]{36})?$/);

@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-const source = fs.readFileSync(new URL('../functions/_middleware.js', import.meta.url), 'utf8').replace('export async function', 'async function');
+import { serveExploreDiscovery } from '../frontend/apps/marketplace/explore-pages.mjs';
+const source = fs.readFileSync(new URL('../functions/_middleware.js', import.meta.url), 'utf8')
+  .replace(/^import[^\n]+\n/m, '').replace('export async function', 'async function');
 async function dispatch(path, domain = 'legacy', method = 'GET', fail = false) {
   const assets = [], configs = [];
-  const sandbox = { URL, Request, Response, Headers, AbortSignal, fetch: async (url, options) => {
+  const sandbox = { URL, Request, Response, Headers, AbortSignal, serveExploreDiscovery, fetch: async (url, options) => {
     configs.push({url, options});
     if (fail) throw new Error('D1 unavailable');
     const orderUrl = domain === 'legacy' ? 'https://benmi-order.pages.dev/?tenant_id=tenant-a' : 'https://order.blabfood.app/tenant-a';

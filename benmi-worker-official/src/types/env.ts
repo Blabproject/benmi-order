@@ -11,6 +11,9 @@ export interface Env extends Partial<Pick<RuntimeBindings,
   PRICING_ENGINE?: Fetcher;
   PRICING_RUST_ENABLED?: string;
   MULTILINGUAL_TENANTS?: string;
+  EXPLORE_SEO_MODE?: string;
+  EXPLORE_SEO_PILOT_IDS?: string;
+  EXPLORE_SEO_EXCLUDED_IDS?: string;
   // Bindings
   AI?: Ai;
   ORDER_STATE: KVNamespace;

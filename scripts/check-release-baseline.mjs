@@ -45,7 +45,7 @@ report.dependencies = {
   lockfiles: Object.fromEntries(['package-lock.json', 'benmi-worker-official/package-lock.json'].map(file =>
     [file, createHash('sha256').update(readFileSync(path.join(root, file))).digest('hex')]))
 };
-const sourcePaths = ['*.html', 'index.css', 'js', 'css', 'frontend', 'vite.config.mts', 'vitest.config.mts', 'tsconfig.frontend.json', 'tsconfig.node.json', 'benmi-worker-official/src', 'benmi-worker-official/migrations', 'benmi-worker-official/cloudflare.config.ts', 'benmi-worker-official/wrangler.config.ts'];
+const sourcePaths = ['*.html', 'index.css', 'js', 'css', 'frontend', 'functions', 'vite.config.mts', 'vitest.config.mts', 'tsconfig.frontend.json', 'tsconfig.node.json', 'benmi-worker-official/src', 'benmi-worker-official/migrations', 'benmi-worker-official/cloudflare.config.ts', 'benmi-worker-official/wrangler.config.ts'];
 const sourceFiles = git('ls-files', '--cached', '--others', '--exclude-standard', '--', ...sourcePaths).split('\n').filter(Boolean).sort();
 const sourceHash = createHash('sha256');
 for (const file of sourceFiles) {
@@ -58,7 +58,7 @@ report.application = { sha256: sourceHash.digest('hex'), fileCount: sourceFiles.
 const menuOnly = process.argv.includes('--menu');
 const suites = [
   ['frontend-static', ['scripts/check-frontend.js']],
-  ['routing-lifecycle', ['--test', 'scripts/test-frontend-scope.cjs', 'scripts/test-explore-routing.mjs', 'scripts/test-client-modular.mjs', 'scripts/test-line-tenant-redirect.mjs', 'scripts/test-line-text-normalization.mjs', 'scripts/test-order-domain-routing.mjs', 'scripts/test-order-domain-api.cjs', 'scripts/test-tenant-lifecycle.cjs']],
+  ['routing-lifecycle', ['--test', 'scripts/test-frontend-scope.cjs', 'scripts/test-explore-routing.mjs', 'scripts/test-explore-stores.cjs', 'scripts/test-client-modular.mjs', 'scripts/test-line-tenant-redirect.mjs', 'scripts/test-line-text-normalization.mjs', 'scripts/test-order-domain-routing.mjs', 'scripts/test-order-domain-api.cjs', 'scripts/test-tenant-lifecycle.cjs']],
   ['worker-types', ['benmi-worker-official/node_modules/typescript/bin/tsc', '--noEmit', '-p', 'benmi-worker-official/tsconfig.json']],
   ['cloudflare-config', ['--test', 'scripts/test-cloudflare-cli.mjs']],
   ['staff-runtime', ['--test', 'tests/test_staff_ordering.cjs', 'tests/test_staff_migration.cjs', 'tests/test_store_pin_api.cjs', 'tests/test_store_status.cjs']],

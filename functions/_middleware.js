@@ -1,3 +1,5 @@
+import { serveExploreDiscovery } from '../frontend/apps/marketplace/explore-pages.mjs';
+
 /**
  * Serve the marketplace on explore.blabfood.app and POS on pos.blabfood.app.
  *
@@ -113,6 +115,8 @@ async function serveInternalAsset(context, assetPath) {
 
 export async function onRequest(context) {
   const url = new URL(context.request.url);
+  const discovery = await serveExploreDiscovery(context, url);
+  if (discovery) return discovery;
 
   // The embedded staff menu uses the shared customer document on the POS host.
   if (url.hostname === POS_HOST && url.searchParams.get('mode') === 'staff' &&
