@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 
 const root = process.cwd();
 const distDir = path.join(root, 'dist');
@@ -16,6 +16,7 @@ const MIME_TYPES = {
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
   '.wasm': 'application/wasm'
 };
@@ -23,7 +24,7 @@ const MIME_TYPES = {
 function startDistServer(t) {
   const server = http.createServer((req, res) => {
     const reqPath = new URL(req.url, 'http://127.0.0.1').pathname;
-    const rel = reqPath === '/' ? 'index.html' : reqPath.replace(/^\/+/, '');
+    const rel = reqPath === '/' ? 'index.html' : reqPath === '/landing' ? 'landing.html' : reqPath.slice(1);
     const abs = path.resolve(distDir, rel);
     if (!abs.startsWith(distDir + path.sep) && abs !== distDir) {
       res.writeHead(403).end();
@@ -69,6 +70,9 @@ test('Vite dist/ bundle coexists with legacy pages and serves POS React sandbox 
     Array.isArray(paymentResultEntry?.css) && paymentResultEntry.css.some(c => c.startsWith('assets/payment-result-')),
     JSON.stringify(paymentResultEntry)
   );
+  const landingEntry = manifest['landing.html'];
+  assert.match(landingEntry?.file || '', /^assets\/landing-/);
+  assert.ok(landingEntry?.css?.some(file => file.startsWith('assets/landing-')));
   const marketplaceEntry = manifest['marketplace.html'];
   assert.ok(marketplaceEntry?.file?.startsWith('assets/marketplace-'), JSON.stringify(manifest));
   assert.ok(
@@ -87,6 +91,7 @@ test('Vite dist/ bundle coexists with legacy pages and serves POS React sandbox 
     'marketplace.html',
     'payment-result.html',
     'landing.html',
+    'landing-share-v1.jpg',
     'index.css',
     '_headers',
     '_routes.json',
@@ -227,4 +232,97 @@ test('Vite dist/ bundle coexists with legacy pages and serves POS React sandbox 
 
   assert.deepEqual(failedLocalRequests, [], `Broken local assets in dist/: ${failedLocalRequests.join(', ')}`);
   assert.deepEqual(pageErrors, [], `Browser runtime errors in dist/: ${pageErrors.join(' | ')}`);
+
+  await t.test('landing works with both browser engines and with JavaScript disabled', async () => {
+    await Promise.all([chromium, webkit].map(async engine => {
+      const landingBrowser = await engine.launch();
+      try {
+        await verifyLanding(landingBrowser, baseUrl);
+      } finally {
+        await landingBrowser.close();
+      }
+    }));
+  });
 });
+
+async function verifyLanding(browser, baseUrl) {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: 'reduce'
+  });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('response', response => {
+    if (response.url().startsWith(baseUrl) && !response.ok()) errors.push(response.url());
+  });
+  await page.goto(`${baseUrl}/landing`);
+  assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), 'https://blabfood.app/landing');
+  assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'), 'https://blabfood.app/landing');
+  const shareImage = await page.locator('meta[property="og:image"]').getAttribute('content');
+  assert.equal(new URL(shareImage).origin, 'https://blabfood.app');
+  assert.equal((await page.request.get(baseUrl + new URL(shareImage).pathname)).status(), 200);
+  const hero = page.locator('#hero-main-cta');
+  assert.match(await hero.getAttribute('href'), /^https:\/\/line\.me\//);
+
+  for (const width of [375, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Landing overflows at ${width}px`);
+    const button = await hero.boundingBox();
+    assert.ok(button && button.y >= 0 && button.y + button.height <= 844, `Hero CTA is off-screen at ${width}px`);
+  }
+  assert.ok(await page.locator('.hero-device img').evaluateAll(images => images.every(image => image.complete && image.naturalWidth > 0)));
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('link', { name: '看一筆訂單怎麼走' }).click();
+  assert.equal(new URL(page.url()).hash, '#order-demo');
+  await page.locator('#sticky-contact').waitFor({ state: 'visible' });
+  const orderTab = page.getByRole('tab', { name: '顧客點餐' });
+  await orderTab.focus();
+  await orderTab.press('ArrowRight');
+  await page.getByRole('tab', { name: '櫃檯接單', selected: true }).waitFor();
+  await page.getByRole('tab', { name: '通知取餐' }).click();
+  const pickup = page.getByRole('tabpanel').getByRole('img', { name: /D021/ });
+  await pickup.waitFor();
+  await page.waitForFunction(() => {
+    const image = document.querySelector('#demo-interactive [role="tabpanel"]:not([hidden]) img');
+    return image?.complete && image.naturalWidth > 0;
+  });
+
+  const stage = page.locator('#iso-workflow-stage');
+  await stage.scrollIntoViewIfNeeded();
+  const play = page.getByRole('button', { name: '播放動畫' });
+  await play.waitFor();
+  assert.match(await stage.getAttribute('class'), /is-paused/);
+  await page.locator('.workflow-step-card[data-step="2"]').click();
+  await page.locator('#iso-workflow-stage[data-active-step="2"]').waitFor();
+  await stage.locator('[data-badge-step="3"]').press('Enter');
+  await page.locator('#iso-workflow-stage[data-active-step="3"]').waitFor();
+  await play.click();
+  await page.getByRole('button', { name: '暫停動畫' }).waitFor();
+  await page.waitForFunction(() => document.getElementById('iso-workflow-stage').dataset.activeStep !== '3', undefined, { timeout: 6500 });
+  await page.getByRole('button', { name: '暫停動畫' }).click();
+  await play.waitFor();
+
+  const faq = page.locator('#faq summary').first();
+  await faq.focus();
+  await faq.press('Enter');
+  assert.equal(await faq.evaluate(summary => summary.parentElement.open), true);
+  await page.locator('#contact-main-cta').scrollIntoViewIfNeeded();
+  await page.locator('#sticky-contact').waitFor({ state: 'hidden' });
+  assert.deepEqual(errors, [], 'Landing assets and scripts should load without errors');
+
+  await page.route('**/index.html?*', route => route.fulfill({ body: 'Menu', contentType: 'text/html' }));
+  for (const query of ['tenant=demo', 'tenant_id=demo', 'liff.state=%2F%3Ftenant_id%3Ddemo']) {
+    await page.goto(`${baseUrl}/landing?${query}&lang=vi#menu`);
+    await page.waitForURL(`${baseUrl}/index.html?${query}&lang=vi#menu`);
+  }
+  await page.close();
+
+  const staticPage = await browser.newPage({ javaScriptEnabled: false });
+  await staticPage.goto(`${baseUrl}/landing`);
+  assert.equal(await staticPage.getByRole('heading', { level: 1 }).count(), 1);
+  assert.equal(await staticPage.locator('#hero-main-cta').isVisible(), true);
+  assert.equal(await staticPage.locator('#demo-fallback figure:visible').count(), 3);
+  assert.equal(await staticPage.locator('#iso-workflow-stage svg.iso-illustration').isVisible(), true);
+  await staticPage.close();
+}
