@@ -103,7 +103,7 @@
             pickup_time_title: '取餐時間',
             order_time_title: '點餐時間',
             table_number_label: '用餐桌號',
-            table_required_badge: '必填 (送餐依據)',
+            table_required_badge: '必填',
             table_placeholder: '請選擇桌號',
             pickup_eta_label: '預計取餐時間',
             pickup_tap_change: '點擊修改',
