@@ -2,9 +2,11 @@ import { detailWrites } from './order-detail';
 import { tenantIsDeleted } from '../utils/tenant-lifecycle';
 import { groupOptions, loadOptionCatalog, projectOptionRule, unifiedMenuEnabled } from './option-groups';
 import { Env } from '../types/env';
+import type { DineInTableMode } from '../types/tenant';
 import { json } from '../utils/http';
 import { getTenantId } from './menu';
 import { resolveTenantContext } from './tenant';
+import { loadActiveTableLabels } from './tables';
 import {
   loadCategoryAndItemShiftLinks,
   loadTenantOperatingShifts,
@@ -209,7 +211,7 @@ export interface BootstrapBundleRule {
 }
 
 // v8 keeps customer operating hours independent from menu shifts.
-export const BOOTSTRAP_VERSION = 8;
+export const BOOTSTRAP_VERSION = 9;
 
 export interface BootstrapResponse {
   bootstrapVersion: number;
@@ -230,7 +232,8 @@ export interface BootstrapResponse {
     operatingHours: string | null;
     operatingShifts?: OperatingShiftDto[];
     qrChannels?: QrChannelDto[];
-    dineInTableMode?: 'required' | 'optional' | 'none';
+    dineInTableMode?: DineInTableMode;
+    dineInTables: string[];
     parsedHours: Record<string, Array<{ start: string; end: string }>>;
     formattedHours?: string;
     deliveryPolicy: string | null;
@@ -642,6 +645,7 @@ export async function getTenantBootstrap(request: Request, env: Env): Promise<Re
     const hasMenuScheduleFeature = await hasTenantMenuScheduleFeature(env.DB, tenantId, tenantCtx);
     let operatingShifts: OperatingShiftDto[] = [];
     let qrChannels: QrChannelDto[] = [];
+    let dineInTables: string[] = [];
     let categoryShiftIdsMap = new Map<string, string[]>();
     let itemShiftIdsMap = new Map<string, string[]>();
 
@@ -661,6 +665,7 @@ export async function getTenantBootstrap(request: Request, env: Env): Promise<Re
           loadedShifts,
           loadedShiftLinks,
           loadedQrChannels,
+          activeTableLabels,
         ] = await Promise.all([
           hasTableColumn(env.DB, 'tenant_config', 'i18n_json'),
           hasTableColumn(env.DB, 'tenant_config', 'supported_locales'),
@@ -675,11 +680,14 @@ export async function getTenantBootstrap(request: Request, env: Env): Promise<Re
           hasMenuScheduleFeature ? loadTenantOperatingShifts(env.DB, tenantId) : Promise.resolve([]),
           hasMenuScheduleFeature ? loadCategoryAndItemShiftLinks(env.DB, tenantId) : Promise.resolve({ categoryShiftIds: new Map(), itemShiftIds: new Map() }),
           loadTenantQrChannels(env.DB, tenantId),
+          tenantCtx?.allowDineIn !== false && tenantCtx?.dineInTableMode !== 'none'
+            ? loadActiveTableLabels(env.DB, tenantId) : Promise.resolve([]),
         ]);
         operatingShifts = loadedShifts;
         categoryShiftIdsMap = loadedShiftLinks.categoryShiftIds;
         itemShiftIdsMap = loadedShiftLinks.itemShiftIds;
         qrChannels = loadedQrChannels;
+        dineInTables = activeTableLabels;
 
         const baseOrderModifierSql =
           `SELECT g.id AS group_id, g.name AS group_name, g.selection_type,
@@ -1256,6 +1264,7 @@ export async function getTenantBootstrap(request: Request, env: Env): Promise<Re
         allowScheduledPickup: tenantCtx?.allowScheduledPickup !== undefined ? tenantCtx.allowScheduledPickup : true,
         allowDineIn: tenantCtx?.allowDineIn !== undefined ? tenantCtx.allowDineIn : true,
         dineInTableMode: tenantCtx?.dineInTableMode || 'required',
+        dineInTables,
         features: tenantCtx?.features || [],
         orderPrefix: tenantCtx?.orderPrefix || (tenantId === 'benmi' ? 'B' : tenantId.charAt(0).toUpperCase()),
         storeStatus: tenantCtx?.storeStatus || 'open',

@@ -33,7 +33,7 @@ const _CO_VI_FALLBACKS = {
     alert_select_required_item: 'Vui lòng chọn "{mod}" cho {item} (Phần {n}).',
     threshold_subtotal_min_alert: '{title}: Tổng tiền món phải đạt tối thiểu ${min}. Vui lòng điều chỉnh giỏ hàng.',
     alert_max_per_order: '"{item}" giới hạn {max} phần/đơn (đang chọn {qty}).',
-    alert_enter_table: 'Vui lòng nhập số bàn để nhân viên phục vụ!',
+    alert_select_table: 'Vui lòng chọn bàn để nhân viên phục vụ!',
     confirm_closed_title: 'Quán đang ngoài giờ mở cửa',
     confirm_closed_dinein: 'Quán mở lại vào <b>{day} {time}</b>.<br>Bạn có chắc muốn đặt trước đơn ăn tại bàn ngay bây giờ?',
     confirm_closed_pickup: 'Quán mở lại vào <b>{day} {time}</b>.<br>Bạn có chắc muốn đặt trước đơn ngay bây giờ?',
@@ -481,15 +481,6 @@ function initAppendModeIfPresent() {
         const checkoutToggleGroup = document.getElementById('checkout-dining-option-group');
         if (checkoutToggleGroup) checkoutToggleGroup.style.display = 'none';
 
-        // Hide table number input in append mode (table is already bound to parent order)
-        const tableGroup = document.getElementById('dinein-table-input-group');
-        if (tableGroup) tableGroup.style.display = 'none';
-
-        const tableInput = document.getElementById('dinein-table-number');
-        if (tableInput && paramTableNumber) {
-            tableInput.value = paramTableNumber;
-        }
-
         // Update submit button text
         const submitBtn = document.getElementById('btn-submit');
         if (submitBtn) {
@@ -521,11 +512,6 @@ function clearTableQrModeState({ clearUiLocks = true } = {}) {
     }
 
     if (clearUiLocks) {
-        const tableInput = document.getElementById('dinein-table-number');
-        if (tableInput) {
-            if (tableInput.readOnly) tableInput.value = '';
-            tableInput.readOnly = false;
-        }
         const toggleWrapper = document.getElementById('dining-option-wrapper');
         if (toggleWrapper) toggleWrapper.style.display = '';
         const checkoutToggleGroup = document.getElementById('checkout-dining-option-group');
@@ -547,11 +533,6 @@ async function initTableQrModeIfPresent() {
     if (!paramTable) {
         if (hasExplicitQrChannel) {
             clearTableQrModeState({ clearUiLocks: false });
-            const tableInput = document.getElementById('dinein-table-number');
-            if (tableInput) {
-                if (tableInput.readOnly) tableInput.value = '';
-                tableInput.readOnly = false;
-            }
         }
         return;
     }
@@ -571,11 +552,11 @@ async function initTableQrModeIfPresent() {
     const checkoutToggleGroup = document.getElementById('checkout-dining-option-group');
     if (checkoutToggleGroup) checkoutToggleGroup.style.display = 'none';
 
-    // Lock table input
-    const tableInput = document.getElementById('dinein-table-number');
-    if (tableInput) {
-        tableInput.value = paramTable;
-        tableInput.readOnly = true;
+    const tableBanner = document.getElementById('table-order-banner');
+    if (tableBanner && !window.isAppendMode) {
+        tableBanner.style.display = 'flex';
+        const labelEl = document.getElementById('table-order-banner-label');
+        if (labelEl) labelEl.innerText = paramTable;
     }
 
     // Always verify table status when ?table= is explicitly present so deactivated tables cannot remain locked in append mode.
@@ -655,18 +636,13 @@ async function initTableQrModeIfPresent() {
                     const keyEl = document.getElementById('append-mode-key');
                     if (keyEl) keyEl.innerText = OrderCode.format(window.parentOrderDisplayKey);
                 }
-                const tableBanner = document.getElementById('table-order-banner');
                 if (tableBanner) tableBanner.style.display = 'none';
-
-                const tableGroup = document.getElementById('dinein-table-input-group');
-                if (tableGroup) tableGroup.style.display = 'none';
 
                 const submitBtn = document.getElementById('btn-submit');
                 if (submitBtn) submitBtn.innerText = _coT('btn_submit_append', null, '確認加點');
             } else {
                 // Table has no active order -> fresh table order!
                 window.isAppendMode = false;
-                const tableBanner = document.getElementById('table-order-banner');
                 if (tableBanner) {
                     tableBanner.style.display = 'flex';
                     const labelEl = document.getElementById('table-order-banner-label');
@@ -703,20 +679,6 @@ function cancelAppendMode() {
             tableBanner.style.display = 'flex';
             const labelEl = document.getElementById('table-order-banner-label');
             if (labelEl) labelEl.innerText = window.currentTableNumber;
-        }
-    } else {
-        // Khôi phục ô nhập số bàn
-        const tableGroup = document.getElementById('dinein-table-input-group');
-        if (tableGroup && window.currentDiningOption === 'dine_in') {
-            tableGroup.style.display = 'block';
-        }
-        const tableInput = document.getElementById('dinein-table-number');
-        if (tableInput) {
-            tableInput.value = '';
-            tableInput.readOnly = false;
-            tableInput.style.backgroundColor = '#fff';
-            tableInput.style.color = '#1e1b4b';
-            tableInput.style.cursor = 'text';
         }
     }
 
@@ -2478,8 +2440,7 @@ function formatOrderTextMessage(orderNum, dateInput, timeInput, currentTotal, ma
     msg += itemLines.join(presentation ? '\n\n' : '\n') + '\n\n';
 
     const isDineIn = (window.currentDiningOption === 'dine_in');
-    const tableInput = document.getElementById('dinein-table-number');
-    const tableNumber = (isDineIn && tableInput) ? tableInput.value.trim() : '';
+    const tableNumber = getCheckoutTableNumber();
 
     const diningLabel = isDineIn ? (tableNumber ? `內用 (桌號：${tableNumber})` : '內用') : window.currentDiningOption === 'delivery' ? '外送' : '外帶';
     msg += `📍 用餐方式：${diningLabel}\n\n`;
@@ -2830,6 +2791,26 @@ function readCheckoutDeliveryDetails() {
     return details;
 }
 
+function getCheckoutTableNumber() {
+    if (window.isAppendMode) return window.appendTableNumber || window.currentTableNumber || '';
+    if (window.currentDiningOption !== 'dine_in') return '';
+    if (window.currentTableNumber) return window.currentTableNumber;
+    const picker = document.getElementById('dinein-table-number');
+    return picker && !picker.disabled ? picker.value : '';
+}
+
+function validateDineInTableSelection() {
+    const picker = document.getElementById('dinein-table-number');
+    if (window.currentDiningOption !== 'dine_in' || window.isAppendMode || window.isEditOrderMode ||
+        window.currentTableNumber || !picker?.required || picker.disabled || picker.value) return true;
+    picker.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    picker.focus();
+    picker.classList.add('attention-pulse');
+    setTimeout(() => picker.classList.remove('attention-pulse'), 1500);
+    customAlert(_coT('alert_select_table', null, '請選擇您的用餐桌號，方便門市人員為您送餐！'));
+    return false;
+}
+
 async function submitOrder() {
     if (window.isStaffOrderMode) return StaffOrder.submit();
     if(window.LinePayCheckout?.blocked()){LinePayCheckout.manage();return;}
@@ -2969,20 +2950,7 @@ async function submitOrder() {
     };
 
     if (isDineIn) {
-        const requiresTable = !window.isAppendMode && (!storeConfig || !storeConfig.dineInTableMode || storeConfig.dineInTableMode === 'required');
-        if (requiresTable) {
-            const tableInput = document.getElementById('dinein-table-number');
-            const tableNumber = tableInput ? tableInput.value.trim() : '';
-            if (!tableNumber) {
-                if (tableInput) {
-                    tableInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    tableInput.focus();
-                    tableInput.classList.add('attention-pulse');
-                    setTimeout(() => tableInput.classList.remove('attention-pulse'), 1500);
-                }
-                return customAlert(_coT('alert_enter_table', null, '請填寫您的用餐桌號，方便門市人員為您送餐！'));
-            }
-        }
+        if (!validateDineInTableSelection()) return;
 
         const { dateStr, timeStr } = formatTaiwanDateTime(twNow);
         dateInput = dateStr;
@@ -3141,6 +3109,7 @@ async function validateCartStockBeforeSubmit() {
         }
         bootstrapData = freshData;
         window.bootstrapData = freshData;
+        if (typeof syncCustomerDineInTablePicker === 'function') syncCustomerDineInTablePicker();
         if (storeConfig && freshData.tenant) storeConfig.storeStatus = freshData.tenant.storeStatus;
         if (typeof buildModifierPriceMap === 'function') buildModifierPriceMap(freshData);
         if (typeof reconcileCartOptions === 'function') reconcileCartOptions(freshData);
@@ -3420,8 +3389,8 @@ async function doSubmitOrderExecution(dateInput, timeInput) {
         }
         const isDineIn = (window.currentDiningOption === 'dine_in');
         const diningOption = isDelivery ? 'delivery' : isDineIn ? 'dine_in' : 'takeaway';
-        const tableInput = document.getElementById('dinein-table-number');
-        const tableNumber = (isDineIn && tableInput) ? tableInput.value.trim() : '';
+        if (!validateDineInTableSelection()) return;
+        const tableNumber = getCheckoutTableNumber();
         const structuredItems = buildStructuredCartItems();
         const mainNote = document.getElementById('note') ? document.getElementById('note').value : '';
         const orderUuid = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : ('ord_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9));
@@ -3434,7 +3403,6 @@ async function doSubmitOrderExecution(dateInput, timeInput) {
         if (window.isAppendMode && window.parentOrderKey) {
             const rawItemsText = formatAppendItemsOnlyText(true);
             const displayItemsText = formatAppendItemsOnlyText();
-            const currentTable = (tableInput && tableInput.value.trim()) || window.appendTableNumber || window.currentTableNumber || '';
             const appendPayload = {
                 parent_order_key: window.parentOrderKey,
                 user_id: userId,
@@ -3442,7 +3410,7 @@ async function doSubmitOrderExecution(dateInput, timeInput) {
                 customer_locale: _coCustomerLocale(),
                 appended_content: rawItemsText,
                 appended_total: currentTotal,
-                table_number: currentTable || undefined,
+                table_number: tableNumber || undefined,
                 note: mainNote,
                 tenant_id: tenantId,
                 items: structuredItems,
@@ -3483,7 +3451,7 @@ async function doSubmitOrderExecution(dateInput, timeInput) {
 
             setAllSubmitButtonsState(true, _coT('btn_append_submitted', null, '加點已送出'), { cursor: 'not-allowed', opacity: '0.6' });
 
-            const tablePart = currentTable ? `\n桌號：${currentTable}` : '';
+            const tablePart = tableNumber ? `\n桌號：${tableNumber}` : '';
             const notePart = mainNote ? `\n📝 備註：${mainNote}` : '';
             const appendChatMsg = `[加點 ${OrderCode.format(window.parentOrderDisplayKey || "")}]\n訂單參考：${window.parentOrderKey}${tablePart}\n現場加點品項：\n${displayItemsText}${notePart}\n\n💰 加點金額：+$${currentTotal}`;
 
@@ -3785,8 +3753,7 @@ async function doSubmitOrderExecution(dateInput, timeInput) {
                     });
                 } else if (window.isAppendMode && window.parentOrderKey) {
                     const rawItemsText = formatAppendItemsOnlyText(true);
-                    const tableInput = document.getElementById('dinein-table-number');
-                    const currentTable = (tableInput && tableInput.value.trim()) || window.appendTableNumber || window.currentTableNumber || '';
+                    const currentTable = getCheckoutTableNumber();
                     const tablePart = currentTable ? `\n桌號：${currentTable}` : '';
                     const notePart = mainNote ? `\n📝 備註：${mainNote}` : '';
                     const appendChatMsg = `[加點 ${OrderCode.format(window.parentOrderDisplayKey || "")}]\n訂單參考：${window.parentOrderKey}${tablePart}\n現場加點品項：\n${rawItemsText}${notePart}\n\n💰 加點金額：+$${currentTotal}`;

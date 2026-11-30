@@ -1,4 +1,5 @@
 import type { Env } from '../types/env';
+import { normalizeDineInTableMode } from '../types/tenant';
 import { json } from '../utils/http';
 import { getTenantId } from './menu';
 import { invalidateBootstrapCache } from './bootstrap';
@@ -41,7 +42,7 @@ export async function qrChannels(request: Request, env: Env): Promise<Response> 
       if (!await hasDbColumn(env.DB, 'tenant_config', 'dine_in_table_mode')) return 'required';
       const row = await env.DB.prepare('SELECT dine_in_table_mode FROM tenant_config WHERE tenant_id = ? LIMIT 1')
         .bind(tenantId).first<{ dine_in_table_mode?: string }>();
-      return row?.dine_in_table_mode === 'none' || row?.dine_in_table_mode === 'optional' ? row.dine_in_table_mode : 'required';
+      return normalizeDineInTableMode(row?.dine_in_table_mode);
     };
 
     if (request.method === 'GET') {

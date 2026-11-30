@@ -9,8 +9,8 @@
     <link rel="preload" href="/index.css?v=20261129_restore_hours_header_v1" as="style">
     <link rel="preload" href="/js/store-notice-format.js?v=20261111_store_notice_v1" as="script">
     <link rel="preload" href="/js/menu-schedule.js?v=20261121_collection_qr_v1" as="script">
-    <link rel="preload" href="/js/client-i18n.js?v=20261127_delivery_schedule_v1" as="script">
-    <link rel="preload" href="/js/client-core.js?v=20261129_restore_hours_header_v1" as="script">
+    <link rel="preload" href="/js/client-i18n.js?v=20261130_liff_table_picker_v1" as="script">
+    <link rel="preload" href="/js/client-core.js?v=20261130_liff_table_picker_v3" as="script">
     <link rel="preload" href="/js/client-menu.js?v=20261129_option_popup" as="script">
     <link rel="stylesheet" href="/index.css?v=20261129_restore_hours_header_v1">
     <style>html.tenant-resolution-failed body > :not(#tenant-resolution-error) { display: none !important; }</style>
@@ -743,10 +743,10 @@
                             <span id="pickup-time-title-text" data-i18n="pickup_time_title">取餐時間</span>
                         </div>
 
-                        <!-- Dine-In Table Number Input -->
+                        <!-- Dine-in table selection -->
                         <div class="input-group" id="dinein-table-input-group"
                             style="display: none; margin-bottom: 14px;">
-                            <label
+                            <label for="dinein-table-number"
                                 style="font-weight: 800; color: #5b21b6; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between;">
                                 <span style="display: flex; align-items: center; gap: 6px;">
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -761,10 +761,10 @@
                                     style="font-size: 11px; background: #ede9fe; color: #6d28d9; padding: 2px 8px; border-radius: 6px; font-weight: 800;">必填
                                     (送餐依據)</span>
                             </label>
-                            <input type="text" id="dinein-table-number" placeholder="請輸入桌號 (例如: 1, 05, A2, B3...)" data-i18n-placeholder="table_placeholder"
-                                maxlength="20"
-                                style="width: 100%; box-sizing: border-box; padding: 12px 14px; font-size: 16px; font-weight: 700; border-radius: 10px; border: 2px solid #c4b5fd; background: #fff; color: #1e1b4b;"
-                                autocomplete="off">
+                            <select id="dinein-table-number" disabled
+                                style="width: 100%; box-sizing: border-box; min-height: 48px; padding: 12px 14px; font-size: 16px; font-weight: 700; border-radius: 10px; border: 2px solid #c4b5fd; background: #fff; color: #1e1b4b;">
+                                <option value="" data-i18n="table_placeholder">請選擇桌號</option>
+                            </select>
                         </div>
 
                         <div class="input-group" id="pickup-time-picker-group">
@@ -1133,8 +1133,8 @@
     <script src="/js/menu-schedule.js?v=20261121_collection_qr_v1"></script>
     <script src="/js/client-pricing-wasm.js?v=20261128_category_bundle_v1"></script>
     <script src="/js/store-notice-format.js?v=20261111_store_notice_v1"></script>
-    <script src="/js/client-i18n.js?v=20261127_delivery_schedule_v1"></script>
-    <script src="/js/client-core.js?v=20261129_restore_hours_header_v1"></script>
+    <script src="/js/client-i18n.js?v=20261130_liff_table_picker_v1"></script>
+    <script src="/js/client-core.js?v=20261130_liff_table_picker_v3"></script>
     <script src="/js/client-menu.js?v=20261129_option_popup"></script>
     <script src="/js/client-customizations.js?v=20261118_multi_portion_copy_v1"></script>
     <script src="/js/client-bundle.js?v=20261125_staff_only_v1"></script>
@@ -1167,7 +1167,7 @@
   <script src="/js/order-detail-view.js?v=20261119_print_options_v2"></script>
   <script src="/js/order-detail-checkout.js?v=20261127_webview_compat_v1"></script>
   <script src="/js/line-order-presentation.js?v=20261030_line_portions_v3"></script>
-    <script src="/js/client-checkout.js?v=20261128_line_pickup_number_v1"></script>
+    <script src="/js/client-checkout.js?v=20261130_liff_table_picker_v3"></script>
     <script src="/js/staff-order.js?v=20261129_option_popup"></script>
     <script>
         if (window.__TENANT_RESOLUTION_FAILED) {

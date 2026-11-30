@@ -83,11 +83,13 @@ test('generateTableQrUrl prefers LIFF ID when available and falls back to order 
   };
   context.window = context;
   const settingsCode = fs.readFileSync('js/orders-settings.js', 'utf8');
+  const portalMatch = settingsCode.match(/function getOrderPortalBaseUrl[\s\S]*?^}/m);
   const fnMatch = settingsCode.match(/function generateTableQrUrl[\s\S]*?^}/m);
+  assert(portalMatch, 'getOrderPortalBaseUrl should be defined in orders-settings.js');
   assert(fnMatch, 'generateTableQrUrl should be defined in orders-settings.js');
   
   vm.createContext(context);
-  vm.runInContext(fnMatch[0], context);
+  vm.runInContext(`${portalMatch[0]}\n${fnMatch[0]}`, context);
 
   const liffUrl = context.generateTableQrUrl('01號桌');
   assert.equal(liffUrl, 'https://liff.line.me/2009560906-c5taZfiY?table=01%E8%99%9F%E6%A1%8C');

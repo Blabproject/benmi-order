@@ -9,6 +9,7 @@ import { staffAccess, type StaffCapability } from './staff-access';
 import { buildDetailRound, DetailError, DetailView, detailStatement, detailProjection, readDetail } from './order-detail';
 import type { OrderDetailSnapshot } from '../types/order-detail';
 import { tenantIsDeleted } from '../utils/tenant-lifecycle';
+import { invalidateBootstrapCache } from './bootstrap';
 
 // ==========================================
 // 1. HELPERS & CRYPTO UTILITIES
@@ -251,6 +252,7 @@ async function dispatchStaffRoute(
         `INSERT INTO restaurant_tables (id, tenant_id, label, sort_order, is_active, created_at, updated_at)
          VALUES (?, ?, ?, ?, 1, datetime('now'), datetime('now'))`
       ).bind(tableId, tenantId, label, sortOrder).run();
+      await invalidateBootstrapCache(tenantId, env);
 
       return json({
         ok: true,
@@ -297,6 +299,7 @@ async function dispatchStaffRoute(
     try {
       const results = await env.DB.batch(statements);
       const createdCount = results.filter((r: any) => (r.meta?.changes ?? 1) > 0).length;
+      if (createdCount > 0) await invalidateBootstrapCache(tenantId, env);
       return json({
         ok: true,
         created_count: createdCount,
@@ -354,6 +357,7 @@ async function dispatchStaffRoute(
            updated_at = datetime('now')
          WHERE id = ? AND tenant_id = ?`
       ).bind(newLabel, newSort, newActive, tableId, tenantId).run();
+      await invalidateBootstrapCache(tenantId, env);
 
       return json({
         ok: true,

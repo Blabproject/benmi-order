@@ -74,7 +74,7 @@ if (mount) {
 
   const qrChannelsList = (): QrChannel[] => Array.isArray(pos.storeQrChannels) ? pos.storeQrChannels : [];
   const tableModeValue = (): DineInTableMode => (
-    pos.dineInTableMode === 'none' || pos.dineInTableMode === 'optional' ? pos.dineInTableMode : 'required'
+    pos.dineInTableMode === 'none' ? 'none' : 'required'
   );
   const hasMenuSchedule = (): boolean => (
     !pos.__posFeaturesResolved || !pos.isMenuScheduleFeatureEnabled || pos.isMenuScheduleFeatureEnabled()

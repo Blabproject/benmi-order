@@ -5,6 +5,12 @@ export interface QuickReply {
   reply: string;
 }
 
+export type DineInTableMode = 'required' | 'none';
+
+export function normalizeDineInTableMode(value: unknown): DineInTableMode {
+  return value === 'none' ? 'none' : 'required';
+}
+
 export interface TenantContext {
   tenantId: string;
   // LINE Integration
@@ -33,7 +39,7 @@ export interface TenantContext {
   deliveryPolicy: string | null;
   allowScheduledPickup?: boolean;
   allowDineIn?: boolean;
-  dineInTableMode?: 'required' | 'optional' | 'none';
+  dineInTableMode?: DineInTableMode;
   storeStatus?: 'open' | 'busy' | 'paused' | 'closed';
   autoOpenBeforeMinutes?: number | null;
   prepTimeMinutes?: number | null;

@@ -1,4 +1,4 @@
-import type { TenantContext } from '../types/tenant';
+import type { DineInTableMode, TenantContext } from '../types/tenant';
 import type { CustomerOrderDomain, OrderDomainRow } from '../utils/order-domain';
 
 export interface TenantConfigRow extends OrderDomainRow {
@@ -66,7 +66,7 @@ export interface UpdateTenantConfigInput {
   operatingHours?: string | null;
   allowScheduledPickup?: boolean | number | null;
   allowDineIn?: boolean | number | null;
-  dineInTableMode?: 'required' | 'optional' | 'none' | null;
+  dineInTableMode?: DineInTableMode;
   storeStatus?: string | null;
   liffId?: string | null;
   logoUrl?: string | null;

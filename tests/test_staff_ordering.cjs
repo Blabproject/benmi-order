@@ -10,9 +10,33 @@ const {updateOrder,getOrders} = require('../benmi-worker-official/src/modules/or
 const {writeDetailedOrder} = require('../benmi-worker-official/src/modules/order-detail-write.ts');
 const {handleAuthChange} = require('../benmi-worker-official/src/modules/auth.ts');
 const {readDetail} = require('../benmi-worker-official/src/modules/order-detail.ts');
+const {getTenantBootstrap} = require('../benmi-worker-official/src/modules/bootstrap.ts');
 const {fixture} = require('./helpers/staff-ordering.cjs');
 
 suite('staff ordering integration suite', { concurrency: 4 }, () => {
+
+test('customer bootstrap reflects active tenant tables and refreshes after POS table changes', async t => {
+  const f = await fixture(t);
+  const request = new Request('https://local.test/api/tenant/bootstrap?tenant_id=a');
+  const getTables = async (cache, tables) => {
+    const response = await getTenantBootstrap(request, f.env);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('X-Cache'), cache);
+    assert.deepEqual((await response.json()).tenant.dineInTables, tables);
+  };
+
+  await getTables('MISS', ['A1']);
+  await getTables('HIT', ['A1']);
+  const added = await f.call('/api/staff/tables', { label: 'Bàn & 02', sort_order: 2 }, f.token);
+  assert.equal(added.http, 201);
+  await getTables('MISS', ['A1', 'Bàn & 02']);
+  const batch = await f.call('/api/staff/tables/batch', { prefix: 'A', start: 2, end: 3, sort_start: 10 }, f.token);
+  assert.equal(batch.http, 201);
+  await getTables('MISS', ['A1', 'Bàn & 02', 'A2', 'A3']);
+  const changed = await f.call('/api/staff/tables/table-a', { is_active: false }, f.token, 'PATCH');
+  assert.equal(changed.http, 200);
+  await getTables('MISS', ['Bàn & 02', 'A2', 'A3']);
+});
 
 test('default capabilities, schema readiness and tenant boundaries fail closed',async t=>{
   const f=await fixture(t);

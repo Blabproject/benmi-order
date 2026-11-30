@@ -1,7 +1,7 @@
 import { Env } from '../types/env';
 import { json } from '../utils/http';
 import { getTenantId } from './menu';
-import { TenantContext, tenantHasFeature, normalizeStoreStatus, parseStoreNotice, STORE_NOTICE_TITLE_MAX, STORE_NOTICE_BODY_MAX } from '../types/tenant';
+import { TenantContext, tenantHasFeature, normalizeDineInTableMode, normalizeStoreStatus, parseStoreNotice, STORE_NOTICE_TITLE_MAX, STORE_NOTICE_BODY_MAX } from '../types/tenant';
 import { invalidateBootstrapCache, parseOperatingHours } from './bootstrap';
 import { invalidateMarketplaceCache } from './marketplace';
 import { customerOrderConfig } from '../utils/order-domain';
@@ -56,9 +56,7 @@ export async function getConfig(
   if (scheduleContext) domainRow.operating_hours = scheduleContext.hoursRaw;
   const operatingShifts = hasMenuSchedule ? await loadTenantOperatingShifts(env.DB, tenantId) : [];
   const qrChannels = await loadTenantQrChannels(env.DB, tenantId);
-  const dineInTableMode = domainRow.dine_in_table_mode === 'none' || domainRow.dine_in_table_mode === 'optional'
-    ? domainRow.dine_in_table_mode
-    : 'required';
+  const dineInTableMode = normalizeDineInTableMode(domainRow.dine_in_table_mode);
   let operatingHours = parseOperatingHours(domainRow.operating_hours, tenantId);
   if (!operatingHours) {
     operatingHours = parseOperatingHours(null, tenantId);
@@ -167,6 +165,10 @@ export async function updateConfig(
   try {
     const tenantId = tenantCtx?.tenantId || getTenantId(request);
     const payload: any = await request.json();
+    const dineInTableMode: unknown = payload.dineInTableMode;
+    if (dineInTableMode !== undefined && dineInTableMode !== 'required' && dineInTableMode !== 'none') {
+      return json({ error: 'INVALID_DINE_IN_TABLE_MODE' }, 400);
+    }
     if (payload.storeStatus !== undefined) {
       const rawStatus = typeof payload.storeStatus === 'string' ? payload.storeStatus.split(':')[0].trim() : '';
       if (!['open', 'busy', 'paused', 'closed'].includes(rawStatus)) {
@@ -270,9 +272,7 @@ export async function updateConfig(
       scheduleRevision: payload.scheduleRevision,
       allowScheduledPickup: payload.allowScheduledPickup,
       allowDineIn: allowDineInVal,
-      dineInTableMode: payload.dineInTableMode === 'none' || payload.dineInTableMode === 'optional' || payload.dineInTableMode === 'required'
-        ? payload.dineInTableMode
-        : undefined,
+      dineInTableMode,
       storeStatus: payload.storeStatus,
       autoOpenBeforeMinutes: payload.autoOpenBeforeMinutes !== undefined ? Number(payload.autoOpenBeforeMinutes) : undefined,
       prepTimeMinutes: payload.prepTimeMinutes !== undefined ? Number(payload.prepTimeMinutes) : undefined,

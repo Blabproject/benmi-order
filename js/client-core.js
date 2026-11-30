@@ -1190,6 +1190,28 @@ function updateAsapTimeDisplay() {
     if (dineinTimeEl) dineinTimeEl.innerText = fullStr;
 }
 
+function syncCustomerDineInTablePicker() {
+    if (window.isStaffOrderMode) return;
+    const group = document.getElementById('dinein-table-input-group');
+    const picker = document.getElementById('dinein-table-number');
+    if (!group || !picker?.options) return;
+
+    const tenant = window.bootstrapData?.tenant;
+    const tables = tenant?.dineInTableMode !== 'none' && Array.isArray(tenant?.dineInTables) ? tenant.dineInTables : [];
+    const visible = window.currentDiningOption === 'dine_in' && tables.length > 0 &&
+        !window.currentTableNumber && !window.isAppendMode && !window.isEditOrderMode;
+    const selected = picker.value;
+    if (picker.options.length !== tables.length + 1 || tables.some((label, index) => picker.options[index + 1].value !== label)) {
+        picker.options.length = 1;
+        for (const label of tables) picker.add(new Option(label, label));
+        picker.value = tables.includes(selected) ? selected : '';
+    }
+
+    group.style.display = visible ? 'block' : 'none';
+    picker.disabled = !visible;
+    picker.required = visible;
+}
+
 function applyPickupConfig() {
     const pickerGroup = document.getElementById('pickup-time-picker-group');
     const asapNotice = document.getElementById('pickup-time-asap-notice');
@@ -1295,7 +1317,14 @@ function applyPickupConfig() {
         }
     }
 
-    const tableGroup = document.getElementById('dinein-table-input-group');
+    syncCustomerDineInTablePicker();
+    if (window.isStaffOrderMode) {
+        const tableGroup = document.getElementById('dinein-table-input-group');
+        if (tableGroup) {
+            const show = window.currentDiningOption === 'dine_in' && !window.isAppendMode && storeConfig?.dineInTableMode !== 'none';
+            tableGroup.style.display = show ? 'block' : 'none';
+        }
+    }
     const secTitle = document.getElementById('pickup-time-section-title');
     const secTitleText = document.getElementById('pickup-time-title-text');
     const isDelivery = deliveryAllowed && window.currentDiningOption === 'delivery';
@@ -1323,17 +1352,6 @@ function applyPickupConfig() {
         if (pickerGroup) pickerGroup.style.display = 'none';
         if (asapNotice) asapNotice.style.display = 'none';
         if (dineInNotice) dineInNotice.style.display = window.isStaffOrderMode ? 'none' : 'block';
-        const hideTableInput = Boolean(window.isAppendMode || (storeConfig && storeConfig.dineInTableMode === 'none'));
-        if (tableGroup) {
-            tableGroup.style.display = hideTableInput ? 'none' : 'block';
-            if (window.currentTableNumber) {
-                const tableInput = document.getElementById('dinein-table-number');
-                if (tableInput) {
-                    tableInput.value = window.currentTableNumber;
-                    tableInput.readOnly = true;
-                }
-            }
-        }
         if (!window.isStaffOrderMode) updateAsapTimeDisplay();
     } else {
         if (secTitleText) {
@@ -1342,7 +1360,6 @@ function applyPickupConfig() {
             secTitleText.innerText = typeof ct === 'function' ? ct(headingKey) : '取餐時間';
         }
         if (dineInNotice) dineInNotice.style.display = 'none';
-        if (tableGroup) tableGroup.style.display = 'none';
         if (!isScheduledCheckoutEnabled()) {
             if (secTitle) secTitle.style.display = window.isStaffOrderMode ? 'none' : '';
             if (pickerGroup) pickerGroup.style.display = 'none';
