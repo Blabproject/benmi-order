@@ -453,7 +453,25 @@ const POS_DICTIONARY = {
     analyticsChatPromptToday: '今天目前的營收與成交單數如何？',
     analyticsChatPromptTopItems: '近 7 天熱銷前 5 名餐點是哪些？',
     analyticsChatPromptCompare: '近 7 天營收與前 7 天相比變化如何？',
-    analyticsChatPromptPeakHours: '近 7 天哪個時段訂單最集中？'
+    analyticsChatPromptPeakHours: '近 7 天哪個時段訂單最集中？',
+    aiAssistantWriteTitle: '允許 AI 助手協助調整售完／恢復供應',
+    aiAssistantWriteHint: '開啟後可透過側邊欄 AI 助手快速提議單品或批量設為售完／恢復供應，所有異動皆須點擊確認才會生效。',
+    aiStockCardOutTitle: '待確認：設為售完',
+    aiStockCardAvailableTitle: '待確認：恢復供應',
+    aiStockCardSelectedCount: '已選 {selected} / {total} 項',
+    aiStockAmbiguousTag: '請確認',
+    aiStockAlreadyOutTag: '目前已售完',
+    aiStockDurationToday: '今日售完（明早 04:00 恢復）',
+    aiStockDurationIndefinite: '無限期（須手動恢復）',
+    aiStockHighImpactWarn: '高影響警示：此操作將影響較多餐點（{count} 項），請仔細核對勾選品項。',
+    aiStockHighImpactAck: '我已核對並確認調整以上 {count} 項餐點庫存狀態',
+    aiStockConfirmBtn: '確認套用（{count} 項）',
+    aiStockCancelBtn: '取消',
+    aiStockUndoBtn: '復原剛才變更',
+    aiStockConfirmedStatus: '已套用至菜單與顧客端即時快取（{count} 項）',
+    aiStockCancelledStatus: '已取消本次提案',
+    aiStockUndoneStatus: '已復原（{count} 項）',
+    aiStockExpiredStatus: '提案已逾時，請重新向 AI 提問'
   },
   vi: {
     sandboxBadge: 'Môi trường thử nghiệm POS (Tách biệt)',
@@ -907,7 +925,25 @@ const POS_DICTIONARY = {
     analyticsChatPromptToday: 'Doanh thu và số đơn hôm nay thế nào?',
     analyticsChatPromptTopItems: '7 ngày qua top 5 món nào bán chạy nhất?',
     analyticsChatPromptCompare: 'So sánh doanh thu 7 ngày qua với 7 ngày trước đó.',
-    analyticsChatPromptPeakHours: 'Khung giờ nào đông khách nhất trong 7 ngày qua?'
+    analyticsChatPromptPeakHours: 'Khung giờ nào đông khách nhất trong 7 ngày qua?',
+    aiAssistantWriteTitle: 'Cho phép Trợ lý AI đề xuất bật/tắt hết món',
+    aiAssistantWriteHint: 'Khi bật, Trợ lý AI có thể tìm món và tạo thẻ xác nhận hết món hoặc mở bán lại (chỉ lưu khi chủ quán bấm Xác nhận).',
+    aiStockCardOutTitle: 'Chờ xác nhận: Báo hết món',
+    aiStockCardAvailableTitle: 'Chờ xác nhận: Mở bán lại',
+    aiStockCardSelectedCount: 'Đã chọn {selected} / {total} món',
+    aiStockAmbiguousTag: 'Cần kiểm tra',
+    aiStockAlreadyOutTag: 'Đang tạm hết',
+    aiStockDurationToday: 'Hết hôm nay (tự mở 04:00 sáng mai)',
+    aiStockDurationIndefinite: 'Hết hẳn (tự mở lại bằng tay)',
+    aiStockHighImpactWarn: 'Cảnh báo tác động lớn: Thao tác này ảnh hưởng nhiều món ({count} món). Vui lòng kiểm tra kỹ trước khi xác nhận.',
+    aiStockHighImpactAck: 'Tôi đã kiểm tra và xác nhận cập nhật {count} món đã chọn',
+    aiStockConfirmBtn: 'Xác nhận áp dụng ({count} món)',
+    aiStockCancelBtn: 'Hủy bỏ',
+    aiStockUndoBtn: 'Hoàn tác thay đổi vừa rồi',
+    aiStockConfirmedStatus: 'Đã cập nhật lên POS & Menu khách hàng ({count} món)',
+    aiStockCancelledStatus: 'Đã hủy đề xuất này',
+    aiStockUndoneStatus: 'Đã hoàn tác ({count} món)',
+    aiStockExpiredStatus: 'Đề xuất đã hết hạn, vui lòng yêu cầu lại'
   }
 } as const satisfies Record<PosLocale, Record<string, string>>;
 

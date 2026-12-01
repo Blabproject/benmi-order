@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import type { AnalyticsChatHighlightDto, AnalyticsChatResponseDto } from '@shared/contracts/api';
+import type {
+  AnalyticsChatActionResponseDto,
+  AnalyticsChatHighlightDto,
+  AnalyticsChatResponseDto,
+  PendingStockActionDto,
+} from '@shared/contracts/api';
 import { translatePos, type PosLocale, type PosTranslationKey } from '@shared/i18n/pos-dictionary';
 import { AlertTriangleIcon, CloseIcon, SendIcon, SparklesIcon } from '@shared/ui/PosIcons';
 
@@ -17,6 +22,20 @@ interface ChatItem {
   role: 'user' | 'assistant';
   content: string;
   highlights?: AnalyticsChatHighlightDto[];
+  pendingAction?: PendingStockActionDto | null;
+}
+
+function triggerPosMenuRefresh(): void {
+  try {
+    const w = window as unknown as {
+      loadMenuData?: () => unknown;
+      fetchMenuData?: () => unknown;
+    };
+    if (typeof w.loadMenuData === 'function') void w.loadMenuData();
+    else if (typeof w.fetchMenuData === 'function') void w.fetchMenuData();
+  } catch {
+    // Ignore when running outside full legacy POS shell
+  }
 }
 
 const PROMPT_KEYS: readonly PosTranslationKey[] = [
@@ -46,6 +65,12 @@ export function PosAnalyticsChatDrawer({
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [selectedIdsByAction, setSelectedIdsByAction] = useState<Record<string, string[]>>({});
+  const [durationByAction, setDurationByAction] = useState<
+    Record<string, 'today' | 'indefinite' | 'multiple_days'>
+  >({});
+  const [highAckByAction, setHighAckByAction] = useState<Record<string, boolean>>({});
+  const [actionBusyId, setActionBusyId] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -103,6 +128,24 @@ export function PosAnalyticsChatDrawer({
         throw new Error(payload.message || payload.error || `HTTP ${res.status}`);
       }
 
+      const pendingAction = payload.pending_action ?? null;
+      if (pendingAction?.action_id) {
+        setSelectedIdsByAction((prev) => ({
+          ...prev,
+          [pendingAction.action_id]: pendingAction.items
+            .filter((item) => item.default_selected)
+            .map((item) => item.item_id),
+        }));
+        setDurationByAction((prev) => ({
+          ...prev,
+          [pendingAction.action_id]: pendingAction.duration || 'today',
+        }));
+        setHighAckByAction((prev) => ({
+          ...prev,
+          [pendingAction.action_id]: false,
+        }));
+      }
+
       setMessages((prev) => [
         ...prev,
         {
@@ -110,6 +153,7 @@ export function PosAnalyticsChatDrawer({
           role: 'assistant',
           content: payload.reply || '',
           highlights: Array.isArray(payload.highlights) ? payload.highlights : undefined,
+          pendingAction,
         },
       ]);
     } catch (err) {
@@ -120,9 +164,91 @@ export function PosAnalyticsChatDrawer({
     }
   }
 
+  async function handleStockAction(
+    msgId: string,
+    action: PendingStockActionDto,
+    op: 'confirm' | 'cancel' | 'undo'
+  ): Promise<void> {
+    if (actionBusyId) return;
+    setErrorMsg(null);
+    setActionBusyId(action.action_id);
+
+    try {
+      const selectedIds =
+        selectedIdsByAction[action.action_id] ??
+        action.items.filter((i) => i.default_selected).map((i) => i.item_id);
+      const chosenDuration = durationByAction[action.action_id] ?? action.duration ?? 'today';
+      const highAck = Boolean(highAckByAction[action.action_id]);
+
+      const res = await fetcher(
+        `${workerBase}/api/analytics/chat/actions/${encodeURIComponent(action.action_id)}/${op}?tenant_id=${encodeURIComponent(tenantId)}`,
+        {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            'X-Tenant-ID': tenantId,
+          },
+          body:
+            op === 'confirm'
+              ? JSON.stringify({
+                  selected_item_ids: selectedIds,
+                  duration: chosenDuration,
+                  until_date: action.until_date ?? null,
+                  acknowledge_high_impact: highAck,
+                })
+              : '{}',
+        }
+      );
+
+      const data = (await res.json().catch(() => ({}))) as AnalyticsChatActionResponseDto;
+      if (!res.ok || !data.ok) {
+        if (data.pending_action) {
+          setMessages((prev) =>
+            prev.map((m) => (m.id === msgId ? { ...m, pendingAction: data.pending_action } : m))
+          );
+        }
+        throw new Error(data.message || data.error || `HTTP ${res.status}`);
+      }
+
+      const nextStatus =
+        data.status || (op === 'confirm' ? 'confirmed' : op === 'cancel' ? 'cancelled' : 'undone');
+      const nextAction: PendingStockActionDto = data.pending_action ?? {
+        ...action,
+        status: nextStatus,
+        undo_expires_at: data.undo_expires_at ?? action.undo_expires_at ?? null,
+      };
+
+      setMessages((prev) =>
+        prev.map((m) => (m.id === msgId ? { ...m, pendingAction: nextAction } : m))
+      );
+
+      if (op === 'confirm' || op === 'undo') {
+        triggerPosMenuRefresh();
+      }
+    } catch (err) {
+      console.error('[analytics-chat] stock action failed:', op, err);
+      setErrorMsg(t('analyticsChatError'));
+    } finally {
+      setActionBusyId(null);
+    }
+  }
+
+  function handleToggleActionItem(actionId: string, itemId: string): void {
+    setSelectedIdsByAction((prev) => {
+      const current = new Set(prev[actionId] || []);
+      if (current.has(itemId)) current.delete(itemId);
+      else current.add(itemId);
+      return { ...prev, [actionId]: Array.from(current) };
+    });
+  }
+
   function handleClear(): void {
     setMessages([]);
     setErrorMsg(null);
+    setSelectedIdsByAction({});
+    setDurationByAction({});
+    setHighAckByAction({});
     setSessionId(createSessionId());
   }
 
@@ -231,6 +357,196 @@ export function PosAnalyticsChatDrawer({
                 </div>
               )}
               <div className="analytics-chat-bubble">{msg.content}</div>
+              {msg.role === 'assistant' && msg.pendingAction && (() => {
+                const action = msg.pendingAction;
+                const actionId = action.action_id;
+                const isBusy = actionBusyId === actionId;
+                const selectedIds =
+                  selectedIdsByAction[actionId] ??
+                  action.items.filter((i) => i.default_selected).map((i) => i.item_id);
+                const selectedSet = new Set(selectedIds);
+                const selectedCount = selectedIds.length;
+                const currentDuration = durationByAction[actionId] ?? action.duration ?? 'today';
+                const requiresHighImpactAck =
+                  selectedCount >= 10 ||
+                  (action.active_menu_total > 0 &&
+                    selectedCount >= Math.ceil(action.active_menu_total * 0.5));
+                const highAck = Boolean(highAckByAction[actionId]);
+                const undoValid =
+                  action.status === 'confirmed' &&
+                  (!action.undo_expires_at || Date.parse(action.undo_expires_at) > Date.now());
+
+                return (
+                  <div
+                    className="analytics-chat-action-card"
+                    data-testid="analytics-stock-action-card"
+                    data-action-status={action.status}
+                  >
+                    <div className="analytics-chat-action-head">
+                      <span
+                        className={
+                          action.target_status === 'out_of_stock'
+                            ? 'analytics-chat-action-badge out'
+                            : 'analytics-chat-action-badge available'
+                        }
+                      >
+                        {action.target_status === 'out_of_stock'
+                          ? t('aiStockCardOutTitle')
+                          : t('aiStockCardAvailableTitle')}
+                      </span>
+                      <span className="analytics-chat-action-count">
+                        {t('aiStockCardSelectedCount', {
+                          selected: selectedCount,
+                          total: action.items.length,
+                        })}
+                      </span>
+                    </div>
+
+                    <div className="analytics-chat-action-items">
+                      {action.items.map((item) => {
+                        const checked = selectedSet.has(item.item_id);
+                        return (
+                          <label
+                            key={item.item_id}
+                            className={
+                              checked
+                                ? 'analytics-chat-action-item checked'
+                                : 'analytics-chat-action-item'
+                            }
+                          >
+                            <input
+                              type="checkbox"
+                              className="analytics-chat-action-checkbox"
+                              checked={checked}
+                              disabled={action.status !== 'pending' || isBusy}
+                              onChange={() => handleToggleActionItem(actionId, item.item_id)}
+                            />
+                            <div className="analytics-chat-action-item-meta">
+                              <span className="analytics-chat-action-item-name">{item.name}</span>
+                              <span className="analytics-chat-action-item-cat">
+                                <span>{item.category_name}</span>
+                                {item.match_confidence === 'ambiguous' && (
+                                  <span className="analytics-chat-tag-warn">
+                                    {t('aiStockAmbiguousTag')}
+                                  </span>
+                                )}
+                                {item.currently_out_of_stock && (
+                                  <span className="analytics-chat-tag-muted">
+                                    {t('aiStockAlreadyOutTag')}
+                                  </span>
+                                )}
+                              </span>
+                            </div>
+                          </label>
+                        );
+                      })}
+                    </div>
+
+                    {action.status === 'pending' && action.target_status === 'out_of_stock' && (
+                      <div className="analytics-chat-duration-group">
+                        <button
+                          type="button"
+                          className={
+                            currentDuration === 'today'
+                              ? 'analytics-chat-duration-btn active'
+                              : 'analytics-chat-duration-btn'
+                          }
+                          disabled={isBusy}
+                          onClick={() =>
+                            setDurationByAction((prev) => ({ ...prev, [actionId]: 'today' }))
+                          }
+                        >
+                          {t('aiStockDurationToday')}
+                        </button>
+                        <button
+                          type="button"
+                          className={
+                            currentDuration === 'indefinite'
+                              ? 'analytics-chat-duration-btn active'
+                              : 'analytics-chat-duration-btn'
+                          }
+                          disabled={isBusy}
+                          onClick={() =>
+                            setDurationByAction((prev) => ({ ...prev, [actionId]: 'indefinite' }))
+                          }
+                        >
+                          {t('aiStockDurationIndefinite')}
+                        </button>
+                      </div>
+                    )}
+
+                    {action.status === 'pending' && requiresHighImpactAck && (
+                      <div className="analytics-chat-high-impact">
+                        <span>{t('aiStockHighImpactWarn', { count: selectedCount })}</span>
+                        <label className="analytics-chat-high-impact-ack">
+                          <input
+                            type="checkbox"
+                            className="analytics-chat-action-checkbox"
+                            checked={highAck}
+                            disabled={isBusy}
+                            onChange={(ev) =>
+                              setHighAckByAction((prev) => ({
+                                ...prev,
+                                [actionId]: ev.target.checked,
+                              }))
+                            }
+                          />
+                          <span>{t('aiStockHighImpactAck', { count: selectedCount })}</span>
+                        </label>
+                      </div>
+                    )}
+
+                    {action.status === 'pending' ? (
+                      <div className="analytics-chat-action-buttons">
+                        <button
+                          type="button"
+                          className="analytics-chat-cancel-btn"
+                          disabled={isBusy}
+                          onClick={() => void handleStockAction(msg.id, action, 'cancel')}
+                        >
+                          {t('aiStockCancelBtn')}
+                        </button>
+                        <button
+                          type="button"
+                          className="analytics-chat-confirm-btn"
+                          disabled={
+                            isBusy ||
+                            selectedCount === 0 ||
+                            (requiresHighImpactAck && !highAck)
+                          }
+                          onClick={() => void handleStockAction(msg.id, action, 'confirm')}
+                        >
+                          {t('aiStockConfirmBtn', { count: selectedCount })}
+                        </button>
+                      </div>
+                    ) : action.status === 'confirmed' ? (
+                      <>
+                        <div className="analytics-chat-action-status confirmed">
+                          {t('aiStockConfirmedStatus', { count: selectedCount })}
+                        </div>
+                        {undoValid && (
+                          <button
+                            type="button"
+                            className="analytics-chat-undo-btn"
+                            disabled={isBusy}
+                            onClick={() => void handleStockAction(msg.id, action, 'undo')}
+                          >
+                            {t('aiStockUndoBtn')}
+                          </button>
+                        )}
+                      </>
+                    ) : (
+                      <div className="analytics-chat-action-status">
+                        {action.status === 'cancelled'
+                          ? t('aiStockCancelledStatus')
+                          : action.status === 'undone'
+                            ? t('aiStockUndoneStatus', { count: selectedCount })
+                            : t('aiStockExpiredStatus')}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           ))}
 

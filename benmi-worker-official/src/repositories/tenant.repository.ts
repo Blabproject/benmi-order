@@ -172,6 +172,7 @@ export function createTenantRepository(
                 row.analytics_chat_daily_quota !== undefined && row.analytics_chat_daily_quota !== null
                   ? Number(row.analytics_chat_daily_quota)
                   : 50,
+              aiAssistantWriteEnabled: Boolean(row.ai_assistant_write_enabled),
               orderPrefix: row.order_prefix || null,
               latitude: row.latitude !== undefined && row.latitude !== null ? Number(row.latitude) : null,
               longitude: row.longitude !== undefined && row.longitude !== null ? Number(row.longitude) : null,
@@ -373,6 +374,12 @@ export function createTenantRepository(
         await db.prepare(
           'UPDATE tenant_config SET i18n_json = ?, updated_at = CURRENT_TIMESTAMP WHERE tenant_id = ?'
         ).bind(serializedI18n, tenantId).run();
+      }
+
+      if (input.aiAssistantWriteEnabled !== undefined && await hasTenantConfigColumn('ai_assistant_write_enabled')) {
+        await db.prepare(
+          'UPDATE tenant_config SET ai_assistant_write_enabled = ?, updated_at = CURRENT_TIMESTAMP WHERE tenant_id = ?'
+        ).bind(input.aiAssistantWriteEnabled ? 1 : 0, tenantId).run();
       }
 
       if (input.dineInTableMode !== undefined && await hasTenantConfigColumn('dine_in_table_mode')) {

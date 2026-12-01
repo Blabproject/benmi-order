@@ -22,7 +22,11 @@ import { handleAdminRoute } from './modules/admin';
 import { handleStaffRoute } from './modules/staff';
 import { getTenantBootstrap } from './modules/bootstrap';
 import { getItemAnalyticsReport } from './modules/reports';
-import { handleAnalyticsChat, handleAnalyticsChatSuggestions } from './modules/analytics-chat';
+import {
+  handleAnalyticsChat,
+  handleAnalyticsChatAction,
+  handleAnalyticsChatSuggestions,
+} from './modules/analytics-chat';
 import { getMarketplaceTenants } from './modules/marketplace';
 import { getExploreStores } from './modules/explore-stores';
 import { getTableStatus } from './modules/tables';
@@ -126,6 +130,19 @@ export default {
       if (request.method === "GET" && path === "/api/reports/items-analytics") return getItemAnalyticsReport(request, env, tenantCtx);
       if (request.method === "POST" && path === "/api/analytics/chat") return handleAnalyticsChat(request, env, tenantCtx);
       if (request.method === "GET" && path === "/api/analytics/chat/suggestions") return handleAnalyticsChatSuggestions(request, env, tenantCtx);
+      const analyticsActionMatch =
+        request.method === "POST"
+          ? path.match(/^\/api\/analytics\/chat\/actions\/([^/]+)\/(confirm|cancel|undo)$/)
+          : null;
+      if (analyticsActionMatch) {
+        return handleAnalyticsChatAction(
+          request,
+          env,
+          tenantCtx,
+          decodeURIComponent(analyticsActionMatch[1]),
+          analyticsActionMatch[2] as 'confirm' | 'cancel' | 'undo'
+        );
+      }
       if (request.method === "GET" && path === "/api/config") return getConfig(request, env, tenantCtx);
       if (request.method === "POST" && path === "/api/config") return updateConfig(request, env, tenantCtx);
       if (request.method === "GET" && path === "/api/menu/options") return getOptionCatalog(request, env);

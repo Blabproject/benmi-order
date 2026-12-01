@@ -168,6 +168,7 @@ export type AiSettingsDto = Record<AiSettingKey, boolean>;
 export interface SaveAiSettingsResponseDto {
   success: boolean;
   aiSettings?: AiSettingsDto;
+  aiAssistantWriteEnabled?: boolean;
 }
 
 export interface TenantPublicConfigDto {
@@ -190,6 +191,7 @@ export interface TenantPublicConfigDto {
   aiSettings?: AiSettingsDto;
   analyticsChatEnabled?: boolean;
   analyticsChatDailyQuota?: number;
+  aiAssistantWriteEnabled?: boolean;
 }
 
 export interface StaffTableDto {
@@ -254,13 +256,57 @@ export interface AnalyticsChatHighlightDto {
   delta?: string;
 }
 
+export interface PendingStockActionPreviewItemDto {
+  item_id: string;
+  name: string;
+  category_id: string;
+  category_name: string;
+  category_slug: string;
+  price: number;
+  previous_out_of_stock_until: string | null;
+  currently_out_of_stock: boolean;
+  match_confidence: 'exact' | 'high' | 'ambiguous';
+  default_selected: boolean;
+}
+
+export interface PendingStockActionDto {
+  action_id: string;
+  action_type: 'bulk_menu_stock_update';
+  status: 'pending' | 'confirmed' | 'cancelled' | 'undone' | 'expired';
+  target_status: 'out_of_stock' | 'available';
+  duration: 'today' | 'indefinite' | 'multiple_days';
+  until_date?: string | null;
+  expires_at: string;
+  undo_expires_at?: string | null;
+  high_impact: boolean;
+  active_menu_total: number;
+  items: PendingStockActionPreviewItemDto[];
+}
+
+export interface AnalyticsChatActionResponseDto {
+  ok: boolean;
+  action_id?: string;
+  status?: PendingStockActionDto['status'];
+  affected_count?: number;
+  restored_count?: number;
+  out_of_stock_until?: string | null;
+  undo_expires_at?: string | null;
+  pending_action?: PendingStockActionDto;
+  error?: string;
+  message?: string;
+}
+
 export interface AnalyticsChatResponseDto {
   ok: boolean;
   session_id?: string;
   reply?: string;
   highlights?: AnalyticsChatHighlightDto[];
+  pending_action?: PendingStockActionDto | null;
   tools_used?: string[];
   model_used?: string;
+  clef_intent?: string;
+  clef_confidence?: number;
+  decision_source?: string;
   quota_remaining_today?: number;
   error?: string;
   message?: string;

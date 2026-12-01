@@ -55,6 +55,7 @@ export interface TenantContext {
   // Subscription & Packaging Features
   features: string[];
   analyticsChatDailyQuota?: number;
+  aiAssistantWriteEnabled?: boolean;
   orderPrefix?: string | null;
   // Metadata & Marketplace Discovery
   latitude?: number | null;

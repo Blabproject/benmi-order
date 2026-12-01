@@ -12,6 +12,8 @@ export type AiSettingsStatusKey =
 export interface AiSettingsBridgeSnapshot {
   tenantId: string | null;
   values: AiSettingsDto | null;
+  analyticsChatEnabled: boolean;
+  aiAssistantWriteEnabled: boolean;
   busy: boolean;
   status: AiSettingsStatusKey;
   request: number;
@@ -29,6 +31,8 @@ export interface AiSettingsFetchDependencies {
 export function createAiSettingsBridgeStore(options: { initialLocale?: PosLocale } = {}) {
   let tenantId: string | null = null;
   let values: AiSettingsDto | null = null;
+  let analyticsChatEnabled = false;
+  let aiAssistantWriteEnabled = false;
   let busy = false;
   let status: AiSettingsStatusKey = 'aiLoading';
   let request = 0;
@@ -41,6 +45,8 @@ export function createAiSettingsBridgeStore(options: { initialLocale?: PosLocale
     return {
       tenantId,
       values,
+      analyticsChatEnabled,
+      aiAssistantWriteEnabled,
       busy,
       status,
       request,
@@ -93,13 +99,19 @@ export function createAiSettingsBridgeStore(options: { initialLocale?: PosLocale
           { cache: 'no-store' }
         );
         if (!response.ok) throw new Error('AI settings load failed');
-        const data = (await response.json()) as { aiSettings?: AiSettingsDto };
+        const data = (await response.json()) as {
+          aiSettings?: AiSettingsDto;
+          analyticsChatEnabled?: boolean;
+          aiAssistantWriteEnabled?: boolean;
+        };
         if (!data.aiSettings || typeof data.aiSettings.enabled !== 'boolean') {
           throw new Error('AI settings unavailable');
         }
         const activeTenant = deps.getCurrentTenantId ? deps.getCurrentTenantId() : targetTenant;
         if (seq !== request || targetTenant !== activeTenant) return;
         values = data.aiSettings;
+        analyticsChatEnabled = Boolean(data.analyticsChatEnabled);
+        aiAssistantWriteEnabled = Boolean(data.aiAssistantWriteEnabled);
         status = 'aiAutoSave';
       } catch {
         if (seq === request) status = 'aiLoadError';
@@ -138,6 +150,40 @@ export function createAiSettingsBridgeStore(options: { initialLocale?: PosLocale
         status = 'aiSaved';
       } catch {
         values = before;
+        status = 'aiSaveError';
+      } finally {
+        busy = false;
+        emit();
+      }
+    },
+
+    async toggleAssistantWrite(deps: AiSettingsFetchDependencies, checked: boolean): Promise<void> {
+      const currentTenant = deps.getCurrentTenantId ? deps.getCurrentTenantId() : deps.tenantId;
+      if (busy || !values || tenantId !== currentTenant) return;
+
+      const before = aiAssistantWriteEnabled;
+      aiAssistantWriteEnabled = checked;
+      busy = true;
+      status = 'aiSaving';
+      emit();
+
+      try {
+        const response = await deps.fetcher(
+          `${deps.workerBase}/api/config?tenant_id=${encodeURIComponent(tenantId)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ aiAssistantWriteEnabled: checked })
+          }
+        );
+        if (!response.ok) throw new Error('AI assistant write toggle save failed');
+        const data = (await response.json()) as SaveAiSettingsResponseDto;
+        if (!data.success) throw new Error('AI assistant write toggle save failed');
+        aiAssistantWriteEnabled =
+          data.aiAssistantWriteEnabled !== undefined ? Boolean(data.aiAssistantWriteEnabled) : checked;
+        status = 'aiSaved';
+      } catch {
+        aiAssistantWriteEnabled = before;
         status = 'aiSaveError';
       } finally {
         busy = false;

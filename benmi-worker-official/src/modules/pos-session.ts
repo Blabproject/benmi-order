@@ -44,7 +44,14 @@ const PROTECTED_POS_ROUTES: ReadonlySet<string> = new Set([
 
 /** Returns true when a Worker route exposes store POS operations/data. */
 export function isProtectedPosRoute(method: string, path: string): boolean {
-  return PROTECTED_POS_ROUTES.has(`${method.toUpperCase()} ${path}`);
+  const upperMethod = method.toUpperCase();
+  if (PROTECTED_POS_ROUTES.has(`${upperMethod} ${path}`)) {
+    return true;
+  }
+  if (upperMethod === 'POST' && /^\/api\/analytics\/chat\/actions\/[^/]+\/(confirm|cancel|undo)$/.test(path)) {
+    return true;
+  }
+  return false;
 }
 
 /** Enforces a verified store PIN session only when `pos_web_login` is enabled for the tenant. */

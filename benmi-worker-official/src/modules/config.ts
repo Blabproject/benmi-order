@@ -124,6 +124,10 @@ export async function getConfig(
       domainRow.analytics_chat_daily_quota !== undefined && domainRow.analytics_chat_daily_quota !== null
         ? Number(domainRow.analytics_chat_daily_quota)
         : (tenantCtx?.analyticsChatDailyQuota ?? 50),
+    aiAssistantWriteEnabled:
+      domainRow.ai_assistant_write_enabled !== undefined && domainRow.ai_assistant_write_enabled !== null
+        ? Boolean(domainRow.ai_assistant_write_enabled)
+        : Boolean(tenantCtx?.aiAssistantWriteEnabled),
     storeStatus: normalizeStoreStatus(domainRow.store_status || tenantCtx?.rawStoreStatus || tenantCtx?.storeStatus, new Date(), domainRow.operating_hours || tenantCtx?.operatingHours, autoOpenBeforeMinutes),
     autoOpenBeforeMinutes,
     prepTimeMinutes: (domainRow.prep_time_minutes !== undefined && domainRow.prep_time_minutes !== null) ? Number(domainRow.prep_time_minutes) : (tenantCtx?.prepTimeMinutes ?? 5),
@@ -291,6 +295,9 @@ export async function updateConfig(
       storeNotice,
       aiSettings,
       aiOrderRedirectEnabled,
+      ...(payload.aiAssistantWriteEnabled !== undefined
+        ? { aiAssistantWriteEnabled: Boolean(payload.aiAssistantWriteEnabled) }
+        : {}),
       ...(normalizedSupportedLocales !== undefined ? { supportedLocales: normalizedSupportedLocales } : {}),
       ...(normalizedTenantI18n !== undefined ? { i18n: normalizedTenantI18n } : {}),
       brandName
@@ -320,6 +327,11 @@ export async function updateConfig(
         : (tenantCtx?.autoOpenBeforeMinutes ?? 60);
       responseBody.rawStoreStatus = rawStatus;
       responseBody.storeStatus = normalizeStoreStatus(rawStatus, new Date(), current?.operating_hours || tenantCtx?.operatingHours, autoMins);
+    }
+    const aiAssistantWriteEnabled =
+      payload.aiAssistantWriteEnabled !== undefined ? Boolean(payload.aiAssistantWriteEnabled) : undefined;
+    if (aiAssistantWriteEnabled !== undefined) {
+      responseBody.aiAssistantWriteEnabled = aiAssistantWriteEnabled;
     }
     return json(responseBody);
   } catch (e: any) {

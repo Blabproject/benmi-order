@@ -35,6 +35,7 @@ export interface TenantConfigRow extends OrderDomainRow {
   google_sheets_url?: string | null;
   features?: string | null;
   analytics_chat_daily_quota?: number | null;
+  ai_assistant_write_enabled?: number | boolean | null;
   auto_open_before_minutes?: number | null;
   prep_time_minutes?: number | null;
   payment_methods?: string | null;
@@ -77,6 +78,7 @@ export interface UpdateTenantConfigInput {
   storeNotice?: string | null;
   aiSettings?: string;
   aiOrderRedirectEnabled?: boolean;
+  aiAssistantWriteEnabled?: boolean;
   features?: string | string[] | null;
   autoOpenBeforeMinutes?: number | null;
   prepTimeMinutes?: number | null;
