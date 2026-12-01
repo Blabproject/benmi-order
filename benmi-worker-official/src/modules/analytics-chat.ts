@@ -867,16 +867,103 @@ function normalizeToolCallArray(rawCalls: unknown[]): ToolCallRequest[] {
       | null;
     const name = String(fnObj?.name || entry.name || '').trim();
     if (!name) continue;
-    const args = parseToolArgs(fnObj ? fnObj.arguments : entry.arguments);
+    const rawArgs = fnObj ? (fnObj.arguments ?? fnObj.parameters) : (entry.arguments ?? entry.parameters);
+    const args = parseToolArgs(rawArgs);
     const id = String(entry.id || `call_${i}_${name}`);
     out.push({ id, name, arguments: args });
   }
   return out;
 }
 
+function extractInlineToolCalls(text: string): ToolCallRequest[] {
+  const trimmed = text.trim();
+  if (!trimmed) return [];
+
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    try {
+      const parsedJson = JSON.parse(trimmed);
+      if (parsedJson && typeof parsedJson === 'object') {
+        if (Array.isArray((parsedJson as Record<string, unknown>).tool_calls)) {
+          const fallbackCalls = normalizeToolCallArray(
+            (parsedJson as Record<string, unknown>).tool_calls as unknown[]
+          );
+          if (fallbackCalls.length > 0) return fallbackCalls;
+        }
+        if (typeof (parsedJson as Record<string, unknown>).name === 'string') {
+          const singleCall = normalizeToolCallArray([parsedJson]);
+          if (singleCall.length > 0) return singleCall;
+        }
+      }
+    } catch {
+      // Fall through to balanced-brace scanner for prose + inline JSON tool calls.
+    }
+  }
+
+  const found: ToolCallRequest[] = [];
+  for (let i = 0; i < trimmed.length; i++) {
+    if (trimmed[i] !== '{') continue;
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    let endIdx = -1;
+
+    for (let j = i; j < trimmed.length; j++) {
+      const ch = trimmed[j];
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (ch === '\\' && inString) {
+        escaped = true;
+        continue;
+      }
+      if (ch === '"') {
+        inString = !inString;
+        continue;
+      }
+      if (!inString) {
+        if (ch === '{') depth++;
+        else if (ch === '}') {
+          depth--;
+          if (depth === 0) {
+            endIdx = j;
+            break;
+          }
+        }
+      }
+    }
+
+    if (endIdx <= i) continue;
+    const slice = trimmed.slice(i, endIdx + 1);
+    if (!slice.includes('"name"')) {
+      i = endIdx;
+      continue;
+    }
+    try {
+      const parsedObj = JSON.parse(slice);
+      if (parsedObj && typeof parsedObj === 'object') {
+        if (Array.isArray((parsedObj as Record<string, unknown>).tool_calls)) {
+          found.push(
+            ...normalizeToolCallArray((parsedObj as Record<string, unknown>).tool_calls as unknown[])
+          );
+        } else if (typeof (parsedObj as Record<string, unknown>).name === 'string') {
+          found.push(...normalizeToolCallArray([parsedObj]));
+        }
+      }
+    } catch {
+      // Not valid JSON tool object; continue scanning.
+    }
+    i = endIdx;
+  }
+
+  return found;
+}
+
 export function parseAiChatResponse(raw: unknown): ParsedAiTurn {
   if (!raw || typeof raw !== 'object') {
-    return { content: typeof raw === 'string' ? stripThinkingBlocks(raw) : '', toolCalls: [] };
+    const str = typeof raw === 'string' ? stripThinkingBlocks(raw) : '';
+    const inline = extractInlineToolCalls(str);
+    return inline.length > 0 ? { content: '', toolCalls: inline } : { content: str, toolCalls: [] };
   }
 
   const obj = raw as Record<string, unknown>;
@@ -887,8 +974,15 @@ export function parseAiChatResponse(raw: unknown): ParsedAiTurn {
     const msg = (firstChoice?.message || {}) as Record<string, unknown>;
     const content = stripThinkingBlocks(String(msg.content || ''));
     const toolCalls = Array.isArray(msg.tool_calls) ? normalizeToolCallArray(msg.tool_calls) : [];
-    if (toolCalls.length > 0 || content) {
+    if (toolCalls.length > 0) {
       return { content, toolCalls };
+    }
+    const inlineChoiceCalls = extractInlineToolCalls(content);
+    if (inlineChoiceCalls.length > 0) {
+      return { content: '', toolCalls: inlineChoiceCalls };
+    }
+    if (content) {
+      return { content, toolCalls: [] };
     }
   }
 
@@ -905,29 +999,10 @@ export function parseAiChatResponse(raw: unknown): ParsedAiTurn {
     return { content: text, toolCalls: nativeCalls };
   }
 
-  // 3. Fallback: some models emit JSON tool call inside text response
-  if (text.startsWith('{') || text.startsWith('[')) {
-    try {
-      const parsedJson = JSON.parse(text);
-      if (parsedJson && typeof parsedJson === 'object') {
-        if (Array.isArray((parsedJson as Record<string, unknown>).tool_calls)) {
-          const fallbackCalls = normalizeToolCallArray(
-            (parsedJson as Record<string, unknown>).tool_calls as unknown[]
-          );
-          if (fallbackCalls.length > 0) {
-            return { content: '', toolCalls: fallbackCalls };
-          }
-        }
-        if (typeof (parsedJson as Record<string, unknown>).name === 'string') {
-          const singleCall = normalizeToolCallArray([parsedJson]);
-          if (singleCall.length > 0) {
-            return { content: '', toolCalls: singleCall };
-          }
-        }
-      }
-    } catch {
-      // Plain text starting with brace; return as content below.
-    }
+  // 3. Fallback: models emit JSON tool call inside text response (with or without prose prefix)
+  const inlineCalls = extractInlineToolCalls(text);
+  if (inlineCalls.length > 0) {
+    return { content: '', toolCalls: inlineCalls };
   }
 
   return { content: text, toolCalls: [] };

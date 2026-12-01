@@ -19,6 +19,7 @@ const {
   handleAnalyticsChat,
   handleAnalyticsChatAction,
   handleAnalyticsChatSuggestions,
+  parseAiChatResponse,
 } = require('../benmi-worker-official/src/modules/analytics-chat.ts');
 const {
   classifyPosAssistantIntent,
@@ -906,4 +907,29 @@ test('Compact catalog 1-round injects full <=150 catalog and allows generic ambi
   assert.ok(body.pending_action);
   assert.equal(body.pending_action.items.length, 3);
   assert.equal(body.pending_action.items.every((i) => i.default_selected === false), true);
+});
+
+test('parseAiChatResponse parses tool_calls with parameters and prose-prefixed inline JSON tool calls', () => {
+  const nativeParamsTurn = parseAiChatResponse({
+    tool_calls: [
+      {
+        name: 'propose_stock_update',
+        parameters: { item_ids: ['i_1'], target_status: 'out_of_stock', duration: 'today' },
+      },
+    ],
+  });
+  assert.equal(nativeParamsTurn.toolCalls.length, 1);
+  assert.equal(nativeParamsTurn.toolCalls[0].name, 'propose_stock_update');
+  assert.deepEqual(nativeParamsTurn.toolCalls[0].arguments.item_ids, ['i_1']);
+
+  const proseInlineTurn = parseAiChatResponse({
+    response:
+      'Tôi tìm thấy các món liên quan bên dưới. {"name": "propose_stock_update", "parameters": {"item_ids": [], "ambiguous_item_ids": ["bsc_large_雞胸肉", "bsc_large_雞腿肉"], "target_status": "out_of_stock", "duration": "today"}} Bạn xem nhé.',
+  });
+  assert.equal(proseInlineTurn.toolCalls.length, 1);
+  assert.equal(proseInlineTurn.toolCalls[0].name, 'propose_stock_update');
+  assert.deepEqual(proseInlineTurn.toolCalls[0].arguments.ambiguous_item_ids, [
+    'bsc_large_雞胸肉',
+    'bsc_large_雞腿肉',
+  ]);
 });
