@@ -834,3 +834,76 @@ test('propose_stock_update rejects >30 items and confirm enforces high_impact ac
   const missingAckBody = await missingAckRes.json();
   assert.equal(missingAckBody.error, 'HIGH_IMPACT_CONFIRMATION_REQUIRED');
 });
+
+test('Compact catalog 1-round injects full <=150 catalog and allows generic ambiguous-only proposals', async () => {
+  const { db, env } = createAnalyticsFixture();
+  db.exec(`
+    INSERT INTO menu_categories (id, tenant_id, name, short_name, slug, category_type, sort_order) VALUES
+      ('c_meat', 'bsc_test', '肉類', '肉類', 'meat', 'catalog', 1),
+      ('c_veg', 'bsc_test', '蔬菜', '蔬菜', 'veggie', 'catalog', 2);
+    INSERT INTO menu_items (id, tenant_id, category_id, name, price, out_of_stock_until, sort_order) VALUES
+      ('i_1', 'bsc_test', 'c_meat', '雞胸肉', 60, NULL, 1),
+      ('i_2', 'bsc_test', 'c_meat', '雞腿肉', 70, NULL, 2),
+      ('i_3', 'bsc_test', 'c_veg', '無骨鳳爪', 50, NULL, 3),
+      ('i_4', 'bsc_test', 'c_veg', '高麗菜', 35, NULL, 4);
+  `);
+
+  let capturedSystem = '';
+  let capturedToolNames = [];
+  env.AI = {
+    async run(model, payload) {
+      if (model === '@cf/cloudflare/clef-flash') {
+        return {
+          answers: {
+            intent: { choice: 'stock_write', confidence: 0.98 },
+            injection: { noul: 0.01 },
+          },
+        };
+      }
+      if (!capturedSystem) {
+        capturedSystem = payload.messages[0]?.content || '';
+        capturedToolNames = (payload.tools || []).map((t) => t.function?.name);
+        return {
+          response: '',
+          tool_calls: [
+            {
+              id: 'call_prop_1',
+              name: 'propose_stock_update',
+              arguments: {
+                item_ids: [],
+                ambiguous_item_ids: ['i_1', 'i_2', 'i_3'],
+                target_status: 'out_of_stock',
+                duration: 'today',
+              },
+            },
+          ],
+        };
+      }
+      return { response: 'Đã tìm thấy các món gà liên quan bên dưới, bạn tick chọn rồi bấm Xác nhận nhé.' };
+    },
+  };
+
+  const res = await handleAnalyticsChat(
+    new Request('https://example.com/api/analytics/chat?tenant_id=bsc_test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'Hết món gà', locale: 'vi' }),
+    }),
+    env,
+    {
+      tenantId: 'bsc_test',
+      brandName: 'BSC',
+      locale: 'zh-TW',
+      features: ['ai_analytics_assistant'],
+      aiAssistantWriteEnabled: true,
+    }
+  );
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.match(capturedSystem, /<menu_catalog_data>/);
+  assert.match(capturedSystem, /無骨鳳爪/);
+  assert.deepEqual(capturedToolNames, ['propose_stock_update']);
+  assert.ok(body.pending_action);
+  assert.equal(body.pending_action.items.length, 3);
+  assert.equal(body.pending_action.items.every((i) => i.default_selected === false), true);
+});
