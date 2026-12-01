@@ -108,7 +108,8 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     assert.equal(await fabBackground(), 'rgb(0, 185, 0)');
     assert.equal(await floating.locator('.my-orders-count').textContent(), ' 1');
     const cart = page.locator('.footer-inner');
-    assert.equal(await header.isHidden(), true);
+    await header.locator('#desktop-auth-logged-in').getByText('Fixture Customer').waitFor();
+    assert.equal(await headerButton.isHidden(), true);
     const buttonBox = await floating.boundingBox();
     assert.ok(buttonBox.y + buttonBox.height + 15 <= (await cart.boundingBox()).y);
 

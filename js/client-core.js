@@ -1837,13 +1837,14 @@ async function updateDesktopAuthUI() {
     }
 
     const showBrowserHeader = !window.isStaffOrderMode && !inLine;
+    const showAuthBar = !window.isStaffOrderMode && (showBrowserHeader || isLoggedIn);
     const needsLogin = isDesktopOutsideLiff() && !isLoggedIn;
     const loggedInEl = document.getElementById('desktop-auth-logged-in');
     const loggedOutEl = document.getElementById('desktop-auth-logged-out');
 
-    if (bar) bar.style.display = showBrowserHeader ? 'block' : 'none';
-    if (loggedInEl) loggedInEl.style.display = showBrowserHeader && isLoggedIn ? 'flex' : 'none';
-    if (loggedOutEl) loggedOutEl.style.display = showBrowserHeader && !isLoggedIn ? 'flex' : 'none';
+    if (bar) bar.style.display = showAuthBar ? 'block' : 'none';
+    if (loggedInEl) loggedInEl.style.display = showAuthBar && isLoggedIn ? 'flex' : 'none';
+    if (loggedOutEl) loggedOutEl.style.display = showAuthBar && !isLoggedIn ? 'flex' : 'none';
     window.CustomerMyOrders?.setBrowserMode?.(showBrowserHeader);
 
     if (centerOverlay) centerOverlay.style.display = needsLogin ? 'flex' : 'none';
@@ -1857,7 +1858,7 @@ async function updateDesktopAuthUI() {
     }
 
     maybeShowStoreNotice();
-    if (showBrowserHeader && isLoggedIn) {
+    if (showAuthBar && isLoggedIn) {
         try {
             const profile = await liff.getProfile();
             if (profile) {
