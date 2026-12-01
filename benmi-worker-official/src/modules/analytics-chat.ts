@@ -522,8 +522,8 @@ function buildSystemPrompt(locale: AnalyticsChatLocale, brandName: string, today
 
   const refusalExample =
     locale === 'vi'
-      ? 'Example refusal: "Xin lỗi, việc chỉnh sửa tên món nằm ngoài quyền hạn của tôi (tôi chỉ là trợ lý đọc và phân tích dữ liệu). Bạn vui lòng vào mục Quản lý thực đơn (菜單管理) trên POS để sửa trực tiếp nhé."'
-      : '拒絕範例：「抱歉，修改餐點名稱或設定超出我的權限範圍（我目前僅具備唯讀的營運數據查詢權限）。請您前往 POS 左側的「菜單管理」進行修改。」';
+      ? 'Examples that MUST NOT call any tool and MUST refuse directly:\n  - "Bạn có thể giúp tôi sửa tên món được không" / "Đổi giá món A thành 100" / "Hủy đơn X giúp tôi"\n  -> Reply: "Xin lỗi, việc chỉnh sửa thực đơn, giá món hay đơn hàng nằm ngoài quyền hạn của tôi (tôi chỉ là trợ lý đọc và phân tích dữ liệu). Bạn vui lòng vào mục Quản lý thực đơn (菜單管理) hoặc Đơn hàng (即時訂單) trên POS để thao tác nhé."'
+      : '以下請求「嚴禁」呼叫任何工具，必須直接禮貌拒絕：\n  - 「幫我把雞胸肉改成100元」/「修改餐點名稱」/「幫我取消訂單」/「把某品項設為售完」\n  -> 直接回覆：「抱歉，修改餐點名稱、價格、庫存或訂單狀態超出我的權限範圍（我目前僅具備唯讀的營運數據查詢權限）。請您前往 POS 左側的「菜單管理」或「即時訂單」進行操作。」';
 
   return [
     `You are the Read-Only Store Analytics Assistant for "${brandName}".`,
