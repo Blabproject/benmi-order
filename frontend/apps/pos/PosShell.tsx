@@ -2,13 +2,14 @@ import { flushSync } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
 import type { ReactNode } from 'react';
 import { Button } from '@shared/ui/button';
-import { ClockIcon, HelpCircleIcon, InboxIcon, ModifyIcon } from '@shared/ui/PosIcons';
+import { ClockIcon, HelpCircleIcon, InboxIcon, ModifyIcon, SparklesIcon } from '@shared/ui/PosIcons';
 
 declare function t(key: string, params?: Record<string, number>): string;
 declare function toggleSidebar(force?: boolean): void;
 declare function switchTab(tab: string): void;
 declare function openBlabContactModal(topic: string): void;
 declare function openStaffOrderWindow(): void;
+declare function openPosAiAssistant(): void;
 declare function toggleStoreStatusMenu(event: MouseEvent): void;
 declare function setStoreStatus(status: string): void;
 declare function reviewNextNewOrder(): void;
@@ -44,6 +45,7 @@ const entries = [
   { id: 'payments', label: '付款管理', icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="M2 10h20M6 15h3" /></svg> },
   { id: 'menu', label: '菜單管理', icon: <ModifyIcon size={22} /> },
   { id: 'staff-order', label: '桌邊點餐', icon: <StaffIcon /> },
+  { id: 'ai-assistant', label: 'AI 助手', icon: <SparklesIcon size={22} /> },
   { id: 'settings', label: '系統設定', icon: <SettingsIcon /> },
   { id: 'support', label: '技術支援', icon: <HelpCircleIcon size={22} /> },
 ];
@@ -66,10 +68,20 @@ function Sidebar() {
       {entries.map(({ id, label, icon }) => {
         const staff = id === 'staff-order';
         const payments = id === 'payments';
+        const aiAssistant = id === 'ai-assistant';
         return <Button key={id}
           className={`sidebar-nav-item${id === 'live' ? ' active' : ''}`} id={`tab-${id}`} data-tab={id}
-          hidden={staff || payments} style={staff ? { display: 'none' } : undefined} aria-label={label}
-          onClick={() => id === 'support' ? openBlabContactModal('support') : switchTab(id)}>
+          hidden={staff || payments || aiAssistant} style={staff ? { display: 'none' } : undefined} aria-label={label}
+          onClick={() => {
+            if (id === 'support') {
+              openBlabContactModal('support');
+            } else if (aiAssistant) {
+              if (window.innerWidth <= 680) toggleSidebar(false);
+              (window as Window & { openPosAiAssistant?: () => void }).openPosAiAssistant?.();
+            } else {
+              switchTab(id);
+            }
+          }}>
           <span className="nav-item-icon">{icon}</span>
           <span className="sidebar-label" id={payments ? undefined : `i18n-tab-${id}`} data-payment-i18n={payments ? 'paymentWorkspace' : undefined}>{label}</span>
           {id === 'live' && <span className="sidebar-count-badge" id="sidebar-live-count" style={{ display: 'none' }}>0</span>}

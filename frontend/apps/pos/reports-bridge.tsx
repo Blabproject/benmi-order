@@ -1,4 +1,4 @@
-import { StrictMode, useState, useSyncExternalStore } from 'react';
+import { StrictMode, useSyncExternalStore } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import '@shared/ui/tokens.css';
@@ -6,7 +6,6 @@ import './pos-reports.css';
 import type { ItemAnalyticsSummaryDto, ReportRange } from '@shared/contracts/api';
 import { resolveWorkerBase } from '@shared/infra/http';
 import type { PosLocale } from '@shared/i18n/pos-dictionary';
-import { PosAnalyticsChatDrawer } from './PosAnalyticsChatDrawer';
 import { PosReportsPanel } from './PosReportsPanel';
 import {
   createReportsBridgeStore,
@@ -71,41 +70,24 @@ function buildFetchDeps(): FetchReportsDependencies {
 function PosReportsWorkspace({ store }: { store: ReportsBridgeStore }) {
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const posWindow = getPosWindow();
-  const [chatOpen, setChatOpen] = useState(false);
-  const analyticsChatEnabled = Boolean(snapshot.data?.analyticsChatEnabled);
-  const fetchDeps = buildFetchDeps();
 
   return (
-    <>
-      <PosReportsPanel
-        range={snapshot.range}
-        data={snapshot.data}
-        rows={snapshot.rows}
-        dateRangeLabel={snapshot.dateRangeLabel}
-        locale={snapshot.locale}
-        loading={snapshot.loading}
-        error={snapshot.error}
-        analyticsChatEnabled={analyticsChatEnabled}
-        onOpenAnalyticsChat={() => setChatOpen(true)}
-        onSelectRange={nextRange => {
-          void store.selectRange(buildFetchDeps(), nextRange);
-        }}
-        onRefresh={() => {
-          void store.fetchReports(buildFetchDeps(), snapshot.range, true);
-        }}
-        onBackToSettings={() => posWindow.openSettings?.()}
-      />
-      {analyticsChatEnabled && (
-        <PosAnalyticsChatDrawer
-          open={chatOpen}
-          locale={snapshot.locale}
-          tenantId={fetchDeps.tenantId}
-          workerBase={fetchDeps.workerBase}
-          fetcher={fetchDeps.fetcher}
-          onClose={() => setChatOpen(false)}
-        />
-      )}
-    </>
+    <PosReportsPanel
+      range={snapshot.range}
+      data={snapshot.data}
+      rows={snapshot.rows}
+      dateRangeLabel={snapshot.dateRangeLabel}
+      locale={snapshot.locale}
+      loading={snapshot.loading}
+      error={snapshot.error}
+      onSelectRange={nextRange => {
+        void store.selectRange(buildFetchDeps(), nextRange);
+      }}
+      onRefresh={() => {
+        void store.fetchReports(buildFetchDeps(), snapshot.range, true);
+      }}
+      onBackToSettings={() => posWindow.openSettings?.()}
+    />
   );
 }
 

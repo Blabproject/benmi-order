@@ -1,7 +1,7 @@
 import type { ItemAnalyticsSummaryDto, ReportRange } from '@shared/contracts/api';
 import type { NormalizedReportRow } from '@shared/contracts/reports-model';
 import { translatePos, type PosLocale, type PosTranslationKey } from '@shared/i18n/pos-dictionary';
-import { AlertTriangleIcon, ArrowLeftIcon, BarChart3Icon, RefreshCwIcon, SparklesIcon } from '@shared/ui/PosIcons';
+import { AlertTriangleIcon, ArrowLeftIcon, BarChart3Icon, RefreshCwIcon } from '@shared/ui/PosIcons';
 
 export interface PosReportsPanelProps {
   range: ReportRange;
@@ -11,8 +11,6 @@ export interface PosReportsPanelProps {
   locale: PosLocale;
   loading: boolean;
   error: boolean;
-  analyticsChatEnabled?: boolean;
-  onOpenAnalyticsChat?: () => void;
   onSelectRange: (range: ReportRange) => void;
   onRefresh: () => void;
   onBackToSettings: () => void;
@@ -44,8 +42,6 @@ export function PosReportsPanel({
   locale,
   loading,
   error,
-  analyticsChatEnabled = false,
-  onOpenAnalyticsChat,
   onSelectRange,
   onRefresh,
   onBackToSettings
@@ -103,19 +99,6 @@ export function PosReportsPanel({
           >
             <RefreshCwIcon size={17} />
           </button>
-
-          {analyticsChatEnabled && onOpenAnalyticsChat && (
-            <button
-              type="button"
-              id="btn-open-analytics-chat"
-              data-testid="btn-open-analytics-chat"
-              className="btn reports-action-btn reports-ai-btn"
-              onClick={onOpenAnalyticsChat}
-            >
-              <SparklesIcon size={16} />
-              <span>{t('analyticsChatBtn')}</span>
-            </button>
-          )}
 
           <button
             type="button"

@@ -237,7 +237,7 @@ export function PosAnalyticsChatDrawer({
           {loading && (
             <div className="analytics-chat-msg analytics-chat-msg-assistant">
               <div className="analytics-chat-bubble analytics-chat-thinking">
-                <span className="reports-spinner analytics-chat-spinner" />
+                <span className="analytics-chat-spinner" />
                 <span>{t('analyticsChatThinking')}</span>
               </div>
             </div>
