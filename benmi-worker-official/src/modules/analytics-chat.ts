@@ -959,10 +959,13 @@ function extractInlineToolCalls(text: string): ToolCallRequest[] {
   return found;
 }
 
-export function parseAiChatResponse(raw: unknown): ParsedAiTurn {
+export function parseAiChatResponse(
+  raw: unknown,
+  allowInlineToolExtraction: boolean = true
+): ParsedAiTurn {
   if (!raw || typeof raw !== 'object') {
     const str = typeof raw === 'string' ? stripThinkingBlocks(raw) : '';
-    const inline = extractInlineToolCalls(str);
+    const inline = allowInlineToolExtraction ? extractInlineToolCalls(str) : [];
     return inline.length > 0 ? { content: '', toolCalls: inline } : { content: str, toolCalls: [] };
   }
 
@@ -977,7 +980,7 @@ export function parseAiChatResponse(raw: unknown): ParsedAiTurn {
     if (toolCalls.length > 0) {
       return { content, toolCalls };
     }
-    const inlineChoiceCalls = extractInlineToolCalls(content);
+    const inlineChoiceCalls = allowInlineToolExtraction ? extractInlineToolCalls(content) : [];
     if (inlineChoiceCalls.length > 0) {
       return { content: '', toolCalls: inlineChoiceCalls };
     }
@@ -1000,7 +1003,7 @@ export function parseAiChatResponse(raw: unknown): ParsedAiTurn {
   }
 
   // 3. Fallback: models emit JSON tool call inside text response (with or without prose prefix)
-  const inlineCalls = extractInlineToolCalls(text);
+  const inlineCalls = allowInlineToolExtraction ? extractInlineToolCalls(text) : [];
   if (inlineCalls.length > 0) {
     return { content: '', toolCalls: inlineCalls };
   }
@@ -1238,7 +1241,7 @@ async function runModelTurn(
         }
       }
 
-      const parsed = parseAiChatResponse(rawResponse);
+      const parsed = parseAiChatResponse(rawResponse, tools.length > 0);
       if (parsed.toolCalls.length > 0 || parsed.content.trim() !== '') {
         return { parsed, modelUsed: model };
       }
@@ -1459,6 +1462,7 @@ export async function handleAnalyticsChat(
     pendingActionCreated: null,
   };
   const executedRecords: ToolExecutionRecord[] = [];
+  const toolDebug: Array<{ tool: string; args: Record<string, unknown>; error?: string }> = [];
   const toolsUsed = new Set<string>();
   let finalReply = '';
   let modelUsed = '';
@@ -1493,9 +1497,11 @@ export async function handleAnalyticsChat(
       const toolOutputs = await Promise.all(
         parsed.toolCalls.map(async (tc) => {
           if (!allowedToolNames.has(tc.name)) {
+            const errMsg = `TOOL_NOT_PERMITTED_FOR_INTENT:${tc.name}`;
+            toolDebug.push({ tool: tc.name, args: tc.arguments, error: errMsg });
             return {
               tc,
-              payload: { error: `TOOL_NOT_PERMITTED_FOR_INTENT:${tc.name}` },
+              payload: { error: errMsg },
             };
           }
           toolsUsed.add(tc.name);
@@ -1509,13 +1515,18 @@ export async function handleAnalyticsChat(
               execCtx
             );
             executedRecords.push({ tool: tc.name, args: tc.arguments, result: output });
+            const outErr =
+              output && typeof output === 'object' && 'error' in (output as Record<string, unknown>)
+                ? String((output as Record<string, unknown>).error)
+                : undefined;
+            toolDebug.push({ tool: tc.name, args: tc.arguments, ...(outErr ? { error: outErr } : {}) });
             return { tc, payload: output };
           } catch (toolErr) {
+            const errMsg = toolErr instanceof Error ? toolErr.message : 'TOOL_EXECUTION_FAILED';
+            toolDebug.push({ tool: tc.name, args: tc.arguments, error: errMsg });
             return {
               tc,
-              payload: {
-                error: toolErr instanceof Error ? toolErr.message : 'TOOL_EXECUTION_FAILED',
-              },
+              payload: { error: errMsg },
             };
           }
         })
@@ -1532,9 +1543,16 @@ export async function handleAnalyticsChat(
     }
 
     if (!finalReply) {
-      const { parsed, modelUsed: summaryModel } = await runModelTurn(env.AI, messages, []);
-      modelUsed = summaryModel;
-      finalReply = parsed.content;
+      if (execCtx.pendingActionCreated) {
+        finalReply =
+          replyLocale === 'vi'
+            ? 'Tôi đã chuẩn bị thẻ đề xuất cập nhật trạng thái món bên dưới, bạn vui lòng kiểm tra và nhấn Xác nhận.'
+            : '我已在下方建立餐點狀態異動確認卡，請核對品項後點擊確認套用。';
+      } else {
+        const { parsed, modelUsed: summaryModel } = await runModelTurn(env.AI, messages, []);
+        modelUsed = summaryModel;
+        finalReply = parsed.content;
+      }
     }
   } catch (err) {
     console.error('[analytics-chat] AI orchestration error:', err);
@@ -1574,6 +1592,7 @@ export async function handleAnalyticsChat(
       highlights,
       pending_action: execCtx.pendingActionCreated || null,
       tools_used: Array.from(toolsUsed),
+      ...(toolDebug.length > 0 ? { tool_debug: toolDebug } : {}),
       model_used: modelUsed,
       clef_intent: clefResult.intent,
       clef_confidence: clefResult.confidence,
