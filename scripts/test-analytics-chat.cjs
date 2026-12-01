@@ -14,6 +14,7 @@ require.extensions['.ts'] = (module, file) =>
 
 const {
   isAnalyticsChatEnabled,
+  detectReplyLocale,
   executeAnalyticsTool,
   handleAnalyticsChat,
   handleAnalyticsChatSuggestions,
@@ -362,4 +363,47 @@ test('handleAnalyticsChat executes multi-step tool calling loop and persists KV 
   assert.equal(savedHist.length, 2);
   assert.equal(savedHist[0].role, 'user');
   assert.equal(savedHist[1].role, 'assistant');
+});
+
+test('detectReplyLocale matches user message language and prompt enforces read-only refusal', async () => {
+  assert.equal(detectReplyLocale('Tìm món đang hot', 'zh-TW'), 'vi');
+  assert.equal(detectReplyLocale('Bạn có thể giúp tôi sửa tên món được không', 'zh-TW'), 'vi');
+  assert.equal(detectReplyLocale('今天熱銷前5名是什麼？', 'vi'), 'zh-TW');
+  assert.equal(detectReplyLocale('Top 5?', 'zh-TW'), 'zh-TW');
+
+  const { env } = createAnalyticsFixture();
+  let capturedSystemPrompt = '';
+  env.AI = {
+    async run(_model, payload) {
+      capturedSystemPrompt = payload.messages[0]?.content || '';
+      return {
+        response: 'Xin lỗi, việc chỉnh sửa tên món nằm ngoài quyền hạn của tôi.',
+      };
+    },
+  };
+
+  const req = new Request('https://example.com/api/analytics/chat?tenant_id=bsc', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      session_id: 'sess_refusal',
+      message: 'Bạn có thể giúp tôi sửa tên món được không',
+      locale: 'zh-TW',
+    }),
+  });
+
+  const res = await handleAnalyticsChat(req, env, {
+    tenantId: 'bsc',
+    brandName: '干城鹹水雞',
+    locale: 'zh-TW',
+    features: ['ai_analytics_assistant'],
+    analyticsChatDailyQuota: 50,
+  });
+
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.deepEqual(body.tools_used, []);
+  assert.deepEqual(body.highlights, []);
+  assert.match(capturedSystemPrompt, /natural Vietnamese/);
+  assert.match(capturedSystemPrompt, /OUT-OF-SCOPE \/ WRITE REQUESTS/);
 });
