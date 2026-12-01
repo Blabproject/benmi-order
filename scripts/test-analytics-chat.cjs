@@ -872,7 +872,7 @@ test('Compact catalog 1-round injects full <=150 catalog and allows generic ambi
               name: 'propose_stock_update',
               arguments: {
                 item_ids: [],
-                ambiguous_item_ids: ['i_1', 'i_2', 'i_3'],
+                ambiguous_item_ids: ['m1', 'm2', '無骨鳳爪'],
                 target_status: 'out_of_stock',
                 duration: 'today',
               },
