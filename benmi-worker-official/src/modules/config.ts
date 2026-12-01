@@ -7,6 +7,7 @@ import { invalidateMarketplaceCache } from './marketplace';
 import { customerOrderConfig } from '../utils/order-domain';
 import { createTenantRepository } from '../repositories/tenant.repository';
 import { parseAISettings, validAISettingsPatch } from './ai-settings';
+import { isAnalyticsChatEnabled } from './analytics-chat';
 import { isMultilingualCanaryEnabled, parseSupportedLocales } from './menu-i18n';
 import {
   loadTenantOperatingShifts,
@@ -118,6 +119,11 @@ export async function getConfig(
     supportedLocales,
     i18nEnabled,
     rawStoreStatus: domainRow.store_status || tenantCtx?.rawStoreStatus || tenantCtx?.storeStatus || 'open',
+    analyticsChatEnabled: isAnalyticsChatEnabled(finalFeatures),
+    analyticsChatDailyQuota:
+      domainRow.analytics_chat_daily_quota !== undefined && domainRow.analytics_chat_daily_quota !== null
+        ? Number(domainRow.analytics_chat_daily_quota)
+        : (tenantCtx?.analyticsChatDailyQuota ?? 50),
     storeStatus: normalizeStoreStatus(domainRow.store_status || tenantCtx?.rawStoreStatus || tenantCtx?.storeStatus, new Date(), domainRow.operating_hours || tenantCtx?.operatingHours, autoOpenBeforeMinutes),
     autoOpenBeforeMinutes,
     prepTimeMinutes: (domainRow.prep_time_minutes !== undefined && domainRow.prep_time_minutes !== null) ? Number(domainRow.prep_time_minutes) : (tenantCtx?.prepTimeMinutes ?? 5),
@@ -285,7 +291,6 @@ export async function updateConfig(
       storeNotice,
       aiSettings,
       aiOrderRedirectEnabled,
-      features: payload.features,
       ...(normalizedSupportedLocales !== undefined ? { supportedLocales: normalizedSupportedLocales } : {}),
       ...(normalizedTenantI18n !== undefined ? { i18n: normalizedTenantI18n } : {}),
       brandName

@@ -22,6 +22,7 @@ import { handleAdminRoute } from './modules/admin';
 import { handleStaffRoute } from './modules/staff';
 import { getTenantBootstrap } from './modules/bootstrap';
 import { getItemAnalyticsReport } from './modules/reports';
+import { handleAnalyticsChat, handleAnalyticsChatSuggestions } from './modules/analytics-chat';
 import { getMarketplaceTenants } from './modules/marketplace';
 import { getExploreStores } from './modules/explore-stores';
 import { getTableStatus } from './modules/tables';
@@ -122,7 +123,9 @@ export default {
       if (request.method === "GET" && path === "/api/orders/history-summary") return getHistorySummary(request, env);
       if (request.method === "GET" && path === "/api/orders/by-date") return getOrdersByDate(request, env);
       if (request.method === "GET" && path === "/api/orders/history-all") return getHistoryAll(request, env);
-      if (request.method === "GET" && path === "/api/reports/items-analytics") return getItemAnalyticsReport(request, env);
+      if (request.method === "GET" && path === "/api/reports/items-analytics") return getItemAnalyticsReport(request, env, tenantCtx);
+      if (request.method === "POST" && path === "/api/analytics/chat") return handleAnalyticsChat(request, env, tenantCtx);
+      if (request.method === "GET" && path === "/api/analytics/chat/suggestions") return handleAnalyticsChatSuggestions(request, env, tenantCtx);
       if (request.method === "GET" && path === "/api/config") return getConfig(request, env, tenantCtx);
       if (request.method === "POST" && path === "/api/config") return updateConfig(request, env, tenantCtx);
       if (request.method === "GET" && path === "/api/menu/options") return getOptionCatalog(request, env);

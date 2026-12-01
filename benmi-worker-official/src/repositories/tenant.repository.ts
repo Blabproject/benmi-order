@@ -168,6 +168,10 @@ export function createTenantRepository(
               } : {}),
               googleSheetsUrl: row.google_sheets_url || null,
               features: Array.isArray(features) ? features : [],
+              analyticsChatDailyQuota:
+                row.analytics_chat_daily_quota !== undefined && row.analytics_chat_daily_quota !== null
+                  ? Number(row.analytics_chat_daily_quota)
+                  : 50,
               orderPrefix: row.order_prefix || null,
               latitude: row.latitude !== undefined && row.latitude !== null ? Number(row.latitude) : null,
               longitude: row.longitude !== undefined && row.longitude !== null ? Number(row.longitude) : null,
@@ -510,7 +514,97 @@ export function createTenantRepository(
           .bind(input.staff_ordering_enabled ? 1 : 0, input.tenant_id).run();
       }
 
+      if (input.features !== undefined && input.features !== null) {
+        const serializedFeatures = typeof input.features === 'string'
+          ? input.features
+          : JSON.stringify(Array.from(new Set(input.features.map((f) => String(f || '').trim()).filter(Boolean))));
+        await db.prepare('UPDATE tenant_config SET features = ?, updated_at = datetime(\'now\') WHERE tenant_id = ?')
+          .bind(serializedFeatures, input.tenant_id).run();
+      }
+
+      if (
+        input.analytics_chat_daily_quota !== undefined &&
+        input.analytics_chat_daily_quota !== null &&
+        await hasTenantConfigColumn('analytics_chat_daily_quota')
+      ) {
+        const quota = Math.max(1, Math.trunc(Number(input.analytics_chat_daily_quota) || 50));
+        await db.prepare('UPDATE tenant_config SET analytics_chat_daily_quota = ?, updated_at = datetime(\'now\') WHERE tenant_id = ?')
+          .bind(quota, input.tenant_id).run();
+      }
+
       await invalidateCache(input.tenant_id);
+    },
+
+    async updateTenantPackages(
+      tenantId: string,
+      input: {
+        features?: string[];
+        add?: string[];
+        remove?: string[];
+        analyticsChatDailyQuota?: number | null;
+      }
+    ): Promise<{ features: string[]; analyticsChatDailyQuota: number } | null> {
+      if (!db) return null;
+      const existing = await db.prepare(
+        'SELECT tenant_id, features FROM tenant_config WHERE tenant_id = ?'
+      ).bind(tenantId).first<{ tenant_id: string; features: string | null }>();
+      if (!existing) return null;
+
+      let currentFeatures: string[] = [];
+      try {
+        const parsed = existing.features ? JSON.parse(existing.features) : [];
+        if (Array.isArray(parsed)) {
+          currentFeatures = parsed.map((f) => String(f || '').trim()).filter(Boolean);
+        }
+      } catch {
+        currentFeatures = [];
+      }
+
+      let nextFeatures = Array.isArray(input.features)
+        ? input.features.map((f) => String(f || '').trim()).filter(Boolean)
+        : [...currentFeatures];
+
+      if (Array.isArray(input.add)) {
+        for (const f of input.add) {
+          const clean = String(f || '').trim();
+          if (clean && !nextFeatures.includes(clean)) {
+            nextFeatures.push(clean);
+          }
+        }
+      }
+      if (Array.isArray(input.remove)) {
+        const removeSet = new Set(input.remove.map((f) => String(f || '').trim()).filter(Boolean));
+        nextFeatures = nextFeatures.filter((f) => !removeSet.has(f));
+      }
+      nextFeatures = Array.from(new Set(nextFeatures));
+
+      await db.prepare(
+        "UPDATE tenant_config SET features = ?, updated_at = datetime('now') WHERE tenant_id = ?"
+      ).bind(JSON.stringify(nextFeatures), tenantId).run();
+
+      let quota = 50;
+      const hasQuotaCol = await hasTenantConfigColumn('analytics_chat_daily_quota');
+      if (hasQuotaCol) {
+        if (input.analyticsChatDailyQuota !== undefined && input.analyticsChatDailyQuota !== null) {
+          const parsedQuota = Math.trunc(Number(input.analyticsChatDailyQuota));
+          if (Number.isFinite(parsedQuota) && parsedQuota > 0) {
+            await db.prepare(
+              "UPDATE tenant_config SET analytics_chat_daily_quota = ?, updated_at = datetime('now') WHERE tenant_id = ?"
+            ).bind(parsedQuota, tenantId).run();
+            quota = parsedQuota;
+          }
+        } else {
+          const row = await db.prepare(
+            'SELECT analytics_chat_daily_quota FROM tenant_config WHERE tenant_id = ?'
+          ).bind(tenantId).first<{ analytics_chat_daily_quota: number | null }>();
+          if (row && row.analytics_chat_daily_quota != null) {
+            quota = Number(row.analytics_chat_daily_quota) || 50;
+          }
+        }
+      }
+
+      await invalidateCache(tenantId);
+      return { features: nextFeatures, analyticsChatDailyQuota: quota };
     },
 
     async deactivateTenant(tenantId: string): Promise<void> {

@@ -34,6 +34,7 @@ export interface TenantConfigRow extends OrderDomainRow {
   i18n_json?: string | null;
   google_sheets_url?: string | null;
   features?: string | null;
+  analytics_chat_daily_quota?: number | null;
   auto_open_before_minutes?: number | null;
   prep_time_minutes?: number | null;
   payment_methods?: string | null;
@@ -109,6 +110,8 @@ export interface SaveAdminTenantInput {
   supported_locales?: string | null;
   i18n_json?: string | null;
   google_sheets_url?: string | null;
+  features?: string[] | string | null;
+  analytics_chat_daily_quota?: number | null;
   is_active?: number;
 }
 
@@ -185,6 +188,19 @@ export interface TenantRepository {
    * Insert or update tenant and config records from admin (/api/admin/tenants POST).
    */
   saveAdminTenant(input: SaveAdminTenantInput): Promise<void>;
+
+  /**
+   * Update subscription package features and optional package quotas from admin (/api/admin/tenants/:id/features PATCH).
+   */
+  updateTenantPackages(
+    tenantId: string,
+    input: {
+      features?: string[];
+      add?: string[];
+      remove?: string[];
+      analyticsChatDailyQuota?: number | null;
+    }
+  ): Promise<{ features: string[]; analyticsChatDailyQuota: number } | null>;
 
   /**
    * Deactivate a tenant (/api/admin/tenants/:id DELETE).
@@ -271,6 +287,49 @@ export interface ReportItemAnalyticsResult {
   totalOrders: number;
 }
 
+export type SalesSummaryGroupBy = 'none' | 'day' | 'channel' | 'dining_option';
+
+export interface SalesSummaryBreakdownRow {
+  key: string;
+  label: string;
+  completedOrders: number;
+  totalRevenue: number;
+}
+
+export interface SalesSummaryResult {
+  totalRevenue: number;
+  completedOrders: number;
+  cancelledOrders: number;
+  cancelRatePct: number;
+  avgOrderValue: number;
+  breakdown?: SalesSummaryBreakdownRow[];
+}
+
+export interface HourlyTrafficRow {
+  hour: number;
+  completedOrders: number;
+  totalRevenue: number;
+}
+
+export interface HourlyTrafficResult {
+  hourlySeries: HourlyTrafficRow[];
+  peakHours: HourlyTrafficRow[];
+  quietHours: HourlyTrafficRow[];
+}
+
+export interface PaymentBreakdownRow {
+  method: string;
+  orderCount: number;
+  totalAmount: number;
+  sharePct: number;
+}
+
+export interface PaymentBreakdownResult {
+  totalAmount: number;
+  totalOrders: number;
+  methods: PaymentBreakdownRow[];
+}
+
 export interface ReportRepository {
   /**
    * Query aggregated item sales and order counts for a given tenant within UTC time bounds.
@@ -280,5 +339,33 @@ export interface ReportRepository {
     startUtcIso: string,
     endUtcIso: string
   ): Promise<ReportItemAnalyticsResult>;
+
+  /**
+   * Query deterministic order/revenue summary with optional grouping by day, channel, or dining_option.
+   */
+  getSalesSummary(
+    tenantId: string,
+    startUtcIso: string,
+    endUtcIso: string,
+    groupBy?: SalesSummaryGroupBy
+  ): Promise<SalesSummaryResult>;
+
+  /**
+   * Query completed orders and revenue grouped by local hour of day (UTC+8).
+   */
+  getHourlyTraffic(
+    tenantId: string,
+    startUtcIso: string,
+    endUtcIso: string
+  ): Promise<HourlyTrafficResult>;
+
+  /**
+   * Query payment method split (LINE Pay vs cash/other) for completed orders in UTC bounds.
+   */
+  getPaymentBreakdown(
+    tenantId: string,
+    startUtcIso: string,
+    endUtcIso: string
+  ): Promise<PaymentBreakdownResult>;
 }
 

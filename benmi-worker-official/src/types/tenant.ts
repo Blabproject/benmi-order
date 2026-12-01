@@ -54,6 +54,7 @@ export interface TenantContext {
   googleSheetsUrl: string | null;
   // Subscription & Packaging Features
   features: string[];
+  analyticsChatDailyQuota?: number;
   orderPrefix?: string | null;
   // Metadata & Marketplace Discovery
   latitude?: number | null;

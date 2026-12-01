@@ -440,7 +440,20 @@ const POS_DICTIONARY = {
     qrModalTitlePrefix: 'QR Code',
     qrNoActiveChannels: '目前無任何已啟用的 QR 碼',
     qrDeleteBtn: '刪除',
-    qrDeleteConfirm: '確定要刪除 QR 碼「{label}」嗎？既有歷史訂單與報表紀錄仍會保留。'
+    qrDeleteConfirm: '確定要刪除 QR 碼「{label}」嗎？既有歷史訂單與報表紀錄仍會保留。',
+    analyticsChatBtn: 'AI 經營分析',
+    analyticsChatTitle: 'AI 營運數據助手',
+    analyticsChatSub: '即時查詢營收趨勢、熱銷品項與尖峰時段',
+    analyticsChatPlaceholder: '輸入問題，例如：本週哪個品項賣最好？',
+    analyticsChatSend: '傳送',
+    analyticsChatThinking: '正在分析門市數據...',
+    analyticsChatError: '目前無法取得分析結果，請稍後再試。',
+    analyticsChatEmpty: '點選下方快速提問，或直接輸入想查詢的營業數據。',
+    analyticsChatClear: '清除對話',
+    analyticsChatPromptToday: '今天目前的營收與成交單數如何？',
+    analyticsChatPromptTopItems: '近 7 天熱銷前 5 名餐點是哪些？',
+    analyticsChatPromptCompare: '近 7 天營收與前 7 天相比變化如何？',
+    analyticsChatPromptPeakHours: '近 7 天哪個時段訂單最集中？'
   },
   vi: {
     sandboxBadge: 'Môi trường thử nghiệm POS (Tách biệt)',
@@ -881,7 +894,20 @@ const POS_DICTIONARY = {
     qrModalTitlePrefix: 'Mã QR',
     qrNoActiveChannels: 'Chưa có mã QR nào đang bật',
     qrDeleteBtn: 'Xóa mã',
-    qrDeleteConfirm: 'Xóa mã QR "{label}"? Các đơn hàng cũ vẫn giữ nguyên tên nhóm trong báo cáo.'
+    qrDeleteConfirm: 'Xóa mã QR "{label}"? Các đơn hàng cũ vẫn giữ nguyên tên nhóm trong báo cáo.',
+    analyticsChatBtn: 'Trợ lý AI',
+    analyticsChatTitle: 'Trợ lý Phân tích Doanh thu',
+    analyticsChatSub: 'Hỏi nhanh doanh thu, món bán chạy và khung giờ cao điểm',
+    analyticsChatPlaceholder: 'Nhập câu hỏi, ví dụ: Tuần này món nào bán chạy nhất?',
+    analyticsChatSend: 'Gửi',
+    analyticsChatThinking: 'Đang phân tích dữ liệu quán...',
+    analyticsChatError: 'Không thể tải phân tích lúc này, vui lòng thử lại sau.',
+    analyticsChatEmpty: 'Chọn gợi ý bên dưới hoặc nhập câu hỏi về doanh thu, món bán.',
+    analyticsChatClear: 'Xóa hội thoại',
+    analyticsChatPromptToday: 'Doanh thu và số đơn hôm nay thế nào?',
+    analyticsChatPromptTopItems: '7 ngày qua top 5 món nào bán chạy nhất?',
+    analyticsChatPromptCompare: 'So sánh doanh thu 7 ngày qua với 7 ngày trước đó.',
+    analyticsChatPromptPeakHours: 'Khung giờ nào đông khách nhất trong 7 ngày qua?'
   }
 } as const satisfies Record<PosLocale, Record<string, string>>;
 

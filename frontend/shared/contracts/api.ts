@@ -188,6 +188,8 @@ export interface TenantPublicConfigDto {
   announcement: string | null;
   storeNotice: StoreNoticeDto | null;
   aiSettings?: AiSettingsDto;
+  analyticsChatEnabled?: boolean;
+  analyticsChatDailyQuota?: number;
 }
 
 export interface StaffTableDto {
@@ -242,4 +244,24 @@ export interface ItemAnalyticsSummaryDto {
   topItem: ItemAnalyticsRowDto | null;
   items: ItemAnalyticsRowDto[];
   channels?: readonly ChannelAnalyticsRowDto[];
+  analyticsChatEnabled?: boolean;
+}
+
+export interface AnalyticsChatHighlightDto {
+  label: string;
+  value: string;
+  sub?: string;
+  delta?: string;
+}
+
+export interface AnalyticsChatResponseDto {
+  ok: boolean;
+  session_id?: string;
+  reply?: string;
+  highlights?: AnalyticsChatHighlightDto[];
+  tools_used?: string[];
+  model_used?: string;
+  quota_remaining_today?: number;
+  error?: string;
+  message?: string;
 }

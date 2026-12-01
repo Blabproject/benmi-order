@@ -220,6 +220,7 @@ export interface ItemAnalyticsSummary {
   topItem: ItemAnalyticsRow | null;
   items: ItemAnalyticsRow[];
   channels?: ChannelAnalyticsRow[];
+  analyticsChatEnabled?: boolean;
 }
 
 export interface StoreConfig {
