@@ -1825,19 +1825,16 @@ async function updateDesktopAuthUI() {
         console.warn('[LIFF] Desktop initialization notice:', initErr);
     }
 
-    let inLine = /Line\//i.test(window.navigator?.userAgent || '');
     let isLoggedIn = false;
     if (isLiffInitialized && typeof liff !== 'undefined') {
         try {
-            if (typeof liff.isInClient === 'function') inLine = liff.isInClient();
             if (typeof liff.isLoggedIn === 'function') isLoggedIn = liff.isLoggedIn();
         } catch (e) {
             console.warn('[LIFF] Browser context check notice:', e);
         }
     }
 
-    const showBrowserHeader = !window.isStaffOrderMode && !inLine;
-    const showAuthBar = !window.isStaffOrderMode && (showBrowserHeader || isLoggedIn);
+    const showAuthBar = !window.isStaffOrderMode;
     const needsLogin = isDesktopOutsideLiff() && !isLoggedIn;
     const loggedInEl = document.getElementById('desktop-auth-logged-in');
     const loggedOutEl = document.getElementById('desktop-auth-logged-out');
@@ -1845,7 +1842,7 @@ async function updateDesktopAuthUI() {
     if (bar) bar.style.display = showAuthBar ? 'block' : 'none';
     if (loggedInEl) loggedInEl.style.display = showAuthBar && isLoggedIn ? 'flex' : 'none';
     if (loggedOutEl) loggedOutEl.style.display = showAuthBar && !isLoggedIn ? 'flex' : 'none';
-    window.CustomerMyOrders?.setBrowserMode?.(showBrowserHeader);
+    window.CustomerMyOrders?.setBrowserMode?.(showAuthBar);
 
     if (centerOverlay) centerOverlay.style.display = needsLogin ? 'flex' : 'none';
     if (pageBody) pageBody.classList.toggle('desktop-guest-locked', needsLogin);

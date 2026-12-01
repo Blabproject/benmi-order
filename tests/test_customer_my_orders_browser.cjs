@@ -95,39 +95,20 @@ test('customer storefront tracks status and reorders at the confirmed current pr
   try {
     await page.goto(origin + '/?tenant_id=fixture');
     const dialog = page.locator('#my-orders');
-    const floating = page.locator('#my-orders-launcher');
-    const shortcuts = page.locator('#my-orders-shortcuts');
-    const current = shortcuts.getByRole('button', { name: '進行中' });
-    const historyShortcut = shortcuts.getByRole('button', { name: '歷史訂單' });
     const header = page.locator('#desktop-auth-bar');
     const headerButton = header.getByRole('button', { name: '我的訂單' });
-    const fabState = floating.locator('#my-orders-fab-state');
-    await fabState.getByText('餐點製作中').waitFor();
-    assert.equal(await fabState.evaluate(label => getComputedStyle(label).color), 'rgb(255, 255, 255)');
-    const fabBackground = () => floating.evaluate(button => getComputedStyle(button).backgroundColor);
-    assert.equal(await fabBackground(), 'rgb(0, 185, 0)');
-    assert.equal(await floating.locator('.my-orders-count').textContent(), ' 1');
-    const cart = page.locator('.footer-inner');
     await header.locator('#desktop-auth-logged-in').getByText('Fixture Customer').waitFor();
-    assert.equal(await headerButton.isHidden(), true);
-    const buttonBox = await floating.boundingBox();
-    assert.ok(buttonBox.y + buttonBox.height + 15 <= (await cart.boundingBox()).y);
+    await headerButton.waitFor();
+    assert.equal(await page.locator('#my-orders-launcher').count(), 0);
+    assert.equal(await page.locator('#my-orders-shortcuts').count(), 0);
+    assert.equal(await headerButton.locator('.my-orders-count').textContent(), ' 1');
+    const [profileInLine, ordersInLine] = await Promise.all([
+      header.locator('#desktop-auth-logged-in').boundingBox(), headerButton.boundingBox(),
+    ]);
+    assert.ok(profileInLine.x + profileInLine.width < ordersInLine.x);
+    assert.ok(ordersInLine.x + ordersInLine.width < 390);
 
-    await floating.click();
-    const [currentBox, historyBox] = await Promise.all([current.boundingBox(), historyShortcut.boundingBox()]);
-    assert.ok(currentBox.x > historyBox.x && currentBox.y < historyBox.y);
-    await page.keyboard.press('Escape');
-    await shortcuts.waitFor({ state: 'hidden' });
-    await page.waitForFunction(() => !window.history.state?.myOrdersShortcuts);
-    await floating.click();
-    await page.goBack();
-    await shortcuts.waitFor({ state: 'hidden' });
-    await floating.click();
-    await page.mouse.click(16, 16);
-    await shortcuts.waitFor({ state: 'hidden' });
-    await page.waitForFunction(() => !window.history.state?.myOrdersShortcuts);
-    await floating.click();
-    await current.click();
+    await headerButton.click();
     await dialog.getByRole('heading', { name: '餐點製作中' }).waitFor();
     await dialog.getByRole('button', { name: '查看訂單明細' }).click();
     await dialog.getByRole('heading', { name: '餐點製作中' }).waitFor();
@@ -138,15 +119,13 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     status = 'DONE';
     await page.evaluate(() => window.__ordersRefresh.forEach(refresh => refresh()));
     await dialog.getByRole('heading', { name: '餐點已備妥' }).waitFor();
-    assert.equal(await floating.getAttribute('data-tone'), 'ready');
-    assert.equal(await fabBackground(), 'rgb(0, 185, 0)');
+    assert.equal(await headerButton.getAttribute('data-tone'), 'ready');
 
     status = 'PICKED_UP';
     await page.evaluate(() => window.__ordersRefresh.forEach(refresh => refresh()));
     await dialog.locator('.my-orders-pill[data-tone=done]').getByText('已完成', { exact: true }).waitFor();
     assert.equal(await dialog.getByRole('button', { name: '歷史訂單' }).getAttribute('aria-pressed'), 'true');
-    assert.equal(await floating.locator('.my-orders-count').isHidden(), true);
-    assert.equal(await fabBackground(), 'rgb(0, 185, 0)');
+    assert.equal(await headerButton.locator('.my-orders-count').isHidden(), true);
     await dialog.getByRole('button', { name: '歷史訂單' }).click();
     await dialog.getByRole('button', { name: '再次訂購' }).click();
     await dialog.getByText('原價 NT$100，目前 NT$135', { exact: true }).waitFor();
@@ -178,7 +157,6 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     await page.goto(origin + '/?tenant_id=fixture&external=1');
     await page.locator('#desktop-center-auth-overlay').waitFor();
     await headerButton.waitFor();
-    assert.equal(await floating.isHidden(), true);
     const narrowHeader = await headerButton.boundingBox();
     assert.ok(narrowHeader.x + narrowHeader.width < 320);
     await page.evaluate(() => setClientLocale('vi'));
@@ -189,7 +167,6 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     const signedOutReads = currentReads;
     await headerButton.click();
     await dialog.getByRole('button', { name: '歷史訂單' }).click();
-    assert.equal(await shortcuts.isHidden(), true);
     const login = dialog.getByRole('button', { name: '登入 LINE' });
     await login.waitFor();
     assert.equal(await dialog.getByRole('button', { name: '歷史訂單' }).getAttribute('aria-pressed'), 'true');
@@ -208,7 +185,6 @@ test('customer storefront tracks status and reorders at the confirmed current pr
       header.locator('#desktop-auth-logged-in').boundingBox(), headerButton.boundingBox(),
     ]);
     assert.ok(profileBox.x + profileBox.width < ordersBox.x);
-    assert.equal(await floating.isHidden(), true);
     status = 'DONE';
     await headerButton.click();
     await dialog.getByRole('heading', { name: '餐點已備妥' }).waitFor();

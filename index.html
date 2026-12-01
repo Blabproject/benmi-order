@@ -209,7 +209,7 @@
     </script>
     <script src="/js/orders-display.js?v=20261121_settings_react_v1" data-staff-only></script>
 <link rel="stylesheet" href="/css/client-option-groups.css?v=20261118_multi_portion_copy_v1">
-  <link rel="stylesheet" href="/css/client-my-orders.css?v=20261129_my_orders_green_fab_v2">
+  <link rel="stylesheet" href="/css/client-my-orders.css?v=20261201_unified_header_orders_v1">
   <link rel="stylesheet" href="/css/payments.css?v=20261118_webview_compat_v1">
 </head>
 
@@ -966,30 +966,6 @@
         </div>
     </div><!-- /page-body-content -->
 
-    <button type="button" id="my-orders-launcher" class="my-orders-fab my-orders-launcher" aria-haspopup="dialog"
-        aria-controls="my-orders-shortcuts" aria-expanded="false" aria-labelledby="my-orders-launcher-label my-orders-launcher-status" hidden>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 3h14v18l-3.5-2.5L12 21l-3.5-2.5L5 21zM9 8h6m-6 4h4"/></svg>
-        <span class="my-orders-sr" id="my-orders-launcher-label" data-i18n="my_orders_title">我的訂單</span>
-        <span class="my-orders-sr" id="my-orders-launcher-status"></span>
-        <span class="my-orders-fab-state" id="my-orders-fab-state" aria-hidden="true"></span>
-        <span class="my-orders-fab-hint" id="my-orders-fab-hint" aria-hidden="true" data-i18n="my_orders_title" hidden>我的訂單</span>
-        <span class="my-orders-count" data-my-orders-count aria-hidden="true" hidden></span>
-    </button>
-    <dialog id="my-orders-shortcuts" class="my-orders-shortcuts" aria-labelledby="my-orders-launcher-label">
-        <button type="button" class="my-orders-shortcut my-orders-shortcut--current" data-my-orders-shortcut="current" autofocus>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-            <span data-i18n="my_orders_current">進行中</span>
-        </button>
-        <button type="button" class="my-orders-shortcut my-orders-shortcut--history" data-my-orders-shortcut="history">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 4v5h5m-5 0a8 8 0 1 1 .9 8.4M12 8v4l3 2"/></svg>
-            <span data-i18n="my_orders_history">歷史訂單</span>
-        </button>
-        <button type="button" id="my-orders-shortcuts-close" class="my-orders-fab" aria-labelledby="my-orders-shortcuts-close-label">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
-            <span class="my-orders-sr" id="my-orders-shortcuts-close-label" data-i18n="my_orders_close_shortcuts">關閉訂單選單</span>
-        </button>
-    </dialog>
-
     <dialog id="my-orders" class="my-orders" aria-labelledby="my-orders-title">
         <div class="my-orders-shell">
             <header class="my-orders-header">
@@ -1226,7 +1202,7 @@
   <script src="/js/payment-session.js?v=20261127_webview_compat_v1"></script>
   <script src="/js/payment-view.js?v=20261101_payment_result_v1"></script>
   <script src="/js/payment-actions.js?v=20261109_order_code_v1"></script>
-  <script src="/js/client-my-orders.js?v=20261129_my_orders_browser_v1"></script>
+  <script src="/js/client-my-orders.js?v=20261201_unified_header_orders_v1"></script>
   <script src="/js/client-payments.js?v=20261125_delivery_v1"></script>
     <script type="module" src="/frontend/apps/staff-order/entry.ts"></script>
 </body>

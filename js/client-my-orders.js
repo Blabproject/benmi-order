@@ -1,19 +1,14 @@
 /* Customer order tracking and history for the storefront. */
 (function () {
     const dialog = document.getElementById('my-orders');
-    const launcher = document.getElementById('my-orders-launcher');
-    const shortcuts = document.getElementById('my-orders-shortcuts');
     const headerButton = document.getElementById('my-orders-header-button');
-    if (!dialog || !launcher || !shortcuts || !headerButton || window.isStaffOrderMode) return;
+    if (!dialog || !headerButton || window.isStaffOrderMode) return;
 
     const content = document.getElementById('my-orders-content');
     const back = document.getElementById('my-orders-back');
     const backLabel = document.getElementById('my-orders-back-label');
     const announcement = document.getElementById('my-orders-announcement');
-    const launcherStatus = document.getElementById('my-orders-launcher-status');
-    const launcherState = document.getElementById('my-orders-fab-state');
     const headerStatus = document.getElementById('my-orders-header-status');
-    const launcherHint = document.getElementById('my-orders-fab-hint');
     const tabs = [...dialog.querySelectorAll('[data-orders-tab]')];
     const badges = [...document.querySelectorAll('[data-my-orders-count]'), document.getElementById('my-orders-current-count')];
     const tx = (key, variables) => ct('my_orders_' + key, variables);
@@ -103,11 +98,8 @@
         });
         activeOrder = data?.orders.find(order => order.status === 'DONE') || data?.orders[0] || null;
         const state = activeOrder ? status(activeOrder) : null;
-        launcher.dataset.tone = headerButton.dataset.tone = state?.tone || '';
-        launcherState.textContent = state ? tx(state.key) : '';
-        if (state) launcherHint.hidden = true;
+        headerButton.dataset.tone = state?.tone || '';
         const description = state ? tx('active_count', { n: count }) + ' · ' + tx(state.key) : '';
-        launcherStatus.textContent = description;
         headerStatus.textContent = description;
     }
 
@@ -530,67 +522,12 @@
         }
     }
 
-    function closeShortcuts() {
-        if (!shortcuts.open) return;
-        shortcuts.close();
-        if (history.state?.myOrdersShortcuts) history.back();
+    function setBrowserMode(enabled = true) {
+        headerButton.hidden = !enabled || typeof dialog.showModal !== 'function';
     }
-
-    const footer = document.querySelector('#page-body-content .footer');
-    function positionLauncher() {
-        const height = footer?.offsetHeight || 0;
-        document.documentElement.style.setProperty('--orders-footer-height', height + 'px');
-        document.documentElement.style.setProperty('--orders-bottom-inset', height ? '0px' : 'env(safe-area-inset-bottom, 0px)');
-    }
-    positionLauncher();
-    if (footer && typeof ResizeObserver !== 'undefined') new ResizeObserver(positionLauncher).observe(footer);
-    window.addEventListener('resize', positionLauncher);
-
-    let scrollEnd;
-    window.addEventListener('scroll', () => {
-        launcherHint.hidden = true;
-        launcher.dataset.scrolling = '';
-        clearTimeout(scrollEnd);
-        scrollEnd = setTimeout(() => { delete launcher.dataset.scrolling; }, 180);
-    }, { passive: true });
-
-    function setBrowserMode(browser) {
-        headerButton.hidden = !browser || typeof dialog.showModal !== 'function';
-        launcher.hidden = browser || typeof shortcuts.showModal !== 'function';
-        if (browser) closeShortcuts();
-        if (launcher.hidden || activeOrder) return;
-        try {
-            if (!localStorage.getItem('my_orders_fab_seen')) {
-                localStorage.setItem('my_orders_fab_seen', '1');
-                launcherHint.hidden = false;
-                setTimeout(() => { launcherHint.hidden = true; }, 5000);
-            }
-        } catch {}
-    }
+    setBrowserMode(true);
 
     headerButton.addEventListener('click', () => open(headerButton));
-    launcher.addEventListener('click', () => {
-        launcherHint.hidden = true;
-        shortcuts.showModal();
-        launcher.setAttribute('aria-expanded', 'true');
-        if (!history.state?.myOrdersShortcuts) history.pushState({ ...history.state, myOrdersShortcuts: true }, '');
-    });
-    shortcuts.addEventListener('close', () => launcher.setAttribute('aria-expanded', 'false'));
-    shortcuts.addEventListener('cancel', event => {
-        event.preventDefault();
-        closeShortcuts();
-    });
-    shortcuts.addEventListener('click', event => {
-        if (event.target === shortcuts) closeShortcuts();
-    });
-    document.getElementById('my-orders-shortcuts-close').addEventListener('click', closeShortcuts);
-    window.addEventListener('popstate', () => {
-        if (shortcuts.open && !history.state?.myOrdersShortcuts) shortcuts.close();
-    });
-    shortcuts.querySelectorAll('[data-my-orders-shortcut]').forEach(button => button.addEventListener('click', () => {
-        closeShortcuts();
-        open(launcher, null, button.dataset.myOrdersShortcut);
-    }));
     back.addEventListener('click', () => selected ? loadList(tab) : close());
     tabs.forEach(button => button.addEventListener('click', () => loadList(button.dataset.ordersTab)));
     dialog.addEventListener('close', closed);
@@ -623,7 +560,7 @@
             }
             if (!dialog.open) {
                 if (deepLink) open(null, token ? deepLink[1] : null);
-                else if (savedTab === 'current' || savedTab === 'history') open(headerButton.hidden ? launcher : headerButton, null, savedTab);
+                else if (savedTab === 'current' || savedTab === 'history') open(headerButton, null, savedTab);
             }
             void refresh();
         });
