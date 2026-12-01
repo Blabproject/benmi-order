@@ -19,7 +19,7 @@ export interface ClefClassificationResult {
 }
 
 const CLEF_MODEL = '@cf/cloudflare/clef-flash';
-const CLEF_TIMEOUT_MS = 1500;
+const CLEF_TIMEOUT_MS = 2500;
 const CLEF_CONFIDENCE_THRESHOLD = 0.75;
 
 const VALID_INTENTS: ReadonlySet<string> = new Set([
@@ -32,9 +32,11 @@ const VALID_INTENTS: ReadonlySet<string> = new Set([
 function extractDecisionContainer(raw: unknown): Record<string, any> | null {
   if (!raw || typeof raw !== 'object') return null;
   const obj = raw as Record<string, any>;
+  if (obj.answers && typeof obj.answers === 'object') return obj.answers;
   if (obj.decisions && typeof obj.decisions === 'object') return obj.decisions;
   if (obj.results && typeof obj.results === 'object') return obj.results;
   if (obj.result && typeof obj.result === 'object') {
+    if (obj.result.answers && typeof obj.result.answers === 'object') return obj.result.answers;
     if (obj.result.decisions && typeof obj.result.decisions === 'object') return obj.result.decisions;
     if (obj.result.results && typeof obj.result.results === 'object') return obj.result.results;
     return obj.result;
@@ -110,6 +112,10 @@ function parseNoulEntry(entry: unknown): { yes: boolean; confidence: number } {
     return { yes: false, confidence: 0 };
   }
   const rec = entry as Record<string, any>;
+  if (typeof rec.noul === 'number' && Number.isFinite(rec.noul)) {
+    const prob = Math.max(0, Math.min(1, rec.noul));
+    return { yes: prob >= 0.8, confidence: prob };
+  }
   if (typeof rec.value === 'boolean') {
     const conf = typeof rec.confidence === 'number' ? rec.confidence : typeof rec.score === 'number' ? rec.score : 1;
     return { yes: rec.value, confidence: Math.max(0, Math.min(1, conf)) };
@@ -198,7 +204,6 @@ export async function classifyPosAssistantIntent(
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
   try {
     const aiPromise = (env.AI as any).run(CLEF_MODEL, {
-      model: 'clef-flash',
       state: [
         `Store POS Assistant for "${tenantContext.brandName}".`,
         `AI stock write enabled for store: ${tenantContext.writeEnabled ? 'yes' : 'no'}.`,

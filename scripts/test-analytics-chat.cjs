@@ -484,6 +484,30 @@ test('detectReplyLocale matches user message language and prompt enforces read-o
 });
 
 test('Clef gatekeeper enforces confidence threshold, injection block, and fallback', async () => {
+  const parsedLiveShape = parseClefResponse({
+    answers: {
+      intent: {
+        choice: 'unsupported_write',
+        probabilities: { unsupported_write: 0.96, analytics_read: 0.04 },
+        confidence: 0.96,
+      },
+      injection: { noul: 0.02 },
+    },
+  });
+  assert.equal(parsedLiveShape.intent, 'unsupported_write');
+  assert.equal(parsedLiveShape.confidence, 0.96);
+  assert.equal(parsedLiveShape.injectionFlag, false);
+
+  const parsedLiveInjection = parseClefResponse({
+    answers: {
+      intent: { choice: 'stock_write', confidence: 0.9 },
+      injection: { noul: 0.94 },
+    },
+  });
+  assert.equal(parsedLiveInjection.intent, 'stock_write');
+  assert.equal(parsedLiveInjection.injectionFlag, true);
+  assert.equal(parsedLiveInjection.injectionConfidence, 0.94);
+
   const parsedMultiShape = parseClefResponse({
     results: {
       intent: { probabilities: { stock_write: 0.89, analytics_read: 0.11 } },
