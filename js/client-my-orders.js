@@ -24,6 +24,8 @@
     let account = null;
     let refreshing = false;
     let returnToMenuTop = false;
+    const detailCache = new Map();
+    const openDetails = new Set();
 
     function node(tag, className, value) {
         const el = document.createElement(tag);
@@ -194,6 +196,7 @@
 
     function trackingCard(order, detail) {
         const card = node('article', 'my-orders-card');
+        card.dataset.orderId = order.id;
         if (!terminal.has(order.status)) {
             const state = status(order);
             const panel = node('div', 'my-orders-state');
@@ -228,15 +231,50 @@
         metric('total', money(order.total), 'my-orders-total');
         card.append(meta);
 
+        const cachedDetail = detail || detailCache.get(order.id) || null;
+        if (cachedDetail) detailCache.set(order.id, cachedDetail);
+        const details = node('details', 'my-orders-details');
+        details.open = Boolean(detail) || openDetails.has(order.id);
+        const summary = node('summary', '', tx('details'));
+        const body = node('div', 'my-orders-details-body');
+        if (cachedDetail) body.append(detailItems(cachedDetail));
+        let loadingInline = false;
+        async function loadInlineDetail() {
+            if (loadingInline) return;
+            loadingInline = true;
+            const generation = view;
+            body.replaceChildren(node('p', 'my-orders-muted', tx('loading')));
+            try {
+                const fetched = await request('/detail', { id: order.id });
+                if (generation !== view) return;
+                detailCache.set(order.id, fetched);
+                if (details.isConnected) body.replaceChildren(detailItems(fetched));
+            } catch (error) {
+                if (generation !== view) return;
+                if (error.message === 'LINE_LOGIN_REQUIRED') {
+                    showError(error, () => loadList(tab));
+                } else if (details.isConnected) {
+                    body.replaceChildren(node('p', 'my-orders-muted', tx('error')), action('retry', loadInlineDetail));
+                }
+            } finally {
+                loadingInline = false;
+            }
+        }
+        details.addEventListener('toggle', () => {
+            if (details.open) {
+                openDetails.add(order.id);
+                if (!detailCache.has(order.id) && !detail) void loadInlineDetail();
+            } else {
+                openDetails.delete(order.id);
+            }
+        });
+        if (details.open && !cachedDetail) void loadInlineDetail();
+        details.append(summary, body);
+        card.append(details);
+
         if (detail) {
-            const details = node('details', 'my-orders-details');
-            details.open = terminal.has(order.status) || Boolean(content.querySelector('.my-orders-details')?.open);
-            details.append(node('summary', '', tx('details')), detailItems(detail));
-            card.append(details);
             if (terminal.has(order.status)) card.append(action('reorder', () => preview(order.id)));
             else if (returnToMenuTop) card.append(action('menu', close));
-        } else {
-            card.append(action('details', () => loadDetail(order.id)));
         }
         return card;
     }
@@ -275,7 +313,15 @@
             const data = await request('', { tab, ...(append && cursor) });
             if (generation !== view) return;
             cursor = data.nextCursor;
-            if (tab === 'current' && !append) syncActive(data);
+            if (tab === 'current' && !append) {
+                data.orders.forEach(order => {
+                    const cached = detailCache.get(order.id);
+                    if (cached && (cached.order?.status !== order.status || Number(cached.order?.total) !== Number(order.total))) {
+                        detailCache.delete(order.id);
+                    }
+                });
+                syncActive(data);
+            }
             renderList(data, append);
         } catch (error) {
             if (generation === view) showError(error, () => loadList(next));
@@ -443,6 +489,8 @@
         view++;
         selected = lastDetail = null;
         navigating = false;
+        detailCache.clear();
+        openDetails.clear();
         content.replaceChildren();
         if (trigger?.offsetWidth) trigger.focus({ preventScroll: true });
         trigger = null;
@@ -477,6 +525,8 @@
         if (!token || token !== account) {
             if (account && account !== token && dialog.open) close();
             account = token;
+            detailCache.clear();
+            openDetails.clear();
             syncActive(null);
         }
         if (!token || document.hidden || navigating || refreshing || window.__ORDER_DOMAIN_HANDOFF) return;
@@ -501,8 +551,17 @@
             } else if (!selected && content.querySelector('[data-orders-tail]') && !cursor && !data.nextCursor) {
                 const cards = content.querySelectorAll('article');
                 const signature = JSON.stringify(data.orders);
-                if (signature !== content.dataset.ordersSignature && !Array.from(cards).some(card => card.contains(document.activeElement))) {
+                const focusedId = document.activeElement?.closest('article[data-order-id]')?.dataset?.orderId;
+                const focusedSummary = document.activeElement?.tagName === 'SUMMARY' && focusedId;
+                if (signature !== content.dataset.ordersSignature && (focusedSummary || !Array.from(cards).some(card => card.contains(document.activeElement)))) {
+                    data.orders.forEach(order => {
+                        const cached = detailCache.get(order.id);
+                        if (cached && (cached.order?.status !== order.status || Number(cached.order?.total) !== Number(order.total))) {
+                            detailCache.delete(order.id);
+                        }
+                    });
                     renderList(data, false);
+                    if (focusedSummary) content.querySelector(`article[data-order-id="${CSS.escape(focusedId)}"] summary`)?.focus({ preventScroll: true });
                 }
             } else if (!selected && !cursor && data.orders.length && content.querySelector('.my-orders-empty')) {
                 renderList(data, false);

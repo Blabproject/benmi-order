@@ -110,22 +110,25 @@ test('customer storefront tracks status and reorders at the confirmed current pr
 
     await headerButton.click();
     await dialog.getByRole('heading', { name: '餐點製作中' }).waitFor();
-    await dialog.getByRole('button', { name: '查看訂單明細' }).click();
-    await dialog.getByRole('heading', { name: '餐點製作中' }).waitFor();
+    assert.equal(await dialog.getByText('查看訂單明細', { exact: true }).count(), 1);
     assert.equal(await dialog.locator('.my-orders-code').textContent(), 'A028');
     await dialog.getByText('查看訂單明細', { exact: true }).click();
     await dialog.getByText('不加蔥', { exact: true }).waitFor();
+    await dialog.getByRole('heading', { name: '餐點製作中' }).waitFor();
 
     status = 'DONE';
     await page.evaluate(() => window.__ordersRefresh.forEach(refresh => refresh()));
     await dialog.getByRole('heading', { name: '餐點已備妥' }).waitFor();
+    await dialog.getByText('不加蔥', { exact: true }).waitFor();
     assert.equal(await headerButton.getAttribute('data-tone'), 'ready');
 
     status = 'PICKED_UP';
     await page.evaluate(() => window.__ordersRefresh.forEach(refresh => refresh()));
-    await dialog.locator('.my-orders-pill[data-tone=done]').getByText('已完成', { exact: true }).waitFor();
-    assert.equal(await dialog.getByRole('button', { name: '歷史訂單' }).getAttribute('aria-pressed'), 'true');
+    await dialog.getByText('目前沒有進行中的訂單。').waitFor();
     assert.equal(await headerButton.locator('.my-orders-count').isHidden(), true);
+    await dialog.getByRole('button', { name: '歷史訂單' }).click();
+    await dialog.getByRole('button', { name: '查看訂單明細' }).click();
+    await dialog.locator('.my-orders-pill[data-tone=done]').getByText('已完成', { exact: true }).waitFor();
     await dialog.getByRole('button', { name: '歷史訂單' }).click();
     await dialog.getByRole('button', { name: '再次訂購' }).click();
     await dialog.getByText('原價 NT$100，目前 NT$135', { exact: true }).waitFor();
