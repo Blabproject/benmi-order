@@ -256,8 +256,20 @@ async function verifyLanding(browser, baseUrl) {
     if (response.url().startsWith(baseUrl) && !response.ok()) errors.push(response.url());
   });
   await page.goto(`${baseUrl}/landing`);
-  assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), 'https://blabfood.app/landing');
-  assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'), 'https://blabfood.app/landing');
+  assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), 'https://blabfood.app/');
+  assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'), 'https://blabfood.app/');
+  assert.equal(await page.locator('meta[property="og:site_name"]').getAttribute('content'), 'Blab');
+  const schema = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+  const website = schema['@graph'].find(entity => entity['@type'] === 'WebSite');
+  const organization = schema['@graph'].find(entity => entity['@type'] === 'Organization');
+  assert.equal(website.name, 'Blab');
+  assert.equal(website.url, 'https://blabfood.app/');
+  assert.equal(website.publisher['@id'], organization['@id']);
+  const logoPath = new URL(organization.logo).pathname;
+  assert.equal((await page.request.get(baseUrl + logoPath)).status(), 200);
+  const favicon = page.locator('link[rel="icon"]');
+  assert.equal(await favicon.getAttribute('sizes'), '192x192');
+  assert.equal((await page.request.get(baseUrl + await favicon.getAttribute('href'))).status(), 200);
   const shareImage = await page.locator('meta[property="og:image"]').getAttribute('content');
   assert.equal(new URL(shareImage).origin, 'https://blabfood.app');
   assert.equal((await page.request.get(baseUrl + new URL(shareImage).pathname)).status(), 200);
@@ -309,10 +321,14 @@ async function verifyLanding(browser, baseUrl) {
   await page.locator('#sticky-contact').waitFor({ state: 'hidden' });
   assert.deepEqual(errors, [], 'Landing assets and scripts should load without errors');
 
-  await page.route('**/index.html?*', route => route.fulfill({ body: 'Menu', contentType: 'text/html' }));
+  await page.route(url => url.pathname === '/index.html', route => route.fulfill({ body: 'Menu', contentType: 'text/html' }));
   for (const query of ['tenant=demo', 'tenant_id=demo', 'liff.state=%2F%3Ftenant_id%3Ddemo']) {
     await page.goto(`${baseUrl}/landing?${query}&lang=vi#menu`);
     await page.waitForURL(`${baseUrl}/index.html?${query}&lang=vi#menu`);
+  }
+  for (const fragment of ['#tenant_id=demo', '#/menu?tenant=demo&table=12', '#mode=edit&key=opaque']) {
+    await page.goto(`${baseUrl}/landing${fragment}`);
+    await page.waitForURL(`${baseUrl}/index.html${fragment}`);
   }
   await page.close();
 

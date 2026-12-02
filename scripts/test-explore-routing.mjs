@@ -55,7 +55,7 @@ test("pos.blabfood.app serves orders at root, /:tenant/orders, and /:tenant whil
 
 test("other domains, static assets, and reserved paths retain existing Pages behavior", async () => {
   for (const url of [
-    "https://blabfood.app/",
+    "https://blabfood.app/?tenant_id=benmi",
     "https://benmi-order.pages.dev/",
     "https://explore.blabfood.app/marketplace",
     "https://explore.blabfood.app/js/marketplace.js",

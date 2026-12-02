@@ -9,6 +9,10 @@ import { serveExploreDiscovery } from '../frontend/apps/marketplace/explore-page
 const EXPLORE_HOST = "explore.blabfood.app";
 const POS_HOST = "pos.blabfood.app";
 const ORDER_HOST = "order.blabfood.app";
+const BRAND_ORIGIN = "https://blabfood.app";
+const BRAND_HOSTS = new Set(["blabfood.app", "www.blabfood.app"]);
+const BRAND_LANDING_PATHS = new Set(["/landing", "/landing/", "/landing.html"]);
+const CAMPAIGN_PARAM = /^(?:utm_[a-z0-9_]+|gclid|gbraid|wbraid|fbclid|msclkid)$/i;
 
 function isLineCallback(url) {
   return [...url.searchParams.keys()].some(key => key === 'code' || key === 'state' || key === 'access_token' || key.startsWith('liff.')) ||
@@ -117,6 +121,29 @@ export async function onRequest(context) {
   const url = new URL(context.request.url);
   const discovery = await serveExploreDiscovery(context, url);
   if (discovery) return discovery;
+
+  if (BRAND_HOSTS.has(url.hostname) && ['GET', 'HEAD'].includes(context.request.method)) {
+    const head = context.request.method === 'HEAD';
+    if (url.pathname === '/robots.txt') {
+      return new Response(head ? null : `User-agent: *\nAllow: /\nSitemap: ${BRAND_ORIGIN}/sitemap.xml\n`, {
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      });
+    }
+    if (url.pathname === '/sitemap.xml') {
+      const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${BRAND_ORIGIN}/</loc></url>\n</urlset>\n`;
+      return new Response(head ? null : sitemap, {
+        headers: { 'Content-Type': 'application/xml; charset=utf-8' },
+      });
+    }
+
+    // Unrecognized query keys may carry legacy checkout or LIFF state.
+    if ([...url.searchParams.keys()].every(key => CAMPAIGN_PARAM.test(key))) {
+      if (url.pathname === '/') return serveInternalAsset(context, '/landing');
+      if (BRAND_LANDING_PATHS.has(url.pathname)) return Response.redirect(new URL(`/${url.search}`, url.origin), 308);
+      // The landing document sends fragment-only ordering links here on the same host.
+      if (url.pathname === '/index.html') return serveInternalAsset(context, '/');
+    }
+  }
 
   // The embedded staff menu uses the shared customer document on the POS host.
   if (url.hostname === POS_HOST && url.searchParams.get('mode') === 'staff' &&

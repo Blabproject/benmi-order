@@ -5,8 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script>
     (function () {
-      var params = new URLSearchParams(window.location.search);
-      if (params.has('tenant') || params.has('tenant_id') || params.has('liff.state')) {
+      var orderKey = /^(?:tenant(?:_id)?|mode|order_key|key|parent_order_key|parent_display_key|display_key|table(?:_number)?|takeaway|lang|collection|shift|ch|channel|tag|code|state|access_token|id_token|liff\..+|liffClientId|liffRedirectUri)$/;
+      var queryKeys = Array.from(new URLSearchParams(window.location.search).keys());
+      var fragment = window.location.hash.slice(1);
+      try { fragment = decodeURIComponent(fragment); } catch (error) { }
+      var fragmentQuery = fragment.slice(fragment.indexOf('?') + 1);
+      var fragmentKeys = Array.from(new URLSearchParams(fragmentQuery).keys());
+      if (queryKeys.concat(fragmentKeys).some(function (key) { return orderKey.test(key); })) {
         window.location.replace('/index.html' + window.location.search + window.location.hash);
       }
     })();
@@ -17,22 +22,46 @@
   <meta property="og:locale" content="zh_TW">
   <meta property="og:title" content="Blab｜客人用 LINE 點餐，櫃檯直接接單">
   <meta property="og:description" content="用同一筆外帶訂單，看 LINE 點餐、POS 接單和取餐通知怎麼串起來。">
-  <meta property="og:url" content="https://blabfood.app/landing">
+  <meta property="og:site_name" content="Blab">
+  <meta property="og:url" content="https://blabfood.app/">
   <meta property="og:image" content="https://blabfood.app/landing-share-v1.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Blab 的 LINE 取餐號碼 D021 與 POS 訂單畫面">
-  <link rel="canonical" href="https://blabfood.app/landing">
-  <link rel="icon" type="image/png" href="/blab_icon.png">
+  <link rel="canonical" href="https://blabfood.app/">
+  <link rel="icon" type="image/png" sizes="192x192" href="/blab-favicon.png">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://blabfood.app/#website",
+          "url": "https://blabfood.app/",
+          "name": "Blab",
+          "inLanguage": "zh-Hant-TW",
+          "publisher": { "@id": "https://blabfood.app/#organization" }
+        },
+        {
+          "@type": "Organization",
+          "@id": "https://blabfood.app/#organization",
+          "url": "https://blabfood.app/",
+          "name": "Blab",
+          "logo": "https://blabfood.app/blab-favicon.png",
+          "description": "Blab 提供台灣餐飲業者 LINE 點餐、雲端 POS 與取餐通知。"
+        }
+      ]
+    }
+  </script>
   <link rel="stylesheet" href="/frontend/apps/landing/landing.css">
   <link rel="stylesheet" href="/frontend/apps/landing/workflow.css">
   <script type="module" src="/frontend/apps/landing/main.tsx"></script>
 </head>
 <body>
   <a href="#main" class="skip-link">跳到主要內容</a>
-  <header class="site-header">
+  <header id="top" class="site-header">
     <div class="page-width header-inner">
-      <a class="brand" href="/landing" aria-label="Blab 首頁">
+      <a class="brand" href="#top" aria-label="Blab 首頁">
         <img src="/blab_icon.png" alt="" width="38" height="36">
         <span>Blab</span>
       </a>
@@ -526,7 +555,7 @@
       </div>
     </section>
   </main>
-  <footer class="page-width footer"><a href="/landing">Blab</a><p>© 2026 Blab</p></footer>
+  <footer class="page-width footer"><a href="#top">Blab</a><p>© 2026 Blab</p></footer>
   <div class="sticky-contact" id="sticky-contact" hidden>
     <a class="button button--primary" href="https://line.me/ti/p/8k-DsB-f5Y" target="_blank" rel="noopener noreferrer">加 LINE 免費諮詢<svg class="action-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
   </div>

@@ -16,6 +16,7 @@ const LEGACY_ROOT_FILES = [
   'index.css',
   'staff-order.html',
   'benmi_logo.png',
+  'blab-favicon.png',
   'blab_icon.png',
   'blab_logo.png',
   'bsc_logo.png',
