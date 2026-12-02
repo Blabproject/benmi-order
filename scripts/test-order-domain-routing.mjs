@@ -126,6 +126,7 @@ test('brand discovery serves text and XML with the canonical homepage URL', asyn
   assert.deepEqual((await sitemap.text()).match(/<loc>[^<]+<\/loc>/g), [
     '<loc>https://blabfood.app/</loc>',
     '<loc>https://blabfood.app/line-ordering</loc>',
+    '<loc>https://blabfood.app/ai-assistant</loc>',
   ]);
   const { response: head } = await dispatchBrand('/sitemap.xml', { method: 'HEAD' });
   assert.equal(head.headers.get('content-type'), sitemap.headers.get('content-type'));

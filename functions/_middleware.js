@@ -13,7 +13,7 @@ const BRAND_ORIGIN = "https://blabfood.app";
 const BRAND_HOSTS = new Set(["blabfood.app", "www.blabfood.app"]);
 const BRAND_LANDING_PATHS = new Set(["/landing", "/landing/", "/landing.html"]);
 const BRAND_GUIDE_PATH = "/line-ordering";
-const BRAND_SITEMAP_PATHS = ["/", BRAND_GUIDE_PATH];
+const BRAND_SITEMAP_PATHS = ["/", BRAND_GUIDE_PATH, "/ai-assistant"];
 const CAMPAIGN_PARAM = /^(?:utm_[a-z0-9_]+|gclid|gbraid|wbraid|fbclid|msclkid)$/i;
 
 function isLineCallback(url) {

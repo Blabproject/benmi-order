@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI 營運助手｜餐飲 POS 營收、熱銷排行與售完管理｜Blab</title>
+  <meta name="description" content="在 Blab POS 用文字或語音查營收、熱銷餐點與尖峰時段。餐點售完或恢復供應時，先核對提案，再確認套用。">
+  <link rel="canonical" href="https://blabfood.app/ai-assistant">
+  <link rel="icon" type="image/png" sizes="192x192" href="/blab-favicon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_TW">
+  <meta property="og:site_name" content="Blab">
+  <meta property="og:title" content="Blab AI 營運助手｜在 POS 開口查營運">
+  <meta property="og:description" content="查營收、看熱銷、核對售完餐點。用三個情境認識 Blab POS AI 營運助手。">
+  <meta property="og:url" content="https://blabfood.app/ai-assistant">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "url": "https://blabfood.app/ai-assistant",
+      "name": "Blab AI 營運助手",
+      "inLanguage": "zh-Hant-TW",
+      "isPartOf": { "@id": "https://blabfood.app/#website" },
+      "publisher": { "@id": "https://blabfood.app/#organization" }
+    }
+  </script>
+  <link rel="stylesheet" href="/frontend/apps/landing/landing.css">
+  <link rel="stylesheet" href="/frontend/apps/landing/ai-assistant.css">
+  <script type="module" src="/frontend/apps/landing/ai-assistant.ts"></script>
+</head>
+<body class="ai-page">
+  <a href="#main" class="skip-link">跳到主要內容</a>
+  <header class="site-header">
+    <div class="page-width header-inner">
+      <a class="brand ai-brand" href="/" aria-label="Blab 首頁">
+        <img src="/blab_icon.png" alt="" width="33" height="31">
+        <span>Blab</span>
+      </a>
+      <nav aria-label="主要導覽">
+        <a href="#demo">情境示範</a>
+        <a href="#capabilities">功能</a>
+        <a href="#faq">常見問題</a>
+      </nav>
+      <a class="button button--small ai-header-action" href="#contact">詢問體驗</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="ai-hero" aria-labelledby="ai-title">
+      <div class="page-width ai-hero-layout">
+        <div class="ai-hero-copy">
+          <p class="eyebrow">Blab POS AI 營運助手</p>
+          <h1 id="ai-title">店裡的數字，<br><em>開口就能查。</em></h1>
+          <p class="ai-hero-description">在 Blab POS 用文字或語音查營收、熱銷餐點和尖峰時段。餐點售完時，助手先列出建議調整的品項，由您確認後套用。</p>
+          <div class="ai-hero-actions">
+            <a class="button ai-button-mint" href="#demo">看情境示範</a>
+            <a class="ai-text-link" href="#capabilities">了解可用功能</a>
+          </div>
+          <p class="ai-preview-status">功能目前在開發環境測試。</p>
+        </div>
+
+        <section id="demo" class="ai-demo" aria-labelledby="demo-title">
+          <div class="ai-demo-heading">
+            <div class="ai-demo-identity">
+              <span class="ai-demo-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l1.7 5.3L19 9l-5.3 1.7L12 16l-1.7-5.3L5 9l5.3-1.7L12 2ZM5 15v5m-2.5-2.5h5M19 13v6m-3-3h6"/></svg>
+              </span>
+              <h2 id="demo-title">AI 營運助手</h2>
+            </div>
+            <span class="ai-demo-label">示範資料</span>
+          </div>
+          <div class="ai-demo-tabs" role="tablist" aria-label="選擇示範情境" hidden>
+            <button id="demo-tab-sales" type="button" role="tab" aria-selected="true" aria-controls="demo-sales">查營收</button>
+            <button id="demo-tab-voice" type="button" role="tab" aria-selected="false" aria-controls="demo-voice" tabindex="-1">用語音提問</button>
+            <button id="demo-tab-stock" type="button" role="tab" aria-selected="false" aria-controls="demo-stock" tabindex="-1">確認售完</button>
+          </div>
+
+          <section id="demo-sales" class="ai-demo-panel" role="tabpanel" aria-labelledby="demo-tab-sales" tabindex="0">
+            <p class="ai-user-message">今天目前營收多少？跟昨天相比呢？</p>
+            <div class="ai-reply">
+              <p>今天已完成 112 筆訂單，營收 NT$18,360，比昨天增加 12.5%。</p>
+              <dl class="ai-metrics">
+                <div><dt>今日營收</dt><dd>NT$18,360</dd></div>
+                <div><dt>完成訂單</dt><dd>112 筆</dd></div>
+                <div><dt>較昨日</dt><dd class="ai-positive">+12.5%</dd></div>
+              </dl>
+            </div>
+          </section>
+
+          <section id="demo-voice" class="ai-demo-panel" role="tabpanel" aria-labelledby="demo-tab-voice" tabindex="0" hidden>
+            <p class="ai-user-message"><small>語音轉文字範例</small>本週賣最多的是哪三樣？</p>
+            <div class="ai-reply">
+              <p>依本週銷售份數，前三名是：</p>
+              <ol class="ai-rank-list">
+                <li><span>鹽烤雞腿飯</span><strong>84 份</strong></li>
+                <li><span>厚切炸豬排飯</span><strong>57 份</strong></li>
+                <li><span>桂花烏龍</span><strong>43 杯</strong></li>
+              </ol>
+            </div>
+          </section>
+
+          <section id="demo-stock" class="ai-demo-panel" role="tabpanel" aria-labelledby="demo-tab-stock" tabindex="0" hidden>
+            <p class="ai-user-message">鹽烤雞腿飯和桂花烏龍今天先標成售完。</p>
+            <div class="ai-reply ai-stock">
+              <form data-stock-form>
+                <fieldset>
+                  <legend>待確認：今日售完</legend>
+                  <label class="ai-stock-choice"><input type="checkbox" name="item" value="鹽烤雞腿飯" checked>鹽烤雞腿飯</label>
+                  <label class="ai-stock-choice"><input type="checkbox" name="item" value="桂花烏龍" checked>桂花烏龍</label>
+                </fieldset>
+                <div class="ai-stock-actions">
+                  <button class="ai-stock-confirm" type="submit">確認套用（2 項）</button>
+                  <button class="ai-stock-cancel" type="button" data-stock-cancel>取消</button>
+                </div>
+              </form>
+              <p class="ai-stock-result" role="status" aria-live="polite" data-stock-result></p>
+              <button class="ai-stock-cancel" type="button" data-stock-reset hidden>重新示範</button>
+            </div>
+          </section>
+        </section>
+      </div>
+    </section>
+
+    <section id="capabilities" class="page-width ai-capabilities" aria-labelledby="capabilities-title">
+      <h2 class="ai-section-title" id="capabilities-title">在櫃檯完成這些事</h2>
+      <div class="ai-capability-grid">
+        <article>
+          <h3>查營收與熱銷</h3>
+          <p>用門市訂單資料查營收、完成單數與平均客單價。也能比較兩段期間，看看哪些餐點好賣、哪個時段最忙。</p>
+        </article>
+        <article>
+          <h3>用語音輸入問題</h3>
+          <p>錄一段話，助手會把語音轉成文字。送出前可以先核對或修改辨識結果。</p>
+        </article>
+        <article>
+          <h3>核對後更新供應狀態</h3>
+          <p>門市開啟這項功能後，可以請助手提出單品或多項餐點的售完、恢復供應提案。核對品項、勾選並確認後，才會更新菜單。</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="faq" class="faq-section" aria-labelledby="faq-title">
+      <div class="page-width faq-layout">
+        <h2 class="ai-section-title" id="faq-title">使用前先了解</h2>
+        <div class="faq-items">
+          <details><summary>在哪裡開啟 AI 營運助手？</summary><p>門市啟用功能後，可從 Blab POS 側邊欄的「AI 助手」開啟。功能目前在開發環境測試，可透過 LINE 詢問體驗方式。</p></details>
+          <details><summary>助手會直接修改菜單嗎？</summary><p>售完與恢復供應會先呈現待確認提案。您可以檢查品項、取消提案，或確認套用選取的品項。</p></details>
+          <details><summary>語音輸入需要什麼？</summary><p>需使用支援錄音的瀏覽器，並允許麥克風權限。也可以直接輸入文字。</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="ai-contact" aria-labelledby="contact-title">
+      <div class="page-width ai-contact-inner">
+        <div>
+          <h2 class="ai-section-title" id="contact-title">想體驗 AI 營運助手？</h2>
+          <p>告訴我們您最常查的數字，或打烊前最常調整的餐點。</p>
+        </div>
+        <a class="button button--primary" href="https://line.me/ti/p/8k-DsB-f5Y" target="_blank" rel="noopener noreferrer">加 LINE 諮詢</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="page-width footer"><a href="/">Blab</a><p>© 2026 Blab</p></footer>
+</body>
+</html>
