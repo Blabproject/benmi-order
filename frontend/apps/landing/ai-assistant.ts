@@ -1,3 +1,10 @@
+import { initAiOrbit } from './ai-orbit';
+
+const orbitHero = document.querySelector<HTMLElement>('[data-ai-orbit]');
+if (orbitHero) {
+  initAiOrbit(orbitHero);
+}
+
 const tabList = document.querySelector<HTMLElement>('.ai-demo-tabs');
 
 if (tabList) {

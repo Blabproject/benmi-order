@@ -47,8 +47,9 @@
   </header>
 
   <main id="main">
-    <section class="ai-hero" aria-labelledby="ai-title">
-      <div class="page-width ai-hero-layout">
+    <section class="ai-hero" data-ai-orbit aria-labelledby="ai-title">
+      <canvas class="ai-orbit-canvas" aria-hidden="true"></canvas>
+      <div class="page-width ai-hero-inner">
         <div class="ai-hero-copy">
           <p class="eyebrow">Blab POS AI 營運助手</p>
           <h1 id="ai-title">店裡的數字，<br><em>開口就能查。</em></h1>
@@ -59,8 +60,13 @@
           </div>
           <p class="ai-preview-status">功能目前在開發環境測試。</p>
         </div>
+      </div>
+      <div class="ai-hero-fade" aria-hidden="true"></div>
+    </section>
 
-        <section id="demo" class="ai-demo" aria-labelledby="demo-title">
+    <section id="demo" class="ai-showcase" aria-labelledby="demo-title">
+      <div class="page-width">
+        <div class="ai-demo">
           <div class="ai-demo-heading">
             <div class="ai-demo-identity">
               <span class="ai-demo-mark" aria-hidden="true">
@@ -118,7 +124,7 @@
               <button class="ai-stock-cancel" type="button" data-stock-reset hidden>重新示範</button>
             </div>
           </section>
-        </section>
+        </div>
       </div>
     </section>
 

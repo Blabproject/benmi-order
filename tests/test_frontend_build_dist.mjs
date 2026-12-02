@@ -24,7 +24,12 @@ const MIME_TYPES = {
 function startDistServer(t) {
   const server = http.createServer((req, res) => {
     const reqPath = new URL(req.url, 'http://127.0.0.1').pathname;
-    const cleanPages = { '/': 'index.html', '/landing': 'landing.html', '/line-ordering': 'line-ordering.html' };
+    const cleanPages = {
+      '/': 'index.html',
+      '/landing': 'landing.html',
+      '/line-ordering': 'line-ordering.html',
+      '/ai-assistant': 'ai-assistant.html',
+    };
     const rel = cleanPages[reqPath] ?? reqPath.slice(1);
     const abs = path.resolve(distDir, rel);
     if (!abs.startsWith(distDir + path.sep) && abs !== distDir) {
@@ -92,6 +97,7 @@ test('Vite dist/ bundle coexists with legacy pages and serves POS React sandbox 
     'marketplace.html',
     'payment-result.html',
     'landing.html',
+    'ai-assistant.html',
     'line-ordering.html',
     'landing-share-v1.jpg',
     'index.css',
@@ -240,6 +246,7 @@ test('Vite dist/ bundle coexists with legacy pages and serves POS React sandbox 
       const landingBrowser = await engine.launch();
       try {
         await verifyLanding(landingBrowser, baseUrl);
+        await verifyAiAssistant(landingBrowser, baseUrl);
       } finally {
         await landingBrowser.close();
       }
@@ -350,5 +357,60 @@ async function verifyLanding(browser, baseUrl) {
   assert.equal(guideSchema.isPartOf['@id'], 'https://blabfood.app/#website');
   assert.equal(guideSchema.publisher['@id'], 'https://blabfood.app/#organization');
   assert.equal(await staticPage.getByRole('link', { name: '看點餐示範' }).getAttribute('href'), '/landing#order-demo');
+  await staticPage.close();
+}
+
+async function verifyAiAssistant(browser, baseUrl) {
+  const page = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: 'reduce',
+  });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('response', response => {
+    if (response.url().startsWith(baseUrl) && !response.ok()) errors.push(response.url());
+  });
+
+  await page.goto(`${baseUrl}/ai-assistant`, { waitUntil: 'networkidle' });
+  const canvas = page.locator('.ai-orbit-canvas');
+  await canvas.waitFor({ state: 'visible' });
+
+  for (const width of [375, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    assert.ok(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      `AI assistant overflows at ${width}px`,
+    );
+    const canvasRect = await canvas.boundingBox();
+    assert.ok(canvasRect && canvasRect.width >= width - 1 && canvasRect.height > 200, `Orbit canvas collapsed at ${width}px`);
+  }
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+  // Verify canvas actually renders non-empty graphics
+  const hasPixels = await page.evaluate(() => {
+    const el = document.querySelector('.ai-orbit-canvas');
+    if (!(el instanceof HTMLCanvasElement)) return false;
+    const ctx = el.getContext('2d');
+    if (!ctx || !el.width || !el.height) return false;
+    const data = ctx.getImageData(0, 0, el.width, el.height).data;
+    for (let i = 3; i < data.length; i += 4) {
+      if ((data[i] ?? 0) > 0) return true;
+    }
+    return false;
+  });
+  assert.equal(hasPixels, true, 'Orbit canvas must draw visible pixels');
+
+  // Demo tabs and stock confirmation remain interactive
+  await page.getByRole('tab', { name: '確認售完' }).click();
+  await page.locator('[data-stock-form] button[type="submit"]').click();
+  await page.locator('[data-stock-result]').waitFor({ state: 'visible' });
+  assert.match(await page.locator('[data-stock-result]').textContent(), /模擬完成/);
+  assert.deepEqual(errors, [], 'AI assistant assets and scripts should load without errors');
+  await page.close();
+
+  const staticPage = await browser.newPage({ javaScriptEnabled: false });
+  await staticPage.goto(`${baseUrl}/ai-assistant`);
+  assert.equal(await staticPage.getByRole('heading', { level: 1 }).count(), 1);
   await staticPage.close();
 }
