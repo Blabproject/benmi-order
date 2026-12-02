@@ -290,18 +290,16 @@ async function verifyLanding(browser, baseUrl) {
 
   const stage = page.locator('#iso-workflow-stage');
   await stage.scrollIntoViewIfNeeded();
-  const play = page.getByRole('button', { name: '播放動畫' });
-  await play.waitFor();
+  assert.equal(await stage.locator('.iso-toolbar button').count(), 0);
   assert.match(await stage.getAttribute('class'), /is-paused/);
   await page.locator('.workflow-step-card[data-step="2"]').click();
   await page.locator('#iso-workflow-stage[data-active-step="2"]').waitFor();
   await stage.locator('[data-badge-step="3"]').press('Enter');
   await page.locator('#iso-workflow-stage[data-active-step="3"]').waitFor();
-  await play.click();
-  await page.getByRole('button', { name: '暫停動畫' }).waitFor();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.waitForFunction(() => document.getElementById('iso-workflow-stage').dataset.activeStep !== '3', undefined, { timeout: 6500 });
-  await page.getByRole('button', { name: '暫停動畫' }).click();
-  await play.waitFor();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('#iso-workflow-stage.is-paused').waitFor();
 
   const faq = page.locator('#faq summary').first();
   await faq.focus();

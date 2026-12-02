@@ -90,8 +90,7 @@ section[id], #benefits { scroll-margin-top: 16px; }
 
 .workflow-section { padding-block: clamp(66px, 9vw, 117px); }
 .iso-scene { position: relative; border: 1px solid var(--rule); border-radius: 16px; background: #fffefa; overflow: hidden; }
-.iso-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px clamp(12px, 2vw, 25px); border-bottom: 1px solid #f0eee3; color: var(--soft-ink); font-weight: 720; font-size: .83rem; }
-.iso-toggle { min-height: 44px; padding: 7px 13px; border-radius: 7px; background: var(--paper); border: 1px solid var(--rule); color: var(--ink); cursor: pointer; }
+.iso-toolbar { padding: 12px clamp(12px, 2vw, 25px); border-bottom: 1px solid #f0eee3; color: var(--soft-ink); font-weight: 720; font-size: .83rem; }
 .iso-illustration { display: block; width: 100%; max-width: 870px; height: auto; margin-inline: auto; user-select: none; }
 .workflow-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
 .workflow-step-card { width: 100%; min-height: 72px; padding: 13px 14px; display: flex; align-items: center; gap: 10px; border: 1px solid var(--rule); border-radius: 10px; text-align: left; color: var(--ink); background: var(--light); }

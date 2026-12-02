@@ -11,11 +11,10 @@ if (fallback && demo) {
 
 const workflow = document.getElementById('how-it-works');
 const stage = document.getElementById('iso-workflow-stage');
-const toggle = document.getElementById('iso-motion-toggle');
-if (workflow && stage && toggle instanceof HTMLButtonElement && 'IntersectionObserver' in window) {
+if (workflow && stage && 'IntersectionObserver' in window) {
   const controller = document.createElement('div');
   workflow.append(controller);
-  createRoot(controller).render(<Workflow section={workflow} stage={stage} toggle={toggle} />);
+  createRoot(controller).render(<Workflow section={workflow} stage={stage} />);
 }
 
 const hero = document.getElementById('hero-main-cta');

@@ -2,13 +2,12 @@ import { useEffect, useState } from 'react';
 
 const cycleMs = 4_500;
 
-export function Workflow({ section, stage, toggle }: {
+export function Workflow({ section, stage }: {
   section: HTMLElement;
   stage: HTMLElement;
-  toggle: HTMLButtonElement;
 }) {
   const [motionPreference] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)'));
-  const [paused, setPaused] = useState(() => motionPreference.matches);
+  const [reducedMotion, setReducedMotion] = useState(() => motionPreference.matches);
   const [visible, setVisible] = useState(false);
   const [activeStep, setActiveStep] = useState(1);
   const [selectionRevision, setSelectionRevision] = useState(0);
@@ -22,7 +21,7 @@ export function Workflow({ section, stage, toggle }: {
   }, [stage]);
 
   useEffect(() => {
-    const updatePreference = (event: MediaQueryListEvent) => setPaused(event.matches);
+    const updatePreference = (event: MediaQueryListEvent) => setReducedMotion(event.matches);
     if (typeof motionPreference.addEventListener === 'function') {
       motionPreference.addEventListener('change', updatePreference);
       return () => motionPreference.removeEventListener('change', updatePreference);
@@ -32,13 +31,12 @@ export function Workflow({ section, stage, toggle }: {
   }, [motionPreference]);
 
   useEffect(() => {
-    if (paused || !visible) return;
+    if (reducedMotion || !visible) return;
     const timer = window.setInterval(() => setActiveStep(step => step % 3 + 1), cycleMs);
     return () => window.clearInterval(timer);
-  }, [paused, visible, selectionRevision]);
+  }, [reducedMotion, visible, selectionRevision]);
 
   useEffect(() => {
-    toggle.hidden = false;
     const cards = Array.from(section.querySelectorAll<HTMLButtonElement>('.workflow-step-card'));
     const badges = Array.from(stage.querySelectorAll<SVGGElement>('[data-badge-step]'));
     cards.forEach(card => { card.disabled = false; });
@@ -67,26 +65,21 @@ export function Workflow({ section, stage, toggle }: {
         selectFrom(event.target);
       }
     }
-    const onToggle = () => setPaused(value => !value);
-
     section.addEventListener('click', onClick);
     section.addEventListener('focusin', onFocus);
     section.addEventListener('pointerenter', onHover, true);
     section.addEventListener('keydown', onKey);
-    toggle.addEventListener('click', onToggle);
     return () => {
       section.removeEventListener('click', onClick);
       section.removeEventListener('focusin', onFocus);
       section.removeEventListener('pointerenter', onHover, true);
       section.removeEventListener('keydown', onKey);
-      toggle.removeEventListener('click', onToggle);
     };
-  }, [section, stage, toggle]);
+  }, [section, stage]);
 
   useEffect(() => {
     stage.dataset.activeStep = String(activeStep);
-    stage.classList.toggle('is-paused', paused || !visible);
-    toggle.textContent = paused ? '播放動畫' : '暫停動畫';
+    stage.classList.toggle('is-paused', reducedMotion || !visible);
     for (const card of section.querySelectorAll<HTMLElement>('.workflow-step-card')) {
       const active = Number(card.dataset.step) === activeStep;
       card.classList.toggle('is-active', active);
@@ -95,7 +88,7 @@ export function Workflow({ section, stage, toggle }: {
     for (const badge of stage.querySelectorAll<SVGElement>('[data-badge-step]')) {
       badge.setAttribute('aria-pressed', String(Number(badge.dataset.badgeStep) === activeStep));
     }
-  }, [activeStep, paused, section, stage, toggle, visible]);
+  }, [activeStep, reducedMotion, section, stage, visible]);
 
   return null;
 }
