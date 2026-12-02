@@ -2,13 +2,13 @@
 body:has(#desktop-center-auth-overlay[style*="flex"]) #desktop-auth-bar:has(.my-orders-header-button:not([hidden])) { z-index: 10001; }
 
 .my-orders-header-button {
-  display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 7px;
-  min-height: 48px; padding: 0 12px; margin-left: auto; border: 1px solid #64748b; border-radius: 10px;
-  background: #ffffff08; color: #f8fafc; cursor: pointer; font: inherit; font-size: .84rem; font-weight: 700;
+  display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px;
+  min-height: 32px; padding: 0 10px; margin-left: auto; border: 1px solid #64748b; border-radius: 8px;
+  background: #ffffff08; color: #f8fafc; cursor: pointer; font: inherit; font-size: .8rem; font-weight: 700;
 }
 .my-orders-header-button:hover { background: #ffffff16; }
 .my-orders-header-button[data-tone="ready"] { border-color: #83e4ae; background: #08723a; }
-.my-orders-header-button svg { width: 18px; height: 18px; flex: none; }
+.my-orders-header-button svg { width: 16px; height: 16px; flex: none; }
 .my-orders-header-button[data-tone="ready"] .my-orders-count { background: #e4f8ec; color: #08723a; }
 .desktop-auth-inner:has(.my-orders-header-button:not([hidden])) .desktop-auth-user { min-width: 0; }
 .desktop-auth-inner:has(.my-orders-header-button:not([hidden])) :is(.desktop-user-avatar,.desktop-user-placeholder,.desktop-auth-badge) { flex-shrink: 0; }
@@ -17,7 +17,7 @@ body:has(#desktop-center-auth-overlay[style*="flex"]) #desktop-auth-bar:has(.my-
   .desktop-auth-inner:has(.my-orders-header-button:not([hidden])) .desktop-auth-text { display: none; }
   .desktop-auth-inner:has(.my-orders-header-button:not([hidden])) .desktop-auth-prompt { min-width: 0; }
   .desktop-auth-inner:has(.my-orders-header-button:not([hidden])) .btn-line-login {
-    min-height: 48px; padding-inline: 9px; white-space: normal; flex-shrink: 1;
+    min-height: 32px; padding-inline: 9px; white-space: normal; flex-shrink: 1;
   }
 }
 @media (max-width: 360px) {
