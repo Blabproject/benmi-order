@@ -26,6 +26,7 @@ import {
   handleAnalyticsChat,
   handleAnalyticsChatAction,
   handleAnalyticsChatSuggestions,
+  handleAnalyticsChatTranscribe,
 } from './modules/analytics-chat';
 import { getMarketplaceTenants } from './modules/marketplace';
 import { getExploreStores } from './modules/explore-stores';
@@ -129,6 +130,7 @@ export default {
       if (request.method === "GET" && path === "/api/orders/history-all") return getHistoryAll(request, env);
       if (request.method === "GET" && path === "/api/reports/items-analytics") return getItemAnalyticsReport(request, env, tenantCtx);
       if (request.method === "POST" && path === "/api/analytics/chat") return handleAnalyticsChat(request, env, tenantCtx);
+      if (request.method === "POST" && path === "/api/analytics/chat/transcribe") return handleAnalyticsChatTranscribe(request, env, tenantCtx);
       if (request.method === "GET" && path === "/api/analytics/chat/suggestions") return handleAnalyticsChatSuggestions(request, env, tenantCtx);
       const analyticsActionMatch =
         request.method === "POST"

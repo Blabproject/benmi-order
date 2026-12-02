@@ -19,6 +19,7 @@ const PROTECTED_POS_ROUTES: ReadonlySet<string> = new Set([
   'GET /api/orders/history-all',
   'GET /api/reports/items-analytics',
   'POST /api/analytics/chat',
+  'POST /api/analytics/chat/transcribe',
   'GET /api/analytics/chat/suggestions',
   'POST /api/orders/auto-accept',
   'POST /api/update',

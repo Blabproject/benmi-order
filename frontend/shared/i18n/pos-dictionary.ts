@@ -471,7 +471,15 @@ const POS_DICTIONARY = {
     aiStockConfirmedStatus: '已套用至菜單與顧客端即時快取（{count} 項）',
     aiStockCancelledStatus: '已取消本次提案',
     aiStockUndoneStatus: '已復原（{count} 項）',
-    aiStockExpiredStatus: '提案已逾時，請重新向 AI 提問'
+    aiStockExpiredStatus: '提案已逾時，請重新向 AI 提問',
+    analyticsChatVoiceStart: '語音輸入',
+    analyticsChatVoiceStop: '完成',
+    analyticsChatVoiceCancel: '取消',
+    analyticsChatVoiceRecording: '錄音中',
+    analyticsChatVoiceTranscribing: '語音辨識中...',
+    analyticsChatVoiceDenied: '請允許麥克風權限後再使用語音輸入。',
+    analyticsChatVoiceEmpty: '未偵測到清晰語音，請再試一次。',
+    analyticsChatVoiceError: '語音轉換失敗，請稍後再試或改用文字輸入。'
   },
   vi: {
     sandboxBadge: 'Môi trường thử nghiệm POS (Tách biệt)',
@@ -943,7 +951,15 @@ const POS_DICTIONARY = {
     aiStockConfirmedStatus: 'Đã cập nhật lên POS & Menu khách hàng ({count} món)',
     aiStockCancelledStatus: 'Đã hủy đề xuất này',
     aiStockUndoneStatus: 'Đã hoàn tác ({count} món)',
-    aiStockExpiredStatus: 'Đề xuất đã hết hạn, vui lòng yêu cầu lại'
+    aiStockExpiredStatus: 'Đề xuất đã hết hạn, vui lòng yêu cầu lại',
+    analyticsChatVoiceStart: 'Nhập bằng giọng nói',
+    analyticsChatVoiceStop: 'Xong',
+    analyticsChatVoiceCancel: 'Hủy',
+    analyticsChatVoiceRecording: 'Đang thu',
+    analyticsChatVoiceTranscribing: 'Đang chuyển giọng nói...',
+    analyticsChatVoiceDenied: 'Vui lòng cấp quyền micro để sử dụng nhập liệu bằng giọng nói.',
+    analyticsChatVoiceEmpty: 'Chưa nghe rõ nội dung, vui lòng nói lại gần micro hơn.',
+    analyticsChatVoiceError: 'Không thể nhận diện giọng nói lúc này, vui lòng thử lại hoặc gõ chữ.'
   }
 } as const satisfies Record<PosLocale, Record<string, string>>;
 

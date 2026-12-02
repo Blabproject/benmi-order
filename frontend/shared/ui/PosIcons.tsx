@@ -365,3 +365,23 @@ export function SendIcon({ size = 17, ...props }: IconProps & { size?: number })
     </StrokeIcon>
   );
 }
+
+/** Microphone voice input icon (Lucide MIT). */
+export function MicIcon({ size = 18, ...props }: IconProps & { size?: number }) {
+  return (
+    <StrokeIcon size={size} {...props}>
+      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+      <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+      <line x1="12" x2="12" y1="19" y2="22" />
+    </StrokeIcon>
+  );
+}
+
+/** Square stop recording icon (Lucide MIT). */
+export function SquareIcon({ size = 15, ...props }: IconProps & { size?: number }) {
+  return (
+    <StrokeIcon size={size} {...props}>
+      <rect width="14" height="14" x="5" y="5" rx="2" />
+    </StrokeIcon>
+  );
+}

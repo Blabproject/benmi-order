@@ -311,3 +311,11 @@ export interface AnalyticsChatResponseDto {
   error?: string;
   message?: string;
 }
+
+export interface AnalyticsChatTranscribeResponseDto {
+  ok: boolean;
+  text?: string;
+  voice_quota_remaining_today?: number;
+  error?: string;
+  message?: string;
+}

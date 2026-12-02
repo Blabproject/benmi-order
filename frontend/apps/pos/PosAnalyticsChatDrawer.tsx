@@ -3,10 +3,18 @@ import type {
   AnalyticsChatActionResponseDto,
   AnalyticsChatHighlightDto,
   AnalyticsChatResponseDto,
+  AnalyticsChatTranscribeResponseDto,
   PendingStockActionDto,
 } from '@shared/contracts/api';
 import { translatePos, type PosLocale, type PosTranslationKey } from '@shared/i18n/pos-dictionary';
-import { AlertTriangleIcon, CloseIcon, SendIcon, SparklesIcon } from '@shared/ui/PosIcons';
+import {
+  AlertTriangleIcon,
+  CloseIcon,
+  MicIcon,
+  SendIcon,
+  SparklesIcon,
+  SquareIcon,
+} from '@shared/ui/PosIcons';
 
 export interface PosAnalyticsChatDrawerProps {
   open: boolean;
@@ -45,8 +53,42 @@ const PROMPT_KEYS: readonly PosTranslationKey[] = [
   'analyticsChatPromptPeakHours',
 ];
 
+const VOICE_MAX_SECONDS = 30;
+const VOICE_MAX_BYTES = 2 * 1024 * 1024;
+
 function createSessionId(): string {
   return `pos_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function pickSupportedAudioMimeType(): string {
+  if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
+    return '';
+  }
+  const candidates = [
+    'audio/webm;codecs=opus',
+    'audio/webm',
+    'audio/mp4',
+    'audio/ogg;codecs=opus',
+  ];
+  for (const mime of candidates) {
+    if (MediaRecorder.isTypeSupported(mime)) return mime;
+  }
+  return '';
+}
+
+function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  const CHUNK_SIZE = 0x8000;
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += CHUNK_SIZE) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + CHUNK_SIZE));
+  }
+  return btoa(binary);
+}
+
+function formatVoiceTimer(sec: number): string {
+  const clamped = Math.max(0, Math.min(VOICE_MAX_SECONDS, Math.trunc(sec)));
+  return `00:${String(clamped).padStart(2, '0')} / 00:${VOICE_MAX_SECONDS}`;
 }
 
 /** Tablet-first slide-over drawer for the canary Owner Analytics AI Chatbot. */
@@ -71,7 +113,67 @@ export function PosAnalyticsChatDrawer({
   >({});
   const [highAckByAction, setHighAckByAction] = useState<Record<string, boolean>>({});
   const [actionBusyId, setActionBusyId] = useState<string | null>(null);
+  const [voiceState, setVoiceState] = useState<'idle' | 'recording' | 'transcribing'>('idle');
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+
   const listRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const audioChunksRef = useRef<BlobPart[]>([]);
+  const voiceCancelledRef = useRef(false);
+  const voiceTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const voiceSupported =
+    typeof navigator !== 'undefined' &&
+    Boolean(navigator.mediaDevices?.getUserMedia) &&
+    typeof MediaRecorder !== 'undefined';
+
+  function releaseVoiceResources(): void {
+    if (voiceTimerRef.current) {
+      clearInterval(voiceTimerRef.current);
+      voiceTimerRef.current = null;
+    }
+    if (mediaStreamRef.current) {
+      for (const track of mediaStreamRef.current.getTracks()) {
+        try {
+          track.stop();
+        } catch {
+          // Ignore track stop failure
+        }
+      }
+      mediaStreamRef.current = null;
+    }
+    mediaRecorderRef.current = null;
+    audioChunksRef.current = [];
+  }
+
+  useEffect(() => {
+    if (!open) {
+      voiceCancelledRef.current = true;
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        try {
+          mediaRecorderRef.current.stop();
+        } catch {
+          // Ignore stop errors on close
+        }
+      }
+      releaseVoiceResources();
+      setVoiceState('idle');
+      setRecordingSeconds(0);
+    }
+    return () => {
+      voiceCancelledRef.current = true;
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        try {
+          mediaRecorderRef.current.stop();
+        } catch {
+          // Ignore stop errors on unmount
+        }
+      }
+      releaseVoiceResources();
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -89,6 +191,141 @@ export function PosAnalyticsChatDrawer({
   }, [messages, loading, open]);
 
   if (!open) return null;
+
+  async function transcribeAudioBlob(blob: Blob, mimeType: string): Promise<void> {
+    if (blob.size <= 0) {
+      setVoiceState('idle');
+      setErrorMsg(t('analyticsChatVoiceEmpty'));
+      return;
+    }
+    if (blob.size > VOICE_MAX_BYTES) {
+      setVoiceState('idle');
+      setErrorMsg(t('analyticsChatVoiceError'));
+      return;
+    }
+
+    setVoiceState('transcribing');
+    try {
+      const arrayBuf = await blob.arrayBuffer();
+      const audioBase64 = arrayBufferToBase64(arrayBuf);
+      const res = await fetcher(
+        `${workerBase}/api/analytics/chat/transcribe?tenant_id=${encodeURIComponent(tenantId)}`,
+        {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            'X-Tenant-ID': tenantId,
+          },
+          body: JSON.stringify({
+            audio_base64: audioBase64,
+            mime_type: mimeType || blob.type || 'audio/webm',
+          }),
+        }
+      );
+      const payload = (await res.json().catch(() => ({}))) as AnalyticsChatTranscribeResponseDto;
+      if (!res.ok || !payload.ok) {
+        throw new Error(payload.message || payload.error || `HTTP ${res.status}`);
+      }
+      const transcript = (payload.text || '').trim();
+      if (!transcript) {
+        setErrorMsg(t('analyticsChatVoiceEmpty'));
+      } else {
+        setInput((prev) => {
+          const base = prev.trim();
+          const combined = base ? `${base} ${transcript}` : transcript;
+          return combined.slice(0, 500);
+        });
+        setTimeout(() => {
+          inputRef.current?.focus();
+        }, 0);
+      }
+    } catch (err) {
+      console.error('[analytics-chat] voice transcribe failed:', err);
+      setErrorMsg(t('analyticsChatVoiceError'));
+    } finally {
+      setVoiceState('idle');
+      setRecordingSeconds(0);
+    }
+  }
+
+  function stopRecording(cancel: boolean): void {
+    voiceCancelledRef.current = cancel;
+    if (voiceTimerRef.current) {
+      clearInterval(voiceTimerRef.current);
+      voiceTimerRef.current = null;
+    }
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state !== 'inactive') {
+      try {
+        recorder.stop();
+      } catch {
+        releaseVoiceResources();
+        setVoiceState('idle');
+      }
+    } else {
+      releaseVoiceResources();
+      setVoiceState('idle');
+    }
+  }
+
+  async function startRecording(): Promise<void> {
+    if (!voiceSupported || loading || voiceState !== 'idle') return;
+    setErrorMsg(null);
+    voiceCancelledRef.current = false;
+    setRecordingSeconds(0);
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaStreamRef.current = stream;
+      const mimeType = pickSupportedAudioMimeType();
+      const recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType })
+        : new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+      audioChunksRef.current = [];
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) {
+          audioChunksRef.current.push(ev.data);
+        }
+      };
+
+      recorder.onstop = () => {
+        const wasCancelled = voiceCancelledRef.current;
+        const resolvedMime = recorder.mimeType || mimeType || 'audio/webm';
+        const blob = new Blob(audioChunksRef.current, { type: resolvedMime });
+        releaseVoiceResources();
+        if (wasCancelled) {
+          setVoiceState('idle');
+          setRecordingSeconds(0);
+          return;
+        }
+        void transcribeAudioBlob(blob, resolvedMime);
+      };
+
+      recorder.start(250);
+      setVoiceState('recording');
+
+      let elapsed = 0;
+      voiceTimerRef.current = setInterval(() => {
+        elapsed += 1;
+        setRecordingSeconds(elapsed);
+        if (elapsed >= VOICE_MAX_SECONDS) {
+          stopRecording(false);
+        }
+      }, 1000);
+    } catch (err: any) {
+      releaseVoiceResources();
+      setVoiceState('idle');
+      const errName = String(err?.name || '');
+      if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
+        setErrorMsg(t('analyticsChatVoiceDenied'));
+      } else {
+        setErrorMsg(t('analyticsChatVoiceError'));
+      }
+    }
+  }
 
   async function sendQuestion(rawText: string): Promise<void> {
     const trimmed = rawText.trim();
@@ -567,32 +804,80 @@ export function PosAnalyticsChatDrawer({
           )}
         </div>
 
-        <form
-          className="analytics-chat-footer"
-          onSubmit={(ev) => {
-            ev.preventDefault();
-            void sendQuestion(input);
-          }}
-        >
-          <input
-            type="text"
-            className="analytics-chat-input"
-            value={input}
-            onChange={(ev) => setInput(ev.target.value)}
-            placeholder={t('analyticsChatPlaceholder')}
-            maxLength={500}
-            disabled={loading}
-          />
-          <button
-            type="submit"
-            className="analytics-chat-send-btn"
-            disabled={loading || !input.trim()}
-            aria-label={t('analyticsChatSend')}
+        {voiceState === 'recording' ? (
+          <div className="analytics-chat-voice-bar" data-testid="analytics-voice-recording-bar">
+            <button
+              type="button"
+              className="analytics-chat-voice-cancel-btn"
+              onClick={() => stopRecording(true)}
+            >
+              {t('analyticsChatVoiceCancel')}
+            </button>
+            <div className="analytics-chat-voice-status" aria-live="polite">
+              <span className="analytics-chat-voice-dot" aria-hidden="true" />
+              <span>
+                {t('analyticsChatVoiceRecording')} · {formatVoiceTimer(recordingSeconds)}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="analytics-chat-voice-stop-btn"
+              onClick={() => stopRecording(false)}
+              aria-label={t('analyticsChatVoiceStop')}
+            >
+              <SquareIcon size={15} />
+              <span>{t('analyticsChatVoiceStop')}</span>
+            </button>
+          </div>
+        ) : voiceState === 'transcribing' ? (
+          <div className="analytics-chat-voice-bar" data-testid="analytics-voice-transcribing-bar">
+            <div className="analytics-chat-voice-status transcribing" role="status">
+              <span className="analytics-chat-spinner" aria-hidden="true" />
+              <span>{t('analyticsChatVoiceTranscribing')}</span>
+            </div>
+          </div>
+        ) : (
+          <form
+            className="analytics-chat-footer"
+            onSubmit={(ev) => {
+              ev.preventDefault();
+              void sendQuestion(input);
+            }}
           >
-            <SendIcon size={17} />
-            <span>{t('analyticsChatSend')}</span>
-          </button>
-        </form>
+            {voiceSupported && (
+              <button
+                type="button"
+                className="analytics-chat-mic-btn"
+                onClick={() => void startRecording()}
+                disabled={loading}
+                aria-label={t('analyticsChatVoiceStart')}
+                title={t('analyticsChatVoiceStart')}
+                data-testid="analytics-chat-mic-btn"
+              >
+                <MicIcon size={18} />
+              </button>
+            )}
+            <input
+              ref={inputRef}
+              type="text"
+              className="analytics-chat-input"
+              value={input}
+              onChange={(ev) => setInput(ev.target.value)}
+              placeholder={t('analyticsChatPlaceholder')}
+              maxLength={500}
+              disabled={loading}
+            />
+            <button
+              type="submit"
+              className="analytics-chat-send-btn"
+              disabled={loading || !input.trim()}
+              aria-label={t('analyticsChatSend')}
+            >
+              <SendIcon size={17} />
+              <span>{t('analyticsChatSend')}</span>
+            </button>
+          </form>
+        )}
       </aside>
     </div>
   );

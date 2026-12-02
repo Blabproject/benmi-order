@@ -29,6 +29,10 @@ const MAX_STOCK_PROPOSAL_ITEMS = 30;
 const COMPACT_CATALOG_THRESHOLD = 150;
 export const PENDING_ACTION_TTL_SECONDS = 180;
 export const UNDO_WINDOW_SECONDS = 600;
+export const VOICE_TRANSCRIBE_MODEL = '@cf/openai/whisper-large-v3-turbo';
+export const VOICE_MAX_AUDIO_BYTES = 2 * 1024 * 1024;
+export const VOICE_RATE_LIMIT_PER_MINUTE = 10;
+export const VOICE_DAILY_QUOTA_LIMIT = 100;
 
 export const ANALYTICS_CHAT_MODELS = [
   '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
@@ -1959,5 +1963,198 @@ export async function handleAnalyticsChatAction(
       .bind(actionId, tenantId)
       .run();
     return json({ ok: false, error: err?.message || 'UNDO_FAILED' }, 500, NO_STORE_HEADERS);
+  }
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  const CHUNK_SIZE = 0x8000;
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += CHUNK_SIZE) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + CHUNK_SIZE));
+  }
+  return btoa(binary);
+}
+
+function estimateBase64DecodedBytes(b64: string): number {
+  const cleaned = b64.replace(/\s+/g, '');
+  if (!cleaned) return 0;
+  const padding = cleaned.endsWith('==') ? 2 : cleaned.endsWith('=') ? 1 : 0;
+  return Math.max(0, Math.floor((cleaned.length * 3) / 4) - padding);
+}
+
+async function checkAndConsumeVoiceGuards(
+  env: Env,
+  tenantId: string,
+  todayTw: string
+): Promise<{ ok: true; quotaRemaining: number } | { ok: false; status: number; error: string }> {
+  if (!env.ORDER_STATE) {
+    return { ok: true, quotaRemaining: VOICE_DAILY_QUOTA_LIMIT };
+  }
+
+  const minuteBucket = Math.floor(Date.now() / 60000);
+  const rlKey = `analytics:voice_rl:${tenantId}:${minuteBucket}`;
+  const quotaKey = `analytics:voice_quota:${tenantId}:${todayTw}`;
+
+  const [rlRaw, quotaRaw] = await Promise.all([
+    env.ORDER_STATE.get(rlKey),
+    env.ORDER_STATE.get(quotaKey),
+  ]);
+
+  const currentRl = Number(rlRaw || 0);
+  if (currentRl >= VOICE_RATE_LIMIT_PER_MINUTE) {
+    return { ok: false, status: 429, error: 'ANALYTICS_VOICE_RATE_LIMITED' };
+  }
+
+  const currentQuota = Number(quotaRaw || 0);
+  if (currentQuota >= VOICE_DAILY_QUOTA_LIMIT) {
+    return { ok: false, status: 429, error: 'ANALYTICS_VOICE_DAILY_QUOTA_EXCEEDED' };
+  }
+
+  await Promise.all([
+    env.ORDER_STATE.put(rlKey, String(currentRl + 1), { expirationTtl: 120 }),
+    env.ORDER_STATE.put(quotaKey, String(currentQuota + 1), { expirationTtl: 90000 }),
+  ]);
+
+  return { ok: true, quotaRemaining: Math.max(0, VOICE_DAILY_QUOTA_LIMIT - (currentQuota + 1)) };
+}
+
+async function buildVoiceInitialPrompt(env: Env, tenantId: string): Promise<string> {
+  const baseTerms = '售完, 恢復供應, 營收, 訂單, hết món, mở bán lại, doanh thu';
+  if (!env.DB) return baseTerms;
+  try {
+    const rows = await fetchCatalogMenuRows(env.DB, tenantId);
+    const terms: string[] = [];
+    const seen = new Set<string>();
+    for (const r of rows) {
+      const cat = r.category_name.trim();
+      const name = r.name.trim();
+      if (cat && !seen.has(cat)) {
+        seen.add(cat);
+        terms.push(cat);
+      }
+      if (name && !seen.has(name)) {
+        seen.add(name);
+        terms.push(name);
+      }
+      if (terms.length >= 50) break;
+    }
+    const joinedMenu = terms.join(', ').slice(0, 420);
+    return joinedMenu ? `${joinedMenu}, ${baseTerms}` : baseTerms;
+  } catch {
+    return baseTerms;
+  }
+}
+
+export async function handleAnalyticsChatTranscribe(
+  request: Request,
+  env: Env,
+  tenantCtx?: TenantContext | null
+): Promise<Response> {
+  const tenantId = tenantCtx?.tenantId || getTenantId(request);
+  if (!isAnalyticsChatEnabled(tenantCtx)) {
+    return json({ ok: false, error: 'ANALYTICS_CHAT_DISABLED' }, 403, NO_STORE_HEADERS);
+  }
+  if (!env.AI) {
+    return json({ ok: false, error: 'AI_BINDING_UNAVAILABLE' }, 503, NO_STORE_HEADERS);
+  }
+
+  let audioBase64 = '';
+  const contentType = (request.headers.get('content-type') || '').toLowerCase();
+
+  try {
+    if (contentType.includes('multipart/form-data')) {
+      const formData = await request.formData();
+      const fileEntry = formData.get('audio');
+      if (!fileEntry || typeof fileEntry === 'string') {
+        return json({ ok: false, error: 'AUDIO_REQUIRED' }, 400, NO_STORE_HEADERS);
+      }
+      const buf = new Uint8Array(await (fileEntry as Blob).arrayBuffer());
+      if (buf.byteLength === 0) {
+        return json({ ok: false, error: 'AUDIO_REQUIRED' }, 400, NO_STORE_HEADERS);
+      }
+      if (buf.byteLength > VOICE_MAX_AUDIO_BYTES) {
+        return json({ ok: false, error: 'AUDIO_TOO_LARGE' }, 413, NO_STORE_HEADERS);
+      }
+      audioBase64 = bytesToBase64(buf);
+    } else if (contentType.includes('application/json') || !contentType) {
+      const body = (await request.json().catch(() => null)) as {
+        audio_base64?: unknown;
+        mime_type?: unknown;
+      } | null;
+      if (!body || typeof body.audio_base64 !== 'string') {
+        return json({ ok: false, error: 'AUDIO_REQUIRED' }, 400, NO_STORE_HEADERS);
+      }
+      const rawB64 = body.audio_base64.replace(/^data:[^;]+;base64,/i, '').trim();
+      if (!rawB64) {
+        return json({ ok: false, error: 'AUDIO_REQUIRED' }, 400, NO_STORE_HEADERS);
+      }
+      if (estimateBase64DecodedBytes(rawB64) > VOICE_MAX_AUDIO_BYTES) {
+        return json({ ok: false, error: 'AUDIO_TOO_LARGE' }, 413, NO_STORE_HEADERS);
+      }
+      audioBase64 = rawB64;
+    } else {
+      const buf = new Uint8Array(await request.arrayBuffer());
+      if (buf.byteLength === 0) {
+        return json({ ok: false, error: 'AUDIO_REQUIRED' }, 400, NO_STORE_HEADERS);
+      }
+      if (buf.byteLength > VOICE_MAX_AUDIO_BYTES) {
+        return json({ ok: false, error: 'AUDIO_TOO_LARGE' }, 413, NO_STORE_HEADERS);
+      }
+      audioBase64 = bytesToBase64(buf);
+    }
+  } catch {
+    return json({ ok: false, error: 'INVALID_AUDIO_PAYLOAD' }, 400, NO_STORE_HEADERS);
+  }
+
+  const todayTw = getTodayTwDateStr();
+  const guard = await checkAndConsumeVoiceGuards(env, tenantId, todayTw);
+  if (!guard.ok) {
+    return json({ ok: false, error: guard.error }, guard.status, NO_STORE_HEADERS);
+  }
+
+  const initialPrompt = await buildVoiceInitialPrompt(env, tenantId);
+
+  try {
+    let rawResponse: any;
+    try {
+      rawResponse = await (env.AI as any).run(VOICE_TRANSCRIBE_MODEL, {
+        audio: audioBase64,
+        task: 'transcribe',
+        initial_prompt: initialPrompt,
+        vad_filter: true,
+      });
+    } catch (optErr) {
+      const msg = optErr instanceof Error ? optErr.message : String(optErr);
+      if (/invalid|schema|unsupported|property|vad_filter|initial_prompt/i.test(msg)) {
+        rawResponse = await (env.AI as any).run(VOICE_TRANSCRIBE_MODEL, {
+          audio: audioBase64,
+          task: 'transcribe',
+        });
+      } else {
+        throw optErr;
+      }
+    }
+
+    const text = String(rawResponse?.text ?? rawResponse?.result?.text ?? '').trim();
+    return json(
+      {
+        ok: true,
+        text,
+        voice_quota_remaining_today: guard.quotaRemaining,
+      },
+      200,
+      NO_STORE_HEADERS
+    );
+  } catch (err) {
+    console.error('[analytics-chat] voice transcribe error:', err);
+    return json(
+      {
+        ok: false,
+        error: 'VOICE_TRANSCRIBE_FAILED',
+        message: err instanceof Error ? err.message : 'Whisper inference failed',
+      },
+      502,
+      NO_STORE_HEADERS
+    );
   }
 }

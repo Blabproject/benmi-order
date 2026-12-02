@@ -19,8 +19,12 @@ const {
   handleAnalyticsChat,
   handleAnalyticsChatAction,
   handleAnalyticsChatSuggestions,
+  handleAnalyticsChatTranscribe,
   parseAiChatResponse,
+  VOICE_TRANSCRIBE_MODEL,
+  VOICE_MAX_AUDIO_BYTES,
 } = require('../benmi-worker-official/src/modules/analytics-chat.ts');
+const { isProtectedPosRoute } = require('../benmi-worker-official/src/modules/pos-session.ts');
 const {
   classifyPosAssistantIntent,
   parseClefResponse,
@@ -932,4 +936,111 @@ test('parseAiChatResponse parses tool_calls with parameters and prose-prefixed i
     'bsc_large_雞胸肉',
     'bsc_large_雞腿肉',
   ]);
+});
+
+test('handleAnalyticsChatTranscribe enforces package/size guards and calls Whisper with menu initial_prompt', async () => {
+  assert.equal(isProtectedPosRoute('POST', '/api/analytics/chat/transcribe'), true);
+
+  const { db, env, kv } = createAnalyticsFixture();
+  db.exec(`
+    INSERT INTO menu_categories (id, tenant_id, name, short_name, slug, category_type, sort_order) VALUES
+      ('c_v1', 'bsc', '肉類', '肉類', 'meat', 'catalog', 1);
+    INSERT INTO menu_items (id, tenant_id, category_id, name, price, out_of_stock_until, sort_order) VALUES
+      ('i_v1', 'bsc', 'c_v1', '雞胸肉', 60, NULL, 1),
+      ('i_v2', 'bsc', 'c_v1', '雞腿肉', 70, NULL, 2);
+  `);
+
+  const tenantCtx = {
+    tenantId: 'bsc',
+    brandName: 'BSC',
+    locale: 'zh-TW',
+    features: ['ai_analytics_assistant'],
+    analyticsChatDailyQuota: 50,
+  };
+
+  let capturedWhisperModel = '';
+  let capturedWhisperPayload = null;
+  env.AI = {
+    async run(model, payload) {
+      capturedWhisperModel = model;
+      capturedWhisperPayload = payload;
+      return { text: 'Hết món 雞胸肉 hôm nay' };
+    },
+  };
+
+  // Disabled package -> 403
+  const disabledRes = await handleAnalyticsChatTranscribe(
+    new Request('https://example.com/api/analytics/chat/transcribe?tenant_id=bsc', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ audio_base64: 'UklGRg==' }),
+    }),
+    env,
+    { ...tenantCtx, features: [] }
+  );
+  assert.equal(disabledRes.status, 403);
+
+  // Empty audio -> 400
+  const emptyRes = await handleAnalyticsChatTranscribe(
+    new Request('https://example.com/api/analytics/chat/transcribe?tenant_id=bsc', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ audio_base64: '' }),
+    }),
+    env,
+    tenantCtx
+  );
+  assert.equal(emptyRes.status, 400);
+
+  // Oversized audio > 2MB -> 413
+  const bigB64 = Buffer.alloc(VOICE_MAX_AUDIO_BYTES + 128).toString('base64');
+  const tooLargeRes = await handleAnalyticsChatTranscribe(
+    new Request('https://example.com/api/analytics/chat/transcribe?tenant_id=bsc', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ audio_base64: bigB64 }),
+    }),
+    env,
+    tenantCtx
+  );
+  assert.equal(tooLargeRes.status, 413);
+
+  // Valid JSON base64 -> 200 & initial_prompt contains D1 dishes & chat quota untouched
+  const sampleB64 = Buffer.from('fake-webm-audio-bytes').toString('base64');
+  const okRes = await handleAnalyticsChatTranscribe(
+    new Request('https://example.com/api/analytics/chat/transcribe?tenant_id=bsc', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ audio_base64: `data:audio/webm;base64,${sampleB64}`, mime_type: 'audio/webm' }),
+    }),
+    env,
+    tenantCtx
+  );
+  assert.equal(okRes.status, 200);
+  const okBody = await okRes.json();
+  assert.equal(okBody.ok, true);
+  assert.equal(okBody.text, 'Hết món 雞胸肉 hôm nay');
+  assert.equal(okBody.voice_quota_remaining_today, 99);
+  assert.equal(capturedWhisperModel, VOICE_TRANSCRIBE_MODEL);
+  assert.equal(capturedWhisperPayload.audio, sampleB64);
+  assert.equal(capturedWhisperPayload.vad_filter, true);
+  assert.match(capturedWhisperPayload.initial_prompt, /雞胸肉/);
+
+  // Multipart form-data upload also works cleanly & does not consume analytics chat daily quota
+  const form = new FormData();
+  form.append('audio', new Blob([new Uint8Array([1, 2, 3, 4])], { type: 'audio/mp4' }), 'voice.m4a');
+  const mpRes = await handleAnalyticsChatTranscribe(
+    new Request('https://example.com/api/analytics/chat/transcribe?tenant_id=bsc', {
+      method: 'POST',
+      body: form,
+    }),
+    env,
+    tenantCtx
+  );
+  assert.equal(mpRes.status, 200);
+  const mpBody = await mpRes.json();
+  assert.equal(mpBody.voice_quota_remaining_today, 98);
+
+  const chatQuotaKeys = Array.from(kv.store.keys()).filter((k) => k.startsWith('analytics:quota:'));
+  assert.equal(chatQuotaKeys.length, 0);
 });
