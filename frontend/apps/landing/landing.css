@@ -34,7 +34,6 @@ section[id], #benefits { scroll-margin-top: 16px; }
 .site-header { border-bottom: 1px solid var(--rule); background: var(--paper); }
 .header-inner { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .brand { display: inline-flex; gap: 10px; align-items: center; font-size: 1.45rem; font-weight: 850; letter-spacing: -.07em; text-decoration: none; }
-.brand svg { width: 33px; height: 33px; color: var(--green); }
 .site-header nav { display: flex; align-items: center; gap: clamp(18px, 3.3vw, 48px); font-size: .91rem; font-weight: 650; }
 .site-header nav a { text-decoration: none; padding-block: 12px; }
 .site-header nav a:hover, .demo-link:hover { text-decoration: underline; text-underline-offset: .28em; }
