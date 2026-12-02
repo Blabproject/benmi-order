@@ -194,15 +194,11 @@
 
     function trackingCard(order, detail) {
         const card = node('article', 'my-orders-card');
-        const row = node('div', 'my-orders-row');
-        row.append(node('strong', '', document.getElementById('store-name')?.textContent || tx('title')), badge(order));
-        card.append(row);
         if (!terminal.has(order.status)) {
             const state = status(order);
             const panel = node('div', 'my-orders-state');
             panel.dataset.tone = state.tone;
-            panel.append(node('span', 'my-orders-muted', tx('state')),
-                node('h2', '', tx(state.key)), node('p', '', tx(state.hint)));
+            panel.append(node('h2', '', tx(state.key)));
             const steps = node('ol', 'my-orders-steps');
             const ready = order.diningOption === 'takeaway' ? 'pickup_stage' : 'finish_stage';
             ['accepted', 'preparing', ready, 'completed'].forEach((key, index) => {
@@ -213,6 +209,10 @@
                 steps.append(step);
             });
             card.append(panel, steps);
+        } else {
+            const row = node('div', 'my-orders-row');
+            row.append(node('strong', '', document.getElementById('store-name')?.textContent || tx('title')), badge(order));
+            card.append(row);
         }
 
         const meta = node('dl', 'my-orders-meta');
@@ -223,13 +223,8 @@
             meta.append(entry);
         }
         if (order.diningOption !== 'delivery') metric('pickup_code', code(order), 'my-orders-code');
-        metric('table', order.tableNumber);
         metric('placed', date(order.createdAt));
         if (order.diningOption !== 'dine_in') metric(order.diningOption === 'delivery' ? 'delivery_time' : 'pickup_time', order.pickupTime);
-        if (order.count) {
-            const count = node('div', 'my-orders-row my-orders-muted', tx('order_count', { n: order.count }));
-            card.append(count);
-        }
         metric('total', money(order.total), 'my-orders-total');
         card.append(meta);
 

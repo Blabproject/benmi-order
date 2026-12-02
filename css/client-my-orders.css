@@ -66,12 +66,12 @@ body:has(.my-orders[open]) { overflow: hidden; }
 .my-orders-actions button { flex: 1; }
 .my-orders-action { min-height: 48px; border: 0; border-radius: 9px; color: var(--mo-green); background: transparent; font-weight: 700 !important; padding: 4px 8px; }
 .my-orders-action--primary { background: var(--mo-green); color: #fff; }
-.my-orders-state { margin: 12px 0; padding: 13px; border-radius: 13px; background: #eaf7ee; color: #096333; }
+.my-orders-state { margin: 0 0 12px; padding: 13px; border-radius: 13px; background: #eaf7ee; color: #096333; }
 .my-orders-state[data-tone="waiting"] { background: #fff3de; color: #80500b; }
 .my-orders-state[data-tone="ready"] { background: #def5e7; }
-.my-orders-state h2 { margin: 5px 0; font-size: clamp(1.1rem, 4vw, 1.32rem); }
+.my-orders-state h2 { margin: 0; font-size: clamp(1.1rem, 4vw, 1.32rem); }
 .my-orders-state p { margin: 0; font-size: .86rem; }
-.my-orders-steps { list-style: none; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); padding: 0; margin: 18px 0 22px; }
+.my-orders-steps { list-style: none; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); padding: 0; margin: 16px 0 14px; }
 .my-orders-steps li { position: relative; color: #536176; text-align: center; font-size: .72rem; font-weight: 650; overflow-wrap: anywhere; }
 .my-orders-steps li::before { content: ''; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #e0e6ee; margin: 0 auto 6px; position: relative; z-index: 1; }
 .my-orders-steps li:not(:first-child)::after { content: ''; position: absolute; height: 3px; width: 100%; right: 50%; top: 11px; background: #e0e6ee; }
@@ -79,7 +79,7 @@ body:has(.my-orders[open]) { overflow: hidden; }
 .my-orders-steps li[data-reached="true"]::before, .my-orders-steps li[data-reached="true"]::after { background: var(--mo-green); }
 .my-orders-steps li[data-finished="true"]::before { content: '✓'; color: #fff; }
 .my-orders-steps li[aria-current="step"]::before { content: '•'; color: #fff; font-size: 1.1rem; }
-.my-orders-meta { padding-top: 12px; border-top: 1px solid var(--mo-border); margin: 12px 0; }
+.my-orders-meta { padding-top: 12px; border-top: 1px solid var(--mo-border); margin: 0 0 12px; }
 .my-orders-meta dt { color: var(--mo-muted); font-size: .87rem; }
 .my-orders-meta dd { margin: 0; text-align: right; font-size: .92rem; font-weight: 650; }
 .my-orders-meta .my-orders-code, .my-orders-meta .my-orders-total { font-size: 1.25rem; font-weight: 800; }
