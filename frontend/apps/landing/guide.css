@@ -1,0 +1,47 @@
+.brand-guide {
+  max-width: 800px;
+  padding-block: clamp(42px, 7vw, 92px);
+}
+
+.guide-header { padding-bottom: clamp(28px, 4vw, 48px); }
+.guide-header h1 {
+  margin-bottom: 18px;
+  font-size: clamp(2.25rem, 6vw, 4rem);
+  font-weight: 850;
+  letter-spacing: -.055em;
+  line-height: 1.18;
+}
+
+.guide-header p, .guide-section p, .guide-section li {
+  color: var(--soft-ink);
+  font-size: 1.05rem;
+  line-height: 1.85;
+}
+
+.guide-section {
+  padding-block: clamp(24px, 4vw, 39px);
+  border-top: 1px solid var(--rule);
+}
+
+.guide-section h2 {
+  margin-bottom: 11px;
+  font-size: clamp(1.36rem, 3.2vw, 2rem);
+  letter-spacing: -.027em;
+  line-height: 1.32;
+}
+
+.guide-section ul { margin: 0; padding-inline-start: 1.25em; }
+.guide-section li + li { margin-top: 9px; }
+.guide-section li strong { color: var(--ink); }
+
+.guide-example {
+  max-width: 550px;
+  margin-top: 24px;
+  padding: clamp(12px, 2.5vw, 19px);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--light);
+}
+
+.guide-example img { display: block; width: 100%; height: auto; border-radius: 6px; }
+.guide-example figcaption { margin-top: 12px; color: var(--soft-ink); font-size: .92rem; line-height: 1.65; }

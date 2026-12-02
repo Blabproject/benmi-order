@@ -24,7 +24,8 @@ const MIME_TYPES = {
 function startDistServer(t) {
   const server = http.createServer((req, res) => {
     const reqPath = new URL(req.url, 'http://127.0.0.1').pathname;
-    const rel = reqPath === '/' ? 'index.html' : reqPath === '/landing' ? 'landing.html' : reqPath.slice(1);
+    const cleanPages = { '/': 'index.html', '/landing': 'landing.html', '/line-ordering': 'line-ordering.html' };
+    const rel = cleanPages[reqPath] ?? reqPath.slice(1);
     const abs = path.resolve(distDir, rel);
     if (!abs.startsWith(distDir + path.sep) && abs !== distDir) {
       res.writeHead(403).end();
@@ -91,6 +92,7 @@ test('Vite dist/ bundle coexists with legacy pages and serves POS React sandbox 
     'marketplace.html',
     'payment-result.html',
     'landing.html',
+    'line-ordering.html',
     'landing-share-v1.jpg',
     'index.css',
     '_headers',
@@ -338,5 +340,15 @@ async function verifyLanding(browser, baseUrl) {
   assert.equal(await staticPage.locator('#hero-main-cta').isVisible(), true);
   assert.equal(await staticPage.locator('#demo-fallback figure:visible').count(), 3);
   assert.equal(await staticPage.locator('#iso-workflow-stage svg.iso-illustration').isVisible(), true);
+  await staticPage.getByRole('link', { name: '了解 Blab LINE 點餐系統' }).click();
+  await staticPage.waitForURL(`${baseUrl}/line-ordering`);
+  assert.equal(await staticPage.getByRole('heading', { level: 1 }).textContent(), 'Blab LINE 點餐系統');
+  assert.equal(await staticPage.getByRole('heading', { level: 2 }).count(), 5);
+  assert.equal(await staticPage.locator('link[rel="canonical"]').getAttribute('href'), 'https://blabfood.app/line-ordering');
+  assert.equal(await staticPage.locator('script:not([type="application/ld+json"])').count(), 0);
+  const guideSchema = JSON.parse(await staticPage.locator('script[type="application/ld+json"]').textContent());
+  assert.equal(guideSchema.isPartOf['@id'], 'https://blabfood.app/#website');
+  assert.equal(guideSchema.publisher['@id'], 'https://blabfood.app/#organization');
+  assert.equal(await staticPage.getByRole('link', { name: '看點餐示範' }).getAttribute('href'), '/landing#order-demo');
   await staticPage.close();
 }

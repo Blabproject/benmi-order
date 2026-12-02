@@ -123,8 +123,20 @@ test('brand discovery serves text and XML with the canonical homepage URL', asyn
   const { response: sitemap } = await dispatchBrand('/sitemap.xml');
   assert.equal(sitemap.status, 200);
   assert.match(sitemap.headers.get('content-type'), /^application\/xml/);
-  assert.deepEqual((await sitemap.text()).match(/<loc>[^<]+<\/loc>/g), ['<loc>https://blabfood.app/</loc>']);
+  assert.deepEqual((await sitemap.text()).match(/<loc>[^<]+<\/loc>/g), [
+    '<loc>https://blabfood.app/</loc>',
+    '<loc>https://blabfood.app/line-ordering</loc>',
+  ]);
   const { response: head } = await dispatchBrand('/sitemap.xml', { method: 'HEAD' });
   assert.equal(head.headers.get('content-type'), sitemap.headers.get('content-type'));
   assert.equal(await head.text(), '');
+});
+
+test('product guide aliases redirect permanently and retain campaign parameters', async () => {
+  for (const path of ['/line-ordering.html', '/line-ordering/']) {
+    const { response } = await dispatchBrand(`${path}?utm_source=line`);
+    assert.equal(response.status, 308);
+    assert.equal(response.headers.get('location'), 'https://blabfood.app/line-ordering?utm_source=line');
+  }
+  assert.equal(await (await dispatchBrand('/line-ordering.html', { host: 'benmi-order.pages.dev' })).response.text(), 'next');
 });

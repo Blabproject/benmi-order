@@ -158,6 +158,7 @@ export default defineConfig({
         'pos-sandbox': path.resolve(rootDir, 'frontend/apps/pos/sandbox.html'),
         index: path.resolve(rootDir, 'index.html'),
         landing: path.resolve(rootDir, 'landing.html'),
+        'line-ordering': path.resolve(rootDir, 'line-ordering.html'),
         orders: path.resolve(rootDir, 'orders.html'),
         'payment-result': path.resolve(rootDir, 'payment-result.html'),
         marketplace: path.resolve(rootDir, 'marketplace.html')
