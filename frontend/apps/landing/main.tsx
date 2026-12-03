@@ -1,6 +1,10 @@
 import { createRoot } from 'react-dom/client';
 import { Demo, readDemoSteps } from './Demo';
 import { Workflow } from './Workflow';
+import { initRotatingPhrases, initScrollReveals } from './motion';
+
+initScrollReveals();
+initRotatingPhrases();
 
 const fallback = document.getElementById('demo-fallback');
 const demo = document.getElementById('demo-interactive');

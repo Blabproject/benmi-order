@@ -1,6 +1,6 @@
 .brand-guide {
   max-width: 800px;
-  padding-block: clamp(42px, 7vw, 92px);
+  padding-block: clamp(42px, 7vw, 92px) calc(clamp(42px, 7vw, 92px) + var(--section-radius));
 }
 
 .guide-header { padding-bottom: clamp(28px, 4vw, 48px); }

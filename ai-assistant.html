@@ -51,11 +51,11 @@
     <section class="ai-hero" data-ai-orbit aria-labelledby="ai-title">
       <canvas class="ai-orbit-canvas" aria-hidden="true"></canvas>
       <div class="page-width ai-hero-inner">
-        <div class="ai-hero-copy">
-          <p class="eyebrow">Blab POS AI 營運助手</p>
-          <h1 id="ai-title">店裡的數字，<br><em>開口就能查。</em></h1>
-          <p class="ai-hero-description">在 Blab POS 用文字或語音查營收、熱銷餐點和尖峰時段。餐點售完時，助手先列出建議調整的品項，由您確認後套用。</p>
-          <div class="ai-hero-actions">
+        <div class="ai-hero-copy" data-reveal-group>
+          <p class="eyebrow" data-reveal>Blab POS AI 營運助手</p>
+          <h1 id="ai-title" data-reveal="line">店裡的數字，<br><em data-rotating-phrases="開口就能查。|語音也能問。|核對再套用。">開口就能查。</em></h1>
+          <p class="ai-hero-description" data-reveal>在 Blab POS 用文字或語音查營收、熱銷餐點和尖峰時段。餐點售完時，助手先列出建議調整的品項，由您確認後套用。</p>
+          <div class="ai-hero-actions" data-reveal>
             <a class="button ai-button-mint" href="#demo">看情境示範</a>
             <a class="ai-text-link" href="#capabilities">了解可用功能</a>
           </div>
@@ -130,17 +130,17 @@
     </section>
 
     <section id="capabilities" class="page-width ai-capabilities" aria-labelledby="capabilities-title">
-      <h2 class="ai-section-title" id="capabilities-title">在櫃檯完成這些事</h2>
-      <div class="ai-capability-grid">
-        <article>
+      <h2 class="ai-section-title" id="capabilities-title" data-reveal>在櫃檯完成這些事</h2>
+      <div class="ai-capability-grid" data-reveal-group>
+        <article data-reveal>
           <h3>查營收與熱銷</h3>
           <p>用門市訂單資料查營收、完成單數與平均客單價。也能比較兩段期間，看看哪些餐點好賣、哪個時段最忙。</p>
         </article>
-        <article>
+        <article data-reveal>
           <h3>用語音輸入問題</h3>
           <p>錄一段話，助手會把語音轉成文字。送出前可以先核對或修改辨識結果。</p>
         </article>
-        <article>
+        <article data-reveal>
           <h3>核對後更新供應狀態</h3>
           <p>門市開啟這項功能後，可以請助手提出單品或多項餐點的售完、恢復供應提案。核對品項、勾選並確認後，才會更新菜單。</p>
         </article>
@@ -149,24 +149,24 @@
 
     <section id="wishlist" class="ai-wishlist" aria-labelledby="wishlist-title">
       <div class="page-width ai-wishlist-layout">
-        <div class="ai-wishlist-intro">
-          <p class="eyebrow">規劃中</p>
-          <h2 class="ai-section-title" id="wishlist-title">功能願望清單</h2>
-          <p>您最希望助手先幫忙處理哪一件事？</p>
-          <a class="ai-text-link" href="#contact">告訴我們您的需求</a>
+        <div class="ai-wishlist-intro" data-reveal-group>
+          <p class="eyebrow" data-reveal>規劃中</p>
+          <h2 class="ai-section-title" id="wishlist-title" data-reveal="line">功能願望清單</h2>
+          <p data-reveal>您最希望助手先幫忙處理哪一件事？</p>
+          <a class="ai-text-link" href="#contact" data-reveal>告訴我們您的需求</a>
         </div>
-        <ul class="ai-wishlist-items" role="list">
-          <li>
+        <ul class="ai-wishlist-items" role="list" data-reveal-group>
+          <li data-reveal>
             <h3>新增餐點與調整價格</h3>
             <p>用一句話提出新品或改價，先核對品名、價格與變更內容，再確認更新菜單。</p>
             <p class="ai-wishlist-example">「把鹽烤雞腿飯調成 135 元。」</p>
           </li>
-          <li>
+          <li data-reveal>
             <h3>調整營業與接單時段</h3>
             <p>遇到連假、臨時公休或提早打烊時，先確認受影響的門市與時段，再更新線上點餐的接單時間。</p>
             <p class="ai-wishlist-example">「這週日晚上七點停止接單。」</p>
           </li>
-          <li>
+          <li data-reveal>
             <h3>草擬 LINE 活動通知</h3>
             <p>依新品或優惠內容撰寫 LINE 訊息草稿，店家可先核對活動日期、價格和適用條件。</p>
             <p class="ai-wishlist-example">「幫我寫一則週末限定套餐的 LINE 通知。」</p>
@@ -177,8 +177,8 @@
 
     <section id="faq" class="faq-section" aria-labelledby="faq-title">
       <div class="page-width faq-layout">
-        <h2 class="ai-section-title" id="faq-title">使用前先了解</h2>
-        <div class="faq-items">
+        <h2 class="ai-section-title" id="faq-title" data-reveal>使用前先了解</h2>
+        <div class="faq-items" data-reveal>
           <details><summary>在哪裡開啟 AI 營運助手？</summary><p>門市啟用功能後，可從 Blab POS 側邊欄的「AI 助手」開啟。功能目前在開發環境測試，可透過 LINE 詢問體驗方式。</p></details>
           <details><summary>助手會直接修改菜單嗎？</summary><p>售完與恢復供應會先呈現待確認提案。您可以檢查品項、取消提案，或確認套用選取的品項。</p></details>
           <details><summary>語音輸入需要什麼？</summary><p>需使用支援錄音的瀏覽器，並允許麥克風權限。也可以直接輸入文字。</p></details>
@@ -188,9 +188,9 @@
 
     <section id="contact" class="ai-contact" aria-labelledby="contact-title">
       <div class="page-width ai-contact-inner">
-        <div>
-          <h2 class="ai-section-title" id="contact-title">想體驗 AI 營運助手？</h2>
-          <p>告訴我們您最常查的數字，或打烊前最常調整的餐點。</p>
+        <div data-reveal-group>
+          <h2 class="ai-section-title" id="contact-title" data-reveal="line">想體驗 AI 營運助手？</h2>
+          <p data-reveal>告訴我們您最常查的數字，或打烊前最常調整的餐點。</p>
         </div>
         <a class="button button--primary" href="https://line.me/ti/p/8k-DsB-f5Y" target="_blank" rel="noopener noreferrer">加 LINE 諮詢</a>
       </div>

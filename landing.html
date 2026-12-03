@@ -78,11 +78,11 @@
 
   <main id="main">
     <section class="hero page-width" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <p class="eyebrow"><span></span> 台灣餐飲的 LINE 點餐與 POS</p>
-        <h1 id="hero-title">客人用 LINE 點餐，<br><em>櫃檯直接接單。</em></h1>
-        <p class="hero-description">外帶預訂、店內掃碼，訂單都進 Blab POS。餐點備好後，用 LINE 通知客人取餐。</p>
-        <div class="hero-actions">
+      <div class="hero-copy" data-reveal-group>
+        <p class="eyebrow" data-reveal><span></span> 台灣餐飲的 LINE 點餐與 POS</p>
+        <h1 id="hero-title" data-reveal="line">客人用 LINE 點餐，<br><em data-rotating-phrases="櫃檯直接接單。|外帶預約免排隊。|備好自動發通知。">櫃檯直接接單。</em></h1>
+        <p class="hero-description" data-reveal>外帶預訂、店內掃碼，訂單都進 Blab POS。餐點備好後，用 LINE 通知客人取餐。</p>
+        <div class="hero-actions" data-reveal>
           <a id="hero-main-cta" class="button button--primary" href="https://line.me/ti/p/8k-DsB-f5Y" target="_blank" rel="noopener noreferrer">加 LINE 免費諮詢<svg class="action-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
           <a class="demo-link" href="#order-demo">看一筆訂單怎麼走
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg>
@@ -109,9 +109,9 @@
     <div id="benefits">
       <section id="order-demo" class="demo-section" aria-labelledby="demo-title">
         <div class="page-width">
-          <div class="section-intro section-intro--split">
-            <div><p class="eyebrow">點餐示範</p><h2 id="demo-title">一筆外帶單，<br>從點餐到取餐。</h2></div>
-            <p>跟著取餐號碼 <strong>D021</strong>，看看顧客與櫃檯各自會看到什麼。</p>
+          <div class="section-intro section-intro--split" data-reveal-group>
+            <div><p class="eyebrow" data-reveal>點餐示範</p><h2 id="demo-title" data-reveal="line">一筆外帶單，<br>從點餐到取餐。</h2></div>
+            <p data-reveal>跟著取餐號碼 <strong>D021</strong>，看看顧客與櫃檯各自會看到什麼。</p>
           </div>
           <div id="demo-fallback" class="demo-fallback">
             <figure data-step="order">
@@ -133,9 +133,9 @@
     </div>
 
     <section id="how-it-works" class="workflow-section page-width" aria-labelledby="workflow-title">
-      <div class="section-intro section-intro--split">
-        <div><p class="eyebrow">運作流程</p><h2 id="workflow-title">看看整間店<br>怎麼串起來。</h2></div>
-        <p>外帶、桌邊掃碼和 LINE 訂單匯到同一個櫃檯。點選圖中的步驟，看看 POS、印單和取餐通知如何配合。</p>
+      <div class="section-intro section-intro--split" data-reveal-group>
+        <div><p class="eyebrow" data-reveal>運作流程</p><h2 id="workflow-title" data-reveal="line">看看整間店<br>怎麼串起來。</h2></div>
+        <p data-reveal>外帶、桌邊掃碼和 LINE 訂單匯到同一個櫃檯。點選圖中的步驟，看看 POS、印單和取餐通知如何配合。</p>
       </div>
       <div id="iso-workflow-stage" class="iso-scene is-paused" data-active-step="1">
         <div class="iso-toolbar">店家運作流程圖</div>
@@ -537,13 +537,13 @@
 
     <section id="faq" class="faq-section" aria-labelledby="faq-title">
       <div class="page-width faq-layout">
-        <div>
-          <p class="eyebrow">開始使用</p>
-          <h2 id="faq-title">開店前，<br>先了解這些。</h2>
-          <a class="demo-link" href="/line-ordering">了解 Blab LINE 點餐系統</a>
-          <div><a class="demo-link" href="/ai-assistant">查看 Blab AI 營運助手</a></div>
+        <div data-reveal-group>
+          <p class="eyebrow" data-reveal>開始使用</p>
+          <h2 id="faq-title" data-reveal="line">開店前，<br>先了解這些。</h2>
+          <a class="demo-link" href="/line-ordering" data-reveal>了解 Blab LINE 點餐系統</a>
+          <div data-reveal><a class="demo-link" href="/ai-assistant">查看 Blab AI 營運助手</a></div>
         </div>
-        <div class="faq-items">
+        <div class="faq-items" data-reveal>
           <details><summary>需要 LINE 官方帳號嗎？</summary><p>如果希望顧客從您的 LINE 官方帳號進入菜單，並收到 LINE 取餐通知，需要先完成 LINE 串接。諮詢時可以一起確認您現有的帳號和設定。</p></details>
           <details><summary>可以用現有的平板和出單機嗎？</summary><p>可以先用現有平板查看 Blab POS。若需要列印，請提供設備型號和連線方式，確認您的出單機或標籤機是否適用。</p></details>
           <details><summary>設定菜單要準備什麼？</summary><p>先準備品項、價格、客製選項及營業時間。如果已有紙本菜單、照片或試算表，諮詢時可以帶著一起確認。</p></details>
@@ -554,7 +554,7 @@
 
     <section id="contact" class="contact-section" aria-labelledby="contact-title">
       <div class="page-width contact-inner">
-        <div><p class="eyebrow">讓我們看看您的店怎麼接單</p><h2 id="contact-title">聊聊您的<br>點餐與取餐流程。</h2></div>
+        <div data-reveal-group><p class="eyebrow" data-reveal>讓我們看看您的店怎麼接單</p><h2 id="contact-title" data-reveal="line">聊聊您的<br>點餐與取餐流程。</h2></div>
         <div class="contact-actions">
           <a id="contact-main-cta" class="button button--primary" href="https://line.me/ti/p/8k-DsB-f5Y" target="_blank" rel="noopener noreferrer">加 LINE 免費諮詢<svg class="action-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
           <a href="mailto:blab.taiwan@gmail.com">blab.taiwan@gmail.com</a>

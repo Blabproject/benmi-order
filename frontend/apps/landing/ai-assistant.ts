@@ -1,4 +1,8 @@
 import { initAiOrbit } from './ai-orbit';
+import { initRotatingPhrases, initScrollReveals } from './motion';
+
+initScrollReveals();
+initRotatingPhrases();
 
 const orbitHero = document.querySelector<HTMLElement>('[data-ai-orbit]');
 if (orbitHero) {
