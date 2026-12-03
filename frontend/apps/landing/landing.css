@@ -198,7 +198,7 @@ section[id], #benefits { scroll-margin-top: 16px; }
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(24px, 4vw, 48px) clamp(18px, 3vw, 36px);
 }
-.site-footer-grid--secondary { margin-top: clamp(32px, 4.5vw, 52px); }
+.site-footer-grid > div { min-width: 0; }
 .site-footer-heading {
   margin: 0 0 14px;
   color: var(--soft-ink);
@@ -218,6 +218,8 @@ section[id], #benefits { scroll-margin-top: 16px; }
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   font-size: .96rem;
   font-weight: 560;
   line-height: 1.45;
