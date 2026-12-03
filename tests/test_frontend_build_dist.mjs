@@ -345,6 +345,9 @@ async function verifyLanding(browser, baseUrl) {
   await staticPage.goto(`${baseUrl}/landing`);
   assert.equal(await staticPage.getByRole('heading', { level: 1 }).count(), 1);
   assert.equal(await staticPage.locator('#hero-main-cta').isVisible(), true);
+  assert.equal(await staticPage.locator('header nav a[href="/line-ordering"]').isVisible(), true);
+  assert.equal(await staticPage.locator('.site-footer a[href="/line-ordering"]').count() >= 1, true);
+  assert.equal(await staticPage.locator('.site-footer a[href="/ai-assistant"]').count() >= 1, true);
   assert.equal(await staticPage.locator('#demo-fallback figure:visible').count(), 3);
   assert.equal(await staticPage.locator('#iso-workflow-stage svg.iso-illustration').isVisible(), true);
   await staticPage.getByRole('link', { name: '了解 Blab LINE 點餐系統' }).click();
