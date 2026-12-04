@@ -479,7 +479,14 @@ const POS_DICTIONARY = {
     analyticsChatVoiceTranscribing: '語音辨識中...',
     analyticsChatVoiceDenied: '請允許麥克風權限後再使用語音輸入。',
     analyticsChatVoiceEmpty: '未偵測到清晰語音，請再試一次。',
-    analyticsChatVoiceError: '語音轉換失敗，請稍後再試或改用文字輸入。'
+    analyticsChatVoiceError: '語音轉換失敗，請稍後再試或改用文字輸入。',
+    analyticsChatDailyTokenLimitError: '今日 AI 對話額度已達上限，請明日再試或聯繫管理員調整方案。',
+    analyticsChatMonthlyTokenLimitError: '本月 AI 對話額度已達上限，請聯繫管理員升級方案或調整額度。',
+    analyticsChatDailyQuotaError: '今日 AI 提問次數已達上限，請明日再試。',
+    analyticsChatRateLimitError: '提問過於頻繁，請稍候約 1 分鐘後再試。',
+    analyticsChatVoiceQuotaError: '今日語音輸入次數已達上限，請改用文字輸入或明日再試。',
+    analyticsChatTokenLowWarning: '今日 AI 額度即將用完（剩餘 {count} tokens）',
+    analyticsChatMonthlyTokenLowWarning: '本月 AI 額度即將用完（剩餘 {count} tokens）'
   },
   vi: {
     sandboxBadge: 'Môi trường thử nghiệm POS (Tách biệt)',
@@ -959,7 +966,14 @@ const POS_DICTIONARY = {
     analyticsChatVoiceTranscribing: 'Đang chuyển giọng nói...',
     analyticsChatVoiceDenied: 'Vui lòng cấp quyền micro để sử dụng nhập liệu bằng giọng nói.',
     analyticsChatVoiceEmpty: 'Chưa nghe rõ nội dung, vui lòng nói lại gần micro hơn.',
-    analyticsChatVoiceError: 'Không thể nhận diện giọng nói lúc này, vui lòng thử lại hoặc gõ chữ.'
+    analyticsChatVoiceError: 'Không thể nhận diện giọng nói lúc này, vui lòng thử lại hoặc gõ chữ.',
+    analyticsChatDailyTokenLimitError: 'Hạn mức sử dụng AI hôm nay đã đạt giới hạn, vui lòng thử lại vào ngày mai hoặc liên hệ quản trị viên.',
+    analyticsChatMonthlyTokenLimitError: 'Hạn mức sử dụng AI tháng này đã hết, vui lòng liên hệ quản trị viên để mở rộng gói.',
+    analyticsChatDailyQuotaError: 'Bạn đã dùng hết số lượt hỏi AI trong ngày hôm nay, vui lòng thử lại vào ngày mai.',
+    analyticsChatRateLimitError: 'Thao tác quá nhanh, vui lòng chờ khoảng 1 phút rồi thử lại.',
+    analyticsChatVoiceQuotaError: 'Đã hết lượt nhập giọng nói trong ngày hôm nay, vui lòng gõ chữ hoặc thử lại vào ngày mai.',
+    analyticsChatTokenLowWarning: 'Sắp hết hạn mức AI hôm nay (còn {count} token)',
+    analyticsChatMonthlyTokenLowWarning: 'Sắp hết hạn mức AI tháng này (còn {count} token)'
   }
 } as const satisfies Record<PosLocale, Record<string, string>>;
 

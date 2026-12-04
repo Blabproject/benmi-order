@@ -124,6 +124,18 @@ export async function getConfig(
       domainRow.analytics_chat_daily_quota !== undefined && domainRow.analytics_chat_daily_quota !== null
         ? Number(domainRow.analytics_chat_daily_quota)
         : (tenantCtx?.analyticsChatDailyQuota ?? 50),
+    analyticsChatDailyTokenLimit:
+      domainRow.analytics_chat_daily_token_limit !== undefined && domainRow.analytics_chat_daily_token_limit !== null
+        ? Number(domainRow.analytics_chat_daily_token_limit)
+        : (tenantCtx?.analyticsChatDailyTokenLimit ?? 150000),
+    analyticsChatMonthlyTokenLimit:
+      domainRow.analytics_chat_monthly_token_limit !== undefined && domainRow.analytics_chat_monthly_token_limit !== null
+        ? Number(domainRow.analytics_chat_monthly_token_limit)
+        : (tenantCtx?.analyticsChatMonthlyTokenLimit ?? 2000000),
+    analyticsChatVoiceDailyQuota:
+      domainRow.analytics_chat_voice_daily_quota !== undefined && domainRow.analytics_chat_voice_daily_quota !== null
+        ? Number(domainRow.analytics_chat_voice_daily_quota)
+        : (tenantCtx?.analyticsChatVoiceDailyQuota ?? 100),
     aiAssistantWriteEnabled:
       domainRow.ai_assistant_write_enabled !== undefined && domainRow.ai_assistant_write_enabled !== null
         ? Boolean(domainRow.ai_assistant_write_enabled)

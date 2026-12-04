@@ -308,6 +308,15 @@ export interface AnalyticsChatResponseDto {
   clef_confidence?: number;
   decision_source?: string;
   quota_remaining_today?: number;
+  usage?: {
+    prompt_tokens: number;
+    completion_tokens: number;
+    total_tokens: number;
+  };
+  daily_token_limit?: number;
+  monthly_token_limit?: number;
+  tokens_remaining_today?: number | null;
+  tokens_remaining_month?: number | null;
   error?: string;
   message?: string;
 }
@@ -315,7 +324,7 @@ export interface AnalyticsChatResponseDto {
 export interface AnalyticsChatTranscribeResponseDto {
   ok: boolean;
   text?: string;
-  voice_quota_remaining_today?: number;
+  voice_quota_remaining_today?: number | null;
   error?: string;
   message?: string;
 }

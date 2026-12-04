@@ -9,6 +9,7 @@ import type {
 import type { Env } from '../types/env';
 import type { TenantContext } from '../types/tenant';
 import { json } from '../utils/http';
+import { buildAiGatewayRunOptions } from '../utils/ai-gateway';
 import { classifyPosAssistantIntent, type ClefClassificationResult } from './clef-decision';
 import {
   applyBulkMenuItemStockStatus,
@@ -23,6 +24,8 @@ const MAX_DATE_SPAN_DAYS = 366;
 const MAX_MESSAGE_LENGTH = 500;
 const RATE_LIMIT_PER_MINUTE = 10;
 const DEFAULT_DAILY_QUOTA_LIMIT = 50;
+const DEFAULT_DAILY_TOKEN_LIMIT = 150000;
+const DEFAULT_MONTHLY_TOKEN_LIMIT = 2000000;
 const CHAT_HISTORY_MAX_TURNS = 6;
 const CHAT_HISTORY_TTL_SECONDS = 1800;
 const MAX_STOCK_PROPOSAL_ITEMS = 30;
@@ -127,6 +130,30 @@ export function resolveDailyQuotaLimit(tenantCtx?: TenantContext | null): number
     return Math.trunc(raw);
   }
   return DEFAULT_DAILY_QUOTA_LIMIT;
+}
+
+export function resolveDailyTokenLimit(tenantCtx?: TenantContext | null): number {
+  const raw = tenantCtx?.analyticsChatDailyTokenLimit;
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 0) {
+    return Math.trunc(raw);
+  }
+  return DEFAULT_DAILY_TOKEN_LIMIT;
+}
+
+export function resolveMonthlyTokenLimit(tenantCtx?: TenantContext | null): number {
+  const raw = tenantCtx?.analyticsChatMonthlyTokenLimit;
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 0) {
+    return Math.trunc(raw);
+  }
+  return DEFAULT_MONTHLY_TOKEN_LIMIT;
+}
+
+export function resolveVoiceDailyQuotaLimit(tenantCtx?: TenantContext | null): number {
+  const raw = tenantCtx?.analyticsChatVoiceDailyQuota;
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 0) {
+    return Math.trunc(raw);
+  }
+  return VOICE_DAILY_QUOTA_LIMIT;
 }
 
 export function getTodayTwDateStr(nowMs: number = Date.now()): string {
@@ -1252,11 +1279,70 @@ export function buildDeterministicHighlights(
   return highlights.slice(0, 4);
 }
 
+export interface TokenUsageSummary {
+  prompt_tokens: number;
+  completion_tokens: number;
+  total_tokens: number;
+}
+
+function toSafeNonNegInt(raw: unknown): number {
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  return Math.trunc(num);
+}
+
+export function extractModelUsage(
+  rawResponse: unknown,
+  messages: unknown[],
+  parsed: ParsedAiTurn
+): TokenUsageSummary {
+  const obj = rawResponse && typeof rawResponse === 'object' ? (rawResponse as Record<string, any>) : null;
+  const rawUsage = obj?.usage && typeof obj.usage === 'object'
+    ? obj.usage
+    : obj?.result?.usage && typeof obj.result.usage === 'object'
+      ? obj.result.usage
+      : null;
+
+  let promptTokens = rawUsage ? toSafeNonNegInt(rawUsage.prompt_tokens) : 0;
+  let completionTokens = rawUsage ? toSafeNonNegInt(rawUsage.completion_tokens) : 0;
+  let totalTokens = rawUsage ? toSafeNonNegInt(rawUsage.total_tokens) : 0;
+
+  if (promptTokens === 0 && completionTokens === 0 && totalTokens === 0) {
+    // Conservative fallback estimate when a model/provider omits usage metadata.
+    let inputChars = 0;
+    try {
+      inputChars = JSON.stringify(messages).length;
+    } catch {
+      inputChars = 0;
+    }
+    let outputChars = parsed.content.length;
+    try {
+      if (parsed.toolCalls.length > 0) {
+        outputChars += JSON.stringify(parsed.toolCalls).length;
+      }
+    } catch {
+      // ignore
+    }
+    promptTokens = inputChars > 0 ? Math.max(1, Math.ceil(inputChars / 3)) : 0;
+    completionTokens = outputChars > 0 ? Math.max(1, Math.ceil(outputChars / 3)) : 0;
+    totalTokens = promptTokens + completionTokens;
+  } else if (totalTokens === 0) {
+    totalTokens = promptTokens + completionTokens;
+  }
+
+  return {
+    prompt_tokens: promptTokens,
+    completion_tokens: completionTokens,
+    total_tokens: totalTokens,
+  };
+}
+
 async function runModelTurn(
   ai: Ai,
   messages: unknown[],
-  tools: readonly unknown[]
-): Promise<{ parsed: ParsedAiTurn; modelUsed: string }> {
+  tools: readonly unknown[],
+  gatewayOptions?: ReturnType<typeof buildAiGatewayRunOptions>
+): Promise<{ parsed: ParsedAiTurn; modelUsed: string; usage: TokenUsageSummary }> {
   let lastError = 'Workers AI failed';
 
   for (const model of ANALYTICS_CHAT_MODELS) {
@@ -1272,18 +1358,23 @@ async function runModelTurn(
 
       let rawResponse: unknown;
       try {
-        rawResponse = await ai.run(model as any, {
+        const primaryPayload = {
           ...basePayload,
           reasoning_effort: 'none',
           chat_template_kwargs: {
             enable_thinking: false,
             thinking: false,
           },
-        } as any);
+        };
+        rawResponse = gatewayOptions
+          ? await (ai as any).run(model, primaryPayload, gatewayOptions)
+          : await ai.run(model as any, primaryPayload as any);
       } catch (optErr) {
         const msg = optErr instanceof Error ? optErr.message : String(optErr);
         if (/invalid|schema|unsupported|property|reasoning|thinking/i.test(msg)) {
-          rawResponse = await ai.run(model as any, basePayload as any);
+          rawResponse = gatewayOptions
+            ? await (ai as any).run(model, basePayload, gatewayOptions)
+            : await ai.run(model as any, basePayload as any);
         } else {
           throw optErr;
         }
@@ -1291,7 +1382,11 @@ async function runModelTurn(
 
       const parsed = parseAiChatResponse(rawResponse, tools.length > 0);
       if (parsed.toolCalls.length > 0 || parsed.content.trim() !== '') {
-        return { parsed, modelUsed: model };
+        return {
+          parsed,
+          modelUsed: model,
+          usage: extractModelUsage(rawResponse, messages, parsed),
+        };
       }
       lastError = `${model}: empty response`;
     } catch (err) {
@@ -1302,23 +1397,184 @@ async function runModelTurn(
   throw new Error(lastError);
 }
 
+async function readUsageTokensFromDb(
+  db: D1Database | undefined,
+  tenantId: string,
+  startDate: string,
+  endDate: string
+): Promise<number> {
+  if (!db) return 0;
+  try {
+    const row = await db
+      .prepare(
+        `SELECT COALESCE(SUM(total_tokens), 0) AS total
+         FROM ai_tenant_usage_daily
+         WHERE tenant_id = ? AND usage_date >= ? AND usage_date <= ?`
+      )
+      .bind(tenantId, startDate, endDate)
+      .first<{ total: number | null }>();
+    return toSafeNonNegInt(row?.total);
+  } catch (err: any) {
+    if (/no such table/i.test(String(err?.message || ''))) return 0;
+    return 0;
+  }
+}
+
+async function recordAiUsageDaily(
+  env: Env,
+  tenantId: string,
+  todayTw: string,
+  delta: {
+    promptTokens?: number;
+    completionTokens?: number;
+    totalTokens?: number;
+    requestCount?: number;
+    rejectedCount?: number;
+    voiceCount?: number;
+  }
+): Promise<{ tokensUsedToday: number | null; tokensUsedMonth: number | null }> {
+  const promptTokens = toSafeNonNegInt(delta.promptTokens);
+  const completionTokens = toSafeNonNegInt(delta.completionTokens);
+  const totalTokens = toSafeNonNegInt(delta.totalTokens);
+  const requestCount = toSafeNonNegInt(delta.requestCount);
+  const rejectedCount = toSafeNonNegInt(delta.rejectedCount);
+  const voiceCount = toSafeNonNegInt(delta.voiceCount);
+
+  let nextDayTokens: number | null = null;
+  let nextMonthTokens: number | null = null;
+  const monthTw = todayTw.slice(0, 7);
+
+  if (env.ORDER_STATE && totalTokens > 0) {
+    const tokDayKey = `analytics:tok_day:${tenantId}:${todayTw}`;
+    const tokMonthKey = `analytics:tok_month:${tenantId}:${monthTw}`;
+    const [rawDay, rawMonth] = await Promise.all([
+      env.ORDER_STATE.get(tokDayKey),
+      env.ORDER_STATE.get(tokMonthKey),
+    ]);
+    const baseDay =
+      rawDay !== null
+        ? toSafeNonNegInt(rawDay)
+        : await readUsageTokensFromDb(env.DB, tenantId, todayTw, todayTw);
+    const baseMonth =
+      rawMonth !== null
+        ? toSafeNonNegInt(rawMonth)
+        : await readUsageTokensFromDb(env.DB, tenantId, `${monthTw}-01`, `${monthTw}-31`);
+    nextDayTokens = baseDay + totalTokens;
+    nextMonthTokens = baseMonth + totalTokens;
+    await Promise.all([
+      env.ORDER_STATE.put(tokDayKey, String(nextDayTokens), { expirationTtl: 90000 }),
+      env.ORDER_STATE.put(tokMonthKey, String(nextMonthTokens), { expirationTtl: 35 * 86400 }),
+    ]);
+  }
+
+  if (
+    env.DB &&
+    (promptTokens > 0 ||
+      completionTokens > 0 ||
+      totalTokens > 0 ||
+      requestCount > 0 ||
+      rejectedCount > 0 ||
+      voiceCount > 0)
+  ) {
+    try {
+      await env.DB.prepare(
+        `INSERT INTO ai_tenant_usage_daily (
+           tenant_id, usage_date, prompt_tokens, completion_tokens, total_tokens,
+           request_count, rejected_count, voice_count, updated_at
+         )
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+         ON CONFLICT(tenant_id, usage_date) DO UPDATE SET
+           prompt_tokens = prompt_tokens + excluded.prompt_tokens,
+           completion_tokens = completion_tokens + excluded.completion_tokens,
+           total_tokens = total_tokens + excluded.total_tokens,
+           request_count = request_count + excluded.request_count,
+           rejected_count = rejected_count + excluded.rejected_count,
+           voice_count = voice_count + excluded.voice_count,
+           updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')`
+      )
+        .bind(
+          tenantId,
+          todayTw,
+          promptTokens,
+          completionTokens,
+          totalTokens,
+          requestCount,
+          rejectedCount,
+          voiceCount
+        )
+        .run();
+    } catch (err: any) {
+      if (!/no such table/i.test(String(err?.message || ''))) {
+        console.warn('[analytics-chat] failed to upsert ai_tenant_usage_daily:', err);
+      }
+    }
+  }
+
+  return { tokensUsedToday: nextDayTokens, tokensUsedMonth: nextMonthTokens };
+}
+
 async function checkAndConsumeGuards(
   env: Env,
   tenantId: string,
   todayTw: string,
-  dailyQuotaLimit: number
-): Promise<{ ok: true; quotaRemaining: number } | { ok: false; status: number; error: string }> {
+  limits: {
+    dailyQuotaLimit: number;
+    dailyTokenLimit: number;
+    monthlyTokenLimit: number;
+  }
+): Promise<
+  | {
+      ok: true;
+      quotaRemaining: number;
+      tokensUsedToday: number;
+      tokensUsedMonth: number;
+    }
+  | { ok: false; status: number; error: string; details?: Record<string, number> }
+> {
+  const monthTw = todayTw.slice(0, 7);
+  const tokDayKey = `analytics:tok_day:${tenantId}:${todayTw}`;
+  const tokMonthKey = `analytics:tok_month:${tenantId}:${monthTw}`;
+
   if (!env.ORDER_STATE) {
-    return { ok: true, quotaRemaining: dailyQuotaLimit };
+    const [dbDay, dbMonth] = await Promise.all([
+      limits.dailyTokenLimit > 0 ? readUsageTokensFromDb(env.DB, tenantId, todayTw, todayTw) : Promise.resolve(0),
+      limits.monthlyTokenLimit > 0
+        ? readUsageTokensFromDb(env.DB, tenantId, `${monthTw}-01`, `${monthTw}-31`)
+        : Promise.resolve(0),
+    ]);
+    if (limits.dailyTokenLimit > 0 && dbDay >= limits.dailyTokenLimit) {
+      return {
+        ok: false,
+        status: 429,
+        error: 'ANALYTICS_DAILY_TOKEN_QUOTA_EXCEEDED',
+        details: { tokens_used_today: dbDay, daily_token_limit: limits.dailyTokenLimit },
+      };
+    }
+    if (limits.monthlyTokenLimit > 0 && dbMonth >= limits.monthlyTokenLimit) {
+      return {
+        ok: false,
+        status: 429,
+        error: 'ANALYTICS_MONTHLY_TOKEN_QUOTA_EXCEEDED',
+        details: { tokens_used_month: dbMonth, monthly_token_limit: limits.monthlyTokenLimit },
+      };
+    }
+    return {
+      ok: true,
+      quotaRemaining: limits.dailyQuotaLimit,
+      tokensUsedToday: dbDay,
+      tokensUsedMonth: dbMonth,
+    };
   }
 
   const minuteBucket = Math.floor(Date.now() / 60000);
   const rlKey = `analytics:rl:${tenantId}:${minuteBucket}`;
   const quotaKey = `analytics:quota:${tenantId}:${todayTw}`;
 
-  const [rlRaw, quotaRaw] = await Promise.all([
+  const [rlRaw, quotaRaw, tokDayRaw, tokMonthRaw] = await Promise.all([
     env.ORDER_STATE.get(rlKey),
     env.ORDER_STATE.get(quotaKey),
+    env.ORDER_STATE.get(tokDayKey),
+    env.ORDER_STATE.get(tokMonthKey),
   ]);
 
   const currentRl = Number(rlRaw || 0);
@@ -1327,8 +1583,34 @@ async function checkAndConsumeGuards(
   }
 
   const currentQuota = Number(quotaRaw || 0);
-  if (currentQuota >= dailyQuotaLimit) {
+  if (currentQuota >= limits.dailyQuotaLimit) {
     return { ok: false, status: 429, error: 'ANALYTICS_DAILY_QUOTA_EXCEEDED' };
+  }
+
+  const currentDailyTokens =
+    tokDayRaw !== null
+      ? toSafeNonNegInt(tokDayRaw)
+      : await readUsageTokensFromDb(env.DB, tenantId, todayTw, todayTw);
+  if (limits.dailyTokenLimit > 0 && currentDailyTokens >= limits.dailyTokenLimit) {
+    return {
+      ok: false,
+      status: 429,
+      error: 'ANALYTICS_DAILY_TOKEN_QUOTA_EXCEEDED',
+      details: { tokens_used_today: currentDailyTokens, daily_token_limit: limits.dailyTokenLimit },
+    };
+  }
+
+  const currentMonthlyTokens =
+    tokMonthRaw !== null
+      ? toSafeNonNegInt(tokMonthRaw)
+      : await readUsageTokensFromDb(env.DB, tenantId, `${monthTw}-01`, `${monthTw}-31`);
+  if (limits.monthlyTokenLimit > 0 && currentMonthlyTokens >= limits.monthlyTokenLimit) {
+    return {
+      ok: false,
+      status: 429,
+      error: 'ANALYTICS_MONTHLY_TOKEN_QUOTA_EXCEEDED',
+      details: { tokens_used_month: currentMonthlyTokens, monthly_token_limit: limits.monthlyTokenLimit },
+    };
   }
 
   await Promise.all([
@@ -1336,7 +1618,12 @@ async function checkAndConsumeGuards(
     env.ORDER_STATE.put(quotaKey, String(currentQuota + 1), { expirationTtl: 90000 }),
   ]);
 
-  return { ok: true, quotaRemaining: Math.max(0, dailyQuotaLimit - (currentQuota + 1)) };
+  return {
+    ok: true,
+    quotaRemaining: Math.max(0, limits.dailyQuotaLimit - (currentQuota + 1)),
+    tokensUsedToday: currentDailyTokens,
+    tokensUsedMonth: currentMonthlyTokens,
+  };
 }
 
 export async function handleAnalyticsChatSuggestions(
@@ -1408,10 +1695,16 @@ export async function handleAnalyticsChat(
   const sessionId = String(body?.session_id || 'default').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'default';
   const todayTw = getTodayTwDateStr();
   const dailyQuotaLimit = resolveDailyQuotaLimit(tenantCtx);
+  const dailyTokenLimit = resolveDailyTokenLimit(tenantCtx);
+  const monthlyTokenLimit = resolveMonthlyTokenLimit(tenantCtx);
 
-  const guard = await checkAndConsumeGuards(env, tenantId, todayTw, dailyQuotaLimit);
+  const guard = await checkAndConsumeGuards(env, tenantId, todayTw, {
+    dailyQuotaLimit,
+    dailyTokenLimit,
+    monthlyTokenLimit,
+  });
   if (!guard.ok) {
-    return json({ ok: false, error: guard.error }, guard.status, NO_STORE_HEADERS);
+    return json({ ok: false, error: guard.error, ...(guard.details || {}) }, guard.status, NO_STORE_HEADERS);
   }
 
   const historyKey = `analytics:chat:${tenantId}:${sessionId}`;
@@ -1438,11 +1731,13 @@ export async function handleAnalyticsChat(
   const brandName = tenantCtx?.brandName || tenantId;
   const writeEnabled = Boolean(tenantCtx?.aiAssistantWriteEnabled);
   const clefResult = await classifyPosAssistantIntent(env, userMessage, {
+    tenantId,
     writeEnabled,
     brandName,
   });
 
   if (clefResult.safetyBlocked || clefResult.intent === 'out_of_scope') {
+    await recordAiUsageDaily(env, tenantId, todayTw, { rejectedCount: 1 });
     const scopeHintVi = writeEnabled
       ? 'Tôi chỉ hỗ trợ xem báo cáo doanh thu, phân tích bán hàng và đề xuất bật/tắt hết món được cấp phép cho cửa hàng.'
       : 'Tôi chỉ hỗ trợ xem báo cáo doanh thu và phân tích bán hàng cho cửa hàng.';
@@ -1468,6 +1763,13 @@ export async function handleAnalyticsChat(
         clef_confidence: clefResult.confidence,
         decision_source: clefResult.decisionSource,
         quota_remaining_today: guard.quotaRemaining,
+        usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
+        daily_token_limit: dailyTokenLimit,
+        monthly_token_limit: monthlyTokenLimit,
+        tokens_remaining_today:
+          dailyTokenLimit > 0 ? Math.max(0, dailyTokenLimit - guard.tokensUsedToday) : null,
+        tokens_remaining_month:
+          monthlyTokenLimit > 0 ? Math.max(0, monthlyTokenLimit - guard.tokensUsedMonth) : null,
       },
       200,
       NO_STORE_HEADERS
@@ -1527,13 +1829,23 @@ export async function handleAnalyticsChat(
   };
   const executedRecords: ToolExecutionRecord[] = [];
   const toolsUsed = new Set<string>();
+  const llmGatewayOptions = buildAiGatewayRunOptions(env, tenantId, 'analytics_chat');
+  const totalUsage: TokenUsageSummary = { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 };
   let finalReply = '';
   let modelUsed = '';
 
   try {
     for (let step = 0; step < MAX_TOOL_STEPS; step++) {
-      const { parsed, modelUsed: turnModel } = await runModelTurn(env.AI, messages, toolsForModel);
+      const { parsed, modelUsed: turnModel, usage: turnUsage } = await runModelTurn(
+        env.AI,
+        messages,
+        toolsForModel,
+        llmGatewayOptions
+      );
       modelUsed = turnModel;
+      totalUsage.prompt_tokens += turnUsage.prompt_tokens;
+      totalUsage.completion_tokens += turnUsage.completion_tokens;
+      totalUsage.total_tokens += turnUsage.total_tokens;
 
       if (parsed.toolCalls.length === 0 || toolsForModel.length === 0) {
         finalReply = parsed.content;
@@ -1605,8 +1917,16 @@ export async function handleAnalyticsChat(
             ? 'Tôi đã chuẩn bị thẻ đề xuất cập nhật trạng thái món bên dưới, bạn vui lòng kiểm tra và nhấn Xác nhận.'
             : '我已在下方建立餐點狀態異動確認卡，請核對品項後點擊確認套用。';
       } else {
-        const { parsed, modelUsed: summaryModel } = await runModelTurn(env.AI, messages, []);
+        const { parsed, modelUsed: summaryModel, usage: summaryUsage } = await runModelTurn(
+          env.AI,
+          messages,
+          [],
+          llmGatewayOptions
+        );
         modelUsed = summaryModel;
+        totalUsage.prompt_tokens += summaryUsage.prompt_tokens;
+        totalUsage.completion_tokens += summaryUsage.completion_tokens;
+        totalUsage.total_tokens += summaryUsage.total_tokens;
         finalReply = parsed.content;
       }
     }
@@ -1638,6 +1958,15 @@ export async function handleAnalyticsChat(
     }
   }
 
+  const recordedUsage = await recordAiUsageDaily(env, tenantId, todayTw, {
+    promptTokens: totalUsage.prompt_tokens,
+    completionTokens: totalUsage.completion_tokens,
+    totalTokens: totalUsage.total_tokens,
+    requestCount: 1,
+  });
+  const tokensUsedTodayAfter = recordedUsage.tokensUsedToday ?? guard.tokensUsedToday + totalUsage.total_tokens;
+  const tokensUsedMonthAfter = recordedUsage.tokensUsedMonth ?? guard.tokensUsedMonth + totalUsage.total_tokens;
+
   const highlights = buildDeterministicHighlights(executedRecords, replyLocale);
 
   return json(
@@ -1653,6 +1982,13 @@ export async function handleAnalyticsChat(
       clef_confidence: clefResult.confidence,
       decision_source: clefResult.decisionSource,
       quota_remaining_today: guard.quotaRemaining,
+      usage: totalUsage,
+      daily_token_limit: dailyTokenLimit,
+      monthly_token_limit: monthlyTokenLimit,
+      tokens_remaining_today:
+        dailyTokenLimit > 0 ? Math.max(0, dailyTokenLimit - tokensUsedTodayAfter) : null,
+      tokens_remaining_month:
+        monthlyTokenLimit > 0 ? Math.max(0, monthlyTokenLimit - tokensUsedMonthAfter) : null,
     },
     200,
     NO_STORE_HEADERS
@@ -1994,10 +2330,14 @@ function estimateBase64DecodedBytes(b64: string): number {
 async function checkAndConsumeVoiceGuards(
   env: Env,
   tenantId: string,
-  todayTw: string
-): Promise<{ ok: true; quotaRemaining: number } | { ok: false; status: number; error: string }> {
+  todayTw: string,
+  voiceDailyQuotaLimit: number
+): Promise<{ ok: true; quotaRemaining: number | null } | { ok: false; status: number; error: string }> {
   if (!env.ORDER_STATE) {
-    return { ok: true, quotaRemaining: VOICE_DAILY_QUOTA_LIMIT };
+    return {
+      ok: true,
+      quotaRemaining: voiceDailyQuotaLimit > 0 ? voiceDailyQuotaLimit : null,
+    };
   }
 
   const minuteBucket = Math.floor(Date.now() / 60000);
@@ -2015,7 +2355,7 @@ async function checkAndConsumeVoiceGuards(
   }
 
   const currentQuota = Number(quotaRaw || 0);
-  if (currentQuota >= VOICE_DAILY_QUOTA_LIMIT) {
+  if (voiceDailyQuotaLimit > 0 && currentQuota >= voiceDailyQuotaLimit) {
     return { ok: false, status: 429, error: 'ANALYTICS_VOICE_DAILY_QUOTA_EXCEEDED' };
   }
 
@@ -2024,7 +2364,10 @@ async function checkAndConsumeVoiceGuards(
     env.ORDER_STATE.put(quotaKey, String(currentQuota + 1), { expirationTtl: 90000 }),
   ]);
 
-  return { ok: true, quotaRemaining: Math.max(0, VOICE_DAILY_QUOTA_LIMIT - (currentQuota + 1)) };
+  return {
+    ok: true,
+    quotaRemaining: voiceDailyQuotaLimit > 0 ? Math.max(0, voiceDailyQuotaLimit - (currentQuota + 1)) : null,
+  };
 }
 
 async function buildVoiceInitialPrompt(env: Env, tenantId: string): Promise<string> {
@@ -2116,34 +2459,43 @@ export async function handleAnalyticsChatTranscribe(
   }
 
   const todayTw = getTodayTwDateStr();
-  const guard = await checkAndConsumeVoiceGuards(env, tenantId, todayTw);
+  const voiceDailyQuotaLimit = resolveVoiceDailyQuotaLimit(tenantCtx);
+  const guard = await checkAndConsumeVoiceGuards(env, tenantId, todayTw, voiceDailyQuotaLimit);
   if (!guard.ok) {
     return json({ ok: false, error: guard.error }, guard.status, NO_STORE_HEADERS);
   }
 
   const initialPrompt = await buildVoiceInitialPrompt(env, tenantId);
+  const voiceGatewayOptions = buildAiGatewayRunOptions(env, tenantId, 'voice_transcribe');
 
   try {
     let rawResponse: any;
     try {
-      rawResponse = await (env.AI as any).run(VOICE_TRANSCRIBE_MODEL, {
+      const primaryPayload = {
         audio: audioBase64,
         task: 'transcribe',
         initial_prompt: initialPrompt,
         vad_filter: true,
-      });
+      };
+      rawResponse = voiceGatewayOptions
+        ? await (env.AI as any).run(VOICE_TRANSCRIBE_MODEL, primaryPayload, voiceGatewayOptions)
+        : await (env.AI as any).run(VOICE_TRANSCRIBE_MODEL, primaryPayload);
     } catch (optErr) {
       const msg = optErr instanceof Error ? optErr.message : String(optErr);
       if (/invalid|schema|unsupported|property|vad_filter|initial_prompt/i.test(msg)) {
-        rawResponse = await (env.AI as any).run(VOICE_TRANSCRIBE_MODEL, {
+        const fallbackPayload = {
           audio: audioBase64,
           task: 'transcribe',
-        });
+        };
+        rawResponse = voiceGatewayOptions
+          ? await (env.AI as any).run(VOICE_TRANSCRIBE_MODEL, fallbackPayload, voiceGatewayOptions)
+          : await (env.AI as any).run(VOICE_TRANSCRIBE_MODEL, fallbackPayload);
       } else {
         throw optErr;
       }
     }
 
+    await recordAiUsageDaily(env, tenantId, todayTw, { voiceCount: 1 });
     const text = String(rawResponse?.text ?? rawResponse?.result?.text ?? '').trim();
     return json(
       {

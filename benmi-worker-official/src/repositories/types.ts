@@ -35,6 +35,9 @@ export interface TenantConfigRow extends OrderDomainRow {
   google_sheets_url?: string | null;
   features?: string | null;
   analytics_chat_daily_quota?: number | null;
+  analytics_chat_daily_token_limit?: number | null;
+  analytics_chat_monthly_token_limit?: number | null;
+  analytics_chat_voice_daily_quota?: number | null;
   ai_assistant_write_enabled?: number | boolean | null;
   auto_open_before_minutes?: number | null;
   prep_time_minutes?: number | null;
@@ -201,8 +204,17 @@ export interface TenantRepository {
       add?: string[];
       remove?: string[];
       analyticsChatDailyQuota?: number | null;
+      analyticsChatDailyTokenLimit?: number | null;
+      analyticsChatMonthlyTokenLimit?: number | null;
+      analyticsChatVoiceDailyQuota?: number | null;
     }
-  ): Promise<{ features: string[]; analyticsChatDailyQuota: number } | null>;
+  ): Promise<{
+    features: string[];
+    analyticsChatDailyQuota: number;
+    analyticsChatDailyTokenLimit: number;
+    analyticsChatMonthlyTokenLimit: number;
+    analyticsChatVoiceDailyQuota: number;
+  } | null>;
 
   /**
    * Deactivate a tenant (/api/admin/tenants/:id DELETE).

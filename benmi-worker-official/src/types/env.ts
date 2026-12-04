@@ -16,6 +16,7 @@ export interface Env extends Partial<Pick<RuntimeBindings,
   EXPLORE_SEO_EXCLUDED_IDS?: string;
   // Bindings
   AI?: Ai;
+  AI_GATEWAY_ID?: string;
   ORDER_STATE: KVNamespace;
   DB: D1Database;
   IMAGES_BUCKET?: R2Bucket;

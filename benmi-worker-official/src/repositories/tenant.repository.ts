@@ -172,6 +172,18 @@ export function createTenantRepository(
                 row.analytics_chat_daily_quota !== undefined && row.analytics_chat_daily_quota !== null
                   ? Number(row.analytics_chat_daily_quota)
                   : 50,
+              analyticsChatDailyTokenLimit:
+                row.analytics_chat_daily_token_limit !== undefined && row.analytics_chat_daily_token_limit !== null
+                  ? Number(row.analytics_chat_daily_token_limit)
+                  : 150000,
+              analyticsChatMonthlyTokenLimit:
+                row.analytics_chat_monthly_token_limit !== undefined && row.analytics_chat_monthly_token_limit !== null
+                  ? Number(row.analytics_chat_monthly_token_limit)
+                  : 2000000,
+              analyticsChatVoiceDailyQuota:
+                row.analytics_chat_voice_daily_quota !== undefined && row.analytics_chat_voice_daily_quota !== null
+                  ? Number(row.analytics_chat_voice_daily_quota)
+                  : 100,
               aiAssistantWriteEnabled: Boolean(row.ai_assistant_write_enabled),
               orderPrefix: row.order_prefix || null,
               latitude: row.latitude !== undefined && row.latitude !== null ? Number(row.latitude) : null,
@@ -549,8 +561,17 @@ export function createTenantRepository(
         add?: string[];
         remove?: string[];
         analyticsChatDailyQuota?: number | null;
+        analyticsChatDailyTokenLimit?: number | null;
+        analyticsChatMonthlyTokenLimit?: number | null;
+        analyticsChatVoiceDailyQuota?: number | null;
       }
-    ): Promise<{ features: string[]; analyticsChatDailyQuota: number } | null> {
+    ): Promise<{
+      features: string[];
+      analyticsChatDailyQuota: number;
+      analyticsChatDailyTokenLimit: number;
+      analyticsChatMonthlyTokenLimit: number;
+      analyticsChatVoiceDailyQuota: number;
+    } | null> {
       if (!db) return null;
       const existing = await db.prepare(
         'SELECT tenant_id, features FROM tenant_config WHERE tenant_id = ?'
@@ -589,29 +610,65 @@ export function createTenantRepository(
         "UPDATE tenant_config SET features = ?, updated_at = datetime('now') WHERE tenant_id = ?"
       ).bind(JSON.stringify(nextFeatures), tenantId).run();
 
-      let quota = 50;
-      const hasQuotaCol = await hasTenantConfigColumn('analytics_chat_daily_quota');
-      if (hasQuotaCol) {
-        if (input.analyticsChatDailyQuota !== undefined && input.analyticsChatDailyQuota !== null) {
-          const parsedQuota = Math.trunc(Number(input.analyticsChatDailyQuota));
-          if (Number.isFinite(parsedQuota) && parsedQuota > 0) {
+      const applyNumericPackageField = async (
+        columnName: string,
+        incoming: number | null | undefined,
+        fallbackDefault: number,
+        minAllowed: number
+      ): Promise<number> => {
+        const hasCol = await hasTenantConfigColumn(columnName);
+        if (!hasCol) return fallbackDefault;
+        if (incoming !== undefined && incoming !== null) {
+          const parsed = Math.trunc(Number(incoming));
+          if (Number.isFinite(parsed) && parsed >= minAllowed) {
             await db.prepare(
-              "UPDATE tenant_config SET analytics_chat_daily_quota = ?, updated_at = datetime('now') WHERE tenant_id = ?"
-            ).bind(parsedQuota, tenantId).run();
-            quota = parsedQuota;
-          }
-        } else {
-          const row = await db.prepare(
-            'SELECT analytics_chat_daily_quota FROM tenant_config WHERE tenant_id = ?'
-          ).bind(tenantId).first<{ analytics_chat_daily_quota: number | null }>();
-          if (row && row.analytics_chat_daily_quota != null) {
-            quota = Number(row.analytics_chat_daily_quota) || 50;
+              `UPDATE tenant_config SET ${columnName} = ?, updated_at = datetime('now') WHERE tenant_id = ?`
+            ).bind(parsed, tenantId).run();
+            return parsed;
           }
         }
-      }
+        const row = await db.prepare(
+          `SELECT ${columnName} AS val FROM tenant_config WHERE tenant_id = ?`
+        ).bind(tenantId).first<{ val: number | null }>();
+        if (row && row.val != null && Number.isFinite(Number(row.val))) {
+          return Math.trunc(Number(row.val));
+        }
+        return fallbackDefault;
+      };
+
+      const quota = await applyNumericPackageField(
+        'analytics_chat_daily_quota',
+        input.analyticsChatDailyQuota,
+        50,
+        1
+      );
+      const dailyTokenLimit = await applyNumericPackageField(
+        'analytics_chat_daily_token_limit',
+        input.analyticsChatDailyTokenLimit,
+        150000,
+        0
+      );
+      const monthlyTokenLimit = await applyNumericPackageField(
+        'analytics_chat_monthly_token_limit',
+        input.analyticsChatMonthlyTokenLimit,
+        2000000,
+        0
+      );
+      const voiceDailyQuota = await applyNumericPackageField(
+        'analytics_chat_voice_daily_quota',
+        input.analyticsChatVoiceDailyQuota,
+        100,
+        0
+      );
 
       await invalidateCache(tenantId);
-      return { features: nextFeatures, analyticsChatDailyQuota: quota };
+      return {
+        features: nextFeatures,
+        analyticsChatDailyQuota: quota,
+        analyticsChatDailyTokenLimit: dailyTokenLimit,
+        analyticsChatMonthlyTokenLimit: monthlyTokenLimit,
+        analyticsChatVoiceDailyQuota: voiceDailyQuota,
+      };
     },
 
     async deactivateTenant(tenantId: string): Promise<void> {

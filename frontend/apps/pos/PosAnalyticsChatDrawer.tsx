@@ -107,6 +107,9 @@ export function PosAnalyticsChatDrawer({
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [quotaBanner, setQuotaBanner] = useState<{ kind: 'warn' | 'exhausted'; text: string } | null>(
+    null
+  );
   const [selectedIdsByAction, setSelectedIdsByAction] = useState<Record<string, string[]>>({});
   const [durationByAction, setDurationByAction] = useState<
     Record<string, 'today' | 'indefinite' | 'multiple_days'>
@@ -225,6 +228,11 @@ export function PosAnalyticsChatDrawer({
       );
       const payload = (await res.json().catch(() => ({}))) as AnalyticsChatTranscribeResponseDto;
       if (!res.ok || !payload.ok) {
+        const mappedVoiceError = mapAnalyticsApiError(payload.error, 'voice');
+        if (mappedVoiceError) {
+          setErrorMsg(mappedVoiceError);
+          return;
+        }
         throw new Error(payload.message || payload.error || `HTTP ${res.status}`);
       }
       const transcript = (payload.text || '').trim();
@@ -327,6 +335,70 @@ export function PosAnalyticsChatDrawer({
     }
   }
 
+  function mapAnalyticsApiError(
+    code: string | undefined,
+    source: 'chat' | 'voice'
+  ): string | null {
+    switch (code) {
+      case 'ANALYTICS_DAILY_TOKEN_QUOTA_EXCEEDED':
+        return t('analyticsChatDailyTokenLimitError');
+      case 'ANALYTICS_MONTHLY_TOKEN_QUOTA_EXCEEDED':
+        return t('analyticsChatMonthlyTokenLimitError');
+      case 'ANALYTICS_DAILY_QUOTA_EXCEEDED':
+        return t('analyticsChatDailyQuotaError');
+      case 'ANALYTICS_RATE_LIMITED':
+      case 'ANALYTICS_VOICE_RATE_LIMITED':
+        return t('analyticsChatRateLimitError');
+      case 'ANALYTICS_VOICE_DAILY_QUOTA_EXCEEDED':
+        return t('analyticsChatVoiceQuotaError');
+      default:
+        return source === 'voice' ? null : null;
+    }
+  }
+
+  function updateQuotaBannerFromResponse(payload: AnalyticsChatResponseDto): void {
+    const dailyLimit = typeof payload.daily_token_limit === 'number' ? payload.daily_token_limit : 0;
+    const dailyRem =
+      typeof payload.tokens_remaining_today === 'number' ? payload.tokens_remaining_today : null;
+    const monthlyLimit =
+      typeof payload.monthly_token_limit === 'number' ? payload.monthly_token_limit : 0;
+    const monthlyRem =
+      typeof payload.tokens_remaining_month === 'number' ? payload.tokens_remaining_month : null;
+
+    if (dailyLimit > 0 && dailyRem !== null) {
+      if (dailyRem <= 0) {
+        setQuotaBanner({ kind: 'exhausted', text: t('analyticsChatDailyTokenLimitError') });
+        return;
+      }
+      if (dailyRem <= dailyLimit * 0.2) {
+        setQuotaBanner({
+          kind: 'warn',
+          text: t('analyticsChatTokenLowWarning').replace('{count}', dailyRem.toLocaleString()),
+        });
+        return;
+      }
+    }
+
+    if (monthlyLimit > 0 && monthlyRem !== null) {
+      if (monthlyRem <= 0) {
+        setQuotaBanner({ kind: 'exhausted', text: t('analyticsChatMonthlyTokenLimitError') });
+        return;
+      }
+      if (monthlyRem <= monthlyLimit * 0.2) {
+        setQuotaBanner({
+          kind: 'warn',
+          text: t('analyticsChatMonthlyTokenLowWarning').replace(
+            '{count}',
+            monthlyRem.toLocaleString()
+          ),
+        });
+        return;
+      }
+    }
+
+    setQuotaBanner(null);
+  }
+
   async function sendQuestion(rawText: string): Promise<void> {
     const trimmed = rawText.trim();
     if (!trimmed || loading) return;
@@ -362,8 +434,21 @@ export function PosAnalyticsChatDrawer({
 
       const payload = (await res.json().catch(() => ({}))) as AnalyticsChatResponseDto;
       if (!res.ok || !payload.ok || !payload.reply) {
+        const mappedChatError = mapAnalyticsApiError(payload.error, 'chat');
+        if (mappedChatError) {
+          if (
+            payload.error === 'ANALYTICS_DAILY_TOKEN_QUOTA_EXCEEDED' ||
+            payload.error === 'ANALYTICS_MONTHLY_TOKEN_QUOTA_EXCEEDED'
+          ) {
+            setQuotaBanner({ kind: 'exhausted', text: mappedChatError });
+          }
+          setErrorMsg(mappedChatError);
+          return;
+        }
         throw new Error(payload.message || payload.error || `HTTP ${res.status}`);
       }
+
+      updateQuotaBannerFromResponse(payload);
 
       const pendingAction = payload.pending_action ?? null;
       if (pendingAction?.action_id) {
@@ -803,6 +888,17 @@ export function PosAnalyticsChatDrawer({
             </div>
           )}
         </div>
+
+        {quotaBanner && (
+          <div
+            className={`analytics-chat-quota-banner is-${quotaBanner.kind}`}
+            role="status"
+            data-testid="analytics-chat-quota-banner"
+          >
+            <AlertTriangleIcon size={14} />
+            <span>{quotaBanner.text}</span>
+          </div>
+        )}
 
         {voiceState === 'recording' ? (
           <div className="analytics-chat-voice-bar" data-testid="analytics-voice-recording-bar">

@@ -21,6 +21,7 @@ const {
   handleAnalyticsChatSuggestions,
   handleAnalyticsChatTranscribe,
   parseAiChatResponse,
+  extractModelUsage,
   VOICE_TRANSCRIBE_MODEL,
   VOICE_MAX_AUDIO_BYTES,
 } = require('../benmi-worker-official/src/modules/analytics-chat.ts');
@@ -30,6 +31,7 @@ const {
   parseClefResponse,
 } = require('../benmi-worker-official/src/modules/clef-decision.ts');
 const { handleAdminRoute } = require('../benmi-worker-official/src/modules/admin.ts');
+const { buildAiGatewayRunOptions } = require('../benmi-worker-official/src/utils/ai-gateway.ts');
 const { createTenantRepository } = require('../benmi-worker-official/src/repositories/tenant.repository.ts');
 
 function createMockKv() {
@@ -62,9 +64,25 @@ function createAnalyticsFixture() {
       brand_name TEXT NOT NULL,
       features TEXT DEFAULT '[]',
       analytics_chat_daily_quota INTEGER NOT NULL DEFAULT 50,
+      analytics_chat_daily_token_limit INTEGER NOT NULL DEFAULT 150000,
+      analytics_chat_monthly_token_limit INTEGER NOT NULL DEFAULT 2000000,
+      analytics_chat_voice_daily_quota INTEGER NOT NULL DEFAULT 100,
       ai_assistant_write_enabled INTEGER NOT NULL DEFAULT 0,
       is_active INTEGER NOT NULL DEFAULT 1,
       updated_at TEXT
+    );
+
+    CREATE TABLE ai_tenant_usage_daily (
+      tenant_id TEXT NOT NULL,
+      usage_date TEXT NOT NULL,
+      prompt_tokens INTEGER NOT NULL DEFAULT 0,
+      completion_tokens INTEGER NOT NULL DEFAULT 0,
+      total_tokens INTEGER NOT NULL DEFAULT 0,
+      request_count INTEGER NOT NULL DEFAULT 0,
+      rejected_count INTEGER NOT NULL DEFAULT 0,
+      voice_count INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+      PRIMARY KEY (tenant_id, usage_date)
     );
 
     CREATE TABLE menu_categories (
@@ -1129,4 +1147,264 @@ test('handleAnalyticsChatTranscribe enforces package/size guards and calls Whisp
 
   const chatQuotaKeys = Array.from(kv.store.keys()).filter((k) => k.startsWith('analytics:quota:'));
   assert.equal(chatQuotaKeys.length, 0);
+});
+
+test('Per-tenant AI token usage accounting, daily/monthly limits, zero-LLM reject, and Admin usage endpoint', async () => {
+  // 1. extractModelUsage reads explicit usage and falls back conservatively when omitted
+  const explicitUsage = extractModelUsage(
+    { response: 'ok', usage: { prompt_tokens: 120, completion_tokens: 45, total_tokens: 165 } },
+    [{ role: 'user', content: 'hi' }],
+    { content: 'ok', toolCalls: [] }
+  );
+  assert.deepEqual(explicitUsage, { prompt_tokens: 120, completion_tokens: 45, total_tokens: 165 });
+
+  const fallbackUsage = extractModelUsage(
+    { response: '123456' },
+    [{ role: 'user', content: 'hello world' }],
+    { content: '123456', toolCalls: [] }
+  );
+  assert.ok(fallbackUsage.prompt_tokens > 0);
+  assert.ok(fallbackUsage.completion_tokens > 0);
+  assert.equal(fallbackUsage.total_tokens, fallbackUsage.prompt_tokens + fallbackUsage.completion_tokens);
+
+  // 2. Multi-step chat accumulates usage across tool step + summary turn, routes via AI Gateway, and logs to D1
+  const { env, db } = createAnalyticsFixture();
+  db.exec(`
+    INSERT INTO tenants (id, name) VALUES ('blab_demo', 'BLAB Demo');
+    INSERT INTO tenant_config (tenant_id, brand_name, features, analytics_chat_daily_quota, is_active) VALUES
+      ('blab_demo', 'BLAB Demo', '["reports","ai_analytics_assistant"]', 50, 1);
+  `);
+  env.AI_GATEWAY_ID = 'blab-ai-dev';
+  env.BUILD_ENVIRONMENT = 'dev';
+  const gatewayCalls = [];
+  let llmTurn = 0;
+
+  env.AI = {
+    async run(model, _payload, options) {
+      gatewayCalls.push({ model, options });
+      if (model === '@cf/cloudflare/clef-flash') {
+        return {
+          answers: {
+            intent: { choice: 'analytics_read', confidence: 0.96 },
+            injection: { noul: 0.01 },
+          },
+        };
+      }
+      llmTurn += 1;
+      if (llmTurn === 1) {
+        return {
+          tool_calls: [{ id: 'tc_tok', name: 'get_sales_summary', arguments: { start_date: '2026-04-01', end_date: '2026-04-01' } }],
+          usage: { prompt_tokens: 400, completion_tokens: 50, total_tokens: 450 },
+        };
+      }
+      return {
+        response: 'Doanh thu hôm nay là 2.400.',
+        usage: { prompt_tokens: 600, completion_tokens: 80, total_tokens: 680 },
+      };
+    },
+  };
+
+  const tenantCtx = {
+    tenantId: 'blab_demo',
+    brandName: 'BLAB Demo',
+    locale: 'vi',
+    features: ['ai_analytics_assistant'],
+    analyticsChatDailyQuota: 50,
+    analyticsChatDailyTokenLimit: 1200,
+    analyticsChatMonthlyTokenLimit: 2000,
+    analyticsChatVoiceDailyQuota: 2,
+  };
+
+  const okRes = await handleAnalyticsChat(
+    new Request('https://example.com/api/analytics/chat?tenant_id=blab_demo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: 'tok1', message: 'Doanh thu hôm nay?', locale: 'vi' }),
+    }),
+    env,
+    tenantCtx
+  );
+  assert.equal(okRes.status, 200);
+  const okBody = await okRes.json();
+  assert.deepEqual(okBody.usage, { prompt_tokens: 1000, completion_tokens: 130, total_tokens: 1130 });
+  assert.equal(okBody.daily_token_limit, 1200);
+  assert.equal(okBody.monthly_token_limit, 2000);
+  assert.equal(okBody.tokens_remaining_today, 70);
+  assert.equal(okBody.tokens_remaining_month, 870);
+
+  // Verify AI Gateway options were attached for both Clef and LLM turns
+  assert.equal(gatewayCalls[0].options?.gateway?.id, 'blab-ai-dev');
+  assert.equal(gatewayCalls[0].options?.gateway?.metadata?.tenant_id, 'blab_demo');
+  assert.equal(gatewayCalls[0].options?.gateway?.metadata?.feature, 'clef_gatekeeper');
+  assert.equal(gatewayCalls[1].options?.gateway?.metadata?.feature, 'analytics_chat');
+
+  // 3. Out-of-scope Clef reject consumes 0 LLM tokens and increments rejected_count
+  env.AI = {
+    async run(model) {
+      if (model === '@cf/cloudflare/clef-flash') {
+        return {
+          answers: {
+            intent: { choice: 'out_of_scope', confidence: 0.95 },
+            injection: { noul: 0.01 },
+          },
+        };
+      }
+      throw new Error('LLM should not be called');
+    },
+  };
+  const rejRes = await handleAnalyticsChat(
+    new Request('https://example.com/api/analytics/chat?tenant_id=blab_demo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: 'tok_oos', message: 'write me a RSA 256 decryption feature', locale: 'vi' }),
+    }),
+    env,
+    tenantCtx
+  );
+  assert.equal(rejRes.status, 200);
+  const rejBody = await rejRes.json();
+  assert.deepEqual(rejBody.usage, { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 });
+  assert.equal(rejBody.tokens_remaining_today, 70);
+
+  // 4. Second LLM turn pushes daily usage over 1200 -> subsequent request returns 429 ANALYTICS_DAILY_TOKEN_QUOTA_EXCEEDED
+  env.AI = {
+    async run(model) {
+      if (model === '@cf/cloudflare/clef-flash') {
+        return {
+          answers: {
+            intent: { choice: 'analytics_read', confidence: 0.95 },
+            injection: { noul: 0.01 },
+          },
+        };
+      }
+      return {
+        response: 'Tóm tắt nhanh.',
+        usage: { prompt_tokens: 150, completion_tokens: 50, total_tokens: 200 },
+      };
+    },
+  };
+  const secondOk = await handleAnalyticsChat(
+    new Request('https://example.com/api/analytics/chat?tenant_id=blab_demo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: 'tok2', message: 'Tóm tắt nhanh?', locale: 'vi' }),
+    }),
+    env,
+    tenantCtx
+  );
+  assert.equal(secondOk.status, 200);
+  const secondBody = await secondOk.json();
+  assert.equal(secondBody.tokens_remaining_today, 0);
+
+  const blockedDaily = await handleAnalyticsChat(
+    new Request('https://example.com/api/analytics/chat?tenant_id=blab_demo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: 'tok3', message: 'Hỏi thêm?', locale: 'vi' }),
+    }),
+    env,
+    tenantCtx
+  );
+  assert.equal(blockedDaily.status, 429);
+  const blockedDailyBody = await blockedDaily.json();
+  assert.equal(blockedDailyBody.error, 'ANALYTICS_DAILY_TOKEN_QUOTA_EXCEEDED');
+  assert.equal(blockedDailyBody.tokens_used_today, 1330);
+  assert.equal(blockedDailyBody.daily_token_limit, 1200);
+
+  // 5. Setting daily limit = 0 (unlimited daily) still enforces monthly limit (1300 < 1330 used)
+  const unlimitedDailyCtx = { ...tenantCtx, analyticsChatDailyTokenLimit: 0, analyticsChatMonthlyTokenLimit: 1300 };
+  const blockedMonthly = await handleAnalyticsChat(
+    new Request('https://example.com/api/analytics/chat?tenant_id=blab_demo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: 'tok4', message: 'Check tháng?', locale: 'vi' }),
+    }),
+    env,
+    unlimitedDailyCtx
+  );
+  assert.equal(blockedMonthly.status, 429);
+  const blockedMonthlyBody = await blockedMonthly.json();
+  assert.equal(blockedMonthlyBody.error, 'ANALYTICS_MONTHLY_TOKEN_QUOTA_EXCEEDED');
+
+  // 6. Per-tenant voice daily quota enforcement + voice_count recorded
+  const sampleB64 = Buffer.from('fake-audio').toString('base64');
+  env.AI = {
+    async run(_model, _payload, options) {
+      assert.equal(options?.gateway?.metadata?.feature, 'voice_transcribe');
+      return { text: 'test' };
+    },
+  };
+  for (let i = 0; i < 2; i++) {
+    const vRes = await handleAnalyticsChatTranscribe(
+      new Request('https://example.com/api/analytics/chat/transcribe?tenant_id=blab_demo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ audio_base64: sampleB64 }),
+      }),
+      env,
+      tenantCtx
+    );
+    assert.equal(vRes.status, 200);
+  }
+  const vBlocked = await handleAnalyticsChatTranscribe(
+    new Request('https://example.com/api/analytics/chat/transcribe?tenant_id=blab_demo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ audio_base64: sampleB64 }),
+    }),
+    env,
+    tenantCtx
+  );
+  assert.equal(vBlocked.status, 429);
+  assert.equal((await vBlocked.json()).error, 'ANALYTICS_VOICE_DAILY_QUOTA_EXCEEDED');
+
+  // 7. Admin PATCH /features updates token/voice limits & GET /ai-usage reads ledger
+  const patchRes = await handleAdminRoute(
+    new Request('https://example.com/api/admin/tenants/blab_demo/features', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Key': 'test_admin_key' },
+      body: JSON.stringify({
+        analytics_chat_daily_token_limit: 20000,
+        analytics_chat_monthly_token_limit: 500000,
+        analytics_chat_voice_daily_quota: 40,
+      }),
+    }),
+    env,
+    '/api/admin/tenants/blab_demo/features'
+  );
+  assert.equal(patchRes.status, 200);
+  const patchBody = await patchRes.json();
+  assert.equal(patchBody.analytics_chat_daily_token_limit, 20000);
+  assert.equal(patchBody.analytics_chat_monthly_token_limit, 500000);
+  assert.equal(patchBody.analytics_chat_voice_daily_quota, 40);
+
+  const usageRes = await handleAdminRoute(
+    new Request('https://example.com/api/admin/tenants/blab_demo/ai-usage', {
+      method: 'GET',
+      headers: { 'X-Admin-Key': 'test_admin_key' },
+    }),
+    env,
+    '/api/admin/tenants/blab_demo/ai-usage'
+  );
+  assert.equal(usageRes.status, 200);
+  const usageBody = await usageRes.json();
+  assert.equal(usageBody.totals.total_tokens, 1330);
+  assert.equal(usageBody.totals.request_count, 2);
+  assert.equal(usageBody.totals.rejected_count, 1);
+  assert.equal(usageBody.totals.voice_count, 2);
+  assert.equal(usageBody.limits.analytics_chat_daily_token_limit, 20000);
+
+  // Verify gateway helper returns undefined when AI_GATEWAY_ID is unset
+  assert.equal(buildAiGatewayRunOptions({ AI_GATEWAY_ID: '' }, 'blab_demo', 'menu_ai_translate'), undefined);
+  assert.deepEqual(
+    buildAiGatewayRunOptions({ AI_GATEWAY_ID: 'blab-ai-prod', BUILD_ENVIRONMENT: 'production' }, 'blab_demo', 'menu_ai_translate'),
+    {
+      gateway: {
+        id: 'blab-ai-prod',
+        skipCache: true,
+        metadata: { tenant_id: 'blab_demo', environment: 'production', feature: 'menu_ai_translate' },
+      },
+    }
+  );
+  void db;
 });
