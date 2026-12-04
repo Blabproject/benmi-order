@@ -1,4 +1,4 @@
--- Migration 0101: AI Assistant Write Opt-in Toggle & Guarded Pending Actions (Two-Phase Commit)
+-- Migration 0103: AI Assistant Write Opt-in Toggle & Guarded Pending Actions (Two-Phase Commit)
 
 ALTER TABLE tenant_config ADD COLUMN ai_assistant_write_enabled INTEGER NOT NULL DEFAULT 0;
 
