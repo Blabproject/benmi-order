@@ -124,6 +124,7 @@ export interface MarketplaceTenantConfigRow extends OrderDomainRow {
   allow_dine_in: number | boolean;
   allow_scheduled_pickup: number | boolean;
   store_status: 'open' | 'busy' | 'paused' | string;
+  auto_open_before_minutes?: number | null;
   cuisine_type: string;
   latitude: number | null;
   longitude: number | null;

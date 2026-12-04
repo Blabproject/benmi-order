@@ -117,7 +117,8 @@ export async function getConfig(
     locale: primaryLocale,
     supportedLocales,
     i18nEnabled,
-    storeStatus: normalizeStoreStatus(domainRow.store_status || tenantCtx?.storeStatus, new Date(), domainRow.operating_hours || tenantCtx?.operatingHours, autoOpenBeforeMinutes),
+    rawStoreStatus: domainRow.store_status || tenantCtx?.rawStoreStatus || tenantCtx?.storeStatus || 'open',
+    storeStatus: normalizeStoreStatus(domainRow.store_status || tenantCtx?.rawStoreStatus || tenantCtx?.storeStatus, new Date(), domainRow.operating_hours || tenantCtx?.operatingHours, autoOpenBeforeMinutes),
     autoOpenBeforeMinutes,
     prepTimeMinutes: (domainRow.prep_time_minutes !== undefined && domainRow.prep_time_minutes !== null) ? Number(domainRow.prep_time_minutes) : (tenantCtx?.prepTimeMinutes ?? 5),
     paymentMethods: domainRow.payment_methods ? (typeof domainRow.payment_methods === 'string' ? JSON.parse(domainRow.payment_methods) : domainRow.payment_methods) : (tenantCtx?.paymentMethods || ['line_pay']),
@@ -305,6 +306,15 @@ export async function updateConfig(
     if (aiSettings) {
       const current = await tenantRepo.getTenantConfigRow(tenantId);
       responseBody.aiSettings = parseAISettings(current?.ai_settings, current?.ai_order_redirect_enabled);
+    }
+    if (payload.storeStatus !== undefined) {
+      const current = await tenantRepo.getTenantConfigRow(tenantId);
+      const rawStatus = current?.store_status || payload.storeStatus;
+      const autoMins = (current?.auto_open_before_minutes !== undefined && current?.auto_open_before_minutes !== null)
+        ? Number(current.auto_open_before_minutes)
+        : (tenantCtx?.autoOpenBeforeMinutes ?? 60);
+      responseBody.rawStoreStatus = rawStatus;
+      responseBody.storeStatus = normalizeStoreStatus(rawStatus, new Date(), current?.operating_hours || tenantCtx?.operatingHours, autoMins);
     }
     return json(responseBody);
   } catch (e: any) {

@@ -1,6 +1,6 @@
 import type { Env } from '../types/env';
 import type { TenantContext } from '../types/tenant';
-import { normalizeDineInTableMode, normalizeStoreStatus, getTaiwanDateStr, parseStoreNotice } from '../types/tenant';
+import { normalizeDineInTableMode, normalizeStoreStatus, getStoreBusinessDateStr, parseStoreNotice } from '../types/tenant';
 import type { CustomerOrderDomain, OrderDomainRow } from '../utils/order-domain';
 import { resolveSecret } from '../utils/secrets';
 import { tenantIsDeleted } from '../utils/tenant-lifecycle';
@@ -66,9 +66,12 @@ export function createTenantRepository(
           const cached = await kv.get(cacheKey);
           if (cached) {
             const parsed = JSON.parse(cached);
-            if (parsed) {
+            const hasRawStatus = parsed && (parsed.rawStoreStatus !== undefined || parsed.storeStatus !== 'closed');
+            if (parsed && hasRawStatus) {
+              const rawStatus = parsed.rawStoreStatus ?? parsed.storeStatus;
+              parsed.rawStoreStatus = rawStatus;
               parsed.dineInTableMode = normalizeDineInTableMode(parsed.dineInTableMode);
-              parsed.storeStatus = normalizeStoreStatus(parsed.storeStatus, new Date(), parsed.operatingHours, parsed.autoOpenBeforeMinutes ?? 60);
+              parsed.storeStatus = normalizeStoreStatus(rawStatus, new Date(), parsed.operatingHours, parsed.autoOpenBeforeMinutes ?? 60);
               if (parsed.deliveryPolicy) parsed.deliveryPolicy = normalizeMultiline(parsed.deliveryPolicy);
               if (parsed.operatingHours) parsed.operatingHours = normalizeMultiline(parsed.operatingHours);
               if (parsed.storeAddress) parsed.storeAddress = normalizeMultiline(parsed.storeAddress);
@@ -79,8 +82,8 @@ export function createTenantRepository(
                   reply: typeof qr.reply === 'string' ? normalizeMultiline(qr.reply) : qr.reply
                 }));
               }
+              return parsed;
             }
-            return parsed;
           }
         } catch (e) {
           console.error(`[TenantRepository] KV cache read error for tenant ${tenantId}:`, e);
@@ -136,6 +139,7 @@ export function createTenantRepository(
               allowDineIn: row.allow_dine_in !== undefined && row.allow_dine_in !== null ? Boolean(row.allow_dine_in) : true,
               dineInTableMode: normalizeDineInTableMode(row.dine_in_table_mode),
               autoOpenBeforeMinutes: (row.auto_open_before_minutes !== undefined && row.auto_open_before_minutes !== null) ? Number(row.auto_open_before_minutes) : 60,
+              rawStoreStatus: row.store_status || 'open',
               storeStatus: normalizeStoreStatus(row.store_status, new Date(), row.operating_hours, (row.auto_open_before_minutes !== undefined && row.auto_open_before_minutes !== null) ? Number(row.auto_open_before_minutes) : 60),
               prepTimeMinutes: (row.prep_time_minutes !== undefined && row.prep_time_minutes !== null) ? Number(row.prep_time_minutes) : 5,
               paymentMethods: (row.payment_methods ? (typeof row.payment_methods === 'string' ? JSON.parse(row.payment_methods) : row.payment_methods) : ['line_pay']),
@@ -263,7 +267,12 @@ export function createTenantRepository(
       if (input.storeStatus != null) {
         const rawStr = String(input.storeStatus).trim();
         if (rawStr === 'closed') {
-          storeStatusVal = `closed:${getTaiwanDateStr()}`;
+          let effectiveHours: unknown = input.operatingHours;
+          if (effectiveHours === undefined) {
+            const existingRow = await db.prepare('SELECT operating_hours FROM tenant_config WHERE tenant_id = ?').bind(tenantId).first<{ operating_hours?: string | null }>();
+            effectiveHours = existingRow?.operating_hours;
+          }
+          storeStatusVal = `closed:${getStoreBusinessDateStr(new Date(), effectiveHours)}`;
         } else if (rawStr.startsWith('closed:')) {
           storeStatusVal = rawStr;
         } else {
@@ -565,6 +574,7 @@ export function createTenantRepository(
                  COALESCE(allow_dine_in, 1) AS allow_dine_in, 
                  COALESCE(allow_scheduled_pickup, 1) AS allow_scheduled_pickup,
                  COALESCE(store_status, 'open') AS store_status, 
+                 COALESCE(auto_open_before_minutes, 60) AS auto_open_before_minutes,
                  COALESCE(cuisine_type, 'vietnamese') AS cuisine_type, 
                  latitude, longitude, locale, liff_url, customer_order_domain, legacy_liff_endpoint_url
           FROM tenant_config

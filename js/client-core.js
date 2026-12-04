@@ -1103,6 +1103,8 @@ function applyTenantTheme(tenant, skipLocaleInit = false) {
     if (tenant.allowDineIn !== undefined) storeConfig.allowDineIn = tenant.allowDineIn;
     if (tenant.dineInTableMode) storeConfig.dineInTableMode = tenant.dineInTableMode;
     if (tenant.storeStatus) storeConfig.storeStatus = tenant.storeStatus;
+    if (tenant.rawStoreStatus) storeConfig.rawStoreStatus = tenant.rawStoreStatus;
+    if (tenant.autoOpenBeforeMinutes !== undefined) storeConfig.autoOpenBeforeMinutes = Number(tenant.autoOpenBeforeMinutes);
     if (tenant.prepTimeMinutes !== undefined) {
         storeConfig.prepTimeMinutes = Number(tenant.prepTimeMinutes);
     } else if (storeConfig.prepTimeMinutes === undefined) {
@@ -1897,6 +1899,43 @@ function getEffectiveMenuScheduleTime() {
     return { dateStr: nowParts.dateStr, timeStr: nowParts.timeStr, isScheduled: false };
 }
 
+function parseClientClockToHours(clock) {
+    if (typeof clock !== 'string') return null;
+    const match = clock.trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (!match) return null;
+    const h = Number(match[1]);
+    const m = Number(match[2]);
+    if (!Number.isFinite(h) || !Number.isFinite(m) || h < 0 || h > 24 || m < 0 || m > 59) return null;
+    return h + m / 60;
+}
+
+function parseClientOperatingHoursMap(operatingHours) {
+    if (!operatingHours) return {};
+    if (typeof operatingHours === 'string') {
+        const trimmed = operatingHours.trim();
+        if (!trimmed) return {};
+        try {
+            const parsed = JSON.parse(trimmed);
+            if (Array.isArray(parsed)) {
+                const res = {};
+                for (let i = 0; i < 7; i++) res[i] = parsed;
+                return res;
+            }
+            return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch {
+            const match = trimmed.match(/(\d{1,2}:\d{2})\s*[-~至到]\s*(\d{1,2}:\d{2})/);
+            if (!match) return {};
+            const start = match[1].padStart(5, '0');
+            const end = match[2].padStart(5, '0');
+            const res = {};
+            for (let i = 0; i < 7; i++) res[i] = [{ start, end }];
+            return res;
+        }
+    }
+    if (typeof operatingHours === 'object') return operatingHours;
+    return {};
+}
+
 function isStoreClosedExpired(closedDate, nowTime = new Date(), operatingHours = null, autoOpenBeforeMinutes = 60) {
     if (!closedDate) return true;
     const match = closedDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -1905,14 +1944,7 @@ function isStoreClosedExpired(closedDate, nowTime = new Date(), operatingHours =
     const cMonth = parseInt(match[2], 10);
     const cDay = parseInt(match[3], 10);
 
-    const parsedHours = (() => {
-        if (!operatingHours) return {};
-        if (typeof operatingHours === 'string') {
-            try { return JSON.parse(operatingHours); } catch { return {}; }
-        }
-        if (typeof operatingHours === 'object') return operatingHours;
-        return {};
-    })();
+    const parsedHours = parseClientOperatingHoursMap(operatingHours);
 
     const leadMinutes = typeof autoOpenBeforeMinutes === 'number' && !isNaN(autoOpenBeforeMinutes) && autoOpenBeforeMinutes >= 0
         ? autoOpenBeforeMinutes
@@ -1923,14 +1955,20 @@ function isStoreClosedExpired(closedDate, nowTime = new Date(), operatingHours =
         const candDateUtc = new Date(Date.UTC(cYear, cMonth - 1, cDay + offset));
         const dayOfWeek = candDateUtc.getUTCDay();
         const shifts = parsedHours[dayOfWeek] || parsedHours[String(dayOfWeek)];
-        if (Array.isArray(shifts) && shifts.length > 0 && shifts[0]?.start) {
-            foundShift = {
-                candYear: candDateUtc.getUTCFullYear(),
-                candMonth: candDateUtc.getUTCMonth() + 1,
-                candDay: candDateUtc.getUTCDate(),
-                start: shifts[0].start
-            };
-            break;
+        if (Array.isArray(shifts) && shifts.length > 0) {
+            const validStarts = shifts
+                .map(s => ({ start: s?.start, hours: parseClientClockToHours(s?.start) }))
+                .filter(s => typeof s.start === 'string' && s.hours !== null)
+                .sort((a, b) => a.hours - b.hours);
+            if (validStarts.length > 0) {
+                foundShift = {
+                    candYear: candDateUtc.getUTCFullYear(),
+                    candMonth: candDateUtc.getUTCMonth() + 1,
+                    candDay: candDateUtc.getUTCDate(),
+                    start: validStarts[0].start
+                };
+                break;
+            }
         }
     }
 
@@ -1962,11 +2000,13 @@ function isStoreClosedExpired(closedDate, nowTime = new Date(), operatingHours =
 }
 
 function resolveStoreStatus(cfg = storeConfig, nowTime = new Date()) {
-    let status = cfg?.storeStatus;
+    let status = cfg?.rawStoreStatus || cfg?.storeStatus;
     if (!status) return status;
     if (typeof status === 'string' && status.startsWith('closed:')) {
         const closedDate = status.slice(7).trim();
-        const autoOpenMins = cfg?.autoOpenBeforeMinutes ?? 60;
+        const autoOpenMins = cfg?.autoOpenBeforeMinutes !== undefined && cfg?.autoOpenBeforeMinutes !== null
+            ? Number(cfg.autoOpenBeforeMinutes)
+            : 60;
         status = isStoreClosedExpired(closedDate, nowTime, cfg?.operatingHours, autoOpenMins) ? 'open' : 'closed';
     }
     return status;
@@ -2177,6 +2217,8 @@ async function initApp() {
                     features: parsed.tenant.features || [],
                     orderPrefix: parsed.tenant.orderPrefix,
                     storeStatus: parsed.tenant.storeStatus,
+                    rawStoreStatus: parsed.tenant.rawStoreStatus || parsed.tenant.storeStatus,
+                    autoOpenBeforeMinutes: parsed.tenant.autoOpenBeforeMinutes !== undefined ? Number(parsed.tenant.autoOpenBeforeMinutes) : 60,
                     prepTimeMinutes: parsed.tenant.prepTimeMinutes !== undefined ? Number(parsed.tenant.prepTimeMinutes) : 5,
                     operatingHours: parsed.tenant.parsedHours,
                     operatingShifts: parsed.tenant.operatingShifts || [],
@@ -2188,6 +2230,7 @@ async function initApp() {
                 if (typeof renderDynamicCatalog === 'function') renderDynamicCatalog();
                 renderStoreOperatingHours();
                 applyPickupConfig();
+                checkStoreStatus();
             }
         }
     } catch(e) {

@@ -1,5 +1,6 @@
 import { customerOrderConfig } from '../utils/order-domain';
 import { Env } from '../types/env';
+import { normalizeStoreStatus } from '../types/tenant';
 import { json } from '../utils/http';
 import { parseOperatingHours } from './bootstrap';
 import { createTenantRepository } from '../repositories';
@@ -18,6 +19,8 @@ export interface MarketplaceTenantItem {
   cuisineType: string;
   isOpen: boolean;
   storeStatus: 'open' | 'busy' | 'paused' | 'closed';
+  rawStoreStatus?: string;
+  autoOpenBeforeMinutes?: number;
   deliveryPolicy: string | null;
   allowDineIn: boolean;
   allowScheduledPickup: boolean;
@@ -116,15 +119,25 @@ export async function getMarketplaceTenants(request: Request, env: Env): Promise
   // 1. Check KV Edge Cache
   if (!noCache) {
     const parsed = await repo.getCachedMarketplaceCatalog();
-    if (parsed) {
-      // Refresh isOpen flag on cached response dynamically based on real-time Taiwan clock
+    const hasFreshStatuses = Array.isArray(parsed?.data) && parsed.data.every((t: MarketplaceTenantItem) => t.rawStoreStatus !== undefined || t.storeStatus !== 'closed');
+    if (parsed && hasFreshStatuses) {
+      // Refresh storeStatus and isOpen dynamically based on real-time Taiwan clock
       const now = new Date();
       const refreshedData = (parsed.data || [])
         .filter((t: MarketplaceTenantItem) => !deletedIds.has(t.tenantId))
-        .map((t: MarketplaceTenantItem) => ({
-          ...t,
-          isOpen: isStoreCurrentlyOpen(t.storeStatus, t.parsedHours, now)
-        }));
+        .map((t: MarketplaceTenantItem) => {
+          const storeStatus = normalizeStoreStatus(
+            t.rawStoreStatus ?? t.storeStatus,
+            now,
+            t.parsedHours,
+            typeof t.autoOpenBeforeMinutes === 'number' ? t.autoOpenBeforeMinutes : 60
+          );
+          return {
+            ...t,
+            storeStatus,
+            isOpen: isStoreCurrentlyOpen(storeStatus, t.parsedHours, now)
+          };
+        });
 
       return json({
         success: true,
@@ -164,7 +177,11 @@ export async function getMarketplaceTenants(request: Request, env: Env): Promise
     for (const row of rawTenants) {
       const tenantId = row.tenant_id;
       const parsedHours = parseOperatingHours(row.operating_hours, tenantId);
-      const storeStatus = (row.store_status as 'open' | 'busy' | 'paused' | 'closed') || 'open';
+      const rawStoreStatus = row.store_status || 'open';
+      const autoOpenBeforeMinutes = (row.auto_open_before_minutes !== undefined && row.auto_open_before_minutes !== null)
+        ? Number(row.auto_open_before_minutes)
+        : 60;
+      const storeStatus = normalizeStoreStatus(rawStoreStatus, now, parsedHours, autoOpenBeforeMinutes);
       const isOpen = isStoreCurrentlyOpen(storeStatus, parsedHours, now);
 
       let logoUrl = row.logo_url || null;
@@ -186,6 +203,8 @@ export async function getMarketplaceTenants(request: Request, env: Env): Promise
         cuisineType: row.cuisine_type || 'vietnamese',
         isOpen,
         storeStatus,
+        rawStoreStatus,
+        autoOpenBeforeMinutes,
         deliveryPolicy: row.delivery_policy || null,
         allowDineIn: Boolean(row.allow_dine_in),
         allowScheduledPickup: Boolean(row.allow_scheduled_pickup),
