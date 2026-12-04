@@ -2,12 +2,23 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { serveExploreDiscovery, buildRobotsTxt } from '../frontend/apps/marketplace/explore-pages.mjs';
+import {
+  serveExploreDiscovery,
+  serveExploreHomeMarkdown,
+  buildRobotsTxt,
+  acceptsMarkdown,
+  appendVaryAccept,
+  convertHtmlResponseToMarkdown,
+} from '../frontend/apps/marketplace/explore-pages.mjs';
 const source = fs.readFileSync(new URL('../functions/_middleware.js', import.meta.url), 'utf8')
-  .replace(/^import[^\n]+\n/m, '').replace('export async function', 'async function');
+  .replace(/^import[\s\S]*?from\s+['"][^'"]+['"];?\s*\n/m, '').replace('export async function', 'async function');
 async function dispatch(path, domain = 'legacy', method = 'GET', fail = false) {
   const assets = [], configs = [];
-  const sandbox = { URL, Request, Response, Headers, AbortSignal, serveExploreDiscovery, buildRobotsTxt, fetch: async (url, options) => {
+  const sandbox = {
+    URL, Request, Response, Headers, AbortSignal,
+    serveExploreDiscovery, serveExploreHomeMarkdown, buildRobotsTxt,
+    acceptsMarkdown, appendVaryAccept, convertHtmlResponseToMarkdown,
+    fetch: async (url, options) => {
     configs.push({url, options});
     if (fail) throw new Error('D1 unavailable');
     const orderUrl = domain === 'legacy' ? 'https://benmi-order.pages.dev/?tenant_id=tenant-a' : 'https://order.blabfood.app/tenant-a';
@@ -66,7 +77,11 @@ test('tenant conflict, unavailable config, assets and POST do not redirect',asyn
 });
 
 async function dispatchBrand(path, { host = 'blabfood.app', method = 'GET' } = {}) {
-  const sandbox = { URL, Request, Response, Headers, serveExploreDiscovery, buildRobotsTxt };
+  const sandbox = {
+    URL, Request, Response, Headers,
+    serveExploreDiscovery, serveExploreHomeMarkdown, buildRobotsTxt,
+    acceptsMarkdown, appendVaryAccept, convertHtmlResponseToMarkdown,
+  };
   vm.runInNewContext(source, sandbox);
   const assets = [];
   const response = await sandbox.onRequest({

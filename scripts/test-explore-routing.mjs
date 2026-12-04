@@ -2,15 +2,26 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import { test } from "node:test";
-import { serveExploreDiscovery, buildRobotsTxt } from "../frontend/apps/marketplace/explore-pages.mjs";
+import {
+  serveExploreDiscovery,
+  serveExploreHomeMarkdown,
+  buildRobotsTxt,
+  acceptsMarkdown,
+  appendVaryAccept,
+  convertHtmlResponseToMarkdown,
+} from "../frontend/apps/marketplace/explore-pages.mjs";
 
 const source = (await readFile(new URL("../functions/_middleware.js", import.meta.url), "utf8"))
-  .replace(/^import[^\n]+\n/m, "")
+  .replace(/^import[\s\S]*?from\s+['"][^'"]+['"];?\s*\n/m, "")
   .replace("export async function", "async function");
 
 async function dispatch(url) {
   let servedAsset;
-  const sandbox = { URL, Request, Response, Headers, serveExploreDiscovery, buildRobotsTxt };
+  const sandbox = {
+    URL, Request, Response, Headers,
+    serveExploreDiscovery, serveExploreHomeMarkdown, buildRobotsTxt,
+    acceptsMarkdown, appendVaryAccept, convertHtmlResponseToMarkdown,
+  };
   vm.runInNewContext(source, sandbox);
   const response = await sandbox.onRequest({
     request: new Request(url),

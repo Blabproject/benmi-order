@@ -1,4 +1,11 @@
-import { serveExploreDiscovery, buildRobotsTxt } from '../frontend/apps/marketplace/explore-pages.mjs';
+import {
+  serveExploreDiscovery,
+  serveExploreHomeMarkdown,
+  buildRobotsTxt,
+  acceptsMarkdown,
+  appendVaryAccept,
+  convertHtmlResponseToMarkdown,
+} from '../frontend/apps/marketplace/explore-pages.mjs';
 
 /**
  * Serve the marketplace on explore.blabfood.app and POS on pos.blabfood.app.
@@ -101,22 +108,57 @@ function isPosRoute(pathname) {
   return false;
 }
 
-async function serveInternalAsset(context, assetPath) {
-  const assetUrl = new URL(context.request.url);
-  assetUrl.pathname = assetPath;
-  let response = await context.env.ASSETS.fetch(new Request(assetUrl, context.request));
-  if (response.status >= 300 && response.status < 400 && response.headers.has("location")) {
-    const redirectUrl = new URL(response.headers.get("location"), context.request.url);
-    response = await context.env.ASSETS.fetch(new Request(redirectUrl, context.request));
-  }
-  const headers = new Headers(response.headers);
-  headers.set("Cache-Control", "public, max-age=0, must-revalidate");
+function isMarkdownExcluded(url) {
+  return url.hostname === POS_HOST ||
+    url.pathname === '/payment-result' ||
+    url.pathname.startsWith('/payment-result.') ||
+    url.pathname === '/staff-order' ||
+    url.pathname.startsWith('/staff-order.');
+}
 
+async function negotiateHtmlResponse(context, response, url, { skipMarkdown = false } = {}) {
+  if (!response || skipMarkdown || isMarkdownExcluded(url)) return response;
+  const contentType = (response.headers.get('Content-Type') || '').toLowerCase();
+  if (!contentType.startsWith('text/html')) return response;
+
+  if (acceptsMarkdown(context.request)) {
+    return convertHtmlResponseToMarkdown(context.request, response, { url: url.href });
+  }
+
+  const headers = new Headers(response.headers);
+  appendVaryAccept(headers);
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
     headers,
   });
+}
+
+async function serveInternalAsset(context, assetPath, { skipMarkdown = false } = {}) {
+  const url = new URL(context.request.url);
+  const assetUrl = new URL(context.request.url);
+  assetUrl.pathname = assetPath;
+  const wantsMarkdown = !skipMarkdown && !isMarkdownExcluded(url) && acceptsMarkdown(context.request);
+  const assetHeaders = new Headers(context.request.headers);
+  if (wantsMarkdown) assetHeaders.set('Accept', 'text/html');
+  const assetInit = wantsMarkdown && context.request.method === 'HEAD'
+    ? { method: 'GET', headers: assetHeaders }
+    : { headers: assetHeaders };
+
+  let response = await context.env.ASSETS.fetch(new Request(assetUrl, new Request(context.request, assetInit)));
+  if (response.status >= 300 && response.status < 400 && response.headers.has("location")) {
+    const redirectUrl = new URL(response.headers.get("location"), context.request.url);
+    response = await context.env.ASSETS.fetch(new Request(redirectUrl, new Request(context.request, assetInit)));
+  }
+  const headers = new Headers(response.headers);
+  headers.set("Cache-Control", "public, max-age=0, must-revalidate");
+
+  const assetResponse = new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+  return negotiateHtmlResponse(context, assetResponse, url, { skipMarkdown });
 }
 
 export async function onRequest(context) {
@@ -158,7 +200,7 @@ export async function onRequest(context) {
   // The embedded staff menu uses the shared customer document on the POS host.
   if (url.hostname === POS_HOST && url.searchParams.get('mode') === 'staff' &&
       ['/', '/index.html'].includes(url.pathname) && ['GET', 'HEAD'].includes(context.request.method)) {
-    return serveInternalAsset(context, '/');
+    return serveInternalAsset(context, '/', { skipMarkdown: true });
   }
 
   if (url.hostname === ORDER_HOST && ['GET', 'HEAD'].includes(context.request.method)) {
@@ -173,13 +215,20 @@ export async function onRequest(context) {
 
   // 1. Explore Marketplace routing: explore.blabfood.app -> /marketplace
   if (url.hostname === EXPLORE_HOST && (url.pathname === "/" || url.pathname === "/index.html")) {
+    if (['GET', 'HEAD'].includes(context.request.method) && acceptsMarkdown(context.request)) {
+      return serveExploreHomeMarkdown(context, url);
+    }
     return serveInternalAsset(context, "/marketplace");
   }
 
   // 2. POS Dashboard routing: pos.blabfood.app -> /orders
   if (url.hostname === POS_HOST && isPosRoute(url.pathname)) {
-    return serveInternalAsset(context, "/orders");
+    return serveInternalAsset(context, "/orders", { skipMarkdown: true });
   }
 
-  return context.next();
+  const wantsMarkdown = !isMarkdownExcluded(url) && acceptsMarkdown(context.request);
+  const nextResponse = wantsMarkdown && context.request.method === 'HEAD'
+    ? await context.next(new Request(context.request.url, { method: 'GET', headers: context.request.headers }))
+    : await context.next();
+  return negotiateHtmlResponse(context, nextResponse, url);
 }

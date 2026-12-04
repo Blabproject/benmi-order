@@ -1,3 +1,19 @@
+import {
+  CONTENT_SIGNAL_DIRECTIVE as MARKDOWN_CONTENT_SIGNAL,
+  acceptsMarkdown,
+  appendVaryAccept,
+  buildMarkdownFrontmatter,
+  convertHtmlResponseToMarkdown,
+  createMarkdownResponse,
+} from '../../shared/markdown/markdown-negotiation.mjs';
+
+export {
+  acceptsMarkdown,
+  appendVaryAccept,
+  convertHtmlResponseToMarkdown,
+  createMarkdownResponse,
+};
+
 const exploreHost = 'explore.blabfood.app';
 const previewHost = /^[a-z0-9-]+\.benmi-order\.pages\.dev$/;
 const directoryPath = '/stores';
@@ -85,29 +101,48 @@ function documentHtml({ locale, title, description, origin, path, content, struc
 </html>`;
 }
 
-function renderStore(store, origin, requestedId) {
+function buildStoreModel(store, origin, requestedId) {
   if (store?.tenantId !== requestedId || !store.brandName || !store.storeAddress) throw new Error('Invalid public store');
   const orderUrl = httpsUrl(store.orderUrl);
   if (!orderUrl || !orderHosts.has(orderUrl.hostname)) throw new Error('Invalid public order URL');
   const locale = Object.hasOwn(copy, store.locale) ? store.locale : 'zh-TW';
   const strings = copy[locale];
   const path = storePath(store.tenantId);
+  const canonicalUrl = new URL(path, origin).href;
   const title = `${store.brandName}｜${strings.summary}`;
   const description = `${store.brandName} · ${store.storeAddress} · ${strings.summary}`;
   const logoUrl = httpsUrl(store.logoUrl, origin);
   const openingHoursSpecification = [];
-  const hoursRows = strings.days.flatMap((label, day) => {
+  const weeklyHourEntries = [];
+  for (let day = 0; day < strings.days.length; day++) {
+    const label = strings.days[day];
     const ranges = store.weeklyHours?.[day] || [];
-    if (ranges.length === 0) return [];
+    if (ranges.length === 0) continue;
     for (const { start, end } of ranges) {
       openingHoursSpecification.push({
         '@type': 'OpeningHoursSpecification', dayOfWeek: schemaDays[day],
         opens: start, closes: end === '24:00' ? '23:59' : end,
       });
     }
-    const times = ranges.map(({ start, end }) => `${escapeMarkup(start)}–${escapeMarkup(end)}`).join(', ');
-    return [`<li><span>${label}</span><span>${times}</span></li>`];
-  });
+    weeklyHourEntries.push({
+      label,
+      times: ranges.map(({ start, end }) => `${start}–${end}`).join(', '),
+    });
+  }
+  return {
+    locale, strings, path, canonicalUrl, title, description, logoUrl,
+    orderUrl, openingHoursSpecification, weeklyHourEntries,
+  };
+}
+
+function renderStore(store, origin, requestedId) {
+  const {
+    locale, strings, path, title, description, logoUrl,
+    orderUrl, openingHoursSpecification, weeklyHourEntries,
+  } = buildStoreModel(store, origin, requestedId);
+  const hoursRows = weeklyHourEntries.map(({ label, times }) =>
+    `<li><span>${label}</span><span>${escapeMarkup(times)}</span></li>`,
+  );
   const hours = hoursRows.length
     ? `<ul class="hours-list">${hoursRows.join('')}</ul>`
     : store.hoursText ? `<p class="hours-text">${escapeMarkup(store.hoursText)}</p>` : '';
@@ -134,6 +169,37 @@ function renderStore(store, origin, requestedId) {
   </main>` });
 }
 
+function renderStoreMarkdown(store, origin, requestedId) {
+  const {
+    strings, canonicalUrl, title, description, logoUrl, orderUrl, weeklyHourEntries,
+  } = buildStoreModel(store, origin, requestedId);
+  const directoryUrl = new URL(directoryPath, origin).href;
+  const parts = [
+    buildMarkdownFrontmatter({
+      title,
+      description,
+      url: canonicalUrl,
+      image: logoUrl ? logoUrl.href : '',
+    }),
+    `[← ${strings.directory}](${directoryUrl})`,
+    `# ${store.brandName}`,
+    store.storeAddress,
+    `[${strings.order}](${orderUrl.href})`,
+  ];
+
+  if (weeklyHourEntries.length > 0) {
+    parts.push(`## ${strings.hours}\n\n${weeklyHourEntries.map(({ label, times }) => `- **${label}**: ${times}`).join('\n')}`);
+  } else if (store.hoursText) {
+    parts.push(`## ${strings.hours}\n\n${store.hoursText}`);
+  }
+
+  if (Array.isArray(store.menuPreview) && store.menuPreview.length > 0) {
+    parts.push(`## ${strings.menu}\n\n${store.menuPreview.map(name => `- ${name}`).join('\n')}`);
+  }
+
+  return `${parts.filter(Boolean).join('\n\n')}\n`;
+}
+
 function renderDirectory(stores, page, origin) {
   const offset = (page - 1) * pageSize;
   const links = stores.slice(offset, offset + pageSize).map(store => `<li>
@@ -153,6 +219,93 @@ function renderDirectory(stores, page, origin) {
   });
 }
 
+function renderDirectoryMarkdown(stores, page, origin) {
+  const offset = (page - 1) * pageSize;
+  const pageStores = stores.slice(offset, offset + pageSize);
+  const title = page === 1 ? '店家目錄｜Blab 美食探索' : `店家目錄 · 第 ${page} 頁｜Blab 美食探索`;
+  const description = '查看 Blab 美食探索的店家地址、營業時間與菜單。';
+  const canonicalUrl = new URL(directoryPagePath(page), origin).href;
+
+  const parts = [
+    buildMarkdownFrontmatter({ title, description, url: canonicalUrl }),
+    '# 店家目錄',
+  ];
+
+  if (pageStores.length > 0) {
+    parts.push(
+      pageStores.map(store =>
+        `- [${store.brandName}](${new URL(storePath(store.tenantId), origin).href}) — ${store.storeAddress}`
+      ).join('\n'),
+    );
+  } else {
+    parts.push('目前沒有公開的店家資料。');
+  }
+
+  const navLinks = [];
+  if (page > 1) navLinks.push(`[← 上一頁](${new URL(directoryPagePath(page - 1), origin).href})`);
+  if (offset + pageSize < stores.length) navLinks.push(`[下一頁 →](${new URL(directoryPagePath(page + 1), origin).href})`);
+  if (navLinks.length > 0) parts.push(navLinks.join(' | '));
+
+  return `${parts.join('\n\n')}\n`;
+}
+
+/**
+ * Renders a clean Markdown overview for the Explore Marketplace root (`explore.blabfood.app/`).
+ */
+export async function serveExploreHomeMarkdown(context, url) {
+  const production = url.hostname === exploreHost;
+  const origin = production ? `https://${exploreHost}` : url.origin;
+  const canonicalUrl = new URL('/', origin).href;
+  const directoryUrl = new URL(directoryPath, origin).href;
+  const parts = [
+    buildMarkdownFrontmatter({
+      title: 'Blab 美食探索 | 多店家線上點餐平台',
+      description: '探索全台 Blab 平台合作優質餐廳、越式法國麵包、台式小吃、點心炸物，支援地圖導航、GPS 距離計算與即時線上點餐。',
+      url: canonicalUrl,
+    }),
+    '# Blab 美食探索',
+    '探索全台 Blab 平台合作優質餐廳、越式法國麵包、台式小吃、點心炸物，支援即時查看營業狀態與線上點餐。',
+    `[瀏覽完整店家目錄](${directoryUrl})`,
+  ];
+
+  if (typeof context.env?.PUBLIC_EXPLORE_API?.fetch === 'function') {
+    try {
+      const workerOrigin = production
+        ? 'https://benmi-worker-official.thuanmnc.workers.dev'
+        : 'https://platform-worker-staging.thuanmnc.workers.dev';
+      const upstream = await context.env.PUBLIC_EXPLORE_API.fetch(new Request(new URL(apiPath, workerOrigin), {
+        signal: AbortSignal.timeout(3000),
+      }));
+      const environment = production ? 'production' : 'staging';
+      if (upstream.ok && upstream.headers.get('X-Explore-Environment') === environment) {
+        const data = await upstream.json();
+        if (Array.isArray(data.stores) && data.stores.length > 0) {
+          const validStores = data.stores
+            .filter(store => typeof store?.tenantId === 'string' && /^[a-zA-Z0-9_-]+$/.test(store.tenantId))
+            .slice(0, 20);
+          if (validStores.length > 0) {
+            parts.push(
+              `## 合作店家\n\n${validStores.map(store =>
+                `- [${store.brandName}](${new URL(storePath(store.tenantId), origin).href}) — ${store.storeAddress}`
+              ).join('\n')}`,
+            );
+          }
+        }
+      }
+    } catch {
+      // Fall back to static marketplace overview when the directory binding is unavailable.
+    }
+  }
+
+  return createMarkdownResponse(`${parts.join('\n\n')}\n`, {
+    'Cache-Control': 'public, max-age=0, must-revalidate',
+    ...(!production ? { 'X-Robots-Tag': 'noindex' } : {}),
+  }, {
+    head: context.request.method === 'HEAD',
+    contentSignal: MARKDOWN_CONTENT_SIGNAL,
+  });
+}
+
 export async function serveExploreDiscovery(context, url) {
   const production = url.hostname === exploreHost;
   if (!production && !previewHost.test(url.hostname)) return null;
@@ -160,15 +313,28 @@ export async function serveExploreDiscovery(context, url) {
   if (pathname !== '/robots.txt' && pathname !== '/sitemap.xml' &&
       pathname !== directoryPath && !pathname.startsWith(`${directoryPath}/`)) return null;
 
-  const respond = (body, contentType, status = 200, headers = {}) => new Response(
-    context.request.method === 'HEAD' ? null : body,
-    { status, headers: {
+  const wantsMarkdown = acceptsMarkdown(context.request);
+  const respond = (body, contentType, status = 200, headers = {}) => {
+    const responseHeaders = new Headers({
       'Content-Type': `${contentType}; charset=utf-8`,
       'Cache-Control': 'no-store',
       ...(!production ? { 'X-Robots-Tag': 'noindex' } : {}),
       ...headers,
-    } },
-  );
+    });
+    if (contentType === 'text/html') appendVaryAccept(responseHeaders);
+    return new Response(
+      context.request.method === 'HEAD' ? null : body,
+      { status, headers: responseHeaders },
+    );
+  };
+  const respondMarkdown = (markdown, extraHeaders = {}) => createMarkdownResponse(markdown, {
+    'Cache-Control': 'no-store',
+    ...(!production ? { 'X-Robots-Tag': 'noindex' } : {}),
+    ...extraHeaders,
+  }, {
+    head: context.request.method === 'HEAD',
+    contentSignal: MARKDOWN_CONTENT_SIGNAL,
+  });
   const notFound = () => respond('找不到店家頁面。', 'text/plain', 404);
 
   if (context.request.method !== 'GET' && context.request.method !== 'HEAD') {
@@ -206,7 +372,11 @@ export async function serveExploreDiscovery(context, url) {
     if (tenantId && upstream.status === 404) return notFound();
     if (!upstream.ok) throw new Error(`Explore API HTTP ${upstream.status}`);
     const data = await upstream.json();
-    if (tenantId) return respond(renderStore(data.store, origin, tenantId), 'text/html');
+    if (tenantId) {
+      return wantsMarkdown
+        ? respondMarkdown(renderStoreMarkdown(data.store, origin, tenantId))
+        : respond(renderStore(data.store, origin, tenantId), 'text/html');
+    }
     if (!Array.isArray(data.stores) || data.stores.some(store =>
       typeof store?.tenantId !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(store.tenantId))) {
       throw new Error('Invalid store directory');
@@ -221,7 +391,9 @@ export async function serveExploreDiscovery(context, url) {
     }
     if (page > Math.max(1, Math.ceil(data.stores.length / pageSize))) return notFound();
     const emptyHeaders = data.stores.length === 0 ? { 'X-Robots-Tag': 'noindex' } : {};
-    return respond(renderDirectory(data.stores, page, origin), 'text/html', 200, emptyHeaders);
+    return wantsMarkdown
+      ? respondMarkdown(renderDirectoryMarkdown(data.stores, page, origin), emptyHeaders)
+      : respond(renderDirectory(data.stores, page, origin), 'text/html', 200, emptyHeaders);
   } catch (error) {
     console.error('[ExploreDiscovery] Public page unavailable', { pathname, error });
     return respond('暫時無法取得店家資料，請稍後再試。', 'text/plain', 503, { 'Retry-After': '60' });
