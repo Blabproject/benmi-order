@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { serveExploreDiscovery } from '../frontend/apps/marketplace/explore-pages.mjs';
+import { serveExploreDiscovery, buildRobotsTxt } from '../frontend/apps/marketplace/explore-pages.mjs';
 const source = fs.readFileSync(new URL('../functions/_middleware.js', import.meta.url), 'utf8')
   .replace(/^import[^\n]+\n/m, '').replace('export async function', 'async function');
 async function dispatch(path, domain = 'legacy', method = 'GET', fail = false) {
   const assets = [], configs = [];
-  const sandbox = { URL, Request, Response, Headers, AbortSignal, serveExploreDiscovery, fetch: async (url, options) => {
+  const sandbox = { URL, Request, Response, Headers, AbortSignal, serveExploreDiscovery, buildRobotsTxt, fetch: async (url, options) => {
     configs.push({url, options});
     if (fail) throw new Error('D1 unavailable');
     const orderUrl = domain === 'legacy' ? 'https://benmi-order.pages.dev/?tenant_id=tenant-a' : 'https://order.blabfood.app/tenant-a';
@@ -66,7 +66,7 @@ test('tenant conflict, unavailable config, assets and POST do not redirect',asyn
 });
 
 async function dispatchBrand(path, { host = 'blabfood.app', method = 'GET' } = {}) {
-  const sandbox = { URL, Request, Response, Headers, serveExploreDiscovery };
+  const sandbox = { URL, Request, Response, Headers, serveExploreDiscovery, buildRobotsTxt };
   vm.runInNewContext(source, sandbox);
   const assets = [];
   const response = await sandbox.onRequest({
@@ -115,10 +115,20 @@ test('brand routing defers checkout and callbacks to existing routes', async () 
 });
 
 test('brand discovery serves text and XML with the canonical homepage URL', async () => {
-  const { response: robots } = await dispatchBrand('/robots.txt');
-  assert.equal(robots.status, 200);
-  assert.match(robots.headers.get('content-type'), /^text\/plain/);
-  assert.match(await robots.text(), /^User-agent: \*\nAllow: \/\nSitemap: https:\/\/blabfood\.app\/sitemap\.xml\n$/);
+  for (const host of ['blabfood.app', 'www.blabfood.app']) {
+    const { response: robots } = await dispatchBrand('/robots.txt', { host });
+    assert.equal(robots.status, 200);
+    assert.match(robots.headers.get('content-type'), /^text\/plain/);
+    assert.equal(robots.headers.get('cache-control'), 'public, max-age=0, must-revalidate');
+    assert.equal(
+      await robots.text(),
+      'User-agent: *\nContent-Signal: ai-train=yes, search=yes, ai-input=yes\nAllow: /\nSitemap: https://blabfood.app/sitemap.xml\n',
+    );
+  }
+  const { response: robotsHead } = await dispatchBrand('/robots.txt', { method: 'HEAD' });
+  assert.equal(robotsHead.status, 200);
+  assert.match(robotsHead.headers.get('content-type'), /^text\/plain/);
+  assert.equal(await robotsHead.text(), '');
 
   const { response: sitemap } = await dispatchBrand('/sitemap.xml');
   assert.equal(sitemap.status, 200);

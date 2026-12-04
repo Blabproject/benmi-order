@@ -1,4 +1,4 @@
-import { serveExploreDiscovery } from '../frontend/apps/marketplace/explore-pages.mjs';
+import { serveExploreDiscovery, buildRobotsTxt } from '../frontend/apps/marketplace/explore-pages.mjs';
 
 /**
  * Serve the marketplace on explore.blabfood.app and POS on pos.blabfood.app.
@@ -127,8 +127,11 @@ export async function onRequest(context) {
   if (BRAND_HOSTS.has(url.hostname) && ['GET', 'HEAD'].includes(context.request.method)) {
     const head = context.request.method === 'HEAD';
     if (url.pathname === '/robots.txt') {
-      return new Response(head ? null : `User-agent: *\nAllow: /\nSitemap: ${BRAND_ORIGIN}/sitemap.xml\n`, {
-        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      return new Response(head ? null : buildRobotsTxt(`${BRAND_ORIGIN}/sitemap.xml`), {
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'public, max-age=0, must-revalidate',
+        },
       });
     }
     if (url.pathname === '/sitemap.xml') {

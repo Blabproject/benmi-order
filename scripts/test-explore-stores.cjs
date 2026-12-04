@@ -147,7 +147,9 @@ test('Pages renders public store fields, matching schema, and order links withou
   assert.equal(requests.at(-1).hostname, 'platform-worker-staging.thuanmnc.workers.dev');
   assert.match(await preview.text(), /staging\.benmi-order\.pages\.dev\/\?tenant_id=branch-b/);
   assert.equal((await pages('/sitemap.xml', { origin: previewOrigin })).status, 404);
-  assert.doesNotMatch(await (await pages('/robots.txt', { origin: previewOrigin })).text(), /Sitemap:/);
+  const previewRobots = await (await pages('/robots.txt', { origin: previewOrigin })).text();
+  assert.equal(previewRobots, 'User-agent: *\nContent-Signal: ai-train=yes, search=yes, ai-input=yes\nAllow: /\n');
+  assert.doesNotMatch(previewRobots, /Sitemap:/);
   assert.equal(await (await pages('/sitemap.xml', { origin: 'https://order.blabfood.app' })).text(), 'existing routes');
 });
 
@@ -186,7 +188,10 @@ test('1,000 eligible stores produce a single-fetch sitemap and 50 crawlable stor
   } });
   const robots = await pages('/robots.txt');
   assert.match(robots.headers.get('content-type'), /^text\/plain/);
-  assert.match(await robots.text(), /Sitemap: https:\/\/explore\.blabfood\.app\/sitemap\.xml/);
+  assert.equal(
+    await robots.text(),
+    'User-agent: *\nContent-Signal: ai-train=yes, search=yes, ai-input=yes\nAllow: /\nSitemap: https://explore.blabfood.app/sitemap.xml\n',
+  );
   assert.equal(requestCount, 0);
   const sitemap = await pages('/sitemap.xml');
   assert.equal(sitemap.status, 200);

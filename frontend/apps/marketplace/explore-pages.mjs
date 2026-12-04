@@ -8,6 +8,16 @@ const orderHosts = new Set([
   'dev.benmi-order.pages.dev', 'staging.benmi-order.pages.dev',
 ]);
 const schemaDays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const CONTENT_SIGNAL_DIRECTIVE = 'Content-Signal: ai-train=yes, search=yes, ai-input=yes';
+
+/**
+ * Builds a robots.txt payload with Content Signals and an optional sitemap directive.
+ */
+export function buildRobotsTxt(sitemapUrl) {
+  const lines = ['User-agent: *', CONTENT_SIGNAL_DIRECTIVE, 'Allow: /'];
+  if (sitemapUrl) lines.push(`Sitemap: ${sitemapUrl}`);
+  return `${lines.join('\n')}\n`;
+}
 const copy = {
   'zh-TW': {
     directory: '店家目錄', hours: '營業時間', menu: '菜單精選', order: '線上點餐',
@@ -165,8 +175,7 @@ export async function serveExploreDiscovery(context, url) {
     return respond('Method not allowed', 'text/plain', 405, { Allow: 'GET, HEAD' });
   }
   if (pathname === '/robots.txt') {
-    const sitemap = production ? `Sitemap: https://${exploreHost}/sitemap.xml\n` : '';
-    return respond(`User-agent: *\nAllow: /\n${sitemap}`, 'text/plain');
+    return respond(buildRobotsTxt(production ? `https://${exploreHost}/sitemap.xml` : null), 'text/plain');
   }
   if (pathname === '/sitemap.xml' && !production) return notFound();
 
