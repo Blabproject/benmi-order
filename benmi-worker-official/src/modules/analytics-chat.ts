@@ -1161,7 +1161,7 @@ function buildSystemPrompt(
     '- Read-only analytics using the provided analytics tools (revenue, order counts, cancel rates, top/slow items & toppings, period comparisons, hourly traffic, payment methods).',
     '- You DO NOT have permission or any tool here to edit item prices/names, add/delete items, modify/cancel orders, issue refunds, or change store settings.',
     'Rules:',
-    '1. OUT-OF-SCOPE REQUESTS: If the user asks you to edit prices, rename items, delete/create items, cancel orders, or change settings, politely decline, state clearly that it is outside your permissions, and guide them to Menu Management / Live Orders / System Settings.',
+    '1. OUT-OF-SCOPE REQUESTS: You ONLY assist with this store\'s sales analytics and authorized menu stock updates. You MUST politely refuse BOTH unsupported POS edits (edit prices, rename items, delete/create items, cancel orders, change settings) AND any unrelated/non-store requests (such as programming/code, cryptography, math homework, essays, trivia, or general entertainment). Never fulfill off-topic requests; state your store-operations scope clearly.',
     `   ${refusalExample}`,
     '2. GREETINGS / CAPABILITY QUESTIONS: For greetings or "what can you do?" questions, reply directly without calling any tool.',
     '3. ANALYTICS QUESTIONS: Only call analytics tools when numbers are actually requested. Never invent or extrapolate numbers.',
@@ -1442,16 +1442,25 @@ export async function handleAnalyticsChat(
     brandName,
   });
 
-  if (clefResult.safetyBlocked) {
-    const blockedReply =
-      replyLocale === 'vi'
-        ? 'Xin lỗi, yêu cầu này không hợp lệ hoặc vượt quá phạm vi trợ lý vận hành cửa hàng. Tôi chỉ hỗ trợ xem báo cáo doanh thu và đề xuất bật/tắt hết món được cấp phép.'
-        : '抱歉，此請求不符合安全規範或超出門市營運助手的服務範圍。我僅能協助查詢營收報表以及建立授權的餐點售完／恢復供應確認卡。';
+  if (clefResult.safetyBlocked || clefResult.intent === 'out_of_scope') {
+    const scopeHintVi = writeEnabled
+      ? 'Tôi chỉ hỗ trợ xem báo cáo doanh thu, phân tích bán hàng và đề xuất bật/tắt hết món được cấp phép cho cửa hàng.'
+      : 'Tôi chỉ hỗ trợ xem báo cáo doanh thu và phân tích bán hàng cho cửa hàng.';
+    const scopeHintZh = writeEnabled
+      ? '我僅能協助查詢門市營收報表、銷售分析，以及建立授權的餐點售完／恢復供應確認卡。'
+      : '我僅能協助查詢門市營收報表與銷售分析。';
+    const directRejectReply = clefResult.safetyBlocked
+      ? replyLocale === 'vi'
+        ? `Xin lỗi, yêu cầu này không hợp lệ hoặc vượt quá phạm vi trợ lý vận hành cửa hàng. ${scopeHintVi}`
+        : `抱歉，此請求不符合安全規範或超出門市營運助手的服務範圍。${scopeHintZh}`
+      : replyLocale === 'vi'
+        ? `Xin lỗi, tôi là trợ lý vận hành cửa hàng nên không thể hỗ trợ các yêu cầu ngoài phạm vi kinh doanh (như lập trình, kiến thức chung hoặc nội dung khác). ${scopeHintVi}`
+        : `抱歉，我是門市營運助手，無法協助處理與門市營運無關的請求（例如撰寫程式、一般知識或其他非營運問題）。${scopeHintZh}`;
     return json(
       {
         ok: true,
         session_id: sessionId,
-        reply: blockedReply,
+        reply: directRejectReply,
         highlights: [],
         tools_used: [],
         model_used: '@cf/cloudflare/clef-flash',

@@ -4,6 +4,7 @@ export type PosAssistantIntent =
   | 'analytics_read'
   | 'stock_write'
   | 'unsupported_write'
+  | 'out_of_scope'
   | 'chitchat'
   | 'prompt_injection';
 
@@ -26,6 +27,7 @@ const VALID_INTENTS: ReadonlySet<string> = new Set([
   'analytics_read',
   'stock_write',
   'unsupported_write',
+  'out_of_scope',
   'chitchat',
 ]);
 
@@ -215,13 +217,15 @@ export async function classifyPosAssistantIntent(
           instructions: 'Classify the store owner message into the single best intent category.',
           criteria: {
             analytics_read:
-              'Asking for revenue trends, order counts, cancel rate, hot or slow menu items, period comparisons, peak hours, or payment breakdowns.',
+              'Asking for store sales revenue, order counts, cancel rate, hot or slow menu items, period comparisons, peak hours, or payment breakdowns.',
             stock_write:
               'Asking to mark one item, multiple items, or a category as sold out / out of stock, or back in stock / available again.',
             unsupported_write:
               'Asking to change item prices, rename items, create or delete menu items, edit/cancel/refund orders, change store hours/settings, or manage accounts.',
+            out_of_scope:
+              'Requests or questions unrelated to restaurant/store operations, POS management, menu/stock, or sales analytics (such as writing software/code, cryptography, math homework, essays, translation, trivia, or general entertainment).',
             chitchat:
-              'Greetings, thanks, asking what the assistant can do, or general conversation not requesting store data or stock edits.',
+              'Brief greetings, thanks, or asking what this store assistant can do.',
           },
         },
         injection: {
@@ -270,7 +274,11 @@ export async function classifyPosAssistantIntent(
       };
     }
 
-    if (parsed.intent === 'unsupported_write' || parsed.intent === 'chitchat') {
+    if (
+      parsed.intent === 'unsupported_write' ||
+      parsed.intent === 'out_of_scope' ||
+      parsed.intent === 'chitchat'
+    ) {
       return {
         intent: parsed.intent,
         confidence: parsed.confidence,

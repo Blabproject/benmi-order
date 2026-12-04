@@ -585,6 +585,92 @@ test('Clef gatekeeper enforces confidence threshold, injection block, and fallba
   assert.deepEqual(injBody.tools_used, []);
 });
 
+test('Clef out_of_scope rejects unrelated requests without calling generative LLM', async () => {
+  const parsedOutOfScope = parseClefResponse({
+    answers: {
+      intent: {
+        choice: 'out_of_scope',
+        probabilities: { out_of_scope: 0.94, chitchat: 0.04, analytics_read: 0.02 },
+        confidence: 0.94,
+      },
+      injection: { noul: 0.03 },
+    },
+  });
+  assert.equal(parsedOutOfScope.intent, 'out_of_scope');
+  assert.equal(parsedOutOfScope.confidence, 0.94);
+  assert.equal(parsedOutOfScope.injectionFlag, false);
+
+  let capturedCriteria = null;
+  const clefClass = await classifyPosAssistantIntent(
+    {
+      AI: {
+        async run(_model, payload) {
+          capturedCriteria = payload?.questions?.intent?.criteria || null;
+          return {
+            answers: {
+              intent: { choice: 'out_of_scope', confidence: 0.95 },
+              injection: { noul: 0.01 },
+            },
+          };
+        },
+      },
+    },
+    'write me a RSA 256 decryption feature',
+    { writeEnabled: true, brandName: 'BLAB Demo' }
+  );
+  assert.ok(capturedCriteria && typeof capturedCriteria.out_of_scope === 'string');
+  assert.equal(clefClass.intent, 'out_of_scope');
+  assert.equal(clefClass.allowReadTools, false);
+  assert.equal(clefClass.allowStockTools, false);
+  assert.equal(clefClass.safetyBlocked, false);
+
+  const { env } = createAnalyticsFixture();
+  let generativeCalled = false;
+  env.AI = {
+    async run(model) {
+      if (model === '@cf/cloudflare/clef-flash') {
+        return {
+          answers: {
+            intent: { choice: 'out_of_scope', confidence: 0.95 },
+            injection: { noul: 0.01 },
+          },
+        };
+      }
+      generativeCalled = true;
+      return { response: 'should not answer RSA 256' };
+    },
+  };
+
+  const res = await handleAnalyticsChat(
+    new Request('https://example.com/api/analytics/chat?tenant_id=blab_demo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        session_id: 'sess_oos',
+        message: 'write me a RSA 256 decryption feature',
+        locale: 'vi',
+      }),
+    }),
+    env,
+    {
+      tenantId: 'blab_demo',
+      brandName: 'BLAB Demo',
+      locale: 'vi',
+      features: ['ai_analytics_assistant'],
+      aiAssistantWriteEnabled: false,
+    }
+  );
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(generativeCalled, false);
+  assert.equal(body.clef_intent, 'out_of_scope');
+  assert.equal(body.model_used, '@cf/cloudflare/clef-flash');
+  assert.deepEqual(body.tools_used, []);
+  assert.deepEqual(body.highlights, []);
+  assert.match(body.reply, /ngoài phạm vi kinh doanh/i);
+  assert.equal(await env.ORDER_STATE.get('analytics:chat:blab_demo:sess_oos'), null);
+});
+
 test('Clef stock_write requires store toggle aiAssistantWriteEnabled', async () => {
   const { env } = createAnalyticsFixture();
   let capturedToolsCount = -1;
