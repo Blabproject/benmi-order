@@ -438,10 +438,12 @@ function ensureParsedOperatingHours(raw) {
 }
 
 async function loadStoreStatus() {
+  const tenantId = getTenantIdFromUrl();
   try {
-    const res = await _settingsApiFetch(`${WORKER_BASE}/api/config?tenant_id=${getTenantIdFromUrl()}&_t=${Date.now()}`);
+    const res = await _settingsApiFetch(`${WORKER_BASE}/api/config?tenant_id=${tenantId}&_t=${Date.now()}`);
     if (res.ok) {
       const data = await res.json();
+      if (getTenantIdFromUrl() !== tenantId) return;
       if (data.rawStoreStatus || data.storeStatus) {
         rawStoreStatus = data.rawStoreStatus || data.storeStatus;
         currentStoreStatus = data.storeStatus || rawStoreStatus;
@@ -480,6 +482,9 @@ async function loadStoreStatus() {
       }
       storeOperatingHours = ensureParsedOperatingHours(data.operatingHours);
       storeScheduleRevision = data.scheduleRevision;
+      if (data.features && typeof data.allowDineIn === "boolean") {
+        window.syncLiveDiningFilter?.(data.allowDineIn, currentTenantFeatures);
+      }
     }
   } catch (e) {
     console.error("loadStoreStatus error:", e);
@@ -489,7 +494,6 @@ async function loadStoreStatus() {
   renderAutoOpenBeforeMinutesUI(currentAutoOpenBeforeMinutes);
   renderPaymentMethodsSetting(currentPaymentMethods, isLinePayConfigured);
   try {
-    const tenantId = typeof getTenantIdFromUrl === 'function' ? getTenantIdFromUrl() : '';
     if (tenantId) {
       fetch(`${WORKER_BASE}/api/payments/config?tenant_id=${encodeURIComponent(tenantId)}`)
         .then(r => r.ok ? r.json() : null)
@@ -505,9 +509,6 @@ async function loadStoreStatus() {
         .catch(() => {});
     }
   } catch (_) {}
-  if (typeof updateDiningFilterStats === "function" && typeof orders !== "undefined") {
-    updateDiningFilterStats(orders);
-  }
   if (typeof posHistoryController !== "undefined") posHistoryController?.syncContext();
   if (typeof window.syncMenuScheduleEntryButtonVisibility === "function") {
     window.syncMenuScheduleEntryButtonVisibility();
@@ -582,6 +583,7 @@ async function loadOperatingHours() {
     const res = await _settingsApiFetch(`${WORKER_BASE}/api/config?tenant_id=${tenantId}&_t=${Date.now()}`);
     if (res.ok) {
       const data = await res.json();
+      if (getTenantIdFromUrl() !== tenantId) return;
       storeOperatingHours = ensureParsedOperatingHours(data.operatingHours);
       storeScheduleRevision = data.scheduleRevision;
       storeOperatingShifts = Array.isArray(data.operatingShifts) && data.operatingShifts.length > 0
@@ -612,6 +614,9 @@ async function loadOperatingHours() {
       if (data.features) {
         currentTenantFeatures = Array.isArray(data.features) ? data.features : (typeof data.features === 'string' ? JSON.parse(data.features) : []);
         window.currentTenantFeatures = currentTenantFeatures;
+        if (typeof data.allowDineIn === "boolean") {
+          window.syncLiveDiningFilter?.(data.allowDineIn, currentTenantFeatures);
+        }
       }
       if (data.autoOpenBeforeMinutes !== undefined) {
         currentAutoOpenBeforeMinutes = Number(data.autoOpenBeforeMinutes);
@@ -867,21 +872,22 @@ function onDineInModeChange(isAllowed) {
 }
 
 async function saveDineInSetting() {
+  const tenantId = getTenantIdFromUrl();
+  const diningAllowed = allowDineIn;
   const btn = document.getElementById("btn-save-dinein-setting");
   const oldText = btn ? btn.innerText : "";
   if (btn) { btn.innerText = t("saving"); btn.disabled = true; }
   try {
-    const res = await _settingsApiFetch(`${WORKER_BASE}/api/config?tenant_id=${getTenantIdFromUrl()}`, {
+    const res = await _settingsApiFetch(`${WORKER_BASE}/api/config?tenant_id=${tenantId}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ allowDineIn: allowDineIn })
+      body: JSON.stringify({ allowDineIn: diningAllowed })
     });
     if (!res.ok) throw new Error("API returned " + res.status);
-    window.allowDineIn = allowDineIn;
+    if (getTenantIdFromUrl() !== tenantId) return;
+    window.allowDineIn = diningAllowed;
+    window.syncLiveDiningFilter?.(diningAllowed);
     if (typeof posHistoryController !== "undefined") posHistoryController?.syncContext();
-    if (typeof updateDiningFilterStats === "function" && typeof orders !== "undefined") {
-      updateDiningFilterStats(orders);
-    }
     alert(t("dineInSaveSuccess") || t("saveSuccess"));
   } catch (e) {
     alert((t("dineInSaveFail") || t("saveFail")) + e.message);

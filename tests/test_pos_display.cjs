@@ -61,7 +61,11 @@ async function fixture(page) {
     const realFetch = window.fetch.bind(window);
     window.fetch = async (url, init) => String(url).includes('/api/orders/history-all')
       ? realFetch(url, init)
-      : { ok: true, headers: new Headers(), json: async () => ({}) };
+      : {
+          ok: true,
+          headers: new Headers(),
+          json: async () => String(url).includes('/api/config?') ? { features: ['dine_in'], allowDineIn: true } : {}
+        };
     window.confirm = () => true;
   });
   await page.goto('http://pos.test/orders.html?tenant=fixture');
@@ -71,7 +75,6 @@ async function fixture(page) {
 
 async function seed(page) {
   await page.evaluate(() => {
-    window.currentTenantFeatures = ['dine_in'];
     window.fixtureOrder = {
       key: 'fixture-long', displayKey: 'K1004-very-long-order-identifier-0123456789',
       customer: 'Khách có tên rất dài để kiểm tra khả năng đọc trên máy tính bảng',
