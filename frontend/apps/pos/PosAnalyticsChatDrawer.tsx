@@ -51,7 +51,8 @@ const PROMPT_KEYS: readonly PosTranslationKey[] = [
   'analyticsChatPromptToday',
   'analyticsChatPromptTopItems',
   'analyticsChatPromptCompare',
-  'analyticsChatPromptPeakHours',
+  'analyticsChatPromptStock',
+  'analyticsChatPromptCapabilities',
 ];
 
 const VOICE_MAX_SECONDS = 30;

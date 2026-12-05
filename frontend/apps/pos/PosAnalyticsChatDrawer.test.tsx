@@ -65,7 +65,11 @@ describe('PosAnalyticsChatDrawer quota pill, warning & error UX', () => {
       expect(screen.getByTestId('analytics-chat-quota-pill')).toHaveTextContent('Hôm nay còn 80%');
     });
 
-    const input = screen.getByPlaceholderText(/Nhập câu hỏi/);
+    expect(screen.getByText('Doanh thu, số đơn và tỷ lệ hủy hôm nay thế nào?')).toBeInTheDocument();
+    expect(screen.getByText('Kiểm tra các món đang hết hàng hoặc giúp tôi báo hết / mở bán lại món.')).toBeInTheDocument();
+    expect(screen.getByText('Bạn hỗ trợ được những việc gì? (báo cáo, tồn kho, giọng nói)')).toBeInTheDocument();
+
+    const input = screen.getByPlaceholderText(/Nhập hoặc nói để hỏi/);
     fireEvent.change(input, { target: { value: 'Doanh thu hôm nay?' } });
     fireEvent.submit(input.closest('form')!);
 
@@ -127,7 +131,11 @@ describe('PosAnalyticsChatDrawer quota pill, warning & error UX', () => {
       expect(screen.getByTestId('analytics-chat-quota-pill')).toHaveTextContent('本月額度 75%');
     });
 
-    const input = screen.getByPlaceholderText(/輸入問題/);
+    expect(screen.getByText('今天目前的營收、單數與取消率如何？')).toBeInTheDocument();
+    expect(screen.getByText('查詢目前已售完品項，或幫我切換品項售完／恢復供應。')).toBeInTheDocument();
+    expect(screen.getByText('你可以幫我做哪些事？（報表分析、庫存切換、語音提問）')).toBeInTheDocument();
+
+    const input = screen.getByPlaceholderText(/輸入或用語音詢問/);
     fireEvent.change(input, { target: { value: '今天營收？' } });
     fireEvent.submit(input.closest('form')!);
 

@@ -1424,5 +1424,26 @@ test('Per-tenant AI token usage accounting, daily/monthly limits, zero-LLM rejec
       },
     }
   );
+  // Verify GET /api/analytics/chat/suggestions covers analytics, stock control, and capabilities
+  for (const [locale, expectedKeywords] of [
+    ['vi', ['Doanh thu', 'thanh toán', 'hết hàng', 'giọng nói']],
+    ['zh-TW', ['營收', '付款方式', '售完', '語音']],
+  ]) {
+    const sugOkRes = await handleAnalyticsChatSuggestions(
+      new Request(`https://example.com/api/analytics/chat/suggestions?tenant_id=blab_demo&locale=${locale}`),
+      env,
+      tenantCtx
+    );
+    assert.equal(sugOkRes.status, 200);
+    const sugBody = await sugOkRes.json();
+    assert.equal(sugBody.ok, true);
+    assert.equal(sugBody.locale, locale);
+    assert.equal(sugBody.suggestions.length, 5);
+    const joined = sugBody.suggestions.join(' | ');
+    for (const kw of expectedKeywords) {
+      assert.ok(joined.includes(kw), `Expected ${locale} suggestions to include "${kw}"`);
+    }
+  }
+
   void db;
 });

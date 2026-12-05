@@ -1701,16 +1701,18 @@ export async function handleAnalyticsChatSuggestions(
   const suggestions =
     locale === 'vi'
       ? [
-          'Doanh thu và số đơn hôm nay thế nào?',
-          '7 ngày qua top 5 món nào bán chạy nhất?',
-          'So sánh doanh thu 7 ngày qua với 7 ngày trước đó.',
-          'Khung giờ nào đông khách nhất trong 7 ngày qua?',
+          'Doanh thu, số đơn và tỷ lệ hủy hôm nay thế nào?',
+          '7 ngày qua món nào bán chạy, bán chậm và khung giờ cao điểm?',
+          'So sánh doanh thu tuần này với tuần trước và theo phương thức thanh toán.',
+          'Kiểm tra các món đang hết hàng hoặc giúp tôi báo hết / mở bán lại món.',
+          'Bạn hỗ trợ được những việc gì? (báo cáo, tồn kho, giọng nói)',
         ]
       : [
-          '今天目前的營收與成交單數如何？',
-          '近 7 天熱銷前 5 名餐點是哪些？',
-          '近 7 天營收與前 7 天相比成長或減少多少？',
-          '近 7 天哪個時段訂單最集中？',
+          '今天目前的營收、單數與取消率如何？',
+          '近 7 天熱銷與滯銷品項、尖峰時段分別是什麼？',
+          '比較本週與上週營收，並依付款方式拆解佔比。',
+          '查詢目前已售完品項，或幫我切換品項售完／恢復供應。',
+          '你可以幫我做哪些事？（報表分析、庫存切換、語音提問）',
         ];
 
   return json({ ok: true, locale, suggestions }, 200, NO_STORE_HEADERS);
