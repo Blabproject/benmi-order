@@ -1,7 +1,7 @@
 # Graph Report - benmi-order-pos-web-login  (2026-12-05)
 
 ## Corpus Check
-- 959 files · ~1,181,386 words
+- 959 files · ~1,181,570 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 103 file(s) not represented in the graph (top: .apk 27, .css 26, (none) 18)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `02fbe12f`
+- Built from commit: `eb8c408c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
