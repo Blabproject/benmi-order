@@ -820,7 +820,10 @@ function renderMenuCollectionSwitcher() {
         </button>`;
     }
 
-    bar.innerHTML = html;
+    if (bar.dataset.collectionMarkup !== html) {
+        bar.innerHTML = html;
+        bar.dataset.collectionMarkup = html;
+    }
     wrapper.style.display = 'block';
 
     if (banner) {
@@ -1214,7 +1217,7 @@ function syncCustomerDineInTablePicker() {
     picker.required = visible;
 }
 
-function applyPickupConfig() {
+function syncPickupConfig() {
     const pickerGroup = document.getElementById('pickup-time-picker-group');
     const asapNotice = document.getElementById('pickup-time-asap-notice');
     const dineInNotice = document.getElementById('pickup-time-dinein-notice');
@@ -1382,6 +1385,10 @@ function applyPickupConfig() {
     }
     if (typeof renderQrChannelBanner === 'function') renderQrChannelBanner();
     if (typeof renderMenuCollectionSwitcher === 'function') renderMenuCollectionSwitcher();
+}
+
+function applyPickupConfig() {
+    syncPickupConfig();
     if (typeof renderDynamicCatalog === 'function' && (window.bootstrapData?.catalog || (typeof bootstrapData !== 'undefined' && bootstrapData?.catalog))) {
         renderDynamicCatalog();
         if (typeof updateTotal === 'function') updateTotal();
@@ -2190,6 +2197,24 @@ async function fetchWaitingCounter() {
     }
 }
 
+function buildClientStoreConfig(tenant) {
+    return {
+        allowScheduledPickup: tenant.allowScheduledPickup,
+        allowDineIn: tenant.allowDineIn,
+        dineInTableMode: tenant.dineInTableMode || 'required',
+        features: tenant.features || [],
+        orderPrefix: tenant.orderPrefix,
+        rawStoreStatus: tenant.rawStoreStatus || tenant.storeStatus,
+        storeStatus: tenant.storeStatus,
+        autoOpenBeforeMinutes: tenant.autoOpenBeforeMinutes !== undefined ? Number(tenant.autoOpenBeforeMinutes) : 60,
+        prepTimeMinutes: tenant.prepTimeMinutes !== undefined ? Number(tenant.prepTimeMinutes) : 5,
+        operatingHours: tenant.parsedHours,
+        operatingShifts: tenant.operatingShifts || [],
+        qrChannels: tenant.qrChannels || [],
+        liffId: tenant.liffId
+    };
+}
+
 // --- INIT APP BOOTLOADER ---
 async function initApp() {
     if (window.__appInitialized) return;
@@ -2210,27 +2235,9 @@ async function initApp() {
                 if (typeof buildModifierPriceMap === 'function') {
                     buildModifierPriceMap(parsed);
                 }
-                storeConfig = {
-                    allowScheduledPickup: parsed.tenant.allowScheduledPickup,
-                    allowDineIn: parsed.tenant.allowDineIn,
-                    dineInTableMode: parsed.tenant.dineInTableMode || 'required',
-                    features: parsed.tenant.features || [],
-                    orderPrefix: parsed.tenant.orderPrefix,
-                    storeStatus: parsed.tenant.storeStatus,
-                    rawStoreStatus: parsed.tenant.rawStoreStatus || parsed.tenant.storeStatus,
-                    autoOpenBeforeMinutes: parsed.tenant.autoOpenBeforeMinutes !== undefined ? Number(parsed.tenant.autoOpenBeforeMinutes) : 60,
-                    prepTimeMinutes: parsed.tenant.prepTimeMinutes !== undefined ? Number(parsed.tenant.prepTimeMinutes) : 5,
-                    operatingHours: parsed.tenant.parsedHours,
-                    operatingShifts: parsed.tenant.operatingShifts || [],
-                    qrChannels: parsed.tenant.qrChannels || [],
-                    liffId: parsed.tenant.liffId
-                };
-                window.storeConfig = storeConfig;
+                storeConfig = window.storeConfig = buildClientStoreConfig(parsed.tenant);
                 applyTenantTheme(parsed.tenant);
-                if (typeof renderDynamicCatalog === 'function') renderDynamicCatalog();
-                renderStoreOperatingHours();
                 applyPickupConfig();
-                checkStoreStatus();
             }
         }
     } catch(e) {
@@ -2238,13 +2245,7 @@ async function initApp() {
     }
 
     // 2. Fetch fresh bootstrap in background (Stale-While-Revalidate)
-    window.menuPromise = (typeof fetchMenu === 'function' ? fetchMenu() : Promise.resolve()).then(() => {
-        if (typeof renderDynamicCatalog === 'function') renderDynamicCatalog();
-        renderStoreOperatingHours();
-        applyPickupConfig();
-    }).catch(err => {
-        console.warn('[MenuPromise] Background refresh notice:', err);
-    });
+    window.menuPromise = typeof fetchMenu === 'function' ? fetchMenu() : Promise.resolve();
 
     // 3. Initialize LIFF asynchronously via Singleton Gate
     ensureLiffReady().then(() => {

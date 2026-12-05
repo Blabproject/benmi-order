@@ -95,6 +95,7 @@ const suites = [
   ['pos-display-webkit', ['tests/test_pos_display.cjs'], { POS_DISPLAY_BROWSER: 'webkit' }],
   ...['chromium', 'webkit'].map(browser => [`pos-tablet-layout-${browser}`,
     ['--test', 'tests/test_pos_tablet_layout.cjs'], { POS_DISPLAY_BROWSER: browser }]),
+  ['liff-menu-polling', ['--test', 'tests/test_client_menu_polling_browser.cjs']],
   ['pos-live-mobile', ['tests/test_pos_live_mobile.cjs']],
   ['pos-detail-scroll', ['tests/test_order_detail_mobile_scroll.cjs']],
   ['multilingual-menu', ['--experimental-sqlite', '--test', 'tests/multilingual-menu.test.mjs']]
@@ -130,6 +131,7 @@ const HEAVY_SUITES = new Set([
   'menu-components-webkit',
   'menu-components-chromium',
   'payment-workspace-browser',
+  'liff-menu-polling',
   'pos-live-mobile',
   'pos-detail-scroll',
   'staff-table-sync',

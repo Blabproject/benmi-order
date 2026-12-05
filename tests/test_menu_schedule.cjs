@@ -1207,7 +1207,7 @@ test('Frontend omits customer Tag banner for ?ch= and migrated inactive ?table= 
   const renderBannerFnCode = extractTopLevelFunctionSource(coreCode, 'renderQrChannelBanner');
   const renderCollectionFnCode = extractTopLevelFunctionSource(coreCode, 'renderMenuCollectionSwitcher');
   const setCollectionFnCode = extractTopLevelFunctionSource(coreCode, 'setCustomerMenuCollection');
-  const applyPickupFnCode = ['isScheduledCheckoutEnabled', 'syncCustomerDineInTablePicker', 'applyPickupConfig']
+  const applyPickupFnCode = ['isScheduledCheckoutEnabled', 'syncCustomerDineInTablePicker', 'syncPickupConfig', 'applyPickupConfig']
     .map(name => extractTopLevelFunctionSource(coreCode, name)).join('\n');
   const setDiningFnCode = extractTopLevelFunctionSource(coreCode, 'setCustomerDiningOption');
 

@@ -34,79 +34,89 @@ function shouldAutoOpenItemOptions(rule) {
 }
 
 // --- FETCH DATA ---
-async function fetchMenu() {
+const pendingClientMenuRequests = new Map();
+
+function fetchMenu() {
+    const tenantId = typeof getTenantIdFromUrl === 'function' ? getTenantIdFromUrl() : (window.__INITIAL_TENANT_ID || "benmi");
+    if (pendingClientMenuRequests.has(tenantId)) return pendingClientMenuRequests.get(tenantId);
+    const pending = fetchMenuForTenant(tenantId).finally(() => pendingClientMenuRequests.delete(tenantId));
+    pendingClientMenuRequests.set(tenantId, pending);
+    return pending;
+}
+
+async function fetchMenuForTenant(tenantId) {
     try {
-        const tenantId = typeof getTenantIdFromUrl === 'function' ? getTenantIdFromUrl() : (window.__INITIAL_TENANT_ID || "benmi");
         const initialRequest = window.__initialMenuRequest;
         delete window.__initialMenuRequest;
         const initialResponse = initialRequest?.tenantId === tenantId && initialRequest.workerBase === window.WORKER_BASE
             ? await initialRequest.response
             : null;
         const res = initialResponse || await requestTenantBootstrap(tenantId);
-        if (res.ok) {
-            const freshData = await res.json();
-            if (window.__ORDER_DOMAIN_HANDOFF || (typeof getTenantIdFromUrl === 'function' && getTenantIdFromUrl() !== tenantId)) return;
-            if (freshData?.tenant?.id !== tenantId) {
-                throw new Error(`Bootstrap tenant mismatch for ${tenantId}`);
-            }
-            if (!freshData || freshData.menuComplete !== true || !Array.isArray(freshData.catalog) ||
-                freshData.catalog.some(c => !c || !Array.isArray(c.items))) {
-                console.warn('[fetchMenu] Received incomplete menu bootstrap, preserving current state');
-                return;
-            }
-            const prevDataStr = localStorage.getItem(`tenant_bootstrap_${tenantId}`);
-            const freshDataStr = JSON.stringify(freshData);
-            const hasChanged = (prevDataStr !== freshDataStr);
+        if (!res.ok) return;
+        const freshData = await res.json();
+        if (window.__ORDER_DOMAIN_HANDOFF || (typeof getTenantIdFromUrl === 'function' && getTenantIdFromUrl() !== tenantId)) return;
+        if (freshData?.tenant?.id !== tenantId) {
+            throw new Error(`Bootstrap tenant mismatch for ${tenantId}`);
+        }
+        if (!freshData.menuComplete || !Array.isArray(freshData.catalog) ||
+            freshData.catalog.some(c => !c || !Array.isArray(c.items))) {
+            console.warn('[fetchMenu] Received incomplete menu bootstrap, preserving current state');
+            return;
+        }
 
-            bootstrapData = freshData;
-            window.bootstrapData = freshData;
-            if (typeof buildModifierPriceMap === 'function') {
-                buildModifierPriceMap(freshData);
-            }
-            if (typeof reconcileCartOptions === 'function') reconcileCartOptions(freshData);
-            storeConfig = bootstrapData.tenant ? {
-                allowScheduledPickup: bootstrapData.tenant.allowScheduledPickup,
-                allowDineIn: bootstrapData.tenant.allowDineIn,
-                dineInTableMode: bootstrapData.tenant.dineInTableMode || 'required',
-                features: bootstrapData.tenant.features || [],
-                orderPrefix: bootstrapData.tenant.orderPrefix,
-                rawStoreStatus: bootstrapData.tenant.rawStoreStatus || bootstrapData.tenant.storeStatus,
-                storeStatus: bootstrapData.tenant.storeStatus,
-                autoOpenBeforeMinutes: bootstrapData.tenant.autoOpenBeforeMinutes !== undefined ? Number(bootstrapData.tenant.autoOpenBeforeMinutes) : 60,
-                prepTimeMinutes: bootstrapData.tenant.prepTimeMinutes,
-                operatingHours: bootstrapData.tenant.parsedHours,
-                operatingShifts: bootstrapData.tenant.operatingShifts || [],
-                qrChannels: bootstrapData.tenant.qrChannels || [],
-                liffId: bootstrapData.tenant.liffId
-            } : null;
-            window.storeConfig = storeConfig;
+        const previous = window.bootstrapData;
+        const tenant = freshData.tenant;
+        const previousTenant = previous?.tenant;
+        const tenantChanged = JSON.stringify(tenant) !== JSON.stringify(previousTenant);
+        const menuChanged = menuContentSignature(freshData) !== menuContentSignature(previous);
+        let paymentConfigChanged = false;
 
+        if (tenantChanged || menuChanged) {
+            bootstrapData = window.bootstrapData = freshData;
+            if (menuChanged) {
+                if (typeof buildModifierPriceMap === 'function') buildModifierPriceMap(freshData);
+                if (typeof reconcileCartOptions === 'function') reconcileCartOptions(freshData);
+            }
+            if (tenantChanged) {
+                const previousDiningOption = window.currentDiningOption;
+                const nextConfig = buildClientStoreConfig(tenant);
+                const pickupChanged = !previousTenant || JSON.stringify(nextConfig) !== JSON.stringify(buildClientStoreConfig(previousTenant));
+                storeConfig = window.storeConfig = nextConfig;
+                if (typeof applyTenantTheme === 'function') applyTenantTheme(tenant);
+                if (pickupChanged && typeof syncPickupConfig === 'function') syncPickupConfig();
+                const methodsChanged = JSON.stringify(tenant.paymentMethods) !== JSON.stringify(previousTenant?.paymentMethods);
+                if (previousDiningOption !== window.currentDiningOption) window.LinePayCheckout?.refreshMethods?.();
+                const acceptsPayments = config => !['paused', 'closed'].includes(config.storeStatus);
+                paymentConfigChanged = Boolean(previousTenant &&
+                    (methodsChanged || acceptsPayments(tenant) !== acceptsPayments(previousTenant)));
+                if (typeof checkStoreStatus === 'function') checkStoreStatus();
+            }
             try {
-                localStorage.setItem(`tenant_bootstrap_${tenantId}`, freshDataStr);
-            } catch(e) {}
+                localStorage.setItem(`tenant_bootstrap_${tenantId}`, JSON.stringify(freshData));
+            } catch (_) {}
+        }
 
-            if (typeof applyTenantTheme === 'function') {
-                applyTenantTheme(bootstrapData.tenant);
+        // A selling-window boundary can change availability without a new payload.
+        if (!tenantChanged && isClientMenuScheduleEnabled()) {
+            const shift = window.getSelectedMenuCollectionShift?.();
+            if (shift && typeof syncCollectionPickupSlotIfNeeded === 'function') {
+                syncCollectionPickupSlotIfNeeded(shift);
             }
-            
-            const sections = document.getElementById('catalog-sections');
-            const hasRendered = sections && sections.children.length > 0;
-
-            if (hasChanged || !hasRendered) {
-                renderDynamicCatalog();
-                if (typeof renderStoreOperatingHours === 'function') {
-                    renderStoreOperatingHours();
-                }
-            } else {
-                updateDynamicStockAndPrices();
-            }
+            if (typeof renderMenuCollectionSwitcher === 'function') renderMenuCollectionSwitcher();
+        }
+        const catalogChanged = renderDynamicCatalog({ stockOnly: !tenantChanged && !menuChanged });
+        void window.LinePayCheckout?.reloadMethods?.(paymentConfigChanged);
+        if (menuChanged || tenantChanged || catalogChanged || window.isStaffOrderMode) {
             if (typeof updateTotal === 'function') updateTotal();
         }
-        if (typeof applyPickupConfig === 'function') applyPickupConfig();
-        if (typeof checkStoreStatus === 'function') checkStoreStatus();
     } catch (e) {
         console.error("Failed to fetch menu or config", e);
     }
+}
+function menuContentSignature(data) {
+    // Frontend-only projections such as the WASM catalog are attached to the snapshot.
+    const entries = Object.entries(data || {}).filter(([key]) => key !== 'tenant' && !key.startsWith('_'));
+    return JSON.stringify(Object.fromEntries(entries));
 }
 
 function openImageLightbox(src) {
@@ -179,7 +189,7 @@ function isClientMenuScheduleEnabled() {
     return features.includes('menu_schedule');
 }
 
-function getCategoryScheduleState(cat) {
+function getCategoryScheduleState(cat, context) {
     if (!isClientMenuScheduleEnabled()) {
         return { available: true, hidden: false, mode: 'all_shifts', shiftIds: [], activeShiftIds: [], activeShiftNames: [], scheduleLabel: '' };
     }
@@ -187,11 +197,11 @@ function getCategoryScheduleState(cat) {
     if (!sched || typeof sched.resolveCategoryAvailability !== 'function' || !cat) {
         return { available: true, hidden: false, mode: 'all_shifts', shiftIds: [], activeShiftIds: [], activeShiftNames: [], scheduleLabel: '' };
     }
-    const ctx = getMenuScheduleEvalContext();
+    const ctx = context || getMenuScheduleEvalContext();
     return sched.resolveCategoryAvailability(cat, ctx.shifts, ctx.legacyHours, ctx.target, ctx.options);
 }
 
-function getItemScheduleState(cat, item) {
+function getItemScheduleState(cat, item, context) {
     if (!isClientMenuScheduleEnabled()) {
         return { available: true, hidden: false, mode: 'all_shifts', shiftIds: [], activeShiftIds: [], activeShiftNames: [], scheduleLabel: '' };
     }
@@ -199,7 +209,7 @@ function getItemScheduleState(cat, item) {
     if (!sched || typeof sched.resolveItemAvailability !== 'function' || !item) {
         return { available: true, hidden: false, mode: 'all_shifts', shiftIds: [], activeShiftIds: [], activeShiftNames: [], scheduleLabel: '' };
     }
-    const ctx = getMenuScheduleEvalContext();
+    const ctx = context || getMenuScheduleEvalContext();
     return sched.resolveItemAvailability(cat, item, ctx.shifts, ctx.legacyHours, ctx.target, ctx.options);
 }
 
@@ -228,16 +238,43 @@ function isEntityInSelectedCollection(cat, item, colId) {
     return true;
 }
 
+const clientCatalogMarkup = new WeakMap();
+
+function syncClientCatalogMarkup(node, markup) {
+    if (clientCatalogMarkup.get(node) === markup) return false;
+    node.innerHTML = markup;
+    clientCatalogMarkup.set(node, markup);
+    return true;
+}
+
+function syncClientCatalogChildren(parent, children) {
+    const keep = new Set(children);
+    let changed = false;
+    for (const child of Array.from(parent.children)) {
+        if (keep.has(child)) continue;
+        child.remove();
+        changed = true;
+    }
+    children.forEach((child, index) => {
+        const current = parent.children[index];
+        if (child === current) return;
+        if (current) parent.insertBefore(child, current);
+        else parent.appendChild(child);
+        changed = true;
+    });
+    return changed;
+}
+
 function renderDynamicCatalog({ resetOrderOptions = false, stockOnly = false } = {}) {
     const bData = window.bootstrapData || bootstrapData;
     if (!bData || !bData.catalog) return;
 
     const { colId, previewMode } = getCollectionVisibilityFlags();
-    if (typeof window !== 'undefined') window.__lastRenderedCollectionId = colId;
-
+    const scheduleContext = isClientMenuScheduleEnabled() ? getMenuScheduleEvalContext() : null;
+    const itemSchedules = new Map();
     const catalogSections = [];
     for (const cat of bData.catalog) {
-        const catAvail = getCategoryScheduleState(cat);
+        const catAvail = getCategoryScheduleState(cat, scheduleContext);
         const allItems = Array.isArray(cat.items) ? cat.items : [];
         const collectionItems = colId
             ? allItems.filter(item => isEntityInSelectedCollection(cat, item, colId))
@@ -247,7 +284,8 @@ function renderDynamicCatalog({ resetOrderOptions = false, stockOnly = false } =
 
         const visibleItems = collectionItems.filter(item => {
             if (!window.isStaffOrderMode && (item.staffOnly || item.staff_only)) return false;
-            const itemAvail = getItemScheduleState(cat, item);
+            const itemAvail = getItemScheduleState(cat, item, scheduleContext);
+            itemSchedules.set(item, itemAvail);
             return itemAvail.available || !itemAvail.hidden || previewMode;
         });
         if (allItems.length === 0 && !catAvail.available && catAvail.hidden && !previewMode) continue;
@@ -301,27 +339,37 @@ function renderDynamicCatalog({ resetOrderOptions = false, stockOnly = false } =
     });
     const navCheckoutLabel = _cmT('nav_checkout', null, '結帳', 'Thanh toán');
     navHTML += `<div class="nav-btn" onclick="scrollToSec('sec-checkout')">${_cmEsc(navCheckoutLabel)}</div>`;
-    if (nav) nav.innerHTML = navHTML;
+    let changed = nav ? syncClientCatalogMarkup(nav, navHTML) : false;
 
-    // 2. Section Containers
     const container = document.getElementById('catalog-sections');
-    if (!container) return;
-    const currentCustomizations = resetOrderOptions ? null : document.getElementById('sec-order-option');
-    container.innerHTML = '';
-
-    catalogSections.forEach(section => {
-        const sec = (section.type === 'customizations' && currentCustomizations) || document.createElement('div');
-        sec.className = 'section-container';
-        container.appendChild(sec);
-        if (section.type === 'customizations') {
-            sec.id = section.sectionId;
-            renderCustomizationsPanel(sec, section.groups, section.title);
+    if (!container) return changed;
+    const existingSections = new Map(Array.from(container.children, sec => [sec.id, sec]));
+    const locale = clientMenuLanguage();
+    const nextSections = catalogSections.map(section => {
+        const isCustomizations = section.type === 'customizations';
+        const id = isCustomizations ? section.sectionId : `sec-${section.category.slug}`;
+        const oldSection = isCustomizations && resetOrderOptions ? null : existingSections.get(id);
+        const sec = oldSection || document.createElement('div');
+        if (!oldSection) {
+            sec.id = id;
+            sec.className = 'section-container';
+        }
+        if (isCustomizations) {
+            const signature = JSON.stringify([locale, section.title, section.groups]);
+            if (sec.dataset.catalogSignature !== signature) {
+                renderCustomizationsPanel(sec, section.groups, section.title);
+                sec.dataset.catalogSignature = signature;
+                changed = true;
+            }
         } else {
             const cat = section.category;
-            const catAvail = section.availability || getCategoryScheduleState(cat);
-            sec.id = `sec-${cat.slug}`;
-            const titleDiv = document.createElement('div');
-            titleDiv.className = 'section-title';
+            const catAvail = section.availability;
+            let titleDiv = sec.querySelector('.section-title');
+            if (!titleDiv) {
+                titleDiv = document.createElement('div');
+                titleDiv.className = 'section-title';
+                sec.appendChild(titleDiv);
+            }
             const catDisplayName = typeof locText === 'function' ? locText(cat, 'name', cat.name) : cat.name;
             const activeLocale = (typeof window !== 'undefined' && window.currentClientLocale) || 'zh-TW';
             const localizedPromo = (cat.pricingRules?.promo_label_i18n && cat.pricingRules.promo_label_i18n[activeLocale])
@@ -329,7 +377,7 @@ function renderDynamicCatalog({ resetOrderOptions = false, stockOnly = false } =
                 || cat.pricingRules?.promo_label
                 || '';
             const promoBadge = localizedPromo ? `<span style="margin-left:auto; font-size:12px; font-weight:700; color:#059669; background:#ecfdf5; border:1px solid #a7f3d0; padding:2px 8px; border-radius:9999px;">${_cmEsc(localizedPromo)}</span>` : '';
-            const hasAvailableOverride = !catAvail.available && (section.visibleItems || []).some(item => getItemScheduleState(cat, item).available);
+            const hasAvailableOverride = !catAvail.available && section.visibleItems.some(item => itemSchedules.get(item).available);
             const scheduleBadgeText = catAvail.mode === 'selected_shifts' && !hasAvailableOverride
                 ? (catAvail.available
                     ? (catAvail.scheduleLabel ? _cmT('schedule_window_badge', { label: catAvail.scheduleLabel }, `${catAvail.scheduleLabel} 限定`, `Chỉ bán ${catAvail.scheduleLabel}`) : '')
@@ -338,27 +386,43 @@ function renderDynamicCatalog({ resetOrderOptions = false, stockOnly = false } =
             const scheduleBadge = scheduleBadgeText
                 ? `<span style="${promoBadge ? 'margin-left:8px;' : 'margin-left:auto;'} font-size:12px; font-weight:700; color:${catAvail.available ? '#475569' : '#b45309'}; background:${catAvail.available ? '#f1f5f9' : '#fef3c7'}; border:1px solid ${catAvail.available ? '#cbd5e1' : '#fde68a'}; padding:2px 8px; border-radius:9999px;">${_cmEsc(scheduleBadgeText)}</span>`
                 : '';
-            titleDiv.innerHTML = `<span>${_cmEsc(catDisplayName)}</span>${promoBadge}${scheduleBadge}`;
-            sec.appendChild(titleDiv);
+            changed = syncClientCatalogMarkup(titleDiv, `<span>${_cmEsc(catDisplayName)}</span>${promoBadge}${scheduleBadge}`) || changed;
 
-            const gridDiv = document.createElement('div');
-            gridDiv.className = 'grid';
-            gridDiv.id = `grid-${cat.slug}`;
+            let grid = sec.querySelector('.grid');
+            if (!grid) {
+                grid = document.createElement('div');
+                grid.className = 'grid';
+                grid.id = `grid-${cat.slug}`;
+                sec.appendChild(grid);
+            }
 
-            (section.visibleItems || cat.items || []).forEach(item => {
-                gridDiv.appendChild(createDynamicItemCard(cat.slug, item, cat));
+            const existingCards = new Map(Array.from(grid.children, card => [card.dataset.catalogItemKey, card]));
+            const cards = section.visibleItems.map(item => {
+                const itemKey = String(item.id || item.name);
+                const availability = itemSchedules.get(item);
+                // Only card content that cannot be updated in place belongs in this signature.
+                const appearance = JSON.stringify([locale, item.name, item.description, item.imageUrl,
+                    item.badgeText, item.badge, item.maxPerOrder, item.i18n, bData.translations?.[item.name]]);
+                const previous = existingCards.get(itemKey);
+                if (previous?.dataset.catalogSignature === appearance) {
+                    changed = syncClientCatalogCard(previous, cat.slug, item, availability, locale) || changed;
+                    return previous;
+                }
+                const card = createDynamicItemCard(cat.slug, item, cat, availability);
+                card.dataset.catalogItemKey = itemKey;
+                card.dataset.catalogSignature = appearance;
+                card.dataset.catalogAvailability = catalogAvailabilityKey(item, availability, locale);
+                return card;
             });
-
-            sec.appendChild(gridDiv);
+            changed = syncClientCatalogChildren(grid, cards) || changed;
         }
+        return sec;
     });
+    changed = syncClientCatalogChildren(container, nextSections) || changed;
 
-    if (typeof updateActiveNavOnScroll === 'function') {
-        updateActiveNavOnScroll();
-    }
-    if (typeof updateDesktopAuthUI === 'function') {
-        updateDesktopAuthUI();
-    }
+    if (changed && typeof updateActiveNavOnScroll === 'function') updateActiveNavOnScroll();
+    if (changed && !stockOnly && typeof updateDesktopAuthUI === 'function') updateDesktopAuthUI();
+    return changed;
 }
 
 function renderCustomizationsPanel(container, list, sectionTitle) {
@@ -619,14 +683,14 @@ function handleItemCardClick(catSlug, itemName, event) {
     }
 }
 
-function createDynamicItemCard(catSlug, item, catObj) {
+function createDynamicItemCard(catSlug, item, catObj, availability) {
     const div = document.createElement('div');
     div.className = 'card';
     div.id = `item-${catSlug}-${item.name}`;
 
     const bData = window.bootstrapData || bootstrapData;
     const resolvedCat = catObj || (bData?.catalog || []).find(c => c.slug === catSlug) || null;
-    const itemAvail = getItemScheduleState(resolvedCat, item);
+    const itemAvail = availability || getItemScheduleState(resolvedCat, item);
     const isOos = item.isOutOfStock;
     const isOutsideSchedule = !itemAvail.available;
     const isUnavailable = Boolean(isOos || isOutsideSchedule);
@@ -667,9 +731,7 @@ function createDynamicItemCard(catSlug, item, catObj) {
     const cartObj = window.cart || cart || {};
     const qty = cartObj[`${catSlug}_${item.name}`] || 0;
     const footerHTML = getDynamicItemFooterHTML(catSlug, item.name, item.price, isOos, isOutsideSchedule, itemAvail.scheduleLabel);
-    const getItemModsFn = typeof getItemModifiers === 'function' ? getItemModifiers : (window.getItemModifiers || (typeof getCategoryModifiers === 'function' ? getCategoryModifiers : (window.getCategoryModifiers || (() => []))));
-    const itemModifiers = getItemModsFn(catSlug, item.name);
-    const hasModifiers = Array.isArray(itemModifiers) && itemModifiers.length > 0;
+    const hasModifiers = hasClientCatalogItemModifiers(catSlug, item.name);
     const hasBundleRule = Boolean(item.bundleRule);
     const bundleBtnText = formatBundleButtonLabel(item, hasModifiers);
     const customizeCardLabel = _cmT('customize_card_label', null, '客製化（加料 / 辣度 / 備註）', 'Tùy chỉnh (thêm món / độ cay / ghi chú)');
@@ -682,7 +744,7 @@ function createDynamicItemCard(catSlug, item, catObj) {
     `;
 
     const bundleEditBtnHTML = `
-        <button class="bundle-edit-btn" id="bundle-edit-btn-${catSlug}-${item.name}" onclick="openBundleBuilderModal('${safeCatSlug}','${safeItemName}', 0)" style="pointer-events: auto; display: ${(!isOos && qty > 0 && hasBundleRule) ? 'flex' : 'none'};">
+        <button class="bundle-edit-btn" id="bundle-edit-btn-${catSlug}-${item.name}" onclick="openBundleBuilderModal('${safeCatSlug}','${safeItemName}', 0)" style="pointer-events: auto; display: ${(!isUnavailable && qty > 0 && hasBundleRule) ? 'flex' : 'none'};">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
             <span>${_cmEsc(bundleBtnText)}</span>
         </button>
@@ -738,87 +800,69 @@ function getDynamicItemFooterHTML(catSlug, itemName, price, isOos, isOutsideSche
     `;
 }
 
-function updateDynamicStockAndPrices() {
-    if (window.isStaffOrderMode && window.StaffOrderView) {
-        renderDynamicCatalog({ stockOnly: true });
-        return;
-    }
-    const bData = window.bootstrapData || bootstrapData;
-    if (!bData || !bData.catalog) return;
-    const cartObj = window.cart || cart || {};
-    const { colId, previewMode } = getCollectionVisibilityFlags();
-    if (typeof window !== 'undefined' && window.__lastRenderedCollectionId !== colId) {
-        renderDynamicCatalog();
-        return;
-    }
+function hasClientCatalogItemModifiers(catSlug, itemName) {
+    const readModifiers = typeof getItemModifiers === 'function' ? getItemModifiers
+        : (window.getItemModifiers || (typeof getCategoryModifiers === 'function' ? getCategoryModifiers : window.getCategoryModifiers));
+    const modifiers = readModifiers?.(catSlug, itemName);
+    return Array.isArray(modifiers) && modifiers.length > 0;
+}
 
-    let needsStructureRerender = false;
-    bData.catalog.forEach(cat => {
-        const catAvail = getCategoryScheduleState(cat);
-        const catSecEl = document.getElementById(`sec-${cat.slug}`);
-        const allItems = Array.isArray(cat.items) ? cat.items : [];
-        const collectionItems = colId
-            ? allItems.filter(item => isEntityInSelectedCollection(cat, item, colId))
-            : allItems;
-        const isHiddenItem = (item) => {
-            if (item.staffOnly || item.staff_only) return true;
-            const availability = getItemScheduleState(cat, item);
-            return !availability.available && availability.hidden && !previewMode;
-        };
-        const shouldHideCat = (allItems.length > 0 && collectionItems.length === 0) ||
-            (allItems.length === 0 && colId && !isEntityInSelectedCollection(cat, null, colId)) ||
-            (collectionItems.length > 0
-                ? collectionItems.every(isHiddenItem)
-                : (!catAvail.available && catAvail.hidden && !previewMode));
-        if ((shouldHideCat && catSecEl) || (!shouldHideCat && !catSecEl && collectionItems.length > 0)) {
-            needsStructureRerender = true;
-            return;
+function catalogAvailabilityKey(item, availability, locale) {
+    return JSON.stringify([locale, Boolean(item.isOutOfStock), availability.available,
+        availability.available ? '' : availability.scheduleLabel]);
+}
+
+function syncClientCatalogCard(card, catSlug, item, availability, locale) {
+    const outsideSchedule = !availability.available;
+    const unavailable = Boolean(item.isOutOfStock || outsideSchedule);
+    const qty = (window.cart || cart || {})[`${catSlug}_${item.name}`] || 0;
+    const footer = card.querySelector('.card-footer');
+    const availabilityKey = catalogAvailabilityKey(item, availability, locale);
+    let changed = false;
+    if (card.dataset.catalogAvailability !== availabilityKey) {
+        card.dataset.catalogAvailability = availabilityKey;
+        card.style.opacity = unavailable ? '0.65' : '';
+        card.style.pointerEvents = unavailable ? 'none' : '';
+        const main = card.querySelector('.card-main');
+        main.style.pointerEvents = item.isOutOfStock ? 'none' : '';
+        main.style.cursor = item.isOutOfStock ? '' : 'pointer';
+        footer.innerHTML = getDynamicItemFooterHTML(catSlug, item.name, item.price,
+            item.isOutOfStock, outsideSchedule, availability.scheduleLabel);
+        changed = true;
+    } else {
+        const price = footer.querySelector('.card-price');
+        const priceText = `$${item.price}`;
+        if (price && price.textContent !== priceText) {
+            price.textContent = priceText;
+            changed = true;
         }
-        allItems.forEach(item => {
-            const itemAvail = getItemScheduleState(cat, item);
-            const card = document.getElementById(`item-${cat.slug}-${item.name}`);
-            const inCollection = isEntityInSelectedCollection(cat, item, colId);
-            const shouldHideItem = !inCollection || isHiddenItem(item);
-            if ((shouldHideItem && card) || (!shouldHideItem && !card && !shouldHideCat)) {
-                needsStructureRerender = true;
-                return;
-            }
-            if (!card) return;
-            const isOutsideSchedule = !itemAvail.available;
-            const isUnavailable = Boolean(item.isOutOfStock || isOutsideSchedule);
-            card.style.opacity = isUnavailable ? '0.65' : '1';
-            card.style.pointerEvents = isUnavailable ? 'none' : 'auto';
-
-            const footer = card.querySelector('.card-footer');
-            if (footer) {
-                footer.innerHTML = getDynamicItemFooterHTML(cat.slug, item.name, item.price, item.isOutOfStock, isOutsideSchedule, itemAvail.scheduleLabel);
-            }
-
-            const getItemModsFn = typeof getItemModifiers === 'function' ? getItemModifiers : (window.getItemModifiers || (typeof getCategoryModifiers === 'function' ? getCategoryModifiers : (window.getCategoryModifiers || (() => []))));
-            const itemModifiers = getItemModsFn(cat.slug, item.name);
-            const hasModifiers = Array.isArray(itemModifiers) && itemModifiers.length > 0;
-            const hasBundleRule = Boolean(item.bundleRule);
-
-            const custBtn = card.querySelector('.customize-btn');
-            if (custBtn) {
-                const qty = cartObj[`${cat.slug}_${item.name}`] || 0;
-                custBtn.style.display = (!isUnavailable && qty > 0 && hasModifiers && !hasBundleRule) ? 'flex' : 'none';
-            }
-
-            const bundleEditBtn = card.querySelector('.bundle-edit-btn');
-            if (bundleEditBtn) {
-                const qty = cartObj[`${cat.slug}_${item.name}`] || 0;
-                bundleEditBtn.style.display = (!isUnavailable && qty > 0 && hasBundleRule) ? 'flex' : 'none';
-                const bundleBtnText = formatBundleButtonLabel(item, hasModifiers);
-                const span = bundleEditBtn.querySelector('span');
-                if (span) span.textContent = bundleBtnText;
-            }
-        });
-    });
-
-    if (needsStructureRerender) {
-        renderDynamicCatalog();
+        const quantity = footer.querySelector('.qty-text');
+        if (quantity && quantity.textContent !== String(qty)) {
+            quantity.textContent = String(qty);
+            quantity.style.color = qty > 0 ? 'var(--primary)' : '';
+            changed = true;
+        }
     }
+
+    const hasModifiers = hasClientCatalogItemModifiers(catSlug, item.name);
+    const hasBundle = Boolean(item.bundleRule);
+    const showActions = !unavailable && qty > 0;
+    const customize = card.querySelector('.customize-btn');
+    const bundle = card.querySelector('.bundle-edit-btn');
+    const customizeDisplay = showActions && hasModifiers && !hasBundle ? 'flex' : 'none';
+    const bundleDisplay = showActions && hasBundle ? 'flex' : 'none';
+    if (customize.style.display !== customizeDisplay) customize.style.display = customizeDisplay;
+    if (bundle.style.display !== bundleDisplay) bundle.style.display = bundleDisplay;
+    if (hasBundle) {
+        const label = bundle.querySelector('span');
+        const text = formatBundleButtonLabel(item, hasModifiers);
+        if (label.textContent !== text) label.textContent = text;
+    }
+    return changed;
+}
+
+function updateDynamicStockAndPrices() {
+    return renderDynamicCatalog({ stockOnly: true });
 }
 
 function resolveCatalogItem(key) {
