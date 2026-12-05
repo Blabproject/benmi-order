@@ -25,6 +25,7 @@ import { getItemAnalyticsReport } from './modules/reports';
 import {
   handleAnalyticsChat,
   handleAnalyticsChatAction,
+  handleAnalyticsChatQuota,
   handleAnalyticsChatSuggestions,
   handleAnalyticsChatTranscribe,
 } from './modules/analytics-chat';
@@ -132,6 +133,7 @@ export default {
       if (request.method === "POST" && path === "/api/analytics/chat") return handleAnalyticsChat(request, env, tenantCtx);
       if (request.method === "POST" && path === "/api/analytics/chat/transcribe") return handleAnalyticsChatTranscribe(request, env, tenantCtx);
       if (request.method === "GET" && path === "/api/analytics/chat/suggestions") return handleAnalyticsChatSuggestions(request, env, tenantCtx);
+      if (request.method === "GET" && path === "/api/analytics/chat/quota") return handleAnalyticsChatQuota(request, env, tenantCtx);
       const analyticsActionMatch =
         request.method === "POST"
           ? path.match(/^\/api\/analytics\/chat\/actions\/([^/]+)\/(confirm|cancel|undo)$/)

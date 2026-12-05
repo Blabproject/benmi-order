@@ -486,7 +486,9 @@ const POS_DICTIONARY = {
     analyticsChatRateLimitError: '提問過於頻繁，請稍候約 1 分鐘後再試。',
     analyticsChatVoiceQuotaError: '今日語音輸入次數已達上限，請改用文字輸入或明日再試。',
     analyticsChatTokenLowWarning: '今日 AI 額度即將用完（剩餘 {count} tokens）',
-    analyticsChatMonthlyTokenLowWarning: '本月 AI 額度即將用完（剩餘 {count} tokens）'
+    analyticsChatMonthlyTokenLowWarning: '本月 AI 額度即將用完（剩餘 {count} tokens）',
+    analyticsChatQuotaPillToday: '今日額度 {pct}%',
+    analyticsChatQuotaPillMonth: '本月額度 {pct}%'
   },
   vi: {
     sandboxBadge: 'Môi trường thử nghiệm POS (Tách biệt)',
@@ -973,7 +975,9 @@ const POS_DICTIONARY = {
     analyticsChatRateLimitError: 'Thao tác quá nhanh, vui lòng chờ khoảng 1 phút rồi thử lại.',
     analyticsChatVoiceQuotaError: 'Đã hết lượt nhập giọng nói trong ngày hôm nay, vui lòng gõ chữ hoặc thử lại vào ngày mai.',
     analyticsChatTokenLowWarning: 'Sắp hết hạn mức AI hôm nay (còn {count} token)',
-    analyticsChatMonthlyTokenLowWarning: 'Sắp hết hạn mức AI tháng này (còn {count} token)'
+    analyticsChatMonthlyTokenLowWarning: 'Sắp hết hạn mức AI tháng này (còn {count} token)',
+    analyticsChatQuotaPillToday: 'Hôm nay còn {pct}%',
+    analyticsChatQuotaPillMonth: 'Tháng này còn {pct}%'
   }
 } as const satisfies Record<PosLocale, Record<string, string>>;
 

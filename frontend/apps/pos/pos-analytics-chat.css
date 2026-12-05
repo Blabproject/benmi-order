@@ -57,6 +57,48 @@
   color: var(--blab-text-muted, #64748b);
 }
 
+#pos-analytics-chat-root .analytics-chat-quota-pill {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+
+#pos-analytics-chat-root .analytics-chat-quota-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #10b981;
+  flex-shrink: 0;
+}
+
+#pos-analytics-chat-root .analytics-chat-quota-pill.is-warn {
+  background: #fffbeb;
+  color: #b45309;
+  border-color: #fde68a;
+}
+
+#pos-analytics-chat-root .analytics-chat-quota-pill.is-warn .analytics-chat-quota-dot {
+  background: #f59e0b;
+}
+
+#pos-analytics-chat-root .analytics-chat-quota-pill.is-exhausted {
+  background: #fef2f2;
+  color: #dc2626;
+  border-color: #fecaca;
+}
+
+#pos-analytics-chat-root .analytics-chat-quota-pill.is-exhausted .analytics-chat-quota-dot {
+  background: #ef4444;
+}
+
 #pos-analytics-chat-root .analytics-chat-header-actions {
   display: flex;
   align-items: center;

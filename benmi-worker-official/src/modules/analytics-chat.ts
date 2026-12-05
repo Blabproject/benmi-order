@@ -1513,6 +1513,74 @@ async function recordAiUsageDaily(
   return { tokensUsedToday: nextDayTokens, tokensUsedMonth: nextMonthTokens };
 }
 
+async function readCurrentQuotaSnapshot(
+  env: Env,
+  tenantId: string,
+  todayTw: string,
+  limits: {
+    dailyQuotaLimit: number;
+    dailyTokenLimit: number;
+    monthlyTokenLimit: number;
+  },
+  options: { includeRateLimit?: boolean } = {}
+): Promise<{
+  currentRl: number;
+  currentQuota: number;
+  currentDailyTokens: number;
+  currentMonthlyTokens: number;
+  rlKey: string;
+  quotaKey: string;
+}> {
+  const monthTw = todayTw.slice(0, 7);
+  const minuteBucket = Math.floor(Date.now() / 60000);
+  const rlKey = `analytics:rl:${tenantId}:${minuteBucket}`;
+  const quotaKey = `analytics:quota:${tenantId}:${todayTw}`;
+  const tokDayKey = `analytics:tok_day:${tenantId}:${todayTw}`;
+  const tokMonthKey = `analytics:tok_month:${tenantId}:${monthTw}`;
+
+  if (!env.ORDER_STATE) {
+    const [dbDay, dbMonth] = await Promise.all([
+      limits.dailyTokenLimit > 0 ? readUsageTokensFromDb(env.DB, tenantId, todayTw, todayTw) : Promise.resolve(0),
+      limits.monthlyTokenLimit > 0
+        ? readUsageTokensFromDb(env.DB, tenantId, `${monthTw}-01`, `${monthTw}-31`)
+        : Promise.resolve(0),
+    ]);
+    return {
+      currentRl: 0,
+      currentQuota: 0,
+      currentDailyTokens: dbDay,
+      currentMonthlyTokens: dbMonth,
+      rlKey,
+      quotaKey,
+    };
+  }
+
+  const [rlRaw, quotaRaw, tokDayRaw, tokMonthRaw] = await Promise.all([
+    options.includeRateLimit ? env.ORDER_STATE.get(rlKey) : Promise.resolve(null),
+    env.ORDER_STATE.get(quotaKey),
+    env.ORDER_STATE.get(tokDayKey),
+    env.ORDER_STATE.get(tokMonthKey),
+  ]);
+
+  const [currentDailyTokens, currentMonthlyTokens] = await Promise.all([
+    tokDayRaw !== null
+      ? Promise.resolve(toSafeNonNegInt(tokDayRaw))
+      : readUsageTokensFromDb(env.DB, tenantId, todayTw, todayTw),
+    tokMonthRaw !== null
+      ? Promise.resolve(toSafeNonNegInt(tokMonthRaw))
+      : readUsageTokensFromDb(env.DB, tenantId, `${monthTw}-01`, `${monthTw}-31`),
+  ]);
+
+  return {
+    currentRl: Number(rlRaw || 0),
+    currentQuota: Number(quotaRaw || 0),
+    currentDailyTokens,
+    currentMonthlyTokens,
+    rlKey,
+    quotaKey,
+  };
+}
+
 async function checkAndConsumeGuards(
   env: Env,
   tenantId: string,
@@ -1531,99 +1599,90 @@ async function checkAndConsumeGuards(
     }
   | { ok: false; status: number; error: string; details?: Record<string, number> }
 > {
-  const monthTw = todayTw.slice(0, 7);
-  const tokDayKey = `analytics:tok_day:${tenantId}:${todayTw}`;
-  const tokMonthKey = `analytics:tok_month:${tenantId}:${monthTw}`;
+  const snap = await readCurrentQuotaSnapshot(env, tenantId, todayTw, limits, { includeRateLimit: true });
 
-  if (!env.ORDER_STATE) {
-    const [dbDay, dbMonth] = await Promise.all([
-      limits.dailyTokenLimit > 0 ? readUsageTokensFromDb(env.DB, tenantId, todayTw, todayTw) : Promise.resolve(0),
-      limits.monthlyTokenLimit > 0
-        ? readUsageTokensFromDb(env.DB, tenantId, `${monthTw}-01`, `${monthTw}-31`)
-        : Promise.resolve(0),
-    ]);
-    if (limits.dailyTokenLimit > 0 && dbDay >= limits.dailyTokenLimit) {
-      return {
-        ok: false,
-        status: 429,
-        error: 'ANALYTICS_DAILY_TOKEN_QUOTA_EXCEEDED',
-        details: { tokens_used_today: dbDay, daily_token_limit: limits.dailyTokenLimit },
-      };
+  if (env.ORDER_STATE) {
+    if (snap.currentRl >= RATE_LIMIT_PER_MINUTE) {
+      return { ok: false, status: 429, error: 'ANALYTICS_RATE_LIMITED' };
     }
-    if (limits.monthlyTokenLimit > 0 && dbMonth >= limits.monthlyTokenLimit) {
-      return {
-        ok: false,
-        status: 429,
-        error: 'ANALYTICS_MONTHLY_TOKEN_QUOTA_EXCEEDED',
-        details: { tokens_used_month: dbMonth, monthly_token_limit: limits.monthlyTokenLimit },
-      };
+    if (snap.currentQuota >= limits.dailyQuotaLimit) {
+      return { ok: false, status: 429, error: 'ANALYTICS_DAILY_QUOTA_EXCEEDED' };
     }
-    return {
-      ok: true,
-      quotaRemaining: limits.dailyQuotaLimit,
-      tokensUsedToday: dbDay,
-      tokensUsedMonth: dbMonth,
-    };
   }
 
-  const minuteBucket = Math.floor(Date.now() / 60000);
-  const rlKey = `analytics:rl:${tenantId}:${minuteBucket}`;
-  const quotaKey = `analytics:quota:${tenantId}:${todayTw}`;
-
-  const [rlRaw, quotaRaw, tokDayRaw, tokMonthRaw] = await Promise.all([
-    env.ORDER_STATE.get(rlKey),
-    env.ORDER_STATE.get(quotaKey),
-    env.ORDER_STATE.get(tokDayKey),
-    env.ORDER_STATE.get(tokMonthKey),
-  ]);
-
-  const currentRl = Number(rlRaw || 0);
-  if (currentRl >= RATE_LIMIT_PER_MINUTE) {
-    return { ok: false, status: 429, error: 'ANALYTICS_RATE_LIMITED' };
-  }
-
-  const currentQuota = Number(quotaRaw || 0);
-  if (currentQuota >= limits.dailyQuotaLimit) {
-    return { ok: false, status: 429, error: 'ANALYTICS_DAILY_QUOTA_EXCEEDED' };
-  }
-
-  const currentDailyTokens =
-    tokDayRaw !== null
-      ? toSafeNonNegInt(tokDayRaw)
-      : await readUsageTokensFromDb(env.DB, tenantId, todayTw, todayTw);
-  if (limits.dailyTokenLimit > 0 && currentDailyTokens >= limits.dailyTokenLimit) {
+  if (limits.dailyTokenLimit > 0 && snap.currentDailyTokens >= limits.dailyTokenLimit) {
     return {
       ok: false,
       status: 429,
       error: 'ANALYTICS_DAILY_TOKEN_QUOTA_EXCEEDED',
-      details: { tokens_used_today: currentDailyTokens, daily_token_limit: limits.dailyTokenLimit },
+      details: { tokens_used_today: snap.currentDailyTokens, daily_token_limit: limits.dailyTokenLimit },
     };
   }
 
-  const currentMonthlyTokens =
-    tokMonthRaw !== null
-      ? toSafeNonNegInt(tokMonthRaw)
-      : await readUsageTokensFromDb(env.DB, tenantId, `${monthTw}-01`, `${monthTw}-31`);
-  if (limits.monthlyTokenLimit > 0 && currentMonthlyTokens >= limits.monthlyTokenLimit) {
+  if (limits.monthlyTokenLimit > 0 && snap.currentMonthlyTokens >= limits.monthlyTokenLimit) {
     return {
       ok: false,
       status: 429,
       error: 'ANALYTICS_MONTHLY_TOKEN_QUOTA_EXCEEDED',
-      details: { tokens_used_month: currentMonthlyTokens, monthly_token_limit: limits.monthlyTokenLimit },
+      details: { tokens_used_month: snap.currentMonthlyTokens, monthly_token_limit: limits.monthlyTokenLimit },
     };
   }
 
-  await Promise.all([
-    env.ORDER_STATE.put(rlKey, String(currentRl + 1), { expirationTtl: 120 }),
-    env.ORDER_STATE.put(quotaKey, String(currentQuota + 1), { expirationTtl: 90000 }),
-  ]);
+  if (env.ORDER_STATE) {
+    await Promise.all([
+      env.ORDER_STATE.put(snap.rlKey, String(snap.currentRl + 1), { expirationTtl: 120 }),
+      env.ORDER_STATE.put(snap.quotaKey, String(snap.currentQuota + 1), { expirationTtl: 90000 }),
+    ]);
+  }
 
   return {
     ok: true,
-    quotaRemaining: Math.max(0, limits.dailyQuotaLimit - (currentQuota + 1)),
-    tokensUsedToday: currentDailyTokens,
-    tokensUsedMonth: currentMonthlyTokens,
+    quotaRemaining: env.ORDER_STATE
+      ? Math.max(0, limits.dailyQuotaLimit - (snap.currentQuota + 1))
+      : limits.dailyQuotaLimit,
+    tokensUsedToday: snap.currentDailyTokens,
+    tokensUsedMonth: snap.currentMonthlyTokens,
   };
+}
+
+export async function handleAnalyticsChatQuota(
+  request: Request,
+  env: Env,
+  tenantCtx?: TenantContext | null
+): Promise<Response> {
+  const tenantId = tenantCtx?.tenantId || getTenantId(request);
+  if (!isAnalyticsChatEnabled(tenantCtx)) {
+    return json({ ok: false, error: 'ANALYTICS_CHAT_DISABLED' }, 403, NO_STORE_HEADERS);
+  }
+
+  const todayTw = getTodayTwDateStr();
+  const dailyQuotaLimit = resolveDailyQuotaLimit(tenantCtx);
+  const dailyTokenLimit = resolveDailyTokenLimit(tenantCtx);
+  const monthlyTokenLimit = resolveMonthlyTokenLimit(tenantCtx);
+
+  const snap = await readCurrentQuotaSnapshot(env, tenantId, todayTw, {
+    dailyQuotaLimit,
+    dailyTokenLimit,
+    monthlyTokenLimit,
+  });
+
+  return json(
+    {
+      ok: true,
+      daily_token_limit: dailyTokenLimit,
+      tokens_used_today: snap.currentDailyTokens,
+      tokens_remaining_today:
+        dailyTokenLimit > 0 ? Math.max(0, dailyTokenLimit - snap.currentDailyTokens) : null,
+      monthly_token_limit: monthlyTokenLimit,
+      tokens_used_month: snap.currentMonthlyTokens,
+      tokens_remaining_month:
+        monthlyTokenLimit > 0 ? Math.max(0, monthlyTokenLimit - snap.currentMonthlyTokens) : null,
+      daily_request_limit: dailyQuotaLimit,
+      requests_remaining_today: Math.max(0, dailyQuotaLimit - snap.currentQuota),
+    },
+    200,
+    NO_STORE_HEADERS
+  );
 }
 
 export async function handleAnalyticsChatSuggestions(

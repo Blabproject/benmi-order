@@ -18,6 +18,7 @@ const {
   executeAnalyticsTool,
   handleAnalyticsChat,
   handleAnalyticsChatAction,
+  handleAnalyticsChatQuota,
   handleAnalyticsChatSuggestions,
   handleAnalyticsChatTranscribe,
   parseAiChatResponse,
@@ -1393,6 +1394,23 @@ test('Per-tenant AI token usage accounting, daily/monthly limits, zero-LLM rejec
   assert.equal(usageBody.totals.rejected_count, 1);
   assert.equal(usageBody.totals.voice_count, 2);
   assert.equal(usageBody.limits.analytics_chat_daily_token_limit, 20000);
+
+  // Verify GET /api/analytics/chat/quota returns live remaining tokens/requests & is PIN-protected
+  assert.equal(isProtectedPosRoute('GET', '/api/analytics/chat/quota'), true);
+  const quotaRes = await handleAnalyticsChatQuota(
+    new Request('https://example.com/api/analytics/chat/quota?tenant_id=blab_demo', { method: 'GET' }),
+    env,
+    tenantCtx
+  );
+  assert.equal(quotaRes.status, 200);
+  const quotaBody = await quotaRes.json();
+  assert.equal(quotaBody.ok, true);
+  assert.equal(quotaBody.daily_token_limit, 1200);
+  assert.equal(quotaBody.tokens_used_today, 1330);
+  assert.equal(quotaBody.tokens_remaining_today, 0);
+  assert.equal(quotaBody.monthly_token_limit, 2000);
+  assert.equal(quotaBody.tokens_used_month, 1330);
+  assert.equal(quotaBody.tokens_remaining_month, 670);
 
   // Verify gateway helper returns undefined when AI_GATEWAY_ID is unset
   assert.equal(buildAiGatewayRunOptions({ AI_GATEWAY_ID: '' }, 'blab_demo', 'menu_ai_translate'), undefined);

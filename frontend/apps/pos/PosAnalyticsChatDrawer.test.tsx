@@ -2,24 +2,43 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PosAnalyticsChatDrawer } from './PosAnalyticsChatDrawer';
 
-describe('PosAnalyticsChatDrawer quota warning & error UX', () => {
-  it('shows low-token warning banner at <=20% remaining and maps 429 daily token limit error cleanly', async () => {
-    const fetcher = vi
-      .fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => ({
+describe('PosAnalyticsChatDrawer quota pill, warning & error UX', () => {
+  it('loads remaining percentage pill on open, warns at <=20%, and maps 429 daily token limit error', async () => {
+    let chatCall = 0;
+    const fetcher = vi.fn(async (url: RequestInfo | URL) => {
+      const target = String(url);
+      if (target.includes('/api/analytics/chat/quota')) {
+        return {
           ok: true,
-          reply: 'Doanh thu hôm nay là 2.400.',
-          highlights: [],
-          daily_token_limit: 20000,
-          monthly_token_limit: 2000000,
-          tokens_remaining_today: 3500,
-          tokens_remaining_month: 1900000,
-        }),
-      })
-      .mockResolvedValueOnce({
+          status: 200,
+          json: async () => ({
+            ok: true,
+            daily_token_limit: 20000,
+            tokens_used_today: 4000,
+            tokens_remaining_today: 16000,
+            monthly_token_limit: 2000000,
+            tokens_used_month: 4000,
+            tokens_remaining_month: 1996000,
+          }),
+        };
+      }
+      chatCall += 1;
+      if (chatCall === 1) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            ok: true,
+            reply: 'Doanh thu hôm nay là 2.400.',
+            highlights: [],
+            daily_token_limit: 20000,
+            monthly_token_limit: 2000000,
+            tokens_remaining_today: 3500,
+            tokens_remaining_month: 1983500,
+          }),
+        };
+      }
+      return {
         ok: false,
         status: 429,
         json: async () => ({
@@ -28,7 +47,8 @@ describe('PosAnalyticsChatDrawer quota warning & error UX', () => {
           tokens_used_today: 20100,
           daily_token_limit: 20000,
         }),
-      });
+      };
+    });
 
     render(
       <PosAnalyticsChatDrawer
@@ -41,11 +61,16 @@ describe('PosAnalyticsChatDrawer quota warning & error UX', () => {
       />
     );
 
+    await waitFor(() => {
+      expect(screen.getByTestId('analytics-chat-quota-pill')).toHaveTextContent('Hôm nay còn 80%');
+    });
+
     const input = screen.getByPlaceholderText(/Nhập câu hỏi/);
     fireEvent.change(input, { target: { value: 'Doanh thu hôm nay?' } });
     fireEvent.submit(input.closest('form')!);
 
     await waitFor(() => {
+      expect(screen.getByTestId('analytics-chat-quota-pill')).toHaveTextContent('Hôm nay còn 18%');
       expect(screen.getByTestId('analytics-chat-quota-banner')).toHaveTextContent(
         /Sắp hết hạn mức AI hôm nay.*3[.,]500 token/
       );
@@ -55,20 +80,36 @@ describe('PosAnalyticsChatDrawer quota warning & error UX', () => {
     fireEvent.submit(input.closest('form')!);
 
     await waitFor(() => {
+      expect(screen.getByTestId('analytics-chat-quota-pill')).toHaveTextContent('Hôm nay còn 0%');
       expect(screen.getByRole('alert')).toHaveTextContent(
         'Hạn mức sử dụng AI hôm nay đã đạt giới hạn, vui lòng thử lại vào ngày mai hoặc liên hệ quản trị viên.'
       );
     });
   });
 
-  it('renders localized zh-TW monthly token quota error cleanly', async () => {
-    const fetcher = vi.fn().mockResolvedValueOnce({
-      ok: false,
-      status: 429,
-      json: async () => ({
+  it('renders zh-TW monthly percentage pill and monthly token quota error cleanly', async () => {
+    const fetcher = vi.fn(async (url: RequestInfo | URL) => {
+      if (String(url).includes('/api/analytics/chat/quota')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            ok: true,
+            daily_token_limit: 150000,
+            tokens_remaining_today: 140000,
+            monthly_token_limit: 1000000,
+            tokens_remaining_month: 750000,
+          }),
+        };
+      }
+      return {
         ok: false,
-        error: 'ANALYTICS_MONTHLY_TOKEN_QUOTA_EXCEEDED',
-      }),
+        status: 429,
+        json: async () => ({
+          ok: false,
+          error: 'ANALYTICS_MONTHLY_TOKEN_QUOTA_EXCEEDED',
+        }),
+      };
     });
 
     render(
@@ -82,11 +123,16 @@ describe('PosAnalyticsChatDrawer quota warning & error UX', () => {
       />
     );
 
+    await waitFor(() => {
+      expect(screen.getByTestId('analytics-chat-quota-pill')).toHaveTextContent('本月額度 75%');
+    });
+
     const input = screen.getByPlaceholderText(/輸入問題/);
     fireEvent.change(input, { target: { value: '今天營收？' } });
     fireEvent.submit(input.closest('form')!);
 
     await waitFor(() => {
+      expect(screen.getByTestId('analytics-chat-quota-pill')).toHaveTextContent('本月額度 0%');
       expect(screen.getByRole('alert')).toHaveTextContent(
         '本月 AI 對話額度已達上限，請聯繫管理員升級方案或調整額度。'
       );

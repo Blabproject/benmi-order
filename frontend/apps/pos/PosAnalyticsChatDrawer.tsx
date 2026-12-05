@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type {
   AnalyticsChatActionResponseDto,
   AnalyticsChatHighlightDto,
+  AnalyticsChatQuotaResponseDto,
   AnalyticsChatResponseDto,
   AnalyticsChatTranscribeResponseDto,
   PendingStockActionDto,
@@ -110,6 +111,12 @@ export function PosAnalyticsChatDrawer({
   const [quotaBanner, setQuotaBanner] = useState<{ kind: 'warn' | 'exhausted'; text: string } | null>(
     null
   );
+  const [quotaStatus, setQuotaStatus] = useState<{
+    dailyLimit: number;
+    dailyRem: number | null;
+    monthlyLimit: number;
+    monthlyRem: number | null;
+  } | null>(null);
   const [selectedIdsByAction, setSelectedIdsByAction] = useState<Record<string, string[]>>({});
   const [durationByAction, setDurationByAction] = useState<
     Record<string, 'today' | 'indefinite' | 'multiple_days'>
@@ -186,6 +193,35 @@ export function PosAnalyticsChatDrawer({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
+
+  useEffect(() => {
+    if (!open || !tenantId || !workerBase) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetcher(
+          `${workerBase}/api/analytics/chat/quota?tenant_id=${encodeURIComponent(tenantId)}`,
+          {
+            method: 'GET',
+            headers: {
+              Accept: 'application/json',
+              'X-Tenant-ID': tenantId,
+            },
+          }
+        );
+        if (!res.ok || cancelled) return;
+        const payload = (await res.json().catch(() => null)) as AnalyticsChatQuotaResponseDto | null;
+        if (!cancelled && payload?.ok) {
+          applyQuotaSnapshot(payload);
+        }
+      } catch {
+        // Ignore initial quota fetch failures so chat input remains usable.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [open, tenantId, workerBase, fetcher]);
 
   useEffect(() => {
     if (listRef.current) {
@@ -356,7 +392,12 @@ export function PosAnalyticsChatDrawer({
     }
   }
 
-  function updateQuotaBannerFromResponse(payload: AnalyticsChatResponseDto): void {
+  function applyQuotaSnapshot(payload: {
+    daily_token_limit?: number;
+    tokens_remaining_today?: number | null;
+    monthly_token_limit?: number;
+    tokens_remaining_month?: number | null;
+  }): void {
     const dailyLimit = typeof payload.daily_token_limit === 'number' ? payload.daily_token_limit : 0;
     const dailyRem =
       typeof payload.tokens_remaining_today === 'number' ? payload.tokens_remaining_today : null;
@@ -364,6 +405,10 @@ export function PosAnalyticsChatDrawer({
       typeof payload.monthly_token_limit === 'number' ? payload.monthly_token_limit : 0;
     const monthlyRem =
       typeof payload.tokens_remaining_month === 'number' ? payload.tokens_remaining_month : null;
+
+    if (dailyLimit > 0 || monthlyLimit > 0) {
+      setQuotaStatus({ dailyLimit, dailyRem, monthlyLimit, monthlyRem });
+    }
 
     if (dailyLimit > 0 && dailyRem !== null) {
       if (dailyRem <= 0) {
@@ -398,6 +443,42 @@ export function PosAnalyticsChatDrawer({
 
     setQuotaBanner(null);
   }
+
+  function resolveHeaderQuotaPill(): {
+    tone: 'ok' | 'warn' | 'exhausted';
+    label: string;
+    title: string;
+  } | null {
+    if (!quotaStatus) return null;
+    const candidates: Array<{ scope: 'today' | 'month'; pct: number; rem: number; limit: number }> = [];
+    if (quotaStatus.dailyLimit > 0 && quotaStatus.dailyRem !== null) {
+      const pct = Math.max(0, Math.min(100, Math.round((quotaStatus.dailyRem / quotaStatus.dailyLimit) * 100)));
+      candidates.push({ scope: 'today', pct, rem: quotaStatus.dailyRem, limit: quotaStatus.dailyLimit });
+    }
+    if (quotaStatus.monthlyLimit > 0 && quotaStatus.monthlyRem !== null) {
+      const pct = Math.max(0, Math.min(100, Math.round((quotaStatus.monthlyRem / quotaStatus.monthlyLimit) * 100)));
+      candidates.push({ scope: 'month', pct, rem: quotaStatus.monthlyRem, limit: quotaStatus.monthlyLimit });
+    }
+    if (candidates.length === 0) return null;
+
+    candidates.sort((a, b) => a.pct - b.pct);
+    const primary = candidates[0];
+    if (!primary) return null;
+    const tone: 'ok' | 'warn' | 'exhausted' =
+      primary.pct <= 0 ? 'exhausted' : primary.pct <= 20 ? 'warn' : 'ok';
+    const template =
+      primary.scope === 'today' ? t('analyticsChatQuotaPillToday') : t('analyticsChatQuotaPillMonth');
+    const titleParts = candidates.map(
+      (c) => `${c.scope === 'today' ? 'Today' : 'Month'}: ${c.rem.toLocaleString()} / ${c.limit.toLocaleString()} tokens`
+    );
+    return {
+      tone,
+      label: template.replace('{pct}', String(primary.pct)),
+      title: titleParts.join(' · '),
+    };
+  }
+
+  const headerQuotaPill = resolveHeaderQuotaPill();
 
   async function sendQuestion(rawText: string): Promise<void> {
     const trimmed = rawText.trim();
@@ -436,10 +517,21 @@ export function PosAnalyticsChatDrawer({
       if (!res.ok || !payload.ok || !payload.reply) {
         const mappedChatError = mapAnalyticsApiError(payload.error, 'chat');
         if (mappedChatError) {
-          if (
-            payload.error === 'ANALYTICS_DAILY_TOKEN_QUOTA_EXCEEDED' ||
-            payload.error === 'ANALYTICS_MONTHLY_TOKEN_QUOTA_EXCEEDED'
-          ) {
+          if (payload.error === 'ANALYTICS_DAILY_TOKEN_QUOTA_EXCEEDED') {
+            setQuotaStatus((prev) => ({
+              dailyLimit: prev?.dailyLimit ?? 1,
+              dailyRem: 0,
+              monthlyLimit: prev?.monthlyLimit ?? 0,
+              monthlyRem: prev?.monthlyRem ?? null,
+            }));
+            setQuotaBanner({ kind: 'exhausted', text: mappedChatError });
+          } else if (payload.error === 'ANALYTICS_MONTHLY_TOKEN_QUOTA_EXCEEDED') {
+            setQuotaStatus((prev) => ({
+              dailyLimit: prev?.dailyLimit ?? 0,
+              dailyRem: prev?.dailyRem ?? null,
+              monthlyLimit: prev?.monthlyLimit ?? 1,
+              monthlyRem: 0,
+            }));
             setQuotaBanner({ kind: 'exhausted', text: mappedChatError });
           }
           setErrorMsg(mappedChatError);
@@ -448,7 +540,7 @@ export function PosAnalyticsChatDrawer({
         throw new Error(payload.message || payload.error || `HTTP ${res.status}`);
       }
 
-      updateQuotaBannerFromResponse(payload);
+      applyQuotaSnapshot(payload);
 
       const pendingAction = payload.pending_action ?? null;
       if (pendingAction?.action_id) {
@@ -597,6 +689,16 @@ export function PosAnalyticsChatDrawer({
             <div>
               <h3 className="analytics-chat-title">{t('analyticsChatTitle')}</h3>
               <p className="analytics-chat-sub">{t('analyticsChatSub')}</p>
+              {headerQuotaPill && (
+                <div
+                  className={`analytics-chat-quota-pill is-${headerQuotaPill.tone}`}
+                  title={headerQuotaPill.title}
+                  data-testid="analytics-chat-quota-pill"
+                >
+                  <span className="analytics-chat-quota-dot" aria-hidden="true" />
+                  <span>{headerQuotaPill.label}</span>
+                </div>
+              )}
             </div>
           </div>
 

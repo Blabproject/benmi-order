@@ -321,6 +321,19 @@ export interface AnalyticsChatResponseDto {
   message?: string;
 }
 
+export interface AnalyticsChatQuotaResponseDto {
+  ok: boolean;
+  daily_token_limit?: number;
+  tokens_used_today?: number;
+  tokens_remaining_today?: number | null;
+  monthly_token_limit?: number;
+  tokens_used_month?: number;
+  tokens_remaining_month?: number | null;
+  daily_request_limit?: number;
+  requests_remaining_today?: number;
+  error?: string;
+}
+
 export interface AnalyticsChatTranscribeResponseDto {
   ok: boolean;
   text?: string;
