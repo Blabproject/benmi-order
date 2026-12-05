@@ -3,6 +3,8 @@
 // ==========================================
 
 let currentDiningFilter = "all"; // 'all' | 'takeaway' | 'dine_in'
+// Live filters use the capabilities confirmed by /api/config.
+let liveDiningFeatures = [];
 
 // Separate from the main POS tab: both queues keep receiving live updates.
 const LIVE_MOBILE_QUERY = "(max-width: 680px)";
@@ -417,13 +419,15 @@ function isOrderMetadataText(text) {
   return false;
 }
 
-function updateDiningFilterStats(allLiveOrders) {
-  const isFeatureEnabled = typeof window.isDineInSupported === "function"
-    ? window.isDineInSupported()
-    : ((Array.isArray(window.currentTenantFeatures) && window.currentTenantFeatures.includes('dine_in')) && (window.allowDineIn !== false));
-
+function syncLiveDiningFilter(allowDineIn, features = liveDiningFeatures) {
+  liveDiningFeatures = features;
+  const enabled = isDineInSupported(features, allowDineIn);
   const diningFilterBar = document.getElementById("dining-filter-bar");
-  const filterDineInBtn = document.getElementById("filter-btn-dine-in");
+  if (diningFilterBar) diningFilterBar.hidden = !enabled;
+  if (!enabled && currentDiningFilter !== "all") setDiningFilter("all");
+}
+
+function updateDiningFilterStats(allLiveOrders) {
   const dineInStatEl = document.getElementById("stat-pill-dinein");
 
   let takeawayCount = 0;
@@ -452,23 +456,10 @@ function updateDiningFilterStats(allLiveOrders) {
   if (takeawayStatEl) takeawayStatEl.innerHTML = `${POS_SVG.takeaway} ${t('badgeTakeaway')} ${takeawayCount}`;
 
   if (dineInStatEl) dineInStatEl.innerHTML = `${POS_SVG.dineIn} ${t('badgeDineIn')} ${dineInCount}`;
-
-  if (!isFeatureEnabled) {
-    if (diningFilterBar) diningFilterBar.style.display = "none";
-    if (filterDineInBtn) filterDineInBtn.style.display = "none";
-    if (dineInStatEl) dineInStatEl.style.display = "none";
-    if (currentDiningFilter === "dine_in") {
-      currentDiningFilter = "all";
-      syncDiningFilterButtons();
-    }
-  } else {
-    if (diningFilterBar) diningFilterBar.style.display = "flex";
-    if (filterDineInBtn) filterDineInBtn.style.display = "inline-flex";
-    if (dineInStatEl) dineInStatEl.style.display = "inline-flex";
-  }
 }
 
 function renderLiveOrderLists(pending, ready) {
+  if (isFirstLoad && !pending.length && !ready.length && document.getElementById("list-left-loading")) return;
   window.PosLiveOrders?.render(pending, ready, currentDiningFilter);
 }
 
@@ -1610,6 +1601,7 @@ async function reviewForceCancel(btn) {
 window.isOrderDineIn = isOrderDineIn;
 window.getOrderTableNumber = getOrderTableNumber;
 window.setDiningFilter = setDiningFilter;
+window.syncLiveDiningFilter = syncLiveDiningFilter;
 window.updateDiningFilterStats = updateDiningFilterStats;
 window.renderLiveOrderLists = renderLiveOrderLists;
 window.updateNewAlert = updateNewAlert;

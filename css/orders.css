@@ -898,6 +898,37 @@ body.is-staff-order-active .page-main-title {
   display: none;
 }
 
+.dining-filter-bar[hidden] {
+  display: none;
+}
+
+.live-order-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 22px;
+  color: #64748b;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .live-order-loading::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    border: 2px solid #e2e8f0;
+    border-top-color: currentColor;
+    border-radius: 50%;
+    opacity: 0;
+    animation: live-order-loading-reveal 0.15s ease-out 0.35s forwards,
+      pos-print-spin 0.8s linear 0.35s infinite;
+  }
+}
+
+@keyframes live-order-loading-reveal {
+  to { opacity: 1; }
+}
+
 .dining-filter-group {
   display: inline-flex;
   align-items: center;

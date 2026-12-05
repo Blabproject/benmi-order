@@ -3255,6 +3255,10 @@ function applyLanguageToDOM() {
   if (rightTitle) rightTitle.innerText = dict.panelRightTitle;
   const rightSub = document.getElementById("i18n-right-sub");
   if (rightSub) rightSub.innerText = dict.panelRightSub;
+  const pendingLoading = document.getElementById("list-left-loading");
+  if (pendingLoading) pendingLoading.innerText = dict.loading;
+  const readyLoading = document.getElementById("list-right-loading");
+  if (readyLoading) readyLoading.innerText = dict.loading;
 
   const mobilePendingTitle = document.getElementById("i18n-live-mobile-pending");
   if (mobilePendingTitle) mobilePendingTitle.innerText = dict.panelLeftTitle;

@@ -26,7 +26,18 @@ async function loadFixture(page) {
     window.alert = message => { throw new Error(`Unexpected alert: ${message}`); };
     window.confirm = () => true;
     window.fixturePosts = [];
+    window.fixtureConfig = { features: ['dine_in'], allowDineIn: false };
+    window.fixtureOrders = [];
     window.fetch = async (url, options = {}) => {
+      if (url.includes('/api/tenant/bootstrap')) {
+        return { ok: true, json: async () => ({ tenant: { features: ['dine_in'], allowDineIn: true }, catalog: [] }) };
+      }
+      if (url.includes('/api/config?')) {
+        if (window.holdFixtureConfig) {
+          await new Promise(resolve => { window.releaseFixtureConfig = resolve; });
+        }
+        return { ok: true, json: async () => window.fixtureConfig };
+      }
       if (url.includes('/api/orders') && window.fixtureOrdersUnavailable) {
         return { ok: false, status: 503 };
       }
@@ -46,8 +57,26 @@ async function loadFixture(page) {
     };
   });
   await page.goto('http://pos.test/orders.html?tenant=fixture');
+  const filters = page.locator('#dining-filter-bar');
+  assert(!(await filters.isVisible()), 'The filter starts hidden after React mounts');
+  assert(await page.locator('#list-left-loading').isVisible(), 'Branding renders must preserve initial order loading');
+
   await page.evaluate(() => {
-    window.currentTenantFeatures = ['dine_in'];
+    window.holdFixtureConfig = true;
+    window.pendingFixtureConfig = loadStoreStatus();
+  });
+  await page.waitForFunction(() => typeof window.releaseFixtureConfig === 'function');
+  await page.evaluate(() => renderAll());
+  assert(!(await filters.isVisible()), 'Bootstrap features must not reveal the filter while config is pending');
+  await page.evaluate(async () => {
+    window.holdFixtureConfig = false;
+    window.releaseFixtureConfig();
+    await window.pendingFixtureConfig;
+  });
+  assert(!(await filters.isVisible()), 'A tenant with dine-in disabled stays hidden');
+  await page.evaluate(async () => {
+    window.fixtureConfig = { features: ['table_qr_ordering'], allowDineIn: true };
+    await loadStoreStatus();
     window.fixtureOrders = Array.from({ length: 80 }, (_, index) => ({
       key: `fixture-${index}`, displayKey: index === 1 ? 'K1004-very-long-order-identifier-0123456789' : `K1004-${String(index + 1).padStart(3, '0')}`,
       customer: index === 1 ? 'Khách có tên rất dài để kiểm tra bố cục đơn hàng trên điện thoại' : `Khách ${index + 1}`,
@@ -62,6 +91,8 @@ async function loadFixture(page) {
     applyLanguageToDOM();
     renderAll();
   });
+  assert(await filters.isVisible(), 'A confirmed dine-in tenant gets the filter');
+  assert.equal(await page.locator('#list-left-loading').count(), 0);
 }
 
 async function scrollList(page, selector, position) {
@@ -392,8 +423,13 @@ async function swipeQueue(page, direction, options) {
       return { status, reason };
     }), { status: 'REJECTED', reason: '訂單過多' });
 
-    await page.evaluate(() => { window.currentTenantFeatures = []; renderAll(); });
+    await page.locator('#filter-btn-takeaway').click();
+    await page.evaluate(async () => {
+      window.fixtureConfig = { features: [], allowDineIn: true };
+      await loadStoreStatus();
+    });
     assert(!(await page.locator('#dining-filter-bar').isVisible()), 'Takeaway-only tenants retain feature gating');
+    assert.equal(await page.locator('#filter-btn-all').getAttribute('aria-pressed'), 'true');
     assert(await page.locator('#live-mobile-tabs').isVisible());
     await page.locator('#live-mobile-tab-ready').click();
 

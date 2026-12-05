@@ -1327,11 +1327,10 @@ function parsePortionCustomizations(rawOpts) {
 }
 window.parsePortionCustomizations = parsePortionCustomizations;
 
-function isDineInSupported() {
-  const feats = Array.isArray(window.currentTenantFeatures) ? window.currentTenantFeatures : [];
+function isDineInSupported(features = window.currentTenantFeatures, allowDineIn = window.allowDineIn) {
+  const feats = Array.isArray(features) ? features : [];
   const hasFeature = feats.includes('dine_in') || feats.includes('table_qr_ordering');
-  const isAllowed = window.allowDineIn !== false;
-  return hasFeature && isAllowed;
+  return hasFeature && allowDineIn !== false;
 }
 window.isDineInSupported = isDineInSupported;
 
