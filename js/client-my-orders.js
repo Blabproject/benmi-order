@@ -519,7 +519,7 @@
             card.append(steps);
             const summary = order.addOnSummary || (detail?.addOn?.request && ['PENDING', 'DECLINED'].includes(detail.addOn.request.state)
                 ? { state: detail.addOn.request.state, roundTotal: detail.addOn.request.roundTotal } : null);
-            if (summary && ['PENDING', 'DECLINED'].includes(summary.state)) {
+            if (summary && (summary.state === 'DECLINED' || (!detail && summary.state === 'PENDING'))) {
                 const statusRow = node('div', 'my-orders-addon-status-row');
                 const banner = node('div', 'my-orders-addon-banner');
                 banner.dataset.tone = summary.state === 'PENDING' ? 'waiting' : 'declined';

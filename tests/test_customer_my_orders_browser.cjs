@@ -290,7 +290,7 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     await myOrdersFooter.getByText('NT$250', { exact: true }).waitFor();
     const estimateBg = await myOrdersFooter.locator('.my-orders-footer-estimate').evaluate(el => getComputedStyle(el).backgroundColor);
     assert.equal(estimateBg, 'rgb(255, 251, 235)');
-    await dialog.locator('.my-orders-addon-status-row').getByText('加點待店家確認 · +NT$150', { exact: true }).waitFor();
+    assert.equal(await dialog.locator('.my-orders-addon-status-row').count(), 0);
     assert.equal(await myOrdersFooter.locator('.my-orders-total').textContent(), 'NT$100');
     assert.equal(await myOrdersFooter.evaluate(el => el.scrollWidth <= el.clientWidth), true);
     if (process.env.TAKEAWAY_UI_ARTIFACTS) {
