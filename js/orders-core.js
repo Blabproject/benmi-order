@@ -33,6 +33,29 @@ const WORKER_BASE = _isDev
     : "https://benmi-worker-official.thuanmnc.workers.dev");
 window.WORKER_BASE = WORKER_BASE;
 
+let posHistoryController = null;
+let posHistoryReadyTenant = "";
+let posSessionVersion = 0;
+const posHistoryHost = {
+  connect(controller) {
+    posHistoryController = controller;
+  },
+  getContext() {
+    const tenantId = getTenantIdFromUrl();
+    return {
+      tenantId: tenantId === posHistoryReadyTenant && !isPosAuthLocked() ? tenantId : "",
+      sessionVersion: posSessionVersion,
+      locale: window.currentLang === "vi" ? "vi" : "zh-TW",
+      dineInSupported: isDineInSupported()
+    };
+  },
+  workerBase: WORKER_BASE,
+  fetcher: posApiFetch,
+  resolveOptionLabel: id => window.posOptionIdMap?.get(id),
+  openReview: key => openReview(key),
+  openSupport: () => openBlabContactModal("history")
+};
+
 var POS_SVG = {
   takeaway: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:-1px; margin-right:4px;"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path><path d="M3 6h18"></path><path d="M16 10a4 4 0 0 1-8 0"></path></svg>`,
   dineIn: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:-1px; margin-right:4px;"><path d="M18 2v6a3 3 0 0 1-3 3 3 3 0 0 1-3-3V2"></path><path d="M15 2v10"></path><path d="M15 14v8"></path><path d="M6 2v20"></path><path d="M6 2a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3"></path></svg>`,
@@ -184,6 +207,306 @@ function getTenantIdFromUrl() {
   return "";
 }
 
+window.POS_AUTH_STORAGE_PREFIX = "pos_session_token_";
+window.__posAuthLocked = (typeof document !== "undefined" && document.documentElement && document.documentElement.classList && typeof document.documentElement.classList.contains === "function")
+  ? document.documentElement.classList.contains("pos-auth-locked")
+  : false;
+
+function getPosSessionToken(tenantId) {
+  var tid = tenantId || (typeof getTenantIdFromUrl === "function" ? getTenantIdFromUrl() : "");
+  if (!tid || typeof localStorage === "undefined") return null;
+  try {
+    var tok = localStorage.getItem(window.POS_AUTH_STORAGE_PREFIX + tid);
+    return tok && tok.trim() ? tok.trim() : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function notifyPosAuthChange() {
+  try {
+    if (typeof window !== "undefined" && typeof window.dispatchEvent === "function" && typeof Event === "function") {
+      window.dispatchEvent(new Event("pos-auth-change"));
+    }
+  } catch (e) {}
+}
+
+function setPosSessionToken(token, tenantId) {
+  var tid = tenantId || (typeof getTenantIdFromUrl === "function" ? getTenantIdFromUrl() : "");
+  if (!tid || !token || typeof localStorage === "undefined") return;
+  try {
+    localStorage.setItem(window.POS_AUTH_STORAGE_PREFIX + tid, String(token).trim());
+  } catch (e) {}
+  notifyPosAuthChange();
+}
+
+function clearPosSessionToken(tenantId) {
+  var tid = tenantId || (typeof getTenantIdFromUrl === "function" ? getTenantIdFromUrl() : "");
+  if (!tid || typeof localStorage === "undefined") return;
+  try {
+    localStorage.removeItem(window.POS_AUTH_STORAGE_PREFIX + tid);
+  } catch (e) {}
+  notifyPosAuthChange();
+}
+
+function getCachedTenantFeatures(tenantId) {
+  var tid = tenantId || (typeof getTenantIdFromUrl === "function" ? getTenantIdFromUrl() : "");
+  if (!tid || typeof localStorage === "undefined") return [];
+  try {
+    var raw = localStorage.getItem("tenant_branding_" + tid) || localStorage.getItem("tenant_theme_" + tid);
+    if (!raw) return [];
+    var parsed = JSON.parse(raw);
+    return parsed && Array.isArray(parsed.features) ? parsed.features : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function isPosWebLoginEnabled(tenantId) {
+  if (window.__posFeaturesResolved === true && Array.isArray(window.currentTenantFeatures)) {
+    return window.currentTenantFeatures.indexOf("pos_web_login") !== -1;
+  }
+  return getCachedTenantFeatures(tenantId).indexOf("pos_web_login") !== -1;
+}
+
+function isPosAuthLocked() {
+  return Boolean(window.__posAuthLocked);
+}
+
+function setPosAuthLockedState(locked) {
+  var next = Boolean(locked);
+  if (next !== isPosAuthLocked()) posSessionVersion += 1;
+  window.__posAuthLocked = next;
+  if (next) {
+    posHistoryReadyTenant = "";
+    posHistoryController?.syncContext();
+  }
+  if (typeof document !== "undefined") {
+    if (document.documentElement && document.documentElement.classList && typeof document.documentElement.classList.toggle === "function") {
+      document.documentElement.classList.toggle("pos-auth-locked", next);
+    }
+    if (document.body && document.body.classList && typeof document.body.classList.toggle === "function") {
+      document.body.classList.toggle("pos-auth-locked", next);
+    }
+  }
+}
+
+function mergePosRequestHeaders(existingHeaders, isJson, token) {
+  var merged = {};
+  if (existingHeaders) {
+    if (typeof Headers !== "undefined" && existingHeaders instanceof Headers) {
+      existingHeaders.forEach(function (value, key) {
+        merged[key] = value;
+      });
+    } else if (Array.isArray(existingHeaders)) {
+      for (var i = 0; i < existingHeaders.length; i += 1) {
+        var pair = existingHeaders[i];
+        if (pair && pair.length >= 2) merged[pair[0]] = pair[1];
+      }
+    } else if (typeof existingHeaders === "object") {
+      var keys = Object.keys(existingHeaders);
+      for (var k = 0; k < keys.length; k += 1) {
+        merged[keys[k]] = existingHeaders[keys[k]];
+      }
+    }
+  }
+  if (isJson && !merged["Content-Type"] && !merged["content-type"]) {
+    merged["Content-Type"] = "application/json";
+  }
+  if (token && !merged["Authorization"] && !merged["authorization"]) {
+    merged["Authorization"] = "Bearer " + token;
+  }
+  return merged;
+}
+
+function buildPosAuthHeaders(isJson, existingHeaders) {
+  var token = getPosSessionToken();
+  return mergePosRequestHeaders(existingHeaders, Boolean(isJson), token);
+}
+
+function lockPosForLogin(tenantId) {
+  var tid = tenantId || (typeof getTenantIdFromUrl === "function" ? getTenantIdFromUrl() : "");
+  setPosAuthLockedState(true);
+  var shiftModal = typeof document !== "undefined" ? document.getElementById("startShiftModal") : null;
+  if (shiftModal) shiftModal.style.display = "none";
+  if (typeof stopContinuousAlarm === "function") {
+    try { stopContinuousAlarm(); } catch (e) {}
+  }
+  if (typeof showStoreActivationModal === "function") {
+    showStoreActivationModal(true, { pinOnly: true, tenantId: tid });
+  }
+  if (typeof window.syncPOSSettingsView === "function") {
+    window.syncPOSSettingsView();
+  }
+}
+
+function handlePosUnauthorizedResponse(tenantId) {
+  var tid = tenantId || (typeof getTenantIdFromUrl === "function" ? getTenantIdFromUrl() : "");
+  clearPosSessionToken(tid);
+  if (Array.isArray(window.currentTenantFeatures) && window.currentTenantFeatures.indexOf("pos_web_login") === -1) {
+    window.currentTenantFeatures.push("pos_web_login");
+  }
+  window.__posFeaturesResolved = true;
+  if (typeof latestOrders !== "undefined") latestOrders = [];
+  window.latestOrders = [];
+  if (typeof pendingNewOrders !== "undefined") pendingNewOrders = [];
+  window.pendingNewOrders = [];
+  if (typeof reviewingOrder !== "undefined") reviewingOrder = null;
+  window.reviewingOrder = null;
+  if (typeof currentOrderKey !== "undefined") currentOrderKey = null;
+  if (typeof isFirstLoad !== "undefined") isFirstLoad = true;
+  if (typeof lastOrdersETag !== "undefined") lastOrdersETag = "";
+  lockPosForLogin(tid);
+  if (typeof renderAll === "function") {
+    try { renderAll(); } catch (e) {}
+  }
+}
+
+function posApiFetch(input, init) {
+  var nextInit = init ? Object.assign({}, init) : {};
+  var tenantId = getTenantIdFromUrl();
+  var sessionVersion = posSessionVersion;
+  var token = getPosSessionToken();
+  if (token) {
+    nextInit.headers = mergePosRequestHeaders(init && init.headers, false, token);
+  }
+  return fetch(input, nextInit).then(function (response) {
+    if (response && response.status === 401 && typeof response.clone === "function") {
+      var reqUrl = typeof input === "string" ? input : (input && input.url ? input.url : "");
+      if (reqUrl.indexOf("/api/pos/session") === -1 && reqUrl.indexOf("/api/payments/") === -1) {
+        response.clone().json().then(function (data) {
+          if (data && data.error === "POS_AUTH_REQUIRED" && sessionVersion === posSessionVersion &&
+              tenantId === getTenantIdFromUrl() && token === getPosSessionToken()) {
+            handlePosUnauthorizedResponse(tenantId);
+          }
+        }).catch(function () {});
+      }
+    }
+    return response;
+  });
+}
+
+function refreshActivePosTabAfterLogin() {
+  var tab = typeof activeTab !== "undefined" ? activeTab : window.activeTab;
+  if (tab === "history") {
+    posHistoryController?.open(true);
+  } else if (tab === "reports" && typeof window.fetchReportData === "function") {
+    window.fetchReportData(undefined, true);
+  } else if (tab === "menu" && typeof loadMenuData === "function") {
+    loadMenuData();
+  } else if (tab === "menu-schedule" && typeof window.initMenuScheduleWorkspace === "function") {
+    window.initMenuScheduleWorkspace();
+  } else if (tab === "settings" && typeof loadRestaurantTablesSetting === "function") {
+    loadRestaurantTablesSetting();
+  } else if (tab === "staff-order" && typeof notifyStaffOrderTablesChanged === "function") {
+    notifyStaffOrderTablesChanged();
+  }
+}
+
+function unlockPosAfterLogin(tenantId) {
+  setPosAuthLockedState(false);
+  posHistoryReadyTenant = tenantId || getTenantIdFromUrl();
+  posHistoryController?.syncContext();
+  if (typeof window.syncPOSSettingsView === "function") {
+    window.syncPOSSettingsView();
+  }
+  if (typeof fetchOrders === "function") {
+    fetchOrders();
+  }
+  if (typeof loadStoreStatus === "function") {
+    loadStoreStatus();
+  }
+  refreshActivePosTabAfterLogin();
+  if (!window.__posShiftStarted && typeof checkInitialSessionModal === "function") {
+    checkInitialSessionModal();
+  }
+}
+
+async function verifyStoredPosSession(tenantId) {
+  var tid = tenantId || (typeof getTenantIdFromUrl === "function" ? getTenantIdFromUrl() : "");
+  var token = getPosSessionToken(tid);
+  if (!tid || !token) return { authenticated: false, checked: true };
+  try {
+    var res = await fetch(WORKER_BASE + "/api/pos/session?tenant_id=" + encodeURIComponent(tid) + "&_t=" + Date.now(), {
+      cache: "no-store",
+      headers: { Authorization: "Bearer " + token }
+    });
+    if (!res.ok) return { authenticated: false, checked: true };
+    var data = await res.json().catch(function () { return {}; });
+    return { authenticated: Boolean(data && data.authenticated), checked: true };
+  } catch (e) {
+    return { authenticated: true, checked: false };
+  }
+}
+
+async function bootstrapPosApp() {
+  var tenantId = typeof getTenantIdFromUrl === "function" ? getTenantIdFromUrl() : "";
+  if (!tenantId) {
+    if (typeof isNativeAppPlatform === "function" && isNativeAppPlatform() && typeof showStoreActivationModal === "function") {
+      showStoreActivationModal();
+    }
+    return;
+  }
+
+  if (isPosWebLoginEnabled(tenantId) && !getPosSessionToken(tenantId)) {
+    lockPosForLogin(tenantId);
+    return;
+  }
+
+  if (!isPosAuthLocked() && !window.__posShiftStarted && typeof checkInitialSessionModal === "function") {
+    checkInitialSessionModal();
+  }
+
+  if (window.__posBrandingPromise) {
+    try {
+      await window.__posBrandingPromise;
+    } catch (e) {}
+  }
+
+  if (isPosWebLoginEnabled(tenantId)) {
+    var token = getPosSessionToken(tenantId);
+    if (!token) {
+      lockPosForLogin(tenantId);
+      return;
+    }
+    setPosAuthLockedState(true);
+    var sessionVersion = posSessionVersion;
+    var sessionCheck = await verifyStoredPosSession(tenantId);
+    if (tenantId !== getTenantIdFromUrl() || sessionVersion !== posSessionVersion) return;
+    if (sessionCheck.checked && !sessionCheck.authenticated) {
+      clearPosSessionToken(tenantId);
+      lockPosForLogin(tenantId);
+      return;
+    }
+    setPosAuthLockedState(false);
+    if (typeof window.syncPOSSettingsView === "function") {
+      window.syncPOSSettingsView();
+    }
+  }
+
+  if (getTenantIdFromUrl() !== tenantId || isPosAuthLocked()) return;
+  posHistoryReadyTenant = tenantId;
+  posHistoryController?.syncContext();
+  if (activeTab === "history") posHistoryController?.open();
+  fetchOrders();
+  loadStoreStatus();
+  if (!isPosAuthLocked() && !window.__posShiftStarted && typeof checkInitialSessionModal === "function") {
+    checkInitialSessionModal();
+  }
+}
+
+window.getPosSessionToken = getPosSessionToken;
+window.setPosSessionToken = setPosSessionToken;
+window.clearPosSessionToken = clearPosSessionToken;
+window.isPosWebLoginEnabled = isPosWebLoginEnabled;
+window.isPosAuthLocked = isPosAuthLocked;
+window.buildPosAuthHeaders = buildPosAuthHeaders;
+window.posApiFetch = posApiFetch;
+window.lockPosForLogin = lockPosForLogin;
+window.unlockPosAfterLogin = unlockPosAfterLogin;
+window.handlePosUnauthorizedResponse = handlePosUnauthorizedResponse;
+window.bootstrapPosApp = bootstrapPosApp;
+
 function isTenantMultilingualEnabled() {
   if (window.currentTenantI18nEnabled === true) return true;
   const feats = Array.isArray(window.currentTenantFeatures) ? window.currentTenantFeatures : [];
@@ -284,6 +607,12 @@ function applyTenantBranding(tenant) {
     window.currentTenantFeatures = [];
   }
   window.__posFeaturesResolved = true;
+  if (typeof syncActivationModalBranding === "function") {
+    syncActivationModalBranding();
+  }
+  if (isPosWebLoginEnabled() && !getPosSessionToken()) {
+    lockPosForLogin(getTenantIdFromUrl());
+  }
   window.syncPOSSettingsView?.();
   if (typeof window.syncMenuScheduleEntryButtonVisibility === "function") {
     window.syncMenuScheduleEntryButtonVisibility();
@@ -304,6 +633,7 @@ function applyTenantBranding(tenant) {
         : (Array.isArray(tenant.features) ? (tenant.features.includes("multilingual") || tenant.features.includes("i18n")) : false)
     );
   }
+  posHistoryController?.syncContext();
   document.documentElement.style.setProperty('--primary', '#00b900');
   initMobileBrandInfo();
 }
@@ -385,6 +715,7 @@ function updatePosOptionIdMap(data) {
       if (o.id && o.name) map.set(String(o.id), o.name);
     }));
   }
+  posHistoryController?.syncContext();
 }
 window.updatePosOptionIdMap = updatePosOptionIdMap;
 
@@ -458,13 +789,13 @@ async function initTenantBranding() {
         }
       }
       if (typeof refreshOrderDetail === "function") refreshOrderDetail();
-      if (typeof checkStaffOrderingCapability === "function") {
+      if (!isPosAuthLocked() && typeof checkStaffOrderingCapability === "function") {
         checkStaffOrderingCapability();
       }
     }
   } catch(e) {}
 }
-initTenantBranding();
+window.__posBrandingPromise = initTenantBranding();
 
 async function ensureTenantCustomizations() {
   if (Array.isArray(window.tenantCustomizations) && window.tenantCustomizations.length > 0) {
@@ -996,11 +1327,10 @@ function parsePortionCustomizations(rawOpts) {
 }
 window.parsePortionCustomizations = parsePortionCustomizations;
 
-function isDineInSupported() {
-  const feats = Array.isArray(window.currentTenantFeatures) ? window.currentTenantFeatures : [];
+function isDineInSupported(features = window.currentTenantFeatures, allowDineIn = window.allowDineIn) {
+  const feats = Array.isArray(features) ? features : [];
   const hasFeature = feats.includes('dine_in') || feats.includes('table_qr_ordering');
-  const isAllowed = window.allowDineIn !== false;
-  return hasFeature && isAllowed;
+  return hasFeature && allowDineIn !== false;
 }
 window.isDineInSupported = isDineInSupported;
 
@@ -1105,14 +1435,7 @@ function switchTab(tab) {
   if (tab === "live") {
     renderAll();
   } else if (tab === "history") {
-    if (typeof updateHistoryFilterVisibility === "function") {
-      updateHistoryFilterVisibility();
-    }
-    if (typeof fetchHistoryOrders === "function") {
-      fetchHistoryOrders();
-    } else if (typeof renderHistory === "function") {
-      renderHistory(typeof lastHistoryOrders !== "undefined" ? lastHistoryOrders : []);
-    }
+    posHistoryController?.open();
   } else if (tab === "reports") {
     if (typeof fetchReportData === "function") {
       fetchReportData(typeof currentReportRange !== "undefined" ? currentReportRange : "today");
@@ -1185,7 +1508,11 @@ if (typeof window !== "undefined" && !window.__staffOrderMessageListenerBound) {
   window.addEventListener("message", (event) => {
     if (!event || !event.data) return;
     const data = event.data;
-    if (data.type === "SWITCH_POS_TAB" && data.tab) {
+    if (data.type === "POS_AUTH_REQUIRED") {
+      if (typeof handlePosUnauthorizedResponse === "function") {
+        handlePosUnauthorizedResponse(getTenantIdFromUrl());
+      }
+    } else if (data.type === "SWITCH_POS_TAB" && data.tab) {
       if (typeof switchTab === "function") {
         switchTab(data.tab);
       }
@@ -1209,6 +1536,7 @@ if (typeof window !== "undefined" && !window.__staffOrderMessageListenerBound) {
 let isFetchingOrders = false;
 
 async function fetchOrders() {
+  if (typeof isPosAuthLocked === "function" && isPosAuthLocked()) return;
   if (isFetchingOrders) return;
   isFetchingOrders = true;
 
@@ -1218,6 +1546,9 @@ async function fetchOrders() {
   try {
     const tenantId = getTenantIdFromUrl();
     if (!tenantId) return;
+    const sessionVersion = posSessionVersion;
+    const isCurrentSession = () => sessionVersion === posSessionVersion &&
+      tenantId === getTenantIdFromUrl() && !isPosAuthLocked();
     const headers = { "X-Tenant-ID": tenantId };
     if (lastOrdersETag) {
       headers["If-None-Match"] = lastOrdersETag;
@@ -1228,7 +1559,9 @@ async function fetchOrders() {
       fetchOptions.signal = controller.signal;
     }
 
-    const response = await fetch(`${WORKER_BASE}/api/orders?tenant_id=${tenantId}`, fetchOptions);
+    const fetchImpl = typeof posApiFetch === "function" ? posApiFetch : fetch;
+    const response = await fetchImpl(`${WORKER_BASE}/api/orders?tenant_id=${tenantId}`, fetchOptions);
+    if (!isCurrentSession() || response.status === 401) return;
     if (response.status === 304) {
       // Even on 304, re-check snooze expiration for new alert
       if (typeof updateNewAlert === "function") updateNewAlert();
@@ -1237,10 +1570,11 @@ async function fetchOrders() {
     }
     if (!response.ok) throw new Error(`fetch failed: ${response.status}`);
 
+    let orders = await response.json();
+    if (!isCurrentSession()) return;
+
     const etag = response.headers.get("ETag");
     if (etag) lastOrdersETag = etag;
-
-    let orders = await response.json();
     if (!Array.isArray(orders)) orders = [];
 
     // Deduplicate
@@ -1309,7 +1643,10 @@ async function fetchOrders() {
     });
 
     // Check for new staff arrivals (which arrive directly as ACCEPTED)
-    if (latestOrders.some(o=>o.source === "staff") && typeof checkStaffOrderingCapability === "function") await checkStaffOrderingCapability();
+    if (latestOrders.some(o=>o.source === "staff") && typeof checkStaffOrderingCapability === "function") {
+      await checkStaffOrderingCapability();
+      if (!isCurrentSession()) return;
+    }
     const newStaffArrivals = newArrivals.filter(o => o && o.source === "staff" && o.status === "ACCEPTED");
     const hasNewStaffOrders = !isFirstLoad && newStaffArrivals.length > 0;
 
@@ -1341,8 +1678,6 @@ async function fetchOrders() {
     }
     console.error(e);
     window.PosLiveOrders?.error(String(e?.message || e));
-    const histEl = document.getElementById("list-history");
-    if (histEl) histEl.innerHTML = `<div style="text-align:center; padding: 22px; color:#d32f2f;">-</div>`;
   } finally {
     if (timeoutId) clearTimeout(timeoutId);
     isFetchingOrders = false;
@@ -1375,11 +1710,6 @@ function renderAll() {
     .slice()
     .sort(sortByPickupTimeAsc);
 
-  const historyOrders = currentOrders
-    .filter(o => o && ["PICKED_UP", "REJECTED", "PAID"].includes(o.status))
-    .slice()
-    .sort((a, b) => (b?.createdAt || 0) - (a?.createdAt || 0));
-
   const cLeft = document.getElementById("count-left");
   if (cLeft) cLeft.innerText = String(leftOrders.length);
   const cRight = document.getElementById("count-right");
@@ -1409,22 +1739,9 @@ function renderAll() {
     if (preserveMobileScroll) captureLiveScrollPositions();
     if (typeof renderLiveOrderLists === "function") renderLiveOrderLists(leftOrders, rightOrders);
     if (preserveMobileScroll) restoreLiveScrollPositions();
-  } else if (activeTab === "history") {
-    if (typeof lastHistoryOrders !== "undefined" && Array.isArray(lastHistoryOrders) && lastHistoryOrders.length > 0) {
-      const existingKeys = new Set(lastHistoryOrders.map(o => o.key));
-      historyOrders.forEach(o => {
-        if (o && o.key && !existingKeys.has(o.key)) {
-          lastHistoryOrders.unshift(o);
-          existingKeys.add(o.key);
-        }
-      });
-      if (typeof renderHistory === "function") renderHistory(lastHistoryOrders);
-    } else if (typeof fetchHistoryOrders === "function") {
-      fetchHistoryOrders();
-    } else if (typeof renderHistory === "function") {
-      renderHistory(historyOrders);
-    }
   }
+
+  posHistoryController?.receiveFinishedOrders(currentOrders, activeTab === "history");
 
   if (typeof refreshOrderDetail === "function") refreshOrderDetail(false);
 }
@@ -1439,10 +1756,11 @@ function copyToClipboard(text, msgZh, msgVi) {
 
 function closeModal() {
   document.querySelectorAll(".modal").forEach(m => {
-    if (m.id !== "startShiftModal") {
-      m.style.display = "none";
-    }
+    if (m.id === "startShiftModal") return;
+    if (m.id === "storeActivationModal" && typeof isPosAuthLocked === "function" && isPosAuthLocked()) return;
+    m.style.display = "none";
   });
+  window.PosOrderDetail?.clear?.();
   reviewingOrder = null;
   currentOrderKey = null;
   if (typeof updateNewAlert === "function") updateNewAlert();
@@ -1713,6 +2031,7 @@ window.updatePageMainTitle = updatePageMainTitle;
 
 // 1.5s Polling loop for active order updates - ALWAYS runs across all dashboard tabs!
 setInterval(() => {
+  if (typeof isPosAuthLocked === "function" && isPosAuthLocked()) return;
   fetchOrders();
 }, 1500);
 
@@ -1725,3 +2044,18 @@ setInterval(() => {
 setInterval(() => {
   if (typeof updateNewAlert === "function") updateNewAlert();
 }, 1000);
+
+// 60s timer and visibility sync to refresh POS store status across auto-reopen boundaries and devices
+setInterval(() => {
+  if (typeof isPosAuthLocked === "function" && isPosAuthLocked()) return;
+  if (typeof loadStoreStatus === "function") loadStoreStatus({ background: true });
+}, 60000);
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  if (typeof renderStoreStatusUI === "function") {
+    renderStoreStatusUI(typeof rawStoreStatus === "string" ? rawStoreStatus : undefined);
+  }
+  if (typeof isPosAuthLocked === "function" && isPosAuthLocked()) return;
+  if (typeof loadStoreStatus === "function") loadStoreStatus({ background: true });
+});

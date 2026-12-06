@@ -109,7 +109,7 @@ describe('option-groups-model', () => {
       maxSelection: 2,
       allowRepeats: false,
     };
-    const viErrs = computeSelectionErrors(invalidGroup, true, SAMPLE_CATALOG, 'vi');
+    const viErrs = computeSelectionErrors(invalidGroup, SAMPLE_CATALOG, 'vi');
     expect(viErrs.minSelection).toBeTruthy();
     expect(viErrs.maxSelection).toBeTruthy();
   });
@@ -162,7 +162,6 @@ describe('option-groups-model', () => {
         sources: [],
       },
       original: '',
-      required: true,
       ruleErrors: {},
       optionsOnly: false,
       stack: [],

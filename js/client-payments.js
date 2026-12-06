@@ -5,6 +5,8 @@ window.LinePayCheckout = (function () {
   const text=(zh,vi)=>(typeof currentLocale!=='undefined'?currentLocale:document.documentElement.lang)==='vi'?vi:zh;
   let busy=false,lastSession=null,latest=null,pollTimer=null;
   let paymentConfig = null;
+  let paymentConfigTenant = '';
+  let paymentConfigRequest = null;
   let takeawayMethod = null;
   function selected(){return document.querySelector('input[name="payment-method"]:checked')?.value==='line_pay';}
   function buttonLabel() {
@@ -123,29 +125,40 @@ window.LinePayCheckout = (function () {
   }
   function renderPaymentMethods(config) {
     const allowedMethods=Array.isArray(config.paymentMethods)&&config.paymentMethods.length>0?config.paymentMethods:['line_pay'];
-    if(!config.linePay?.enabled&&!allowedMethods.includes('cash'))return;
+    const isDelivery = window.currentDiningOption === 'delivery';
+    const previous = document.getElementById('payment-method');
+    if(!isDelivery&&!config.linePay?.enabled&&!allowedMethods.includes('cash')){
+      previous?.remove();
+      return;
+    }
     const isDineIn = window.currentDiningOption === 'dine_in' || window.isAppendMode || !!window.currentTableNumber;
-    const allDefinitions = isDineIn ? [
+    const allDefinitions = isDelivery ? [
+      ['cash', ct('payment_delivery_title'), ct('payment_delivery_description')]
+    ] : isDineIn ? [
       ['cash', ct('payment_counter_title'), ct('payment_counter_description')]
     ] : [
       ['line_pay', 'LINE Pay', ct('payment_linepay_description')],
       ['cash', ct('payment_counter_title'), ct('payment_pickup_description')]
     ];
     const choicesList = allDefinitions.filter(([val]) => {
-      if (isDineIn) return true;
+      if (isDineIn || isDelivery) return true;
       if (val === 'line_pay') return config.linePay?.enabled && allowedMethods.includes('line_pay');
       if (val === 'cash') return allowedMethods.includes('cash');
       return false;
     });
     if (choicesList.length === 0) return;
+    const selectedTakeaway = choicesList.some(([value]) => value === takeawayMethod) ? takeawayMethod : choicesList[0][0];
+    const defaultChecked = isDineIn ? 'cash' : selectedTakeaway;
+    const signature = JSON.stringify([choicesList, isDineIn, isDelivery, ct('payment_method_title')]);
+    if (previous?.dataset.paymentChoices === signature &&
+        previous.querySelector('input:checked')?.value === defaultChecked) return;
 
     const group = PaymentView.element('fieldset', 'payment-method-section'); group.id = 'payment-method';
+    group.dataset.paymentChoices = signature;
     const legend = PaymentView.element('legend', 'payment-method-label');
     const heading = PaymentView.element('span', 'payment-method-heading');
     heading.append(PaymentView.icon('card'), PaymentView.element('span', '', ct('payment_method_title'))); legend.append(heading);
     const choices = PaymentView.element('div', 'payment-method-choices');
-    const selectedTakeaway = choicesList.some(([value]) => value === takeawayMethod) ? takeawayMethod : choicesList[0][0];
-    const defaultChecked = isDineIn ? 'cash' : selectedTakeaway;
     for (const [value, title, description] of choicesList) {
       const option = PaymentView.element('label', 'payment-method-option');
       const radio = document.createElement('input'); radio.type = 'radio'; radio.name = 'payment-method'; radio.value = value; radio.checked = value === defaultChecked;
@@ -160,10 +173,9 @@ window.LinePayCheckout = (function () {
     }
     group.append(legend, choices);
     group.addEventListener('change', event => {
-      if (!isDineIn) takeawayMethod = event.target.value;
+      if (!isDineIn && !isDelivery) takeawayMethod = event.target.value;
       syncButtons();
     });
-    const previous = document.getElementById('payment-method');
     if (previous) previous.replaceWith(group);
     else (document.getElementById('checkout-payment-method') || document.getElementById('sec-checkout')).append(group);
   }
@@ -172,21 +184,49 @@ window.LinePayCheckout = (function () {
     renderPaymentMethods(paymentConfig);
     syncButtons();
   }
+
+  function reloadMethods(invalidate = false) {
+    const tenantId = getTenantIdFromUrl();
+    if (invalidate) {
+      paymentConfigTenant = '';
+      if (paymentConfigRequest?.tenantId === tenantId) paymentConfigRequest.obsolete = true;
+    }
+    if (paymentConfigTenant === tenantId) return;
+    if (paymentConfigRequest?.tenantId === tenantId) return paymentConfigRequest.pending;
+    const timeout = createCheckoutTimeoutSignal(12000);
+    const request = { tenantId };
+    request.pending = fetch(WORKER_BASE + '/api/payments/config?tenant_id=' + encodeURIComponent(tenantId), {
+      signal: timeout.signal
+    })
+      .then(async response => {
+        if (!response.ok) return;
+        const config = await response.json();
+        if (paymentConfigRequest !== request || request.obsolete || getTenantIdFromUrl() !== tenantId) return;
+        paymentConfig = config;
+        paymentConfigTenant = tenantId;
+        refreshMethods();
+      })
+      .catch(() => {})
+      .finally(() => {
+        timeout.clear();
+        if (paymentConfigRequest === request) paymentConfigRequest = null;
+      });
+    paymentConfigRequest = request;
+    return request.pending;
+  }
+
   async function init(){
     if(!document.getElementById('sec-checkout'))return;
     const params=new URL(location.href).searchParams;
     if(params.has('payment_id')){location.replace(S.resultUrl(params.get('payment_id'),params));return;}
     retireCompleted();lastSession=S.active();if(lastSession){showResume();inspect();}
-    try{
-      const response = await fetch(WORKER_BASE+'/api/payments/config?tenant_id='+encodeURIComponent(getTenantIdFromUrl()));
-      paymentConfig = await response.json();
-      renderPaymentMethods(paymentConfig);
-    }catch{}finally{syncButtons();}
+    await reloadMethods();
+    syncButtons();
   }
   window.addEventListener('pageshow',event=>{onPageShow();if(event.persisted)inspect();});
   window.addEventListener('storage',event=>{if(event.key?.startsWith('linepay_receipt:')||event.key?.startsWith('linepay_checkout:')){onPageShow();inspect();}});
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else setTimeout(init,0);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)inspect();});
   window.addEventListener('pagehide',()=>clearTimeout(pollTimer));
-  return {selected,buttonLabel,blocked,start,resume,manage,syncButtons,onCartChange,refreshMethods};
+  return {selected,buttonLabel,blocked,start,resume,manage,syncButtons,onCartChange,refreshMethods,reloadMethods};
 })();

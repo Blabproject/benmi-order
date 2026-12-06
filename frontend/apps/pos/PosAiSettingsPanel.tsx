@@ -12,6 +12,9 @@ export interface PosAiSettingsPanelProps {
   locale: PosLocale;
   onToggleSetting: (key: AiSettingKey, checked: boolean) => void;
   onRetry: () => void;
+  analyticsChatEnabled?: boolean;
+  aiAssistantWriteEnabled?: boolean;
+  onToggleAssistantWrite?: (checked: boolean) => void;
 }
 
 const BEHAVIOR_ROWS: ReadonlyArray<{
@@ -41,7 +44,10 @@ export function PosAiSettingsPanel({
   status,
   locale,
   onToggleSetting,
-  onRetry
+  onRetry,
+  analyticsChatEnabled,
+  aiAssistantWriteEnabled,
+  onToggleAssistantWrite
 }: PosAiSettingsPanelProps) {
   const t = (key: PosTranslationKey) => translatePos(locale, key);
   const masterDisabled = busy || !values;
@@ -185,6 +191,30 @@ export function PosAiSettingsPanel({
             );
           })}
         </fieldset>
+
+        {analyticsChatEnabled && onToggleAssistantWrite && (
+          <Card flush className="ai-master-panel">
+            <label
+              className={busy || !values ? 'ai-switch-row ai-switch-disabled' : 'ai-switch-row'}
+              htmlFor="ai-setting-assistant-write"
+            >
+              <span className="ai-switch-copy">
+                <strong id="ai-label-assistant-write">{t('aiAssistantWriteTitle')}</strong>
+                <span id="ai-hint-assistant-write">{t('aiAssistantWriteHint')}</span>
+              </span>
+              <Switch
+                className="ai-switch-track"
+                id="ai-setting-assistant-write"
+                data-ai-setting="assistantWrite"
+                aria-labelledby="ai-label-assistant-write"
+                aria-describedby="ai-hint-assistant-write"
+                checked={Boolean(aiAssistantWriteEnabled)}
+                disabled={busy || !values}
+                onCheckedChange={checked => onToggleAssistantWrite(checked)}
+              />
+            </label>
+          </Card>
+        )}
 
         <p className="ai-section-hint" data-ai-i18n="aiDataHint">
           {t('aiDataHint')}

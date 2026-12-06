@@ -3,6 +3,7 @@
 // ==========================================
 
 let currentStoreStatus = 'open';
+var rawStoreStatus = 'open';
 let storeOperatingHours = null;
 let storeOperatingShifts = [];
 let storeScheduleRevision;
@@ -55,6 +56,92 @@ document.addEventListener("click", (e) => {
 
 var currentAutoOpenBeforeMinutes = 60;
 
+function _parsePosClockToHours(clock) {
+  if (typeof clock !== 'string') return null;
+  const match = clock.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return null;
+  const h = Number(match[1]);
+  const m = Number(match[2]);
+  if (!Number.isFinite(h) || !Number.isFinite(m) || h < 0 || h > 24 || m < 0 || m > 59) return null;
+  return h + m / 60;
+}
+
+function _parsePosOperatingHoursMap(operatingHours) {
+  if (!operatingHours) return {};
+  if (typeof operatingHours === 'string') {
+    const trimmed = operatingHours.trim();
+    if (!trimmed) return {};
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) {
+        const res = {};
+        for (let i = 0; i < 7; i++) res[i] = parsed;
+        return res;
+      }
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      const match = trimmed.match(/(\d{1,2}:\d{2})\s*[-~至到]\s*(\d{1,2}:\d{2})/);
+      if (!match) return {};
+      const start = match[1].padStart(5, '0');
+      const end = match[2].padStart(5, '0');
+      const res = {};
+      for (let i = 0; i < 7; i++) res[i] = [{ start, end }];
+      return res;
+    }
+  }
+  if (typeof operatingHours === 'object') return operatingHours;
+  return {};
+}
+
+function getPosStoreBusinessDateStr(dateObj = new Date(), operatingHours = null) {
+  const nowTw = new Date(dateObj.getTime() + 8 * 3600000);
+  const parsedHours = _parsePosOperatingHoursMap(operatingHours);
+  const todayDow = nowTw.getUTCDay();
+  const yesterdayDow = (todayDow + 6) % 7;
+  const timeValue = nowTw.getUTCHours() + nowTw.getUTCMinutes() / 60;
+
+  const yesterdayShifts = parsedHours[yesterdayDow] || parsedHours[String(yesterdayDow)];
+  let maxOvernightEnd = 0;
+  let endedAtMidnight = false;
+  if (Array.isArray(yesterdayShifts)) {
+    for (const shift of yesterdayShifts) {
+      const startVal = _parsePosClockToHours(shift?.start);
+      const rawEndVal = _parsePosClockToHours(shift?.end);
+      if (startVal === null || rawEndVal === null) continue;
+      const endVal = (shift?.end === '00:00' || shift?.end === '24:00' || rawEndVal === 0 || (startVal >= 12 && rawEndVal === 12))
+        ? 24
+        : rawEndVal;
+      if (endVal === 24) {
+        endedAtMidnight = true;
+      } else if (endVal < startVal && endVal > maxOvernightEnd) {
+        maxOvernightEnd = endVal;
+      }
+    }
+  }
+
+  if (maxOvernightEnd > 0 || endedAtMidnight) {
+    const todayShifts = parsedHours[todayDow] || parsedHours[String(todayDow)];
+    let todayFirstStart = 24;
+    if (Array.isArray(todayShifts)) {
+      for (const shift of todayShifts) {
+        const startVal = _parsePosClockToHours(shift?.start);
+        if (startVal !== null && startVal < todayFirstStart) {
+          todayFirstStart = startVal;
+        }
+      }
+    }
+    const overnightGraceCutoff = maxOvernightEnd > 0
+      ? Math.min(Math.max(maxOvernightEnd + 4, 6), todayFirstStart)
+      : Math.min(2, todayFirstStart);
+    if (timeValue < overnightGraceCutoff) {
+      const yTw = new Date(dateObj.getTime() - 86400000 + 8 * 3600000);
+      return `${yTw.getUTCFullYear()}-${String(yTw.getUTCMonth() + 1).padStart(2, '0')}-${String(yTw.getUTCDate()).padStart(2, '0')}`;
+    }
+  }
+
+  return `${nowTw.getUTCFullYear()}-${String(nowTw.getUTCMonth() + 1).padStart(2, '0')}-${String(nowTw.getUTCDate()).padStart(2, '0')}`;
+}
+
 function isStoreClosedExpired(closedDate, nowTime = new Date(), operatingHours = null, autoOpenBeforeMinutes = 60) {
   if (!closedDate) return true;
   const match = closedDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -63,14 +150,7 @@ function isStoreClosedExpired(closedDate, nowTime = new Date(), operatingHours =
   const cMonth = parseInt(match[2], 10);
   const cDay = parseInt(match[3], 10);
 
-  const parsedHours = (() => {
-    if (!operatingHours) return {};
-    if (typeof operatingHours === 'string') {
-      try { return JSON.parse(operatingHours); } catch { return {}; }
-    }
-    if (typeof operatingHours === 'object') return operatingHours;
-    return {};
-  })();
+  const parsedHours = _parsePosOperatingHoursMap(operatingHours);
 
   const leadMinutes = typeof autoOpenBeforeMinutes === 'number' && !isNaN(autoOpenBeforeMinutes) && autoOpenBeforeMinutes >= 0
     ? autoOpenBeforeMinutes
@@ -81,14 +161,20 @@ function isStoreClosedExpired(closedDate, nowTime = new Date(), operatingHours =
     const candDateUtc = new Date(Date.UTC(cYear, cMonth - 1, cDay + offset));
     const dayOfWeek = candDateUtc.getUTCDay();
     const shifts = parsedHours[dayOfWeek] || parsedHours[String(dayOfWeek)];
-    if (Array.isArray(shifts) && shifts.length > 0 && shifts[0]?.start) {
-      foundShift = {
-        candYear: candDateUtc.getUTCFullYear(),
-        candMonth: candDateUtc.getUTCMonth() + 1,
-        candDay: candDateUtc.getUTCDate(),
-        start: shifts[0].start
-      };
-      break;
+    if (Array.isArray(shifts) && shifts.length > 0) {
+      const validStarts = shifts
+        .map(s => ({ start: s?.start, hours: _parsePosClockToHours(s?.start) }))
+        .filter(s => typeof s.start === 'string' && s.hours !== null)
+        .sort((a, b) => a.hours - b.hours);
+      if (validStarts.length > 0) {
+        foundShift = {
+          candYear: candDateUtc.getUTCFullYear(),
+          candMonth: candDateUtc.getUTCMonth() + 1,
+          candDay: candDateUtc.getUTCDate(),
+          start: validStarts[0].start
+        };
+        break;
+      }
     }
   }
 
@@ -122,8 +208,16 @@ function isStoreClosedExpired(closedDate, nowTime = new Date(), operatingHours =
 function renderStoreStatusUI(status) {
   let resolved = status || 'open';
   if (typeof resolved === 'string' && resolved.startsWith('closed:')) {
+    rawStoreStatus = resolved;
     const closedDate = resolved.slice(7).trim();
-    resolved = isStoreClosedExpired(closedDate, new Date(), storeOperatingHours, currentAutoOpenBeforeMinutes) ? 'open' : 'closed';
+    if (isStoreClosedExpired(closedDate, new Date(), storeOperatingHours, currentAutoOpenBeforeMinutes)) {
+      resolved = 'open';
+      rawStoreStatus = 'open';
+    } else {
+      resolved = 'closed';
+    }
+  } else {
+    rawStoreStatus = resolved;
   }
   currentStoreStatus = resolved;
   const btn = document.getElementById("store-status-btn");
@@ -181,6 +275,10 @@ function renderStorePrepTimeUI(mins) {
   });
 }
 
+function _settingsApiFetch(url, options) {
+  return (typeof posApiFetch === "function" ? posApiFetch : fetch)(url, options);
+}
+
 async function setStorePrepTime(mins, e) {
   if (e) e.stopPropagation();
   mins = parseInt(mins, 10);
@@ -192,7 +290,7 @@ async function setStorePrepTime(mins, e) {
 
   try {
     const tenantId = typeof getTenantIdFromUrl === 'function' ? getTenantIdFromUrl() : '';
-    const res = await fetch(`${WORKER_BASE}/api/config?tenant_id=${tenantId}`, {
+    const res = await _settingsApiFetch(`${WORKER_BASE}/api/config?tenant_id=${tenantId}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ prepTimeMinutes: mins })
@@ -253,10 +351,11 @@ async function setAutoOpenBeforeMinutes(mins, e) {
 
   const prev = currentAutoOpenBeforeMinutes;
   renderAutoOpenBeforeMinutesUI(mins);
+  renderStoreStatusUI(rawStoreStatus || currentStoreStatus);
 
   try {
     const tenantId = typeof getTenantIdFromUrl === 'function' ? getTenantIdFromUrl() : '';
-    const res = await fetch(`${WORKER_BASE}/api/config?tenant_id=${tenantId}`, {
+    const res = await _settingsApiFetch(`${WORKER_BASE}/api/config?tenant_id=${tenantId}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ autoOpenBeforeMinutes: mins })
@@ -271,6 +370,7 @@ async function setAutoOpenBeforeMinutes(mins, e) {
   } catch (err) {
     alert((t("saveFail") || "儲存失敗: ") + err.message);
     renderAutoOpenBeforeMinutesUI(prev);
+    renderStoreStatusUI(rawStoreStatus || currentStoreStatus);
   }
 }
 
@@ -291,24 +391,28 @@ async function setStoreStatus(newStatus) {
   if (!['open', 'busy', 'paused', 'closed'].includes(newStatus)) return;
   const dd = document.getElementById("store-status-dropdown");
   if (dd) dd.classList.remove("open");
+  if (typeof rawStoreStatus === 'string' && rawStoreStatus.startsWith('closed:')) {
+    renderStoreStatusUI(rawStoreStatus);
+  }
   if (newStatus === currentStoreStatus) return;
 
-  const prevStatus = currentStoreStatus;
-  renderStoreStatusUI(newStatus);
+  const prevStatus = rawStoreStatus || currentStoreStatus;
+  const optimisticStatus = newStatus === 'closed'
+    ? `closed:${getPosStoreBusinessDateStr(new Date(), storeOperatingHours)}`
+    : newStatus;
+  renderStoreStatusUI(optimisticStatus);
 
   try {
-    const payloadStatus = newStatus === 'closed'
-      ? (() => {
-          const nowTw = new Date(Date.now() + 8 * 3600000);
-          return `closed:${nowTw.getUTCFullYear()}-${String(nowTw.getUTCMonth() + 1).padStart(2, '0')}-${String(nowTw.getUTCDate()).padStart(2, '0')}`;
-        })()
-      : newStatus;
-    const res = await fetch(`${WORKER_BASE}/api/config?tenant_id=${getTenantIdFromUrl()}`, {
+    const res = await _settingsApiFetch(`${WORKER_BASE}/api/config?tenant_id=${getTenantIdFromUrl()}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ storeStatus: payloadStatus })
+      body: JSON.stringify({ storeStatus: newStatus })
     });
     if (!res.ok) throw new Error("API returned " + res.status);
+    const saved = await res.json().catch(() => null);
+    if (saved && (saved.rawStoreStatus || saved.storeStatus)) {
+      renderStoreStatusUI(saved.rawStoreStatus || saved.storeStatus);
+    }
   } catch (e) {
     alert(t("saveFail") + e.message);
     renderStoreStatusUI(prevStatus);
@@ -340,13 +444,17 @@ function ensureParsedOperatingHours(raw) {
   return createDefaultOperatingHours();
 }
 
-async function loadStoreStatus() {
+async function loadStoreStatus(options = {}) {
+  const isBackground = Boolean(options && options.background);
+  const tenantId = getTenantIdFromUrl();
   try {
-    const res = await fetch(`${WORKER_BASE}/api/config?tenant_id=${getTenantIdFromUrl()}&_t=${Date.now()}`);
+    const res = await _settingsApiFetch(`${WORKER_BASE}/api/config?tenant_id=${tenantId}&_t=${Date.now()}`);
     if (res.ok) {
       const data = await res.json();
-      if (data.storeStatus) {
-        currentStoreStatus = data.storeStatus;
+      if (getTenantIdFromUrl() !== tenantId) return;
+      if (data.rawStoreStatus || data.storeStatus) {
+        rawStoreStatus = data.rawStoreStatus || data.storeStatus;
+        currentStoreStatus = data.storeStatus || rawStoreStatus;
       }
       if (data.allowScheduledPickup !== undefined) {
         allowScheduledPickup = data.allowScheduledPickup;
@@ -358,6 +466,11 @@ async function loadStoreStatus() {
       if (data.features) {
         currentTenantFeatures = Array.isArray(data.features) ? data.features : (typeof data.features === 'string' ? JSON.parse(data.features) : []);
         window.currentTenantFeatures = currentTenantFeatures;
+        window.__posFeaturesResolved = true;
+        if (typeof isPosWebLoginEnabled === 'function' && isPosWebLoginEnabled() && typeof getPosSessionToken === 'function' && !getPosSessionToken()) {
+          if (typeof lockPosForLogin === 'function') lockPosForLogin(getTenantIdFromUrl());
+        }
+        window.syncPOSSettingsView?.();
       }
       if (data.prepTimeMinutes !== undefined) {
         currentPrepTimeMinutes = Number(data.prepTimeMinutes);
@@ -375,18 +488,22 @@ async function loadStoreStatus() {
           typeof data.i18nEnabled === "boolean" ? data.i18nEnabled : undefined
         );
       }
-      storeOperatingHours = ensureParsedOperatingHours(data.operatingHours);
-      storeScheduleRevision = data.scheduleRevision;
+      if (!isBackground) {
+        storeOperatingHours = ensureParsedOperatingHours(data.operatingHours);
+        storeScheduleRevision = data.scheduleRevision;
+      }
+      if (data.features && typeof data.allowDineIn === "boolean") {
+        window.syncLiveDiningFilter?.(data.allowDineIn, currentTenantFeatures);
+      }
     }
   } catch (e) {
     console.error("loadStoreStatus error:", e);
   }
-  renderStoreStatusUI(currentStoreStatus);
+  renderStoreStatusUI(rawStoreStatus || currentStoreStatus);
   renderStorePrepTimeUI(currentPrepTimeMinutes);
   renderAutoOpenBeforeMinutesUI(currentAutoOpenBeforeMinutes);
   renderPaymentMethodsSetting(currentPaymentMethods, isLinePayConfigured);
   try {
-    const tenantId = typeof getTenantIdFromUrl === 'function' ? getTenantIdFromUrl() : '';
     if (tenantId) {
       fetch(`${WORKER_BASE}/api/payments/config?tenant_id=${encodeURIComponent(tenantId)}`)
         .then(r => r.ok ? r.json() : null)
@@ -402,12 +519,7 @@ async function loadStoreStatus() {
         .catch(() => {});
     }
   } catch (_) {}
-  if (typeof updateDiningFilterStats === "function" && typeof orders !== "undefined") {
-    updateDiningFilterStats(orders);
-  }
-  if (typeof updateHistoryFilterVisibility === "function") {
-    updateHistoryFilterVisibility();
-  }
+  if (typeof posHistoryController !== "undefined") posHistoryController?.syncContext();
   if (typeof window.syncMenuScheduleEntryButtonVisibility === "function") {
     window.syncMenuScheduleEntryButtonVisibility();
   }
@@ -478,9 +590,10 @@ async function loadOperatingHours() {
   }
 
   try {
-    const res = await fetch(`${WORKER_BASE}/api/config?tenant_id=${tenantId}&_t=${Date.now()}`);
+    const res = await _settingsApiFetch(`${WORKER_BASE}/api/config?tenant_id=${tenantId}&_t=${Date.now()}`);
     if (res.ok) {
       const data = await res.json();
+      if (getTenantIdFromUrl() !== tenantId) return;
       storeOperatingHours = ensureParsedOperatingHours(data.operatingHours);
       storeScheduleRevision = data.scheduleRevision;
       storeOperatingShifts = Array.isArray(data.operatingShifts) && data.operatingShifts.length > 0
@@ -511,8 +624,17 @@ async function loadOperatingHours() {
       if (data.features) {
         currentTenantFeatures = Array.isArray(data.features) ? data.features : (typeof data.features === 'string' ? JSON.parse(data.features) : []);
         window.currentTenantFeatures = currentTenantFeatures;
+        if (typeof data.allowDineIn === "boolean") {
+          window.syncLiveDiningFilter?.(data.allowDineIn, currentTenantFeatures);
+        }
       }
-      if (data.storeStatus) currentStoreStatus = data.storeStatus;
+      if (data.autoOpenBeforeMinutes !== undefined) {
+        currentAutoOpenBeforeMinutes = Number(data.autoOpenBeforeMinutes);
+      }
+      if (data.rawStoreStatus || data.storeStatus) {
+        rawStoreStatus = data.rawStoreStatus || data.storeStatus;
+        currentStoreStatus = data.storeStatus || rawStoreStatus;
+      }
       if (data.storeAddress !== undefined && data.storeAddress !== null) {
         const addrInput = document.getElementById("setting-store-address-input");
         if (addrInput) addrInput.value = data.storeAddress || "";
@@ -554,14 +676,12 @@ async function loadOperatingHours() {
     window.allowDineIn = allowDineIn;
     if (!currentStoreLogoUrl) renderStoreLogoUI(null);
   }
-  renderStoreStatusUI(currentStoreStatus);
+  renderStoreStatusUI(rawStoreStatus || currentStoreStatus);
   renderOperatingHours();
   renderScheduledPickupSetting();
   renderPaymentMethodsSetting();
   renderDineInSetting();
-  if (typeof updateHistoryFilterVisibility === "function") {
-    updateHistoryFilterVisibility();
-  }
+  if (typeof posHistoryController !== "undefined") posHistoryController?.syncContext();
   if (typeof window.syncMenuScheduleEntryButtonVisibility === "function") {
     window.syncMenuScheduleEntryButtonVisibility();
   }
@@ -600,7 +720,7 @@ async function saveScheduledPickupSetting() {
   const oldText = btn ? btn.innerText : "";
   if (btn) { btn.innerText = t("saving"); btn.disabled = true; }
   try {
-    const res = await fetch(`${WORKER_BASE}/api/config?tenant_id=${getTenantIdFromUrl()}`, {
+    const res = await _settingsApiFetch(`${WORKER_BASE}/api/config?tenant_id=${getTenantIdFromUrl()}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -692,7 +812,7 @@ async function savePaymentMethodsSetting() {
 
   try {
     const tenantId = typeof getTenantIdFromUrl === 'function' ? getTenantIdFromUrl() : '';
-    const res = await fetch(`${WORKER_BASE}/api/config?tenant_id=${tenantId}`, {
+    const res = await _settingsApiFetch(`${WORKER_BASE}/api/config?tenant_id=${tenantId}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ paymentMethods: newMethods })
@@ -762,23 +882,22 @@ function onDineInModeChange(isAllowed) {
 }
 
 async function saveDineInSetting() {
+  const tenantId = getTenantIdFromUrl();
+  const diningAllowed = allowDineIn;
   const btn = document.getElementById("btn-save-dinein-setting");
   const oldText = btn ? btn.innerText : "";
   if (btn) { btn.innerText = t("saving"); btn.disabled = true; }
   try {
-    const res = await fetch(`${WORKER_BASE}/api/config?tenant_id=${getTenantIdFromUrl()}`, {
+    const res = await _settingsApiFetch(`${WORKER_BASE}/api/config?tenant_id=${tenantId}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ allowDineIn: allowDineIn })
+      body: JSON.stringify({ allowDineIn: diningAllowed })
     });
     if (!res.ok) throw new Error("API returned " + res.status);
-    window.allowDineIn = allowDineIn;
-    if (typeof updateHistoryFilterVisibility === "function") {
-      updateHistoryFilterVisibility();
-    }
-    if (typeof updateDiningFilterStats === "function" && typeof orders !== "undefined") {
-      updateDiningFilterStats(orders);
-    }
+    if (getTenantIdFromUrl() !== tenantId) return;
+    window.allowDineIn = diningAllowed;
+    window.syncLiveDiningFilter?.(diningAllowed);
+    if (typeof posHistoryController !== "undefined") posHistoryController?.syncContext();
     alert(t("dineInSaveSuccess") || t("saveSuccess"));
   } catch (e) {
     alert((t("dineInSaveFail") || t("saveFail")) + e.message);
@@ -850,7 +969,7 @@ async function saveOperatingSettings(bodyPayload, buttonId) {
   const oldText = btn ? btn.innerText : "";
   if (btn) { btn.innerText = t("saving"); btn.disabled = true; }
   try {
-    const res = await fetch(`${WORKER_BASE}/api/config?tenant_id=${getTenantIdFromUrl()}`, {
+    const res = await _settingsApiFetch(`${WORKER_BASE}/api/config?tenant_id=${getTenantIdFromUrl()}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(bodyPayload)
@@ -903,7 +1022,7 @@ async function saveStoreAddressSetting() {
   const oldText = btn ? btn.innerText : "";
   if (btn) { btn.innerText = t("saving"); btn.disabled = true; }
   try {
-    const res = await fetch(`${WORKER_BASE}/api/config?tenant_id=${getTenantIdFromUrl()}`, {
+    const res = await _settingsApiFetch(`${WORKER_BASE}/api/config?tenant_id=${getTenantIdFromUrl()}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ storeAddress: newAddress })
@@ -925,7 +1044,7 @@ async function saveStoreAnnouncementSetting() {
   const oldText = btn ? btn.innerText : "";
   if (btn) { btn.innerText = t("saving"); btn.disabled = true; }
   try {
-    const res = await fetch(`${WORKER_BASE}/api/config?tenant_id=${getTenantIdFromUrl()}`, {
+    const res = await _settingsApiFetch(`${WORKER_BASE}/api/config?tenant_id=${getTenantIdFromUrl()}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ announcement: newAnnouncement })
@@ -1017,7 +1136,7 @@ async function saveStoreNoticeSetting() {
   const oldText = btn ? btn.innerText : "";
   if (btn) { btn.innerText = t("saving"); btn.disabled = true; }
   try {
-    const res = await fetch(`${WORKER_BASE}/api/config?tenant_id=${getTenantIdFromUrl()}`, {
+    const res = await _settingsApiFetch(`${WORKER_BASE}/api/config?tenant_id=${getTenantIdFromUrl()}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ storeNotice: notice })
@@ -1102,7 +1221,7 @@ async function saveStoreLogoSetting() {
 
     // If there is a new image selected, upload it via /api/image
     if (pendingLogoDataUri) {
-      const imgRes = await fetch(`${WORKER_BASE}/api/image?tenant_id=${tenantId}`, {
+      const imgRes = await _settingsApiFetch(`${WORKER_BASE}/api/image?tenant_id=${tenantId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1115,7 +1234,7 @@ async function saveStoreLogoSetting() {
     }
 
     // Update config with logoUrl
-    const res = await fetch(`${WORKER_BASE}/api/config?tenant_id=${tenantId}`, {
+    const res = await _settingsApiFetch(`${WORKER_BASE}/api/config?tenant_id=${tenantId}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ logoUrl: finalLogoUrl })
@@ -1152,7 +1271,7 @@ async function deleteStoreLogoSetting() {
   const tenantId = getTenantIdFromUrl();
 
   try {
-    const res = await fetch(`${WORKER_BASE}/api/config?tenant_id=${tenantId}`, {
+    const res = await _settingsApiFetch(`${WORKER_BASE}/api/config?tenant_id=${tenantId}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ logoUrl: "" })
@@ -1193,7 +1312,7 @@ async function saveAllStoreInfoSettings() {
     let finalLogoUrl = currentStoreLogoUrl;
 
     if (pendingLogoDataUri) {
-      const imgRes = await fetch(`${WORKER_BASE}/api/image?tenant_id=${tenantId}`, {
+      const imgRes = await _settingsApiFetch(`${WORKER_BASE}/api/image?tenant_id=${tenantId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1215,7 +1334,7 @@ async function saveAllStoreInfoSettings() {
       payload.logoUrl = finalLogoUrl;
     }
 
-    const res = await fetch(`${WORKER_BASE}/api/config?tenant_id=${tenantId}`, {
+    const res = await _settingsApiFetch(`${WORKER_BASE}/api/config?tenant_id=${tenantId}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
@@ -1311,7 +1430,7 @@ async function saveCustomerSupportedLocalesSetting() {
   if (btn) btn.disabled = true;
   if (label) label.innerText = t("saving") || "儲存中...";
   try {
-    const res = await fetch(`${WORKER_BASE}/api/config?tenant_id=${encodeURIComponent(tenantId)}`, {
+    const res = await _settingsApiFetch(`${WORKER_BASE}/api/config?tenant_id=${encodeURIComponent(tenantId)}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ supportedLocales: selected })
@@ -2162,7 +2281,7 @@ async function submitStorePinChange(event) {
   let resultField = null;
   let saved = false;
   try {
-    const response = await fetch(`${WORKER_BASE}/api/auth/change?tenant_id=${encodeURIComponent(tenantId)}`, {
+    const response = await _settingsApiFetch(`${WORKER_BASE}/api/auth/change?tenant_id=${encodeURIComponent(tenantId)}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ current: currentInput.value, newPassword: newInput.value, tenant_id: tenantId })
@@ -2171,6 +2290,22 @@ async function submitStorePinChange(event) {
     saved = response.ok && data.ok === true;
     if (saved) {
       try { sessionStorage.removeItem("staff_session_token_" + tenantId); } catch (e) {}
+      if (typeof clearPosSessionToken === "function") {
+        clearPosSessionToken(tenantId);
+      }
+      if (typeof isPosWebLoginEnabled === "function" && isPosWebLoginEnabled(tenantId) && typeof setPosSessionToken === "function") {
+        try {
+          const refreshRes = await fetch(`${WORKER_BASE}/api/pos/session?tenant_id=${encodeURIComponent(tenantId)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pin: newInput.value, tenant_id: tenantId })
+          });
+          const refreshData = await refreshRes.json().catch(() => ({}));
+          if (refreshRes.ok && refreshData && refreshData.token) {
+            setPosSessionToken(refreshData.token, tenantId);
+          }
+        } catch (err) {}
+      }
     } else if (response.status === 401) {
       resultKey = "pinWrongCurrent";
       resultField = currentInput.id;
@@ -2251,8 +2386,27 @@ async function promptUnlinkStoreDevice() {
   }
 }
 
+async function logoutPosSession() {
+  const currentTenant = (typeof getTenantIdFromUrl === "function" && getTenantIdFromUrl()) || "";
+  if (!currentTenant) return;
+  const token = typeof getPosSessionToken === "function" ? getPosSessionToken(currentTenant) : null;
+  if (token) {
+    try {
+      const workerUrl = typeof WORKER_BASE !== "undefined" ? WORKER_BASE : "https://benmi-worker-official.thuanmnc.workers.dev";
+      await fetch(`${workerUrl}/api/pos/session?tenant_id=${encodeURIComponent(currentTenant)}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` }
+      });
+    } catch (e) {}
+  }
+  if (typeof handlePosUnauthorizedResponse === "function") {
+    handlePosUnauthorizedResponse(currentTenant);
+  }
+}
+
 window.renderStorePairingSection = renderStorePairingSection;
 window.promptUnlinkStoreDevice = promptUnlinkStoreDevice;
+window.logoutPosSession = logoutPosSession;
 
 window.addEventListener("pagehide", resetStorePinChangeForm);
 
@@ -2267,7 +2421,7 @@ async function checkStaffOrderingCapability() {
   if (!tenantId) return false;
   try {
     const workerUrl = typeof WORKER_BASE !== "undefined" ? WORKER_BASE : "https://benmi-worker-official.thuanmnc.workers.dev";
-    const res = await fetch(`${workerUrl}/api/staff/capabilities?tenant_id=${encodeURIComponent(tenantId)}&_t=${Date.now()}`);
+    const res = await _settingsApiFetch(`${workerUrl}/api/staff/capabilities?tenant_id=${encodeURIComponent(tenantId)}&_t=${Date.now()}`);
     if (res.ok) {
       const data = await res.json();
       const respFeatures = Array.isArray(data.features) ? data.features : [];
@@ -2330,6 +2484,31 @@ async function loadRestaurantTablesSetting() {
   }
 }
 
+function sortRestaurantTablesList(tables) {
+  const collator = typeof Intl !== "undefined" && typeof Intl.Collator === "function"
+    ? new Intl.Collator("en", { numeric: true, sensitivity: "base" })
+    : null;
+  return [...(Array.isArray(tables) ? tables : [])].sort((a, b) => {
+    const sortA = Number(a?.sort_order) || 0;
+    const sortB = Number(b?.sort_order) || 0;
+    if (sortA !== sortB) return sortA - sortB;
+    const labelA = String(a?.label ?? "");
+    const labelB = String(b?.label ?? "");
+    if (collator) {
+      const cmp = collator.compare(labelA, labelB);
+      if (cmp !== 0) return cmp;
+    }
+    return labelA < labelB ? -1 : labelA > labelB ? 1 : 0;
+  });
+}
+
+function getNextRestaurantTableSortOrder(fallbackZero = true) {
+  const tables = Array.isArray(currentRestaurantTables) ? currentRestaurantTables : [];
+  const maxSort = tables.reduce((max, row) => Math.max(max, Number(row?.sort_order) || 0), 0);
+  if (maxSort > 0) return maxSort + 1;
+  return fallbackZero ? 0 : 1;
+}
+
 async function loadRestaurantTables() {
   const tenantId = (typeof getTenantIdFromUrl === "function" && getTenantIdFromUrl()) || "";
   if (!tenantId) return;
@@ -2339,7 +2518,7 @@ async function loadRestaurantTables() {
   }
 
   const workerUrl = typeof WORKER_BASE !== "undefined" ? WORKER_BASE : "https://benmi-worker-official.thuanmnc.workers.dev";
-  const res = await fetch(`${workerUrl}/api/staff/tables?tenant_id=${encodeURIComponent(tenantId)}&include_inactive=1&_t=${Date.now()}`);
+  const res = await _settingsApiFetch(`${workerUrl}/api/staff/tables?tenant_id=${encodeURIComponent(tenantId)}&include_inactive=1&_t=${Date.now()}`);
 
   if (!res.ok) {
     window.renderPOSRestaurantTables?.({ state: 'error' });
@@ -2347,7 +2526,7 @@ async function loadRestaurantTables() {
   }
 
   const data = await res.json();
-  currentRestaurantTables = data.tables || [];
+  currentRestaurantTables = sortRestaurantTablesList(data.tables || []);
   renderRestaurantTablesList();
 }
 
@@ -2366,7 +2545,7 @@ function openAddTableModal() {
   if (title) title.innerText = (typeof t === "function" && t("tableEditorAddTitle")) || "新增桌號";
   document.getElementById("table-editor-id").value = "";
   document.getElementById("table-editor-label").value = "";
-  document.getElementById("table-editor-sort").value = "0";
+  document.getElementById("table-editor-sort").value = String(getNextRestaurantTableSortOrder(true));
   const activeGrp = document.getElementById("table-editor-active-group");
   if (activeGrp) activeGrp.style.display = "none";
   modal.style.display = "flex";
@@ -2422,7 +2601,7 @@ async function submitTableEditor() {
     const workerUrl = typeof WORKER_BASE !== "undefined" ? WORKER_BASE : "https://benmi-worker-official.thuanmnc.workers.dev";
     let res;
     if (id) {
-      res = await fetch(`${workerUrl}/api/staff/tables/${encodeURIComponent(id)}?tenant_id=${encodeURIComponent(tenantId)}`, {
+      res = await _settingsApiFetch(`${workerUrl}/api/staff/tables/${encodeURIComponent(id)}?tenant_id=${encodeURIComponent(tenantId)}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json"
@@ -2430,7 +2609,7 @@ async function submitTableEditor() {
         body: JSON.stringify({ label, sort_order: sort, is_active: isActive })
       });
     } else {
-      res = await fetch(`${workerUrl}/api/staff/tables?tenant_id=${encodeURIComponent(tenantId)}`, {
+      res = await _settingsApiFetch(`${workerUrl}/api/staff/tables?tenant_id=${encodeURIComponent(tenantId)}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -2462,7 +2641,7 @@ async function toggleTableActive(tableId, newActive) {
 
   try {
     const workerUrl = typeof WORKER_BASE !== "undefined" ? WORKER_BASE : "https://benmi-worker-official.thuanmnc.workers.dev";
-    const res = await fetch(`${workerUrl}/api/staff/tables/${encodeURIComponent(tableId)}?tenant_id=${encodeURIComponent(tenantId)}`, {
+    const res = await _settingsApiFetch(`${workerUrl}/api/staff/tables/${encodeURIComponent(tableId)}?tenant_id=${encodeURIComponent(tenantId)}`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json"
@@ -2655,7 +2834,7 @@ async function createQuickQrChannel() {
     const asciiSlug = label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 24);
     const code = asciiSlug || `ch_${Date.now().toString(36)}`;
 
-    const res = await fetch(`${WORKER_BASE}/api/menu/qr-channels?tenant_id=${encodeURIComponent(tenantId)}`, {
+    const res = await _settingsApiFetch(`${WORKER_BASE}/api/menu/qr-channels?tenant_id=${encodeURIComponent(tenantId)}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -3069,7 +3248,7 @@ function openBatchTableModal() {
   document.getElementById("batch-table-prefix").value = "";
   document.getElementById("batch-table-start").value = "1";
   document.getElementById("batch-table-end").value = "10";
-  document.getElementById("batch-table-sort").value = "1";
+  document.getElementById("batch-table-sort").value = String(getNextRestaurantTableSortOrder(false));
   modal.style.display = "flex";
 }
 
@@ -3102,7 +3281,7 @@ async function submitBatchTable() {
 
   try {
     const workerUrl = typeof WORKER_BASE !== "undefined" ? WORKER_BASE : "https://benmi-worker-official.thuanmnc.workers.dev";
-    const res = await fetch(`${workerUrl}/api/staff/tables/batch?tenant_id=${encodeURIComponent(tenantId)}`, {
+    const res = await _settingsApiFetch(`${workerUrl}/api/staff/tables/batch?tenant_id=${encodeURIComponent(tenantId)}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ prefix, start, end, sort_start: sortStart })
@@ -3166,4 +3345,12 @@ function formatScheduleError(detail) {
   if (detail.error === 'SHIFTS_OUTSIDE_OPERATING_HOURS') return t('shiftCoverageError') + ' ' + [...new Set((detail.conflicts || []).map(c => c.shiftName))].join(', ');
   if (detail.error === 'INVALID_OPERATING_HOURS') return t('shiftInvalidTime');
   return detail.error || t('saveFail');
+}
+
+if (typeof setInterval === 'function') {
+  setInterval(() => {
+    if (typeof rawStoreStatus === 'string' && rawStoreStatus.startsWith('closed:')) {
+      renderStoreStatusUI(rawStoreStatus);
+    }
+  }, 30000);
 }

@@ -1,7 +1,8 @@
-use wasm_bindgen::prelude::*;
-use rust_decimal::Decimal;
+use pricing_core::category_bundle::{self, CategoryBundleRule};
 use rust_decimal::prelude::ToPrimitive;
+use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
+use wasm_bindgen::prelude::*;
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -24,8 +25,8 @@ struct BundleResultOutput {
     category_total: f64,
     regular_total: f64,
     discount_amount: f64,
-    bundle_count: usize,
-    remainder_count: usize,
+    bundle_count: u64,
+    remainder_count: u64,
 }
 
 #[wasm_bindgen]
@@ -47,60 +48,24 @@ pub fn calculate_category_bundle(rule_val: JsValue, items_val: JsValue) -> Resul
         serde_wasm_bindgen::from_value(items_val).map_err(|e| JsValue::from_str(&e.to_string()))?
     };
 
-    let mut regular_total_dec = Decimal::ZERO;
-    let mut total_qty: usize = 0;
-    let mut flattened_prices: Vec<Decimal> = Vec::new();
-
-    for it in &items {
-        let p = Decimal::from_str_exact(&it.price.to_string()).unwrap_or(Decimal::ZERO);
-        let q = it.qty;
-        regular_total_dec += p * Decimal::from(q);
-        total_qty += q;
-        for _ in 0..q {
-            flattened_prices.push(p);
-        }
-    }
-
-    let b_qty = rule.as_ref().and_then(|r| r.bundle_qty).unwrap_or(0);
-    let b_price_opt = rule
-        .as_ref()
-        .and_then(|r| r.bundle_price)
-        .and_then(|bp| Decimal::from_str_exact(&bp.to_string()).ok());
-
-    if b_qty == 0 || b_price_opt.is_none() || total_qty < b_qty {
-        let res = BundleResultOutput {
-            category_total: regular_total_dec.to_f64().unwrap_or(0.0),
-            regular_total: regular_total_dec.to_f64().unwrap_or(0.0),
-            discount_amount: 0.0,
-            bundle_count: 0,
-            remainder_count: total_qty,
-        };
-        return serde_wasm_bindgen::to_value(&res).map_err(|e| JsValue::from_str(&e.to_string()));
-    }
-
-    let b_price = b_price_opt.unwrap();
-    let bundle_count = total_qty / b_qty;
-    let remainder_count = total_qty % b_qty;
-
-    flattened_prices.sort_by(|a, b| b.cmp(a));
-
-    let mut cat_total_dec = Decimal::from(bundle_count) * b_price;
-    let remainder_prices = &flattened_prices[(bundle_count * b_qty)..];
-    let remainder_sum: Decimal = remainder_prices.iter().copied().sum();
-    cat_total_dec += remainder_sum;
-
-    let discount_dec = if regular_total_dec > cat_total_dec {
-        regular_total_dec - cat_total_dec
-    } else {
-        Decimal::ZERO
-    };
-
+    let rule = rule.and_then(|rule| {
+        let price = Decimal::from_str_exact(&rule.bundle_price?.to_string()).ok()?;
+        CategoryBundleRule::new(rule.bundle_qty? as u64, price)
+    });
+    let prices = items
+        .into_iter()
+        .map(|item| {
+            let price = Decimal::from_str_exact(&item.price.to_string()).unwrap_or(Decimal::ZERO);
+            (price, item.qty as u64)
+        })
+        .collect();
+    let result = category_bundle::calculate_category_bundle(rule, prices);
     let res = BundleResultOutput {
-        category_total: cat_total_dec.to_f64().unwrap_or(0.0),
-        regular_total: regular_total_dec.to_f64().unwrap_or(0.0),
-        discount_amount: discount_dec.to_f64().unwrap_or(0.0),
-        bundle_count,
-        remainder_count,
+        category_total: result.category_total.to_f64().unwrap_or(0.0),
+        regular_total: result.regular_total.to_f64().unwrap_or(0.0),
+        discount_amount: result.discount_amount.to_f64().unwrap_or(0.0),
+        bundle_count: result.bundle_count,
+        remainder_count: result.remainder_count,
     };
 
     serde_wasm_bindgen::to_value(&res).map_err(|e| JsValue::from_str(&e.to_string()))

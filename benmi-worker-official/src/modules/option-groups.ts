@@ -114,6 +114,7 @@ export type OptionGroup = {
 	allowRepeats: boolean;
 	included: boolean;
 	autoPopup?: boolean;
+	openOnAdd?: boolean;
 	options: MenuOption[];
 	sources: any[];
 	labels: Record<string, string>;
@@ -180,7 +181,8 @@ export async function loadOptionCatalog(env: Env, tenantId: string): Promise<Opt
 		const metadata = parse(g.source_metadata_json, {});
 		const minSelection = Math.max(Number(g.min_selection || 0), g.is_required ? 1 : 0);
 		const included = Boolean(g.included);
-		const autoPopup = included || minSelection > 0;
+		const openOnAdd = g.scope !== 'order' && metadata?.openOnAdd === true;
+		const autoPopup = included || minSelection > 0 || openOnAdd;
 		const totalOptions = options.filter((o) => o.group_id === g.id).length;
 		let maxSelection = Number(g.max_selection || (g.selection_type === 'single' ? 1 : 999));
 		if (!Boolean(g.allow_repeats) && totalOptions > 0 && maxSelection > totalOptions && (!g.max_selection || Number(g.max_selection) >= 99)) {
@@ -196,6 +198,7 @@ export async function loadOptionCatalog(env: Env, tenantId: string): Promise<Opt
 			allowRepeats: Boolean(g.allow_repeats),
 			included,
 			autoPopup,
+			openOnAdd,
 			sources: parse(g.sources_json, []),
 			labels: parse(g.labels_json, {}),
 			...(Object.keys(groupI18n).length > 0 ? { i18n: groupI18n } : {}),
@@ -425,14 +428,16 @@ export function projectOptionRule(catalog: OptionCatalog, productId: string, pat
 	if (path.includes(productId) || path.length > 12) throw new Error('OPTION_PRODUCT_CYCLE');
 	const groups = effectiveGroups(catalog, productId).filter((g) => !groupPath.includes(g.id));
 	if (!groups.length) return null;
-	const autoPopup = groups.some((g) => g.minSelection > 0 || g.included);
+	const openOnAdd = groups.some((g) => g.openOnAdd === true);
+	const autoPopup = openOnAdd || groups.some((g) => g.minSelection > 0 || g.included);
 	return {
 		version: 3,
 		autoPopup,
+		...(openOnAdd ? { openOnAdd } : {}),
 		groups: groups.map((g) => ({
 			...g,
 			type: g.included ? 'fixed' : 'choice',
-			autoPopup: g.included || g.minSelection > 0,
+			autoPopup: g.included || g.minSelection > 0 || g.openOnAdd === true,
 			minQuantity: g.minSelection,
 			maxQuantity: g.maxSelection,
 			name: g.name,
@@ -506,18 +511,23 @@ function normalizeGroup(raw: any, existing?: OptionGroup): OptionGroup {
 			};
 		});
 	const included = Boolean(raw.included);
-	const autoPopup = included || min > 0;
+	const scope = raw.scope === 'order' || raw.scope === 'item' ? raw.scope : existing?.scope || 'item';
+	const openOnAdd = scope === 'item' && (raw.openOnAdd ?? existing?.openOnAdd) === true;
+	const metadata = { ...existing?.metadata };
+	if (openOnAdd) metadata.openOnAdd = true;
+	else delete metadata.openOnAdd;
 	return {
 		...existing,
 		...raw,
-		metadata: existing?.metadata || {},
+		metadata,
 		name: String(raw.name).trim(),
-		scope: raw.scope === 'order' || raw.scope === 'item' ? raw.scope : existing?.scope || 'item',
+		scope,
 		minSelection: min,
 		maxSelection: max,
 		allowRepeats: Boolean(raw.allowRepeats),
 		included,
-		autoPopup,
+		autoPopup: included || min > 0 || openOnAdd,
+		openOnAdd,
 		options,
 		sources: raw.sources || [],
 		labels: raw.labels || {},
@@ -980,7 +990,7 @@ export async function saveOptionEntity(request: Request, env: Env, kind: 'produc
 			]);
 			statements.push(
 				env.DB.prepare(
-					`INSERT INTO modifier_groups (id,tenant_id,name,selection_type,is_required,min_selection,max_selection,allow_repeats,included,sources_json,labels_json,revision,scope,auto_popup,sort_order${hasGroupI18nCol ? ',i18n_json' : ''}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?${hasGroupI18nCol ? ',?' : ''}) ON CONFLICT(id) DO UPDATE SET name=excluded.name,selection_type=excluded.selection_type,is_required=excluded.is_required,min_selection=excluded.min_selection,max_selection=excluded.max_selection,allow_repeats=excluded.allow_repeats,included=excluded.included,sources_json=excluded.sources_json,labels_json=excluded.labels_json,revision=excluded.revision,scope=excluded.scope,auto_popup=excluded.auto_popup${hasGroupI18nCol ? ',i18n_json=excluded.i18n_json' : ''},updated_at=datetime('now')`,
+					`INSERT INTO modifier_groups (id,tenant_id,name,selection_type,is_required,min_selection,max_selection,allow_repeats,included,sources_json,labels_json,revision,scope,auto_popup,sort_order,source_metadata_json${hasGroupI18nCol ? ',i18n_json' : ''}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?${hasGroupI18nCol ? ',?' : ''}) ON CONFLICT(id) DO UPDATE SET name=excluded.name,selection_type=excluded.selection_type,is_required=excluded.is_required,min_selection=excluded.min_selection,max_selection=excluded.max_selection,allow_repeats=excluded.allow_repeats,included=excluded.included,sources_json=excluded.sources_json,labels_json=excluded.labels_json,revision=excluded.revision,scope=excluded.scope,auto_popup=excluded.auto_popup,source_metadata_json=excluded.source_metadata_json${hasGroupI18nCol ? ',i18n_json=excluded.i18n_json' : ''},updated_at=datetime('now')`,
 				).bind(
 					id,
 					tenantId,
@@ -997,6 +1007,7 @@ export async function saveOptionEntity(request: Request, env: Env, kind: 'produc
 					group.scope,
 					group.autoPopup ? 1 : 0,
 					groupSortOrder,
+					JSON.stringify(group.metadata),
 					...(hasGroupI18nCol ? [serializeI18nJson(group.i18n)] : []),
 				),
 			);

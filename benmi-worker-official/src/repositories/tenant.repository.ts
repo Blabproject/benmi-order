@@ -1,6 +1,6 @@
 import type { Env } from '../types/env';
 import type { TenantContext } from '../types/tenant';
-import { normalizeStoreStatus, getTaiwanDateStr, parseStoreNotice } from '../types/tenant';
+import { normalizeDineInTableMode, normalizeStoreStatus, getStoreBusinessDateStr, parseStoreNotice } from '../types/tenant';
 import type { CustomerOrderDomain, OrderDomainRow } from '../utils/order-domain';
 import { resolveSecret } from '../utils/secrets';
 import { tenantIsDeleted } from '../utils/tenant-lifecycle';
@@ -66,8 +66,12 @@ export function createTenantRepository(
           const cached = await kv.get(cacheKey);
           if (cached) {
             const parsed = JSON.parse(cached);
-            if (parsed) {
-              parsed.storeStatus = normalizeStoreStatus(parsed.storeStatus, new Date(), parsed.operatingHours, parsed.autoOpenBeforeMinutes ?? 60);
+            const hasRawStatus = parsed && (parsed.rawStoreStatus !== undefined || parsed.storeStatus !== 'closed');
+            if (parsed && hasRawStatus) {
+              const rawStatus = parsed.rawStoreStatus ?? parsed.storeStatus;
+              parsed.rawStoreStatus = rawStatus;
+              parsed.dineInTableMode = normalizeDineInTableMode(parsed.dineInTableMode);
+              parsed.storeStatus = normalizeStoreStatus(rawStatus, new Date(), parsed.operatingHours, parsed.autoOpenBeforeMinutes ?? 60);
               if (parsed.deliveryPolicy) parsed.deliveryPolicy = normalizeMultiline(parsed.deliveryPolicy);
               if (parsed.operatingHours) parsed.operatingHours = normalizeMultiline(parsed.operatingHours);
               if (parsed.storeAddress) parsed.storeAddress = normalizeMultiline(parsed.storeAddress);
@@ -78,8 +82,8 @@ export function createTenantRepository(
                   reply: typeof qr.reply === 'string' ? normalizeMultiline(qr.reply) : qr.reply
                 }));
               }
+              return parsed;
             }
-            return parsed;
           }
         } catch (e) {
           console.error(`[TenantRepository] KV cache read error for tenant ${tenantId}:`, e);
@@ -133,8 +137,9 @@ export function createTenantRepository(
               deliveryPolicy: normalizeMultiline(row.delivery_policy),
               allowScheduledPickup: row.allow_scheduled_pickup !== undefined && row.allow_scheduled_pickup !== null ? Boolean(row.allow_scheduled_pickup) : true,
               allowDineIn: row.allow_dine_in !== undefined && row.allow_dine_in !== null ? Boolean(row.allow_dine_in) : true,
-              dineInTableMode: row.dine_in_table_mode === 'none' || row.dine_in_table_mode === 'optional' ? row.dine_in_table_mode : 'required',
+              dineInTableMode: normalizeDineInTableMode(row.dine_in_table_mode),
               autoOpenBeforeMinutes: (row.auto_open_before_minutes !== undefined && row.auto_open_before_minutes !== null) ? Number(row.auto_open_before_minutes) : 60,
+              rawStoreStatus: row.store_status || 'open',
               storeStatus: normalizeStoreStatus(row.store_status, new Date(), row.operating_hours, (row.auto_open_before_minutes !== undefined && row.auto_open_before_minutes !== null) ? Number(row.auto_open_before_minutes) : 60),
               prepTimeMinutes: (row.prep_time_minutes !== undefined && row.prep_time_minutes !== null) ? Number(row.prep_time_minutes) : 5,
               paymentMethods: (row.payment_methods ? (typeof row.payment_methods === 'string' ? JSON.parse(row.payment_methods) : row.payment_methods) : ['line_pay']),
@@ -163,6 +168,23 @@ export function createTenantRepository(
               } : {}),
               googleSheetsUrl: row.google_sheets_url || null,
               features: Array.isArray(features) ? features : [],
+              analyticsChatDailyQuota:
+                row.analytics_chat_daily_quota !== undefined && row.analytics_chat_daily_quota !== null
+                  ? Number(row.analytics_chat_daily_quota)
+                  : 50,
+              analyticsChatDailyTokenLimit:
+                row.analytics_chat_daily_token_limit !== undefined && row.analytics_chat_daily_token_limit !== null
+                  ? Number(row.analytics_chat_daily_token_limit)
+                  : 150000,
+              analyticsChatMonthlyTokenLimit:
+                row.analytics_chat_monthly_token_limit !== undefined && row.analytics_chat_monthly_token_limit !== null
+                  ? Number(row.analytics_chat_monthly_token_limit)
+                  : 2000000,
+              analyticsChatVoiceDailyQuota:
+                row.analytics_chat_voice_daily_quota !== undefined && row.analytics_chat_voice_daily_quota !== null
+                  ? Number(row.analytics_chat_voice_daily_quota)
+                  : 100,
+              aiAssistantWriteEnabled: Boolean(row.ai_assistant_write_enabled),
               orderPrefix: row.order_prefix || null,
               latitude: row.latitude !== undefined && row.latitude !== null ? Number(row.latitude) : null,
               longitude: row.longitude !== undefined && row.longitude !== null ? Number(row.longitude) : null,
@@ -262,7 +284,12 @@ export function createTenantRepository(
       if (input.storeStatus != null) {
         const rawStr = String(input.storeStatus).trim();
         if (rawStr === 'closed') {
-          storeStatusVal = `closed:${getTaiwanDateStr()}`;
+          let effectiveHours: unknown = input.operatingHours;
+          if (effectiveHours === undefined) {
+            const existingRow = await db.prepare('SELECT operating_hours FROM tenant_config WHERE tenant_id = ?').bind(tenantId).first<{ operating_hours?: string | null }>();
+            effectiveHours = existingRow?.operating_hours;
+          }
+          storeStatusVal = `closed:${getStoreBusinessDateStr(new Date(), effectiveHours)}`;
         } else if (rawStr.startsWith('closed:')) {
           storeStatusVal = rawStr;
         } else {
@@ -361,11 +388,16 @@ export function createTenantRepository(
         ).bind(serializedI18n, tenantId).run();
       }
 
-      if (input.dineInTableMode !== undefined && input.dineInTableMode !== null && await hasTenantConfigColumn('dine_in_table_mode')) {
-        const mode = input.dineInTableMode === 'none' || input.dineInTableMode === 'optional' ? input.dineInTableMode : 'required';
+      if (input.aiAssistantWriteEnabled !== undefined && await hasTenantConfigColumn('ai_assistant_write_enabled')) {
+        await db.prepare(
+          'UPDATE tenant_config SET ai_assistant_write_enabled = ?, updated_at = CURRENT_TIMESTAMP WHERE tenant_id = ?'
+        ).bind(input.aiAssistantWriteEnabled ? 1 : 0, tenantId).run();
+      }
+
+      if (input.dineInTableMode !== undefined && await hasTenantConfigColumn('dine_in_table_mode')) {
         await db.prepare(
           'UPDATE tenant_config SET dine_in_table_mode = ?, updated_at = CURRENT_TIMESTAMP WHERE tenant_id = ?'
-        ).bind(mode, tenantId).run();
+        ).bind(input.dineInTableMode, tenantId).run();
       }
 
       await invalidateCache(tenantId);
@@ -501,7 +533,142 @@ export function createTenantRepository(
           .bind(input.staff_ordering_enabled ? 1 : 0, input.tenant_id).run();
       }
 
+      if (input.features !== undefined && input.features !== null) {
+        const serializedFeatures = typeof input.features === 'string'
+          ? input.features
+          : JSON.stringify(Array.from(new Set(input.features.map((f) => String(f || '').trim()).filter(Boolean))));
+        await db.prepare('UPDATE tenant_config SET features = ?, updated_at = datetime(\'now\') WHERE tenant_id = ?')
+          .bind(serializedFeatures, input.tenant_id).run();
+      }
+
+      if (
+        input.analytics_chat_daily_quota !== undefined &&
+        input.analytics_chat_daily_quota !== null &&
+        await hasTenantConfigColumn('analytics_chat_daily_quota')
+      ) {
+        const quota = Math.max(1, Math.trunc(Number(input.analytics_chat_daily_quota) || 50));
+        await db.prepare('UPDATE tenant_config SET analytics_chat_daily_quota = ?, updated_at = datetime(\'now\') WHERE tenant_id = ?')
+          .bind(quota, input.tenant_id).run();
+      }
+
       await invalidateCache(input.tenant_id);
+    },
+
+    async updateTenantPackages(
+      tenantId: string,
+      input: {
+        features?: string[];
+        add?: string[];
+        remove?: string[];
+        analyticsChatDailyQuota?: number | null;
+        analyticsChatDailyTokenLimit?: number | null;
+        analyticsChatMonthlyTokenLimit?: number | null;
+        analyticsChatVoiceDailyQuota?: number | null;
+      }
+    ): Promise<{
+      features: string[];
+      analyticsChatDailyQuota: number;
+      analyticsChatDailyTokenLimit: number;
+      analyticsChatMonthlyTokenLimit: number;
+      analyticsChatVoiceDailyQuota: number;
+    } | null> {
+      if (!db) return null;
+      const existing = await db.prepare(
+        'SELECT tenant_id, features FROM tenant_config WHERE tenant_id = ?'
+      ).bind(tenantId).first<{ tenant_id: string; features: string | null }>();
+      if (!existing) return null;
+
+      let currentFeatures: string[] = [];
+      try {
+        const parsed = existing.features ? JSON.parse(existing.features) : [];
+        if (Array.isArray(parsed)) {
+          currentFeatures = parsed.map((f) => String(f || '').trim()).filter(Boolean);
+        }
+      } catch {
+        currentFeatures = [];
+      }
+
+      let nextFeatures = Array.isArray(input.features)
+        ? input.features.map((f) => String(f || '').trim()).filter(Boolean)
+        : [...currentFeatures];
+
+      if (Array.isArray(input.add)) {
+        for (const f of input.add) {
+          const clean = String(f || '').trim();
+          if (clean && !nextFeatures.includes(clean)) {
+            nextFeatures.push(clean);
+          }
+        }
+      }
+      if (Array.isArray(input.remove)) {
+        const removeSet = new Set(input.remove.map((f) => String(f || '').trim()).filter(Boolean));
+        nextFeatures = nextFeatures.filter((f) => !removeSet.has(f));
+      }
+      nextFeatures = Array.from(new Set(nextFeatures));
+
+      await db.prepare(
+        "UPDATE tenant_config SET features = ?, updated_at = datetime('now') WHERE tenant_id = ?"
+      ).bind(JSON.stringify(nextFeatures), tenantId).run();
+
+      const applyNumericPackageField = async (
+        columnName: string,
+        incoming: number | null | undefined,
+        fallbackDefault: number,
+        minAllowed: number
+      ): Promise<number> => {
+        const hasCol = await hasTenantConfigColumn(columnName);
+        if (!hasCol) return fallbackDefault;
+        if (incoming !== undefined && incoming !== null) {
+          const parsed = Math.trunc(Number(incoming));
+          if (Number.isFinite(parsed) && parsed >= minAllowed) {
+            await db.prepare(
+              `UPDATE tenant_config SET ${columnName} = ?, updated_at = datetime('now') WHERE tenant_id = ?`
+            ).bind(parsed, tenantId).run();
+            return parsed;
+          }
+        }
+        const row = await db.prepare(
+          `SELECT ${columnName} AS val FROM tenant_config WHERE tenant_id = ?`
+        ).bind(tenantId).first<{ val: number | null }>();
+        if (row && row.val != null && Number.isFinite(Number(row.val))) {
+          return Math.trunc(Number(row.val));
+        }
+        return fallbackDefault;
+      };
+
+      const quota = await applyNumericPackageField(
+        'analytics_chat_daily_quota',
+        input.analyticsChatDailyQuota,
+        50,
+        1
+      );
+      const dailyTokenLimit = await applyNumericPackageField(
+        'analytics_chat_daily_token_limit',
+        input.analyticsChatDailyTokenLimit,
+        150000,
+        0
+      );
+      const monthlyTokenLimit = await applyNumericPackageField(
+        'analytics_chat_monthly_token_limit',
+        input.analyticsChatMonthlyTokenLimit,
+        2000000,
+        0
+      );
+      const voiceDailyQuota = await applyNumericPackageField(
+        'analytics_chat_voice_daily_quota',
+        input.analyticsChatVoiceDailyQuota,
+        100,
+        0
+      );
+
+      await invalidateCache(tenantId);
+      return {
+        features: nextFeatures,
+        analyticsChatDailyQuota: quota,
+        analyticsChatDailyTokenLimit: dailyTokenLimit,
+        analyticsChatMonthlyTokenLimit: monthlyTokenLimit,
+        analyticsChatVoiceDailyQuota: voiceDailyQuota,
+      };
     },
 
     async deactivateTenant(tenantId: string): Promise<void> {
@@ -565,6 +732,7 @@ export function createTenantRepository(
                  COALESCE(allow_dine_in, 1) AS allow_dine_in, 
                  COALESCE(allow_scheduled_pickup, 1) AS allow_scheduled_pickup,
                  COALESCE(store_status, 'open') AS store_status, 
+                 COALESCE(auto_open_before_minutes, 60) AS auto_open_before_minutes,
                  COALESCE(cuisine_type, 'vietnamese') AS cuisine_type, 
                  latitude, longitude, locale, liff_url, customer_order_domain, legacy_liff_endpoint_url
           FROM tenant_config

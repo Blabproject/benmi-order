@@ -99,6 +99,7 @@ export interface OptionCatalogGroupDto {
   allowRepeats?: boolean;
   included?: boolean;
   autoPopup?: boolean | null;
+  openOnAdd?: boolean;
   i18n?: MenuI18nMapDto;
   options: OptionCatalogOptionDto[];
   sources?: OptionCatalogSourceDto[];
@@ -217,7 +218,6 @@ export interface OptionDrawerState {
   kind: 'product' | 'group';
   draft: ProductDraft | OptionGroupDraft;
   original: string;
-  required: boolean;
   ruleErrors: OptionSelectionRuleErrors;
   optionsOnly: boolean;
   stack: OptionDrawerStackEntry[];
@@ -444,17 +444,15 @@ export function computeAffectedProductIds(
 
 export function computeSelectionErrors(
   draft: Pick<OptionCatalogGroupDto, 'id' | 'included' | 'minSelection' | 'maxSelection' | 'allowRepeats' | 'options' | 'sources' | 'metadata'>,
-  required: boolean,
   catalog: OptionCatalogDto | null,
   locale: PosLocale,
   nowMs: number = Date.now()
 ): OptionSelectionRuleErrors {
   if (draft.included) return {};
   const errors: OptionSelectionRuleErrors = {};
-  const lower = required ? 1 : 0;
 
   for (const [key, min] of [
-    ['minSelection', lower],
+    ['minSelection', 0],
     ['maxSelection', 1]
   ] as const) {
     const value = draft[key];
@@ -469,8 +467,7 @@ export function computeSelectionErrors(
   }
 
   const optionCount = resolveEffectiveOptions(draft, catalog, nowMs).length;
-  const shouldCheckOptionCount =
-    optionCount > 0 || required || Number(draft.minSelection) > 0;
+  const shouldCheckOptionCount = optionCount > 0 || Number(draft.minSelection) > 0;
 
   if (!errors.minSelection && !errors.maxSelection) {
     const minVal = Number(draft.minSelection);
@@ -575,7 +572,7 @@ export function entitySnapshot(
     maxSelection: g.included ? null : g.maxSelection,
     allowRepeats: Boolean(g.allowRepeats),
     included: Boolean(g.included),
-    autoPopup: g.scope === 'item' ? Boolean(g.included || Number(g.minSelection) > 0) : null,
+    openOnAdd: g.scope === 'item' && g.openOnAdd === true,
     i18n: cleanI18n(g.i18n),
     options: (g.options || []).map(optionValuesSnapshot),
     itemIds: sortedUniqueIds(g.itemIds),
@@ -623,7 +620,7 @@ function groupNonStockDigest(g: OptionCatalogGroupDto, itemIds: readonly string[
     maxSelection: included ? null : Number(g.maxSelection ?? 1),
     allowRepeats: Boolean(g.allowRepeats),
     included,
-    autoPopup: g.scope === 'order' ? null : Boolean(included || Number(g.minSelection) > 0),
+    openOnAdd: g.scope !== 'order' && g.openOnAdd === true,
     i18n: cleanI18n(g.i18n),
     options: (g.options || []).map(o => {
       const val = optionValuesSnapshot(o) as Record<string, unknown>;

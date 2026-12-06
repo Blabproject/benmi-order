@@ -9,9 +9,9 @@
 
   <script src="/js/order-code.js?v=20261109_order_code_v1"></script>
   <script src="js/orders-display.js?v=20261121_settings_react_v1"></script>
-  <link rel="stylesheet" href="css/orders.css?v=20261125_staff_only_v1" />
+  <link rel="stylesheet" href="css/orders.css?v=20261205_pos_live_startup_v1" />
   <link rel="stylesheet" href="css/orders-stock.css?v=20261107_stock_drawer_v1" />
-  <link rel="stylesheet" href="css/orders-menu.css?v=20261124_item_description_v1" />
+  <link rel="stylesheet" href="css/orders-menu.css?v=20261206_menu_ui_polish_v1" />
     <script>
       (function () {
         document.documentElement.style.setProperty('--primary', '#00b900');
@@ -101,6 +101,12 @@
               if (data.brandName) {
                 document.title = data.brandName + " Dashboard";
               }
+              if (Array.isArray(data.features) && data.features.indexOf("pos_web_login") !== -1) {
+                const posTok = localStorage.getItem("pos_session_token_" + tenantId);
+                if (!posTok || !posTok.trim()) {
+                  document.documentElement.classList.add("pos-auth-locked");
+                }
+              }
             }
           }
         } catch (e) {}
@@ -140,7 +146,7 @@
 
     <div class="content" id="view-live">
       <button type="button" id="payment-live-alert" class="payment-live-alert" onclick="switchTab('payments'); PaymentPOS.setView('attention')" hidden aria-live="polite"></button>
-      <div class="dining-filter-bar" id="dining-filter-bar"></div>
+      <div class="dining-filter-bar" id="dining-filter-bar" hidden></div>
       <div class="live-mobile-tabs" id="live-mobile-tabs" role="tablist" aria-label="訂單狀態" hidden></div>
 
       <div class="split live-split station-pending">
@@ -152,7 +158,7 @@
             </div>
           </div>
           <div class="panel-body live-panel-body" id="list-left">
-            <div style="text-align:center; padding: 22px; color:#999;" id="list-left-loading">載入中...</div>
+            <div class="live-order-loading" id="list-left-loading" role="status">載入中...</div>
           </div>
         </div>
 
@@ -164,7 +170,7 @@
             </div>
           </div>
           <div class="panel-body live-panel-body" id="list-right">
-            <div style="text-align:center; padding: 22px; color:#999;" id="list-right-empty">無訂單</div>
+            <div class="live-order-loading" id="list-right-loading" role="status">載入中...</div>
           </div>
         </div>
       </div>
@@ -220,13 +226,14 @@
           </div>
           <div class="menu-workspace-heading-actions">
             <button type="button" class="btn btn-primary menu-action-btn" id="btn-menu-save" disabled onclick="saveMenuData()">
+              <svg class="menu-save-check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
               <span id="btn-menu-save-text">儲存變更</span>
             </button>
-            <button type="button" class="btn btn-ghost menu-action-btn" id="btn-menu-ai-translate" disabled onclick="translateMissingMenuWithAI()" style="min-height: 48px; display: none;">
+            <button type="button" class="btn btn-ghost menu-action-btn" id="btn-menu-ai-translate" disabled onclick="translateMissingMenuWithAI()" style="display: none;">
               <svg class="ai-btn-idle-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
               <span id="i18n-btn-menu-ai-translate-text">AI 一鍵翻譯缺漏</span>
             </button>
-            <button type="button" class="btn menu-action-btn" id="btn-menu-schedule-builder" style="min-height: 48px; display: none; background:#eff6ff; color:#1d4ed8; border:1.5px solid #bfdbfe; font-weight:800;" onclick="switchTab('menu-schedule')">
+            <button type="button" class="btn btn-ghost menu-action-btn" id="btn-menu-schedule-builder" style="display: none;" onclick="switchTab('menu-schedule')">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
               <span id="i18n-btn-menu-schedule-text">進階設定</span>
             </button>
@@ -1253,12 +1260,14 @@
     </div>
   </div>
 
-  <!-- Store Activation Modal (Universal Multi-Tenant POS) -->
-  <div id="storeActivationModal" class="modal store-activation-modal">
+  <!-- Store Activation & PIN Login Modal (Universal Multi-Tenant POS) -->
+  <div id="storeActivationModal" class="modal store-activation-modal" role="dialog" aria-modal="true" aria-labelledby="i18n-modal-activation-title">
     <div class="store-activation-box">
       <div class="store-activation-logo-wrap">
-        <img src="blab_icon.png" alt="BLAB Logo" />
+        <img id="activation-store-logo" src="blab_icon.png" alt="BLAB Logo" />
       </div>
+
+      <div id="activation-store-name" class="store-activation-store-name" style="display:none;"></div>
 
       <h2 class="store-activation-title" id="i18n-modal-activation-title">
         門市終端啟用
@@ -1268,24 +1277,32 @@
       </p>
 
       <form id="storeActivationForm" onsubmit="submitStoreActivation(event)" class="store-activation-form">
-        <div>
-          <label class="store-activation-label" id="i18n-activation-tenant-label">
+        <div id="activation-tenant-group">
+          <label class="store-activation-label" id="i18n-activation-tenant-label" for="activation-tenant-id">
             門市代碼 (Tenant ID)
           </label>
           <input type="text" id="activation-tenant-id" class="store-activation-input" placeholder="例如: bsc, benmi..." required autocomplete="off" autocapitalize="none" spellcheck="false" />
         </div>
 
         <div>
-          <label class="store-activation-label" id="i18n-activation-pin-label">
+          <label class="store-activation-label" id="i18n-activation-pin-label" for="activation-pin">
             管理 PIN 碼
           </label>
-          <input type="password" id="activation-pin" class="store-activation-input" placeholder="預設 12345678" required autocomplete="off" />
+          <div class="store-activation-pin-wrap">
+            <input type="password" id="activation-pin" class="store-activation-input store-activation-pin-input" placeholder="預設 12345678" required autocomplete="current-password" enterkeyhint="done" />
+            <button type="button" id="activation-pin-toggle" class="store-activation-pin-toggle" onclick="toggleActivationPinVisibility()" aria-controls="activation-pin" aria-pressed="false" aria-label="顯示 PIN 碼">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
         </div>
 
-        <div id="activation-error-msg" class="store-activation-error"></div>
+        <div id="activation-error-msg" class="store-activation-error" role="alert" aria-live="assertive"></div>
 
         <button type="submit" id="btn-submit-activation" class="store-activation-btn">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M20 6 9 17l-5-5"></path>
           </svg>
           <span id="i18n-btn-submit-activation-text">啟用終端並開始接單</span>
@@ -1312,21 +1329,18 @@
 
   <!-- Benmi POS Modular Architecture Scripts -->
   <script src="js/menu-schedule.js?v=20261121_collection_qr_v1"></script>
-  <script src="js/orders-i18n.js?v=20261125_staff_only_v1"></script>
-  <script src="js/orders-core.js?v=20261123_prod_release_v1"></script>
-  <script src="js/orders-audio.js?v=20261114_deadcode_cleanup_v1"></script>
+  <script src="js/orders-i18n.js?v=20261206_menu_ui_polish_v1"></script>
+  <script src="js/orders-core.js?v=20261206_auto_reopen_sync_v1"></script>
+  <script src="js/orders-audio.js?v=20261128_pos_web_login_v1"></script>
   <script src="js/order-legacy-adapter.js?v=20261029_history_items_summary_v1"></script>
   <script src="js/order-detail-view.js?v=20261119_print_options_v2"></script>
-  <script src="js/printer-service.js?v=20261123_narrow_receipt_header_v1"></script>
-  <script src="js/orders-live.js?v=20261123_staff_rev_sync_v1"></script>
-  <script src="js/orders-modals.js?v=20261121_shell_detail_react_v1"></script>
+  <script src="js/printer-service.js?v=20261129_pos_history_ts_v1"></script>
+  <script src="js/orders-live.js?v=20261205_pos_live_startup_v1"></script>
+  <script src="js/orders-modals.js?v=20261129_pos_history_ts_v1"></script>
   <script src="js/qrcode.min.js?v=20261107_table_qr_v1"></script>
   <script src="js/store-notice-format.js?v=20261111_store_notice_v1"></script>
-  <script src="js/orders-settings.js?v=20261124_qr_no_default_lang_v1"></script>
+  <script src="js/orders-settings.js?v=20261206_auto_reopen_sync_v1"></script>
   <script src="js/orders-orientation.js?v=20261122_desktop_pos_v1"></script>
-  <script src="js/orders-menu-model.js?v=20261125_staff_only_v1"></script>
-  <script src="js/orders-menu.js?v=20261125_staff_only_v1"></script>
-  <script src="js/orders-bundle-wizard.js?v=20261007_dev_main_sync_v1"></script>
 
   <!-- POS Bootstrap & Initialization -->
   <script>
@@ -1354,6 +1368,10 @@
       if (typeof initOrderDetailHeaderScroll === "function") {
         initOrderDetailHeaderScroll();
       }
+      if (typeof bootstrapPosApp === "function") {
+        bootstrapPosApp();
+        return;
+      }
       const tenantId = getTenantIdFromUrl();
       if (!tenantId) {
         if (typeof isNativeAppPlatform === "function" && isNativeAppPlatform()) {
@@ -1367,15 +1385,18 @@
     });
   </script>
 <div id="pos-option-groups-drawer-root"></div>
+<div id="pos-analytics-chat-root" class="blab-modern-root"></div>
 <script type="module" src="/frontend/apps/pos/PosShell.tsx"></script>
+<script type="module" src="/frontend/apps/pos/analytics-chat-bridge.tsx"></script>
 <script type="module" src="/frontend/apps/pos/LiveOrderQueues.tsx"></script>
 <script type="module" src="/frontend/apps/pos/OrderDetail.tsx"></script>
 <script type="module" src="/frontend/apps/pos/OrderDetailDialogs.tsx"></script>
-<script type="module" src="/frontend/apps/pos/history-bridge.tsx"></script>
+<script type="module" src="/frontend/apps/pos/history-entry.tsx"></script>
 <script type="module" src="/frontend/apps/pos/reports-bridge.tsx"></script>
 <script type="module" src="/frontend/apps/pos/ai-settings-bridge.tsx"></script>
 <script type="module" src="/frontend/apps/pos/settings-bridge.tsx"></script>
 <script type="module" src="/frontend/apps/pos/payment-workspace-bridge.tsx"></script>
+<script type="module" src="/frontend/apps/pos/menu/index.ts"></script>
 <script type="module" src="/frontend/apps/pos/option-groups-bridge.tsx"></script>
 <script type="module" src="/frontend/apps/pos/MenuCatalogLists.tsx"></script>
 <script type="module" src="/frontend/apps/pos/ItemDetailForm.tsx"></script>

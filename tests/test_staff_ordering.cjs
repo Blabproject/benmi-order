@@ -10,9 +10,33 @@ const {updateOrder,getOrders} = require('../benmi-worker-official/src/modules/or
 const {writeDetailedOrder} = require('../benmi-worker-official/src/modules/order-detail-write.ts');
 const {handleAuthChange} = require('../benmi-worker-official/src/modules/auth.ts');
 const {readDetail} = require('../benmi-worker-official/src/modules/order-detail.ts');
+const {getTenantBootstrap} = require('../benmi-worker-official/src/modules/bootstrap.ts');
 const {fixture} = require('./helpers/staff-ordering.cjs');
 
 suite('staff ordering integration suite', { concurrency: 4 }, () => {
+
+test('customer bootstrap reflects active tenant tables and refreshes after POS table changes', async t => {
+  const f = await fixture(t);
+  const request = new Request('https://local.test/api/tenant/bootstrap?tenant_id=a');
+  const getTables = async (cache, tables) => {
+    const response = await getTenantBootstrap(request, f.env);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('X-Cache'), cache);
+    assert.deepEqual((await response.json()).tenant.dineInTables, tables);
+  };
+
+  await getTables('MISS', ['A1']);
+  await getTables('HIT', ['A1']);
+  const added = await f.call('/api/staff/tables', { label: 'Bàn & 02', sort_order: 2 }, f.token);
+  assert.equal(added.http, 201);
+  await getTables('MISS', ['A1', 'Bàn & 02']);
+  const batch = await f.call('/api/staff/tables/batch', { prefix: 'A', start: 2, end: 3, sort_start: 10 }, f.token);
+  assert.equal(batch.http, 201);
+  await getTables('MISS', ['A1', 'Bàn & 02', 'A2', 'A3']);
+  const changed = await f.call('/api/staff/tables/table-a', { is_active: false }, f.token, 'PATCH');
+  assert.equal(changed.http, 200);
+  await getTables('MISS', ['Bàn & 02', 'A2', 'A3']);
+});
 
 test('default capabilities, schema readiness and tenant boundaries fail closed',async t=>{
   const f=await fixture(t);
@@ -180,5 +204,33 @@ test('non-dine-in and no-scheduled-pickup tenant supports staff takeaway orders 
   const saved = await f.DB.prepare('SELECT dining_option,table_id,pickup_time,customer_name,note FROM orders WHERE key=?').bind(asapOrder.key).first();
   assert.match(saved.pickup_time,/^\d{2}:\d{2}$/);
   assert.deepEqual({dining_option:saved.dining_option,table_id:saved.table_id,customer_name:saved.customer_name,note:saved.note},{dining_option:'takeaway',table_id:null,customer_name:'Khách lẻ',note:'Lấy ngay'});
+});
+
+test('table listing sorts numeric labels naturally and appends single-added tables after positive sort_order', async t => {
+  const f = await fixture(t);
+  await f.apply(`DELETE FROM restaurant_tables WHERE tenant_id='a';
+    INSERT INTO restaurant_tables(id,tenant_id,label,sort_order,is_active) VALUES
+      ('t10','a','10',0,1),('t2','a','2',0,1),('t11','a','11',0,1),
+      ('t1','a','1',0,1),('t12','a','12',0,1),('t3','a','3',0,1),
+      ('a10','a','A10',0,1),('a2','a','A2',0,1),('a1','a','A1',0,1);`);
+
+  const natural = (await f.call('/api/staff/tables', null, f.token)).tables.map(row => row.label);
+  assert.deepEqual(natural, ['1', '2', '3', '10', '11', '12', 'A1', 'A2', 'A10']);
+
+  await f.apply(`DELETE FROM restaurant_tables WHERE tenant_id='a';
+    INSERT INTO restaurant_tables(id,tenant_id,label,sort_order,is_active) VALUES
+      ('b1','a','1',1,1),('b2','a','2',2,1),('b3','a','3',3,1);`);
+  const added10 = await f.call('/api/staff/tables', { label: '10' }, f.token);
+  const added11 = await f.call('/api/staff/tables', { label: '11' }, f.token);
+  assert.equal(added10.http, 201);
+  assert.equal(added10.table.sort_order, 4);
+  assert.equal(added11.table.sort_order, 5);
+
+  const vip = await f.call('/api/staff/tables', { label: 'VIP', sort_order: 0 }, f.token);
+  assert.equal(vip.http, 201);
+  assert.equal(vip.table.sort_order, 0);
+
+  const ordered = (await f.call('/api/staff/tables', null, f.token)).tables.map(row => row.label);
+  assert.deepEqual(ordered, ['VIP', '1', '2', '3', '10', '11']);
 });
 });

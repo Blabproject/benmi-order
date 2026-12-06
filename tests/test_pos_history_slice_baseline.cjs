@@ -4,7 +4,7 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
-const { chromium } = require('playwright');
+const { chromium, webkit } = require('playwright');
 
 const root = process.cwd();
 const distRoot = path.join(root, 'dist');
@@ -129,7 +129,8 @@ test('POS #view-history baseline locks search, dine-in/takeaway filters, UTC+8 g
   const server = await startStaticServer(t);
   const { todayTw, yesterdayTw, orders } = buildTaiwanHistoryFixtures();
 
-  const browser = await chromium.launch({ headless: true });
+  const engine = process.env.POS_DISPLAY_BROWSER === 'webkit' ? webkit : chromium;
+  const browser = await engine.launch({ headless: true });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1024, height: 768 }, hasTouch: true });
   page.setDefaultTimeout(8000);
@@ -137,6 +138,7 @@ test('POS #view-history baseline locks search, dine-in/takeaway filters, UTC+8 g
   const pageErrors = [];
   page.on('pageerror', err => pageErrors.push(err.message));
 
+  let finishedPollingOrders = [];
   let allowDineInFlag = true;
   let featuresFlag = ['dine_in', 'reports'];
 
@@ -147,7 +149,7 @@ test('POS #view-history baseline locks search, dine-in/takeaway filters, UTC+8 g
       return route.fulfill({ json: orders });
     }
     if (pathname === '/api/orders') {
-      return route.fulfill({ json: [] });
+      return route.fulfill({ json: finishedPollingOrders });
     }
     if (pathname === '/api/config') {
       return route.fulfill({
@@ -172,16 +174,10 @@ test('POS #view-history baseline locks search, dine-in/takeaway filters, UTC+8 g
   });
 
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
-  await page.goto(`${baseUrl}/orders.html?tenant=a&env=dev`);
+  await page.goto(`${baseUrl}/orders.html?tenant=a&env=dev#history`);
   await page.waitForFunction(() => typeof switchTab === 'function' && typeof setLanguage === 'function');
 
   await page.click('#i18n-btn-start-shift');
-  await page.evaluate(() => {
-    window.allowDineIn = true;
-    window.currentTenantFeatures = ['dine_in', 'reports'];
-    setLanguage('zh-TW');
-    switchTab('history');
-  });
 
   await page.waitForFunction(() => document.querySelectorAll('#list-history .history-date-group').length === 2);
 
@@ -250,23 +246,37 @@ test('POS #view-history baseline locks search, dine-in/takeaway filters, UTC+8 g
   assert.deepEqual(smallControls, [], 'History filter & toggle controls must be at least 48px tall and wide');
 
   // Opening a history item launches read-only review modal
+  await page.evaluate(() => {
+    PrinterService.saveSettings({
+      cashier: { enabled: true, interface_type: 'network', ip: '192.0.2.1' }
+    });
+    PrinterService.printCashierReceipt = async order => { window.printedHistoryKey = order.key; };
+  });
   await page.click('#list-history .history-tile button');
   await page.waitForFunction(() => {
     const modal = document.getElementById('reviewModal');
     return Boolean(modal && getComputedStyle(modal).display !== 'none');
   });
+  await page.locator('#btn-review-print-bill').click();
+  await page.waitForFunction(() => window.printedHistoryKey === 'ORD-HIST-T14'
+    || window.printedHistoryKey === 'ORD-HIST-D05');
   await page.evaluate(() => closeModal());
+
+  // An order completed while History is open appears through the regular POS polling feed.
+  finishedPollingOrders = [{ ...orders[0], key: 'ORD-POLLING-NEW', customer: 'Polling guest' }, orders[0]];
+  await page.getByText('Polling guest').waitFor();
+  assert.equal(await page.locator('#list-history .history-tile').count(), 4);
 
   // Feature-flag capability change disables dine-in filter cleanly
   allowDineInFlag = false;
   featuresFlag = ['reports'];
-  await page.evaluate(() => {
-    window.allowDineIn = false;
-    window.currentTenantFeatures = ['reports'];
-    window.isDineInSupported = () => false;
-    renderHistory();
-  });
-  assert.equal(await page.locator('#history-filter-group').isVisible(), false, 'Filter bar hides when tenant has no dine-in');
+  await page.locator('#history-filter-group [data-filter="dine_in"]').click();
+  await page.evaluate(() => loadStoreStatus());
+  await page.locator('#history-filter-group').waitFor({ state: 'hidden' });
+  assert.equal(await page.locator('#list-history .history-tile').count(), 4);
+  assert.deepEqual(await page.evaluate(() =>
+    ['lastHistoryOrders', 'fetchHistoryOrders', 'renderHistory', 'updateHistoryFilterVisibility']
+      .filter(name => name in window)), []);
 
   assert.deepEqual(pageErrors, [], 'Legacy POS History view must have zero runtime pageerrors');
 });

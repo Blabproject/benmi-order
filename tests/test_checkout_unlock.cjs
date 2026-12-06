@@ -256,20 +256,33 @@ test('doSubmitOrderExecution on successful create: clears cart immediately and d
   assert.match(env.alerts[0].msg, /訂單已送出成功/);
 });
 
-test('successful checkout separates the short receipt label from the original LINE lookup and request keys', async () => {
+test('successful checkout sends the pickup number and order details without internal references', async () => {
+  const userId = 'U' + 'a'.repeat(32);
   for (const key of ['MY1024-T001', '48cc482f-01ca-4939-ae70-f2c07c9cb4ce']) {
-    const env = createCheckoutEnvironment();
-    let delivered;
-    env.fetch = async url => ({ ok: true, json: async () => url.includes('/api/tenant/bootstrap')
-      ? env.bootstrapData : { key, displayKey: 'MY1024-T001' } });
-    env.sendOrderConfirmation = async (messages, context) => { delivered = { messages, context }; };
+    let message, payload;
+    const notification = { id: '9c2629ea-7374-45f4-a054-21cd7e3c2f28', token: 'capability' };
+    const env = createCheckoutEnvironment({
+      liff: {
+        isLoggedIn: () => true,
+        isInClient: () => true,
+        getContext: () => ({ type: 'utou', userId }),
+        getProfile: async () => { throw new Error('Could not load profile'); },
+        sendMessages: async ([sent]) => { message = sent.text; },
+      },
+    });
+    env.fetch = async (url, options) => {
+      if (url.includes('/api/tenant/bootstrap')) return { ok: true, json: async () => env.bootstrapData };
+      payload = JSON.parse(options.body);
+      return { ok: true, json: async () => ({ key, displayKey: 'MY1024-T001', notification }) };
+    };
     await env.doSubmitOrderExecution('2026-10-24', '12:00');
-    assert.ok(delivered, 'Checkout must deliver a confirmation');
-    assert.equal(delivered.context.orderKey, key);
-    const message = delivered.messages[0].text;
-    assert.match(message, /^取餐號碼：1024-T001\n/);
-    assert.equal(message.split('\n').find(line => line.startsWith('訂單編號：')), '訂單編號：' + key);
-    assert.equal(message.split('\n').find(line => line.startsWith('訂單參考：')), '訂單參考：' + key);
+    assert.equal(payload.userId, userId);
+    assert.match(message, /^取餐號碼：1024-T001\n\n/);
+    assert.match(message, /原味雞蛋糕/);
+    assert.match(message, /總金額：\$60/);
+    assert.doesNotMatch(message, /訂單編號：|訂單參考：|確認參考：/);
+    assert(!message.includes(key));
+    assert(!message.includes(notification.id));
   }
 });
 

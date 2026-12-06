@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
 import type { HistoryOrderDto } from '@shared/contracts/api';
-import { extractOrderChannelLabel } from '@shared/contracts/history-model';
+import { extractOrderChannelLabel, isDeliveryOrder } from '@shared/contracts/history-model';
 import { Button } from '@shared/ui/button';
 import { OrderDetailItems, prepareOrderItems } from './OrderDetailItems';
 import { ClockIcon, CloseIcon, ModifyIcon, ReceiptIcon, TagIcon } from '@shared/ui/PosIcons';
@@ -155,7 +155,8 @@ function OrderDetail({ order, etaOrder, detail }: { order: HistoryOrderDto; etaO
   const appended = (Number(order.round_count || order.roundCount) || 1) > 1 || Boolean(order.lastAppendedAt || order.last_appended_at);
   const customer = order.customer?.trim();
   const name = customer || t('defaultCustomer');
-  const dining = dineIn ? (table ? t('reviewTable', { table }) : t('dineIn')) : t('takeaway');
+  const delivery = isDeliveryOrder(order);
+  const dining = delivery ? t('badgeDelivery') : dineIn ? (table ? t('reviewTable', { table }) : t('dineIn')) : t('takeaway');
   const eta = timing(etaOrder);
   const statusLabel = statusLabels[order.status];
 
@@ -178,7 +179,7 @@ function OrderDetail({ order, etaOrder, detail }: { order: HistoryOrderDto; etaO
     <div className="order-detail-grid">
       <div className="order-detail-main-col">
         <div className="order-detail-meta-bar"><span className="order-detail-items-count" id="review-items-count">{t('tileItemCount', { count: detail.itemCount })}</span></div>
-        <OrderDetailItems orderKey={order.key} data={detail.items} />
+        <OrderDetailItems orderKey={order.key} data={detail.items} showDelivery={delivery} />
         <div className="order-detail-totals-block">
           {detail.discount > 0 && <>
             <div className="order-detail-total-row subtotal-row" id="review-subtotal-row">
@@ -198,7 +199,7 @@ function OrderDetail({ order, etaOrder, detail }: { order: HistoryOrderDto; etaO
         <div className="order-detail-status-header"><h2 className="order-detail-status-title" id="review-status-title">{statusLabel ? t(statusLabel) : order.status || '-'}</h2></div>
         <div className="order-detail-timing-card" id="review-timing-card">
           <div className="timing-card-box pickup-box">
-            <div className="timing-card-label">{t(dineIn ? (appended ? 'dineInAppendedTimeLabel' : 'dineInTimeLabel') : 'labelPickup')}</div>
+            <div className="timing-card-label">{t(dineIn ? (appended ? 'dineInAppendedTimeLabel' : 'dineInTimeLabel') : delivery ? 'deliveryTimeLabel' : 'labelPickup')}</div>
             <div className="timing-card-val" id="review-pickup"><ClockIcon /><span>{dineIn ? formatDineInTimeDisplay(order) : formatPickupTimeDisplay(order.time, order.createdAt, order.content)}</span></div>
           </div>
           <div className="timing-card-divider" />
@@ -257,5 +258,6 @@ Object.assign(window, {
         root.render(<OrderDetail order={order} etaOrder={etaOrder} detail={model} />);
       });
     },
+    clear() { root?.render(null); },
   },
 });

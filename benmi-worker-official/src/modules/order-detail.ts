@@ -54,8 +54,9 @@ function assertNoStaffOnlySelections(catalog: OptionCatalog, groups: any[] | und
 
 /** Same catalog validation for every write. Inputs never supply sale labels/prices. */
 export async function buildDetailRound(env: Env, tenant: string, input: any, roundNumber: number,
-  previous?: DetailRound, features?: string[], options?: { allowStaffOnly?: boolean }): Promise<DetailRound> {
-  const catalog = await loadOptionCatalog(env, tenant);
+  previous?: DetailRound, features?: string[], options?: { allowStaffOnly?: boolean; quote?: boolean; catalog?: OptionCatalog }): Promise<DetailRound> {
+  const submitted = input.appended_total ?? input.new_total ?? input.total;
+  const catalog = options?.catalog ?? await loadOptionCatalog(env, tenant);
   if (!Array.isArray(input.items) || !input.items.length || input.items.length > 200) fail('EMPTY_OR_TOO_MANY_ITEMS');
   const unchangedLine = (i: any) => {
     const old = previous?.items.find(l => l.lineId === i.lineId && l.itemId === (i.itemId || i.item_id));
@@ -169,8 +170,7 @@ export async function buildDetailRound(env: Env, tenant: string, input: any, rou
   }
   const total = amount(items.reduce((n, i) => n + i.subtotal, 0) - discount
     + selectedGroups.reduce((n, g) => n + g.items.reduce((x, c) => x + DetailView.extra(c), 0), 0));
-  const submitted = input.appended_total ?? input.new_total ?? input.total;
-  if (!Number.isFinite(submitted) || Math.abs(total - submitted) > 0.001) throw new DetailError('ORDER_PRICE_CHANGED', 409);
+  if (!options?.quote && (!Number.isFinite(submitted) || Math.abs(total - submitted) > 0.001)) throw new DetailError('ORDER_PRICE_CHANGED', 409);
   return { roundNumber, createdAt: previous?.createdAt || new Date().toISOString(),
     items, groups: selectedGroups, note: input.note === undefined ? previous?.note || '' : note(input.note), discount: amount(discount), total };
 }

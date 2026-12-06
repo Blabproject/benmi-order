@@ -26,6 +26,19 @@ window.StaffOrder = (() => {
     if (options.toast || options.type) showStaffToast(value, options.type || 'info');
   }
 
+  function replaceNodeChildren(node, child) {
+    if (!node) return;
+    node.textContent = '';
+    if (child) node.appendChild(child);
+  }
+
+  function createStaffUuid() {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+    return `staff_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  }
+
   function createTimeoutSignal(ms) {
     if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
       return { signal: AbortSignal.timeout(ms), clear: () => {} };
@@ -39,10 +52,27 @@ window.StaffOrder = (() => {
   async function api(path, options) {
     const timeout = createTimeoutSignal(20000);
     try {
+      const nextOptions = options ? { ...options } : {};
+      let posToken = '';
+      try {
+        posToken = localStorage.getItem(`pos_session_token_${tenant()}`) || '';
+      } catch (e) {}
+      if (posToken) {
+        const hdrs = { ...(nextOptions.headers || {}) };
+        if (!hdrs.Authorization && !hdrs.authorization) {
+          hdrs.Authorization = `Bearer ${posToken.trim()}`;
+        }
+        nextOptions.headers = hdrs;
+      }
       const response = await fetch(`${WORKER_BASE}${path}${path.includes('?') ? '&' : '?'}tenant_id=${encodeURIComponent(tenant())}`, {
-        ...options, signal: timeout.signal
+        ...nextOptions, signal: timeout.signal
       });
       const data = await response.json();
+      if (response.status === 401 && data && data.error === 'POS_AUTH_REQUIRED' && typeof parent !== 'undefined' && parent !== window) {
+        try {
+          parent.postMessage({ type: 'POS_AUTH_REQUIRED' }, location.origin);
+        } catch (e) {}
+      }
       if (!response.ok || data.ok === false) throw Object.assign(new Error(data.error || 'REQUEST_FAILED'), { status: response.status });
       return data;
     } finally {
@@ -118,18 +148,36 @@ window.StaffOrder = (() => {
       : text('空桌將建立新訂單。', 'Bàn trống sẽ tạo đơn mới.'));
   }
 
+  const TABLE_COLLATOR = typeof Intl !== 'undefined' && typeof Intl.Collator === 'function'
+    ? new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
+    : null;
+  function sortTablesNaturally(list) {
+    return [...(Array.isArray(list) ? list : [])].sort((a, b) => {
+      const sortA = Number(a?.sort_order) || 0;
+      const sortB = Number(b?.sort_order) || 0;
+      if (sortA !== sortB) return sortA - sortB;
+      const labelA = String(a?.label ?? '');
+      const labelB = String(b?.label ?? '');
+      if (TABLE_COLLATOR) {
+        const cmp = TABLE_COLLATOR.compare(labelA, labelB);
+        if (cmp !== 0) return cmp;
+      }
+      return labelA < labelB ? -1 : labelA > labelB ? 1 : 0;
+    });
+  }
+
   async function refreshTables() {
     if (!dineInAllowed() || !capabilities?.capabilities?.tables_read) {
       tables = [];
-      select().replaceChildren(new Option(text('請選擇桌號', 'Chọn bàn'), ''));
+      replaceNodeChildren(select(), new Option(text('請選擇桌號', 'Chọn bàn'), ''));
       select().value = '';
       describeSelection();
       return;
     }
     const data = await api('/api/staff/tables');
     const selected = select().value;
-    tables = data.tables || [];
-    select().replaceChildren(new Option(text('請選擇桌號', 'Chọn bàn'), ''));
+    tables = sortTablesNaturally(data.tables || []);
+    replaceNodeChildren(select(), new Option(text('請選擇桌號', 'Chọn bàn'), ''));
     for (const row of tables) select().add(new Option(`${row.label} — ${row.active_order_key ? text('使用中', 'Đang phục vụ') : text('空桌', 'Trống')}`, row.id));
     select().value = tables.some(row => row.id === selected) ? selected : '';
     if (!tables.length) message(text('尚未設定桌號，請先在設定中新增桌號。', 'Chưa cấu hình bàn. Hãy thêm bàn trong Cài đặt.'));
@@ -141,6 +189,9 @@ window.StaffOrder = (() => {
     const resolveFn = typeof resolveCatalogItem === 'function' ? resolveCatalogItem : (window.resolveCatalogItem || (() => null));
     const itemInfo = resolveFn(key);
     const bundleRule = itemInfo?.bundleRule || itemInfo?.targetItem?.bundleRule;
+    if (Number(bundleRule?.version) === 3) {
+      return (bundleRule.groups || []).some(group => group.included || Number(group.minSelection ?? group.minQuantity ?? 0) > 0);
+    }
     if (bundleRule && typeof shouldAutoOpenItemOptions === 'function' && shouldAutoOpenItemOptions(bundleRule)) {
       return true;
     }
@@ -245,7 +296,7 @@ window.StaffOrder = (() => {
     if (globalOptions) {
       const optionsHost = document.getElementById(globalOptions.sectionId);
       if (optionsHost && (!stockOnly || !optionsHost.firstElementChild)) {
-        if (resetOrderOptions) optionsHost.replaceChildren();
+        if (resetOrderOptions) replaceNodeChildren(optionsHost);
         renderCustomizationsPanel(optionsHost, globalOptions.groups, globalOptions.title);
       }
     }
@@ -626,7 +677,7 @@ window.StaffOrder = (() => {
     } catch (error) {
       const panel = document.createElement('p'); panel.id = 'staff-access-error'; panel.setAttribute('role', 'alert');
       panel.textContent = text('無法開啟員工點餐。請確認店家已啟用此功能，再重新開啟。', 'Không mở được Staff Order. Kiểm tra tính năng đã bật và mở lại.');
-      document.body.replaceChildren(panel);
+      replaceNodeChildren(document.body, panel);
       console.warn('[StaffOrder]', error);
     }
   }
@@ -697,7 +748,7 @@ window.StaffOrder = (() => {
         payload.pickupTime = `${date} ${time}`;
       }
       const endpoint = append ? `/api/staff/orders/${encodeURIComponent(table.active_order_key)}/rounds` : '/api/staff/orders';
-      payload.requestId = crypto.randomUUID();
+      payload.requestId = createStaffUuid();
       const operation = replay ? retry : { endpoint, payload, draftSignature };
       sessionStorage.setItem(storageKey('pending'), JSON.stringify(operation));
       const result = await api(operation.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(operation.payload) });

@@ -1,11 +1,17 @@
 import { Env } from '../types/env';
+import type { TenantContext } from '../types/tenant';
 import { json } from '../utils/http';
 import { getTenantId } from './menu';
 import { ItemAnalyticsSummary } from '../types/index';
 import { createReportRepository } from '../repositories';
+import { isAnalyticsChatEnabled } from './analytics-chat';
 
-export async function getItemAnalyticsReport(request: Request, env: Env): Promise<Response> {
-  const tenantId = getTenantId(request);
+export async function getItemAnalyticsReport(
+  request: Request,
+  env: Env,
+  tenantCtx?: TenantContext | null
+): Promise<Response> {
+  const tenantId = tenantCtx?.tenantId || getTenantId(request);
   if (!env.DB) {
     return json({ error: "Database not configured", code: "NO_DB" }, 500);
   }
@@ -65,7 +71,8 @@ export async function getItemAnalyticsReport(request: Request, env: Env): Promis
       totalOrders,
       topItem: items.length > 0 ? items[0] : null,
       items,
-      ...(channels && channels.length > 0 ? { channels } : {})
+      ...(channels && channels.length > 0 ? { channels } : {}),
+      analyticsChatEnabled: isAnalyticsChatEnabled(tenantCtx),
     };
 
     return json(summary);

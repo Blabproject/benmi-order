@@ -117,6 +117,15 @@ export function DineInIcon({ size = 13, ...props }: IconProps & { size?: number 
   );
 }
 
+/** Delivery truck icon (Lucide MIT). */
+export function DeliveryIcon({ size = 14, ...props }: IconProps & { size?: number }) {
+  return <StrokeIcon size={size} {...props}>
+    <path d="M10 17h4V5H2v12h2m14 0h4v-4l-3-4h-5m0 8h2" />
+    <circle cx="7" cy="17" r="2" />
+    <circle cx="17" cy="17" r="2" />
+  </StrokeIcon>;
+}
+
 /** Takeaway shopping bag icon (Lucide MIT). */
 export function TakeawayIcon({ size = 13, ...props }: IconProps & { size?: number }) {
   return (
@@ -330,6 +339,49 @@ export function ImagePlaceholderIcon({ size = 32, ...props }: IconProps & { size
       <rect x="3" y="3" width="18" height="18" rx="3" />
       <circle cx="8" cy="8" r="1.5" />
       <path d="m3 17 6-6 4 4 3-3 5 5" />
+    </StrokeIcon>
+  );
+}
+
+/** Sparkles AI icon (Lucide MIT). */
+export function SparklesIcon({ size = 17, ...props }: IconProps & { size?: number }) {
+  return (
+    <StrokeIcon size={size} {...props}>
+      <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
+      <path d="M5 3v4" />
+      <path d="M19 17v4" />
+      <path d="M3 5h4" />
+      <path d="M17 19h4" />
+    </StrokeIcon>
+  );
+}
+
+/** Send paper-plane icon (Lucide MIT). */
+export function SendIcon({ size = 17, ...props }: IconProps & { size?: number }) {
+  return (
+    <StrokeIcon size={size} {...props}>
+      <path d="m22 2-7 20-4-9-9-4Z" />
+      <path d="M22 2 11 13" />
+    </StrokeIcon>
+  );
+}
+
+/** Microphone voice input icon (Lucide MIT). */
+export function MicIcon({ size = 18, ...props }: IconProps & { size?: number }) {
+  return (
+    <StrokeIcon size={size} {...props}>
+      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+      <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+      <line x1="12" x2="12" y1="19" y2="22" />
+    </StrokeIcon>
+  );
+}
+
+/** Square stop recording icon (Lucide MIT). */
+export function SquareIcon({ size = 15, ...props }: IconProps & { size?: number }) {
+  return (
+    <StrokeIcon size={size} {...props}>
+      <rect width="14" height="14" x="5" y="5" rx="2" />
     </StrokeIcon>
   );
 }

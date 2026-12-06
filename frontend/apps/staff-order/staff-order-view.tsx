@@ -1,6 +1,6 @@
 import { flushSync } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
-import type { MouseEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Button } from '@shared/ui/button';
 import { ModifyIcon } from '@shared/ui/PosIcons';
 import { RadioGroup, RadioGroupItem } from '@shared/ui/radio-group';
@@ -28,17 +28,18 @@ function TableChips({ model, onSelect }: { model: StaffTableView; onSelect: (id:
   </RadioGroup>;
 }
 
-function CatalogCard({ category, item, onOptions }: { category: string; item: StaffCatalogItem; onOptions: () => void }) {
+function CatalogCard({ category, item, hasFooterSlot, onOptions }: {
+  category: string;
+  item: StaffCatalogItem;
+  hasFooterSlot: boolean;
+  onOptions: () => void;
+}) {
   const unavailable = item.soldOut || item.outsideSchedule;
   const id = `${category}-${item.name}`;
   const add = () => { if (!unavailable) updateQty(category, item.name, 1); };
-  const onQuantity = (event: MouseEvent, delta: number) => {
-    event.stopPropagation();
-    if (!unavailable) updateQty(category, item.name, delta);
-  };
+  const addLabel = item.required ? text('選擇', 'Chọn') : text('加入', 'Thêm');
 
-  return <div id={`item-${id}`} className={`card${item.quantity > 0 ? ' staff-tile-has' : ''}`}
-    style={unavailable ? { opacity: 0.65 } : undefined}>
+  return <div id={`item-${id}`} className={`card${item.quantity > 0 ? ' staff-tile-has' : ''}${unavailable ? ' staff-tile-unavailable' : ''}`}>
     <div className="card-main" role="button" tabIndex={unavailable ? -1 : 0} aria-label={item.displayName}
       aria-disabled={unavailable || undefined} style={unavailable ? undefined : { cursor: 'pointer' }} onClick={add}
       onKeyDown={event => {
@@ -50,31 +51,30 @@ function CatalogCard({ category, item, onOptions }: { category: string; item: St
         onClick={event => { event.stopPropagation(); openImageLightbox(event.currentTarget.src); }}
         onError={event => { event.currentTarget.hidden = true; }} />}
       <div className="card-info">
-        <div><div className="card-title">{item.displayName}</div></div>
+        <div className="staff-tile-head">
+          <div className="card-title">{item.displayName}</div>
+          {(item.badge || item.limit) && <div className="staff-tile-badges">
+            {item.badge && <span className="badge" title={item.badge}>{item.badge}</span>}
+            {item.limit && <span className="badge badge-limit" title={item.limit}>{item.limit}</span>}
+          </div>}
+        </div>
         <div className="card-footer">
           <div className="card-price">${item.price}</div>
-          {unavailable ? <div className={item.soldOut ? 'staff-item-unavailable is-sold-out' : 'staff-item-unavailable'}>
-            {item.unavailableLabel}{!item.soldOut && item.schedule && <div>{item.schedule}</div>}
-          </div> : <>
-            <div className="qty-control">
-              <Button className="btn-qty" onClick={event => onQuantity(event, -1)} aria-label={text('減少', 'Giảm số lượng')}>−</Button>
-              <span className="qty-text" id={`qty-${id}`}>{item.quantity}</span>
-              <Button className="btn-qty" onClick={event => onQuantity(event, 1)} aria-label={text('增加', 'Tăng số lượng')}>+</Button>
-            </div>
-            {item.required && <span className="staff-tile-req">{text('必選', 'Bắt buộc')}</span>}
-          </>}
+          {!unavailable && item.required && <span className="staff-tile-req">{text('必選', 'Bắt buộc')}</span>}
         </div>
       </div>
     </div>
-    {(item.badge || item.limit) && <div className="staff-tile-badges">
-      {item.badge && <span className="badge" title={item.badge}>{item.badge}</span>}
-      {item.limit && <span className="badge badge-limit" title={item.limit}>{item.limit}</span>}
-    </div>}
     {item.quantity > 0 && <span className="staff-tile-qty">×{item.quantity}</span>}
-    {!unavailable && item.optional && <Button className="staff-tile-opt-btn"
+    {unavailable ? <div className={item.soldOut ? 'staff-item-unavailable is-sold-out' : 'staff-item-unavailable'}>
+      <span className="staff-unavailable-label">{item.unavailableLabel}</span>
+      {!item.soldOut && item.schedule && <span className="staff-unavailable-schedule">{item.schedule}</span>}
+    </div> : item.optional ? <Button className="staff-tile-opt-btn"
       aria-label={`${text('選項', 'Tùy chọn')} - ${item.displayName}`} onClick={onOptions}>
       <ModifyIcon size={13} /><span className="staff-tile-opt-label">{text('選項', 'Tùy chọn')}</span>
-    </Button>}
+    </Button> : hasFooterSlot ? <Button className="staff-tile-add-btn"
+      aria-label={`${addLabel} - ${item.displayName}`} onClick={add}>
+      <span className="staff-tile-add-icon" aria-hidden="true">+</span><span>{addLabel}</span>
+    </Button> : null}
     <div id={`combo-container-${id}`} />
   </div>;
 }
@@ -82,20 +82,23 @@ function CatalogCard({ category, item, onOptions }: { category: string; item: St
 function Catalog({ sections, active, onOptions }: {
   sections: StaffCatalogSection[]; active: string; onOptions: (category: string, item: string) => void;
 }) {
-  return <>{sections.map(section => <section id={section.id} key={section.id}
-    className={`section-container${section.id === active ? '' : ' staff-tab-hidden'}`}>
-    {section.slug && <>
-      <div className="section-title">
-        <span>{section.title}</span>
-        {section.promo && <span className="staff-category-promo">{section.promo}</span>}
-        {section.schedule && <span className={`staff-category-schedule${section.outsideSchedule ? ' is-outside' : ''}`}>{section.schedule}</span>}
-      </div>
-      <div className="grid" id={`grid-${section.slug}`}>
-        {section.items?.map(item => <CatalogCard key={item.name} category={section.slug!} item={item}
-          onOptions={() => onOptions(section.slug!, item.name)} />)}
-      </div>
-    </>}
-  </section>)}</>;
+  return <>{sections.map(section => {
+    const hasFooterSlot = Boolean(section.items?.some(item => item.soldOut || item.outsideSchedule || item.optional));
+    return <section id={section.id} key={section.id}
+      className={`section-container${section.id === active ? '' : ' staff-tab-hidden'}`}>
+      {section.slug && <>
+        <div className="section-title">
+          <span>{section.title}</span>
+          {section.promo && <span className="staff-category-promo">{section.promo}</span>}
+          {section.schedule && <span className={`staff-category-schedule${section.outsideSchedule ? ' is-outside' : ''}`}>{section.schedule}</span>}
+        </div>
+        <div className="grid" id={`grid-${section.slug}`}>
+          {section.items?.map(item => <CatalogCard key={item.name} category={section.slug!} item={item}
+            hasFooterSlot={hasFooterSlot} onOptions={() => onOptions(section.slug!, item.name)} />)}
+        </div>
+      </>}
+    </section>;
+  })}</>;
 }
 
 function Cart({ model }: { model: StaffCartView }) {

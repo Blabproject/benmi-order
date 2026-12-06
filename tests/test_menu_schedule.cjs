@@ -20,12 +20,12 @@ if (!require.extensions['.ts']) {
 }
 
 const MenuSchedule = require('../js/menu-schedule.js');
-const MenuEditorModel = require('../js/orders-menu-model.js');
+const { MenuEditorModel } = require('./helpers/menu-editor-loader.cjs');
 const { validateCatalogScheduleForItems, loadTenantOperatingShifts } = require('../benmi-worker-official/src/modules/operating-shifts.ts');
 const { loadOptionCatalog } = require('../benmi-worker-official/src/modules/option-groups.ts');
 const { getTenantBootstrap } = require('../benmi-worker-official/src/modules/bootstrap.ts');
 const { updateMenuSchedule } = require('../benmi-worker-official/src/modules/menu-schedule-settings.ts');
-const { menuShifts } = require('../benmi-worker-official/src/modules/menu-shifts.ts');
+const { menuShifts, qrChannels } = require('../benmi-worker-official/src/modules/menu-shifts.ts');
 const { getConfig, updateConfig } = require('../benmi-worker-official/src/modules/config.ts');
 const { syncMenuToD1, updateMenu } = (() => {
   const mod = require('../benmi-worker-official/src/modules/menu.ts');
@@ -35,7 +35,7 @@ const { createOrder } = require('../benmi-worker-official/src/modules/orders.ts'
 const { writeDetailedOrder } = require('../benmi-worker-official/src/modules/order-detail-write.ts');
 
 let cachedMigrationSqls = null;
-function createFullMigratedDb() {
+function createFullMigratedDb(beforeMigration) {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON;');
   if (!cachedMigrationSqls) {
@@ -43,9 +43,10 @@ function createFullMigratedDb() {
     cachedMigrationSqls = fs.readdirSync(migDir)
       .filter(f => f.endsWith('.sql'))
       .sort()
-      .map(f => fs.readFileSync(path.join(migDir, f), 'utf8'));
+      .map(f => [f, fs.readFileSync(path.join(migDir, f), 'utf8')]);
   }
-  for (const sql of cachedMigrationSqls) {
+  for (const [name, sql] of cachedMigrationSqls) {
+    if (name === beforeMigration) break;
     db.exec(sql);
   }
   return db;
@@ -220,6 +221,55 @@ test('MenuSchedule evaluates shifts, overnight windows, menu_window, inclusiveEn
   assert.equal(MenuSchedule.isStoreOpenAt(nightShifts, nightHours, '2026-11-22 01:30'), true); // Sun 01:30 AM from Sat shift
 });
 
+test('table mode migration backfills legacy settings and rejects the retired mode in D1 and the config API', async t => {
+  const migration = '0101_remove_optional_dine_in_table_mode.sql';
+  const db = createFullMigratedDb(migration);
+  t.after(() => db.close());
+  seedZhenbaochufang(db);
+  const env = createEnvForDb(db);
+  db.exec(`
+    INSERT INTO tenants (id, name) VALUES ('archived', 'Archived'), ('counter', 'Counter');
+    INSERT INTO tenant_config (tenant_id, brand_name, dine_in_table_mode) VALUES
+      ('archived', 'Archived', 'optional'), ('counter', 'Counter', 'none');
+    UPDATE tenant_config SET dine_in_table_mode = 'optional' WHERE tenant_id = 'zhenbaochufang';
+    UPDATE tenant_lifecycle SET state = 'deleted' WHERE tenant_id = 'archived';
+  `);
+
+  const request = path => new Request(`https://example.test${path}?tenant_id=zhenbaochufang`);
+  const config = await getConfig(request('/api/config'), env);
+  assert.equal((await config.json()).dineInTableMode, 'required');
+  const channels = await qrChannels(request('/api/menu/qr-channels'), env);
+  assert.equal((await channels.json()).dineInTableMode, 'required');
+  const bootstrap = await getTenantBootstrap(request('/api/tenant/bootstrap'), env);
+  assert.equal((await bootstrap.json()).tenant.dineInTableMode, 'required');
+  const configCache = 'tenant:zhenbaochufang:config_cache';
+  const cached = JSON.parse(await env.ORDER_STATE.get(configCache));
+  await env.ORDER_STATE.put(configCache, JSON.stringify({ ...cached, dineInTableMode: 'optional' }));
+  const freshBootstrap = await getTenantBootstrap(new Request(request('/api/tenant/bootstrap').url + '&nocache=1'), env);
+  assert.equal((await freshBootstrap.json()).tenant.dineInTableMode, 'required');
+
+  db.exec(fs.readFileSync(path.resolve(__dirname, '../benmi-worker-official/migrations', migration), 'utf8'));
+  const readMode = tenantId => db.prepare('SELECT dine_in_table_mode AS mode FROM tenant_config WHERE tenant_id = ?').get(tenantId).mode;
+  assert.equal(readMode('archived'), 'required');
+  assert.equal(readMode('zhenbaochufang'), 'required');
+  assert.equal(readMode('counter'), 'none');
+  assert.throws(() => db.exec("UPDATE tenant_config SET brand_name = 'Changed' WHERE tenant_id = 'archived'"), /TENANT_DELETED/);
+  assert.throws(() => db.exec("UPDATE tenant_config SET dine_in_table_mode = 'optional' WHERE tenant_id = 'counter'"), /INVALID_DINE_IN_TABLE_MODE/);
+  db.exec("INSERT INTO tenants (id, name) VALUES ('new', 'New')");
+  assert.throws(() => db.exec("INSERT INTO tenant_config (tenant_id, brand_name, dine_in_table_mode) VALUES ('new', 'New', 'optional')"), /INVALID_DINE_IN_TABLE_MODE/);
+
+  const saveMode = mode => updateConfig(new Request(request('/api/config').url, {
+    method: 'POST', body: JSON.stringify({ dineInTableMode: mode })
+  }), env);
+  const rejected = await saveMode('optional');
+  assert.equal(rejected.status, 400);
+  assert.equal((await rejected.json()).error, 'INVALID_DINE_IN_TABLE_MODE');
+  assert.equal((await saveMode('none')).status, 200);
+  assert.equal(readMode('zhenbaochufang'), 'none');
+  assert.equal((await saveMode('required')).status, 200);
+  assert.equal(readMode('zhenbaochufang'), 'required');
+});
+
 test('Full SQLite migrations + zhenbaochufang seed + bootstrap + config shifts + menu preserve + order validation', async () => {
   const db = createFullMigratedDb();
   seedZhenbaochufang(db);
@@ -237,7 +287,8 @@ test('Full SQLite migrations + zhenbaochufang seed + bootstrap + config shifts +
   const bsRes = await getTenantBootstrap(new Request('https://example.test/api/tenant/bootstrap?tenant_id=zhenbaochufang'), env);
   assert.equal(bsRes.status, 200);
   const bsData = await bsRes.json();
-  assert.equal(bsData.bootstrapVersion, 8);
+  assert.equal(bsData.bootstrapVersion, 9);
+  assert.equal(typeof bsData.menuCatalogRevision, 'number');
   assert.equal(bsData.tenant.operatingShifts.length, 3);
   const friedRiceCat = bsData.catalog.find(c => c.id === 'cat_zb_fried_rice');
   assert.ok(friedRiceCat, 'Category D present in catalog');
@@ -745,8 +796,8 @@ test('MenuSchedule supports all-day collections, displayMode, diningPolicy, and 
   assert.equal(shifts[1].displayMode, 'qr_only');
   assert.equal(shifts[1].diningPolicy, 'takeaway_only');
 
-  const mondayOpen = new Date('2026-11-16T15:30:00');
-  const sundayClosed = new Date('2026-11-15T15:30:00');
+  const mondayOpen = new Date('2026-11-16T15:30:00+08:00');
+  const sundayClosed = new Date('2026-11-15T15:30:00+08:00');
   assert.equal(MenuSchedule.isShiftActiveAt(shifts[0], mondayOpen), true);
   const catStudents = { availabilityMode: 'selected_shifts', hideWhenUnavailable: true, shiftIds: ['col_students'] };
   assert.equal(MenuSchedule.resolveCategoryAvailability(catStudents, shifts, hours, mondayOpen).available, true);
@@ -766,7 +817,6 @@ test('MenuSchedule supports all-day collections, displayMode, diningPolicy, and 
 });
 
 test('QR channels CRUD, bootstrap exposure, order attribution + diningPolicy enforcement, and channel analytics', async () => {
-  const { qrChannels } = require('../benmi-worker-official/src/modules/menu-shifts.ts');
   const { getItemAnalyticsReport } = require('../benmi-worker-official/src/modules/reports.ts');
   const db = createFullMigratedDb();
   seedZhenbaochufang(db);
@@ -895,7 +945,6 @@ test('QR channels CRUD, bootstrap exposure, order attribution + diningPolicy enf
 });
 
 test('QR channel diningPolicy, shift precedence, orders30d count, and partial PUT toggle', async () => {
-  const { qrChannels } = require('../benmi-worker-official/src/modules/menu-shifts.ts');
   const db = createFullMigratedDb();
   seedZhenbaochufang(db);
   const env = createEnvForDb(db);
@@ -1052,7 +1101,6 @@ function extractTopLevelFunctionSource(source, fnName) {
 }
 
 test('Inactive physical table migrated to takeaway QR channel resolves cleanly and leaves active tables dine_in', async () => {
-  const { qrChannels } = require('../benmi-worker-official/src/modules/menu-shifts.ts');
   const db = createFullMigratedDb();
   seedZhenbaochufang(db);
   const env = createEnvForDb(db);
@@ -1139,9 +1187,13 @@ test('Inactive physical table migrated to takeaway QR channel resolves cleanly a
   db.close();
 });
 
-test('Frontend Tag banner renders clean Tag label without table subtitle for ?ch= and migrated inactive ?table=', async () => {
+test('Frontend omits customer Tag banner for ?ch= and migrated inactive ?table= while preserving channel attribution and left-aligned dining switcher', async () => {
   const { JSDOM } = require('jsdom');
   const html = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
+  const indexCss = fs.readFileSync(path.resolve(__dirname, '../index.css'), 'utf8');
+  assert.match(indexCss, /\.store-header-tags\s*\{[^}]*justify-content:\s*flex-start;/);
+  assert.doesNotMatch(indexCss, /\.dining-option-wrapper\s*\{[^}]*margin-inline-start:\s*auto;/);
+  assert.match(indexCss, /\.store-lang-row\s*\{[^}]*margin-inline-start:\s*auto;/);
   const i18nCode = fs.readFileSync(path.resolve(__dirname, '../js/client-i18n.js'), 'utf8');
   const coreCode = fs.readFileSync(path.resolve(__dirname, '../js/client-core.js'), 'utf8');
   const checkoutCode = fs.readFileSync(path.resolve(__dirname, '../js/client-checkout.js'), 'utf8');
@@ -1155,7 +1207,8 @@ test('Frontend Tag banner renders clean Tag label without table subtitle for ?ch
   const renderBannerFnCode = extractTopLevelFunctionSource(coreCode, 'renderQrChannelBanner');
   const renderCollectionFnCode = extractTopLevelFunctionSource(coreCode, 'renderMenuCollectionSwitcher');
   const setCollectionFnCode = extractTopLevelFunctionSource(coreCode, 'setCustomerMenuCollection');
-  const applyPickupFnCode = extractTopLevelFunctionSource(coreCode, 'applyPickupConfig');
+  const applyPickupFnCode = ['isScheduledCheckoutEnabled', 'syncCustomerDineInTablePicker', 'syncPickupConfig', 'applyPickupConfig']
+    .map(name => extractTopLevelFunctionSource(coreCode, name)).join('\n');
   const setDiningFnCode = extractTopLevelFunctionSource(coreCode, 'setCustomerDiningOption');
 
   async function runScenario({ search, cachedTable, cachedAppendParent, cachedAppendTable, tableStatusResponse, initialQrChannel, qrChannels, shifts, selectedShiftId }) {
@@ -1173,7 +1226,7 @@ test('Frontend Tag banner renders clean Tag label without table subtitle for ?ch
     w.storeConfig = {
       allowDineIn: true,
       allowScheduledPickup: false,
-      dineInTableMode: 'optional',
+      dineInTableMode: 'required',
       features: ['dine_in', 'menu_schedule'],
       qrChannels: qrChannels || [],
       operatingShifts: shifts || [],
@@ -1208,7 +1261,7 @@ test('Frontend Tag banner renders clean Tag label without table subtitle for ?ch
     return { w, doc: w.document, diningOptionsPicked, realApplyPickup: `${applyPickupFnCode}\n${setDiningFnCode}` };
   }
 
-  // Case 1: ?ch=ch_supper with stale cached benmi_table_number='宵夜' clears table mode and shows Tag: 宵夜
+  // Case 1: ?ch=ch_supper with stale cached benmi_table_number='宵夜' clears table mode and omits Tag banner
   const case1 = await runScenario({
     search: '?tenant_id=zhenbaochufang&ch=ch_supper&lang=en',
     cachedTable: '宵夜',
@@ -1219,22 +1272,10 @@ test('Frontend Tag banner renders clean Tag label without table subtitle for ?ch
   assert.equal(case1.w.sessionStorage.getItem('benmi_table_number'), null);
   assert.equal(case1.w.currentTableNumber, null);
   assert.equal(case1.doc.getElementById('table-order-banner').style.display, 'none');
-  const chBanner1 = case1.doc.getElementById('qr-channel-banner');
-  assert.equal(chBanner1.style.display, 'flex');
-  assert.match(chBanner1.textContent.replace(/\s+/g, ' ').trim(), /^Tag: 宵夜$/);
-  assert.ok(!chBanner1.textContent.includes('Table QR ordering'));
-  assert.ok(!chBanner1.textContent.includes('served directly to your table'));
-
-  // Verify zh-TW and vi translations on #qr-channel-banner
-  case1.w.setClientLocale('vi', { skipMenuRerender: true, skipOrderStatusSync: true });
-  case1.w.renderQrChannelBanner();
-  assert.match(chBanner1.textContent.replace(/\s+/g, ' ').trim(), /^Tag: 宵夜$/);
-  case1.w.setClientLocale('zh-TW', { skipMenuRerender: true, skipOrderStatusSync: true });
-  case1.w.renderQrChannelBanner();
-  assert.match(chBanner1.textContent.replace(/\s+/g, ' ').trim(), /^Tag：宵夜$/);
+  assert.equal(case1.doc.getElementById('qr-channel-banner'), null);
 
   // Case 2: Legacy printed ?table=宵夜 where physical table is deactivated (is_active=false)
-  // migrates to active '宵夜' takeaway QR channel cleanly
+  // migrates to active '宵夜' takeaway QR channel cleanly without rendering a Tag banner
   const case2 = await runScenario({
     search: '?tenant_id=zhenbaochufang&table=%E5%AE%B5%E5%A4%9C&lang=en',
     cachedTable: null,
@@ -1247,9 +1288,7 @@ test('Frontend Tag banner renders clean Tag label without table subtitle for ?ch
   assert.equal(case2.w.currentQrChannel.id, 'ch_supper');
   assert.equal(case2.w.__lastDiningOption, 'takeaway');
   assert.equal(case2.doc.getElementById('table-order-banner').style.display, 'none');
-  const chBanner2 = case2.doc.getElementById('qr-channel-banner');
-  assert.equal(chBanner2.style.display, 'flex');
-  assert.match(chBanner2.textContent.replace(/\s+/g, ' ').trim(), /^Tag: 宵夜$/);
+  assert.equal(case2.doc.getElementById('qr-channel-banner'), null);
 
   // Case 3: Active dine-in table ?table=6桌 preserves #table-order-banner and dine_in
   const case3 = await runScenario({
@@ -1263,7 +1302,7 @@ test('Frontend Tag banner renders clean Tag label without table subtitle for ?ch
   assert.equal(case3.w.__lastDiningOption, 'dine_in');
   assert.equal(case3.doc.getElementById('table-order-banner').style.display, 'flex');
   assert.equal(case3.doc.getElementById('table-order-banner-label').innerText || case3.doc.getElementById('table-order-banner-label').textContent, '6桌');
-  assert.equal(case3.doc.getElementById('qr-channel-banner').style.display, 'none');
+  assert.equal(case3.doc.getElementById('qr-channel-banner'), null);
 
   // Case 4: customer_choice QR channel (?ch=ch_in_store) with stale sessionStorage append/table state
   // NEVER enters append mode (#append-mode-banner hidden), AND shows BOTH top & checkout Takeaway/Dine-in switchers.
@@ -1395,6 +1434,61 @@ test('Frontend Tag banner renders clean Tag label without table subtitle for ?ch
   assert.equal(autoColBtns.length, 3);
   assert.equal(autoColBtns[0].dataset.collectionId, '');
   assert.equal(case8.doc.getElementById('btn-dining-dinein').getAttribute('aria-disabled'), null);
+
+  // Case 9: Direct LIFF URL without ?ch= or shifts exposes Takeaway/Dine-in switcher when dine_in feature and allowDineIn are enabled
+  const case9 = await runScenario({
+    search: '?tenant_id=qiaqiamawan1&lang=zh-TW',
+    cachedTable: null,
+    tableStatusResponse: { ok: true, table: { exists: false, is_active: true, label: '' }, active_order: null },
+    initialQrChannel: null,
+    qrChannels: [],
+    shifts: []
+  });
+  case9.w.storeConfig.features = ['dine_in'];
+  case9.w.storeConfig.allowDineIn = true;
+  case9.w.eval(case9.realApplyPickup);
+  case9.w.resolveQrChannelAndInitialCollection(case9.w.storeConfig);
+  case9.w.applyPickupConfig();
+  assert.equal(case9.doc.getElementById('dining-option-wrapper').style.display, 'block');
+  assert.equal(case9.doc.getElementById('checkout-dining-option-group').style.display, 'block');
+  assert.equal(case9.doc.getElementById('btn-dining-dinein').hidden, false);
+  assert.equal(case9.doc.getElementById('checkout-btn-dinein').hidden, false);
+  case9.w.setCustomerDiningOption('dine_in');
+  assert.equal(case9.w.currentDiningOption, 'dine_in');
+  assert.equal(case9.doc.getElementById('btn-dining-dinein').classList.contains('active'), true);
+  assert.equal(case9.doc.getElementById('checkout-btn-dinein').classList.contains('active'), true);
+  const tableGroup = case9.doc.getElementById('dinein-table-input-group');
+  const picker = case9.doc.getElementById('dinein-table-number');
+  assert.equal(tableGroup.style.display, 'none');
+  assert.equal(picker.disabled, true);
+
+  const tenant = { dineInTables: ['A2', 'Bàn & 03'] };
+  case9.w.bootstrapData = { tenant };
+  case9.w.applyPickupConfig();
+  assert.equal(tableGroup.style.display, 'block');
+  assert.equal(picker.required, true);
+  assert.deepEqual(Array.from(picker.options, option => option.value), ['', 'A2', 'Bàn & 03']);
+  picker.value = 'Bàn & 03';
+  tenant.dineInTables = ['Bàn & 03'];
+  case9.w.applyPickupConfig();
+  assert.equal(picker.value, 'Bàn & 03');
+  assert.equal(picker.required, true);
+  tenant.dineInTableMode = 'none';
+  case9.w.applyPickupConfig();
+  assert.equal(tableGroup.style.display, 'none');
+  assert.equal(picker.required, false);
+  tenant.dineInTableMode = 'required';
+  tenant.dineInTables = [];
+  case9.w.applyPickupConfig();
+  assert.equal(picker.value, '');
+  assert.equal(tableGroup.style.display, 'none');
+
+  // Case 10: Direct LIFF URL hides Dine-in switcher when allowDineIn is false
+  case9.w.storeConfig.allowDineIn = false;
+  case9.w.applyPickupConfig();
+  assert.equal(case9.doc.getElementById('dining-option-wrapper').style.display, 'none');
+  assert.equal(case9.doc.getElementById('checkout-dining-option-group').style.display, 'none');
+  assert.equal(case9.w.currentDiningOption, 'takeaway');
 });
 
 test('Worker getTableStatus and LINE receipt restrict append mode to active Table Management orders only', async () => {

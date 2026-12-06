@@ -5,6 +5,12 @@ export interface QuickReply {
   reply: string;
 }
 
+export type DineInTableMode = 'required' | 'none';
+
+export function normalizeDineInTableMode(value: unknown): DineInTableMode {
+  return value === 'none' ? 'none' : 'required';
+}
+
 export interface TenantContext {
   tenantId: string;
   // LINE Integration
@@ -33,8 +39,9 @@ export interface TenantContext {
   deliveryPolicy: string | null;
   allowScheduledPickup?: boolean;
   allowDineIn?: boolean;
-  dineInTableMode?: 'required' | 'optional' | 'none';
+  dineInTableMode?: DineInTableMode;
   storeStatus?: 'open' | 'busy' | 'paused' | 'closed';
+  rawStoreStatus?: string;
   autoOpenBeforeMinutes?: number | null;
   prepTimeMinutes?: number | null;
   paymentMethods?: string[];
@@ -47,6 +54,11 @@ export interface TenantContext {
   googleSheetsUrl: string | null;
   // Subscription & Packaging Features
   features: string[];
+  analyticsChatDailyQuota?: number;
+  analyticsChatDailyTokenLimit?: number;
+  analyticsChatMonthlyTokenLimit?: number;
+  analyticsChatVoiceDailyQuota?: number;
+  aiAssistantWriteEnabled?: boolean;
   orderPrefix?: string | null;
   // Metadata & Marketplace Discovery
   latitude?: number | null;
@@ -138,6 +150,101 @@ export function getTaiwanDateStr(dateObj: Date = new Date()): string {
   return `${yyyy}-${mm}-${dd}`;
 }
 
+function parseClockToHours(clock: unknown): number | null {
+  if (typeof clock !== 'string') return null;
+  const match = clock.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return null;
+  const h = Number(match[1]);
+  const m = Number(match[2]);
+  if (!Number.isFinite(h) || !Number.isFinite(m) || h < 0 || h > 24 || m < 0 || m > 59) return null;
+  return h + m / 60;
+}
+
+export function parseOperatingHoursMap(
+  operatingHours?: unknown
+): Record<string | number, Array<{ start?: string; end?: string }>> {
+  if (!operatingHours) return {};
+  if (typeof operatingHours === 'string') {
+    const trimmed = operatingHours.trim();
+    if (!trimmed) return {};
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) {
+        const res: Record<number, Array<{ start?: string; end?: string }>> = {};
+        for (let i = 0; i < 7; i++) res[i] = parsed;
+        return res;
+      }
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      const match = trimmed.match(/(\d{1,2}:\d{2})\s*[-~至到]\s*(\d{1,2}:\d{2})/);
+      if (!match) return {};
+      const start = match[1].padStart(5, '0');
+      const end = match[2].padStart(5, '0');
+      const res: Record<number, Array<{ start?: string; end?: string }>> = {};
+      for (let i = 0; i < 7; i++) res[i] = [{ start, end }];
+      return res;
+    }
+  }
+  if (typeof operatingHours === 'object') {
+    return operatingHours as Record<string | number, Array<{ start?: string; end?: string }>>;
+  }
+  return {};
+}
+
+/**
+ * Resolves the Taiwan business date (YYYY-MM-DD) for manual store closure.
+ * If the store has an overnight shift carried over from yesterday (e.g. 16:00-01:15),
+ * closing during the tail of that shift (or shortly after wrap-up, before today's shift starts)
+ * attributes the closure to yesterday's business day so today's upcoming shift still auto-reopens.
+ */
+export function getStoreBusinessDateStr(dateObj: Date = new Date(), operatingHours?: unknown): string {
+  const nowTaiwan = new Date(dateObj.getTime() + 8 * 3600000);
+  const parsedHours = parseOperatingHoursMap(operatingHours);
+  const todayDow = nowTaiwan.getUTCDay();
+  const yesterdayDow = (todayDow + 6) % 7;
+  const timeValue = nowTaiwan.getUTCHours() + nowTaiwan.getUTCMinutes() / 60;
+
+  const yesterdayShifts = parsedHours[yesterdayDow] || parsedHours[String(yesterdayDow)];
+  let maxOvernightEnd = 0;
+  let endedAtMidnight = false;
+  if (Array.isArray(yesterdayShifts)) {
+    for (const shift of yesterdayShifts) {
+      const startVal = parseClockToHours(shift?.start);
+      const rawEndVal = parseClockToHours(shift?.end);
+      if (startVal === null || rawEndVal === null) continue;
+      const endVal = (shift?.end === '00:00' || shift?.end === '24:00' || rawEndVal === 0 || (startVal >= 12 && rawEndVal === 12))
+        ? 24
+        : rawEndVal;
+      if (endVal === 24) {
+        endedAtMidnight = true;
+      } else if (endVal < startVal && endVal > maxOvernightEnd) {
+        maxOvernightEnd = endVal;
+      }
+    }
+  }
+
+  if (maxOvernightEnd > 0 || endedAtMidnight) {
+    const todayShifts = parsedHours[todayDow] || parsedHours[String(todayDow)];
+    let todayFirstStart = 24;
+    if (Array.isArray(todayShifts)) {
+      for (const shift of todayShifts) {
+        const startVal = parseClockToHours(shift?.start);
+        if (startVal !== null && startVal < todayFirstStart) {
+          todayFirstStart = startVal;
+        }
+      }
+    }
+    const overnightGraceCutoff = maxOvernightEnd > 0
+      ? Math.min(Math.max(maxOvernightEnd + 4, 6), todayFirstStart)
+      : Math.min(2, todayFirstStart);
+    if (timeValue < overnightGraceCutoff) {
+      return getTaiwanDateStr(new Date(dateObj.getTime() - 86400000));
+    }
+  }
+
+  return getTaiwanDateStr(dateObj);
+}
+
 export function isStoreClosedExpired(
   closedDate: string,
   nowTime: Date = new Date(),
@@ -151,20 +258,7 @@ export function isStoreClosedExpired(
   const cMonth = parseInt(match[2], 10);
   const cDay = parseInt(match[3], 10);
 
-  const parsedHours: Record<string | number, Array<{ start?: string; end?: string }>> = (() => {
-    if (!operatingHours) return {};
-    if (typeof operatingHours === 'string') {
-      try {
-        return JSON.parse(operatingHours);
-      } catch {
-        return {};
-      }
-    }
-    if (typeof operatingHours === 'object') {
-      return operatingHours as any;
-    }
-    return {};
-  })();
+  const parsedHours = parseOperatingHoursMap(operatingHours);
 
   const leadMinutes = typeof autoOpenBeforeMinutes === 'number' && !isNaN(autoOpenBeforeMinutes) && autoOpenBeforeMinutes >= 0
     ? autoOpenBeforeMinutes
@@ -176,14 +270,20 @@ export function isStoreClosedExpired(
     const candDateUtc = new Date(Date.UTC(cYear, cMonth - 1, cDay + offset));
     const dayOfWeek = candDateUtc.getUTCDay();
     const shifts = parsedHours[dayOfWeek] || parsedHours[String(dayOfWeek)];
-    if (Array.isArray(shifts) && shifts.length > 0 && shifts[0]?.start) {
-      foundShift = {
-        candYear: candDateUtc.getUTCFullYear(),
-        candMonth: candDateUtc.getUTCMonth() + 1,
-        candDay: candDateUtc.getUTCDate(),
-        start: shifts[0].start
-      };
-      break;
+    if (Array.isArray(shifts) && shifts.length > 0) {
+      const validStarts = shifts
+        .map(s => ({ start: s?.start, hours: parseClockToHours(s?.start) }))
+        .filter((s): s is { start: string; hours: number } => typeof s.start === 'string' && s.hours !== null)
+        .sort((a, b) => a.hours - b.hours);
+      if (validStarts.length > 0) {
+        foundShift = {
+          candYear: candDateUtc.getUTCFullYear(),
+          candMonth: candDateUtc.getUTCMonth() + 1,
+          candDay: candDateUtc.getUTCDate(),
+          start: validStarts[0].start
+        };
+        break;
+      }
     }
   }
 

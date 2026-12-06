@@ -31,6 +31,7 @@ test('removed last option group can be reviewed and submitted again in create, a
         window.sendOrderConfirmation = async () => {};
         window.updateFooterButtonState = () => {};
         window.isAppendMode = flow === 'append';
+        window.appendTableNumber = flow === 'append' ? 'A2' : null;
         window.isEditOrderMode = flow === 'modify';
         window.parentOrderKey = 'parent'; window.editOrderKey = 'existing';
         window.DetailCheckout.setContext({ detailRevision: 1 });
@@ -71,6 +72,7 @@ test('removed last option group can be reviewed and submitted again in create, a
       const sent = await page.evaluate(() => sent);
       assert.equal(sent.length, 1);
       assert.equal(sent[0].appended_total ?? sent[0].new_total ?? sent[0].total, 35);
+      assert.equal(sent[0].table_number, flow === 'append' ? 'A2' : undefined);
       assert.equal(sent[0].items[0].bundleSelections, null);
       assert.deepEqual(sent[0].items[0].portionNotes, ['Keep note']);
       assert.deepEqual(await page.evaluate(() => cart), {});

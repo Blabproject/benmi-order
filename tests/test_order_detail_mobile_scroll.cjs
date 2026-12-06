@@ -20,10 +20,24 @@ async function run() {
     { name: 'Desktop (1440x900)', width: 1440, height: 900, isMobile: false }
   ];
 
+  const deliveryDetails = {
+    recipient: 'Test recipient',
+    phone: '0912 345 678',
+    address: '42 Example Road',
+    taxId: '12345678'
+  };
+
   for (const vp of testViewports) {
     const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
+    const deliveryRequests = [];
+    const loginRequests = [];
     await page.route('**/*', route => {
-      const { hostname, pathname } = new URL(route.request().url());
+      const { hostname, pathname, searchParams } = new URL(route.request().url());
+      if (pathname === '/api/orders/delivery-details') {
+        deliveryRequests.push([searchParams.get('tenant_id'), searchParams.get('key'), route.request().headers().authorization]);
+        return route.fulfill({ json: { details: deliveryDetails } });
+      }
+      if (pathname === '/api/auth' || pathname === '/api/staff/session') loginRequests.push(pathname);
       if (hostname === 'pos.test' && pathname === '/orders.html') {
         return route.fulfill({ body: html, contentType: 'text/html' });
       }
@@ -121,6 +135,45 @@ async function run() {
         metrics.gridColumns.includes(' '),
         `[${vp.name}] Should have multi-column layout on tablet/desktop, got: ${metrics.gridColumns}`
       );
+    }
+
+    if (vp.width === 375) {
+      const details = page.locator('.order-delivery-card');
+      const fixtures = [
+        { key: 'delivery-no-note', note: '', snapshot: true },
+        { key: 'delivery-with-note', note: '請分開裝', snapshot: true },
+        { key: 'delivery-legacy-note', note: '請按門鈴', snapshot: false }
+      ];
+      for (const fixture of fixtures) {
+        await page.evaluate(({ key, note, snapshot }) => {
+          const order = { ...latestOrders[0], key, note, diningOption: 'delivery' };
+          order.detailSnapshot = snapshot ? {
+            schemaVersion: 1, total: 60,
+            rounds: [{ roundNumber: 1, groups: [], note, items: [
+              { name: '雞胸肉', quantity: 1, unitPrice: 60, subtotal: 60, note: '', portions: [] }
+            ] }]
+          } : undefined;
+          latestOrders = [order];
+          openReview(order.key);
+        }, fixture);
+        await details.locator('dd').first().waitFor({ state: 'visible', timeout: 5000 });
+        assert.deepEqual(await details.locator('dd').allTextContents(), Object.values(deliveryDetails));
+        assert.equal(await details.locator('input,button').count(), 0);
+        const layout = await details.evaluate(card => {
+          const firstItem = document.querySelector('#review-content .review-item-row');
+          const previousNote = card.previousElementSibling?.querySelector('.detail-note-text, .flavor-note-val');
+          return {
+            aboveItems: card.getBoundingClientRect().bottom <= firstItem.getBoundingClientRect().top,
+            previousNote: previousNote?.textContent ?? ''
+          };
+        });
+        assert.equal(layout.aboveItems, true, fixture.key);
+        if (fixture.note) assert.ok(layout.previousNote.includes(fixture.note), fixture.key);
+        else assert.equal(layout.previousNote, '', fixture.key);
+      }
+      assert.deepEqual(deliveryRequests, fixtures.map(({ key }) => ['fixture', key, undefined]));
+      assert.deepEqual(loginRequests, []);
+      assert.equal(await page.locator('#storeActivationModal').isVisible(), false);
     }
 
     await page.close();

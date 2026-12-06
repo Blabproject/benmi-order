@@ -1,12 +1,13 @@
 import { Env } from '../types/env';
 import { json } from '../utils/http';
 import { getTenantId } from './menu';
-import { TenantContext, tenantHasFeature, normalizeStoreStatus, parseStoreNotice, STORE_NOTICE_TITLE_MAX, STORE_NOTICE_BODY_MAX } from '../types/tenant';
+import { TenantContext, tenantHasFeature, normalizeDineInTableMode, normalizeStoreStatus, parseStoreNotice, STORE_NOTICE_TITLE_MAX, STORE_NOTICE_BODY_MAX } from '../types/tenant';
 import { invalidateBootstrapCache, parseOperatingHours } from './bootstrap';
 import { invalidateMarketplaceCache } from './marketplace';
 import { customerOrderConfig } from '../utils/order-domain';
 import { createTenantRepository } from '../repositories/tenant.repository';
 import { parseAISettings, validAISettingsPatch } from './ai-settings';
+import { isAnalyticsChatEnabled } from './analytics-chat';
 import { isMultilingualCanaryEnabled, parseSupportedLocales } from './menu-i18n';
 import {
   loadTenantOperatingShifts,
@@ -56,9 +57,7 @@ export async function getConfig(
   if (scheduleContext) domainRow.operating_hours = scheduleContext.hoursRaw;
   const operatingShifts = hasMenuSchedule ? await loadTenantOperatingShifts(env.DB, tenantId) : [];
   const qrChannels = await loadTenantQrChannels(env.DB, tenantId);
-  const dineInTableMode = domainRow.dine_in_table_mode === 'none' || domainRow.dine_in_table_mode === 'optional'
-    ? domainRow.dine_in_table_mode
-    : 'required';
+  const dineInTableMode = normalizeDineInTableMode(domainRow.dine_in_table_mode);
   let operatingHours = parseOperatingHours(domainRow.operating_hours, tenantId);
   if (!operatingHours) {
     operatingHours = parseOperatingHours(null, tenantId);
@@ -119,7 +118,29 @@ export async function getConfig(
     locale: primaryLocale,
     supportedLocales,
     i18nEnabled,
-    storeStatus: normalizeStoreStatus(domainRow.store_status || tenantCtx?.storeStatus, new Date(), domainRow.operating_hours || tenantCtx?.operatingHours, autoOpenBeforeMinutes),
+    rawStoreStatus: domainRow.store_status || tenantCtx?.rawStoreStatus || tenantCtx?.storeStatus || 'open',
+    analyticsChatEnabled: isAnalyticsChatEnabled(finalFeatures),
+    analyticsChatDailyQuota:
+      domainRow.analytics_chat_daily_quota !== undefined && domainRow.analytics_chat_daily_quota !== null
+        ? Number(domainRow.analytics_chat_daily_quota)
+        : (tenantCtx?.analyticsChatDailyQuota ?? 50),
+    analyticsChatDailyTokenLimit:
+      domainRow.analytics_chat_daily_token_limit !== undefined && domainRow.analytics_chat_daily_token_limit !== null
+        ? Number(domainRow.analytics_chat_daily_token_limit)
+        : (tenantCtx?.analyticsChatDailyTokenLimit ?? 150000),
+    analyticsChatMonthlyTokenLimit:
+      domainRow.analytics_chat_monthly_token_limit !== undefined && domainRow.analytics_chat_monthly_token_limit !== null
+        ? Number(domainRow.analytics_chat_monthly_token_limit)
+        : (tenantCtx?.analyticsChatMonthlyTokenLimit ?? 2000000),
+    analyticsChatVoiceDailyQuota:
+      domainRow.analytics_chat_voice_daily_quota !== undefined && domainRow.analytics_chat_voice_daily_quota !== null
+        ? Number(domainRow.analytics_chat_voice_daily_quota)
+        : (tenantCtx?.analyticsChatVoiceDailyQuota ?? 100),
+    aiAssistantWriteEnabled:
+      domainRow.ai_assistant_write_enabled !== undefined && domainRow.ai_assistant_write_enabled !== null
+        ? Boolean(domainRow.ai_assistant_write_enabled)
+        : Boolean(tenantCtx?.aiAssistantWriteEnabled),
+    storeStatus: normalizeStoreStatus(domainRow.store_status || tenantCtx?.rawStoreStatus || tenantCtx?.storeStatus, new Date(), domainRow.operating_hours || tenantCtx?.operatingHours, autoOpenBeforeMinutes),
     autoOpenBeforeMinutes,
     prepTimeMinutes: (domainRow.prep_time_minutes !== undefined && domainRow.prep_time_minutes !== null) ? Number(domainRow.prep_time_minutes) : (tenantCtx?.prepTimeMinutes ?? 5),
     paymentMethods: domainRow.payment_methods ? (typeof domainRow.payment_methods === 'string' ? JSON.parse(domainRow.payment_methods) : domainRow.payment_methods) : (tenantCtx?.paymentMethods || ['line_pay']),
@@ -167,6 +188,10 @@ export async function updateConfig(
   try {
     const tenantId = tenantCtx?.tenantId || getTenantId(request);
     const payload: any = await request.json();
+    const dineInTableMode: unknown = payload.dineInTableMode;
+    if (dineInTableMode !== undefined && dineInTableMode !== 'required' && dineInTableMode !== 'none') {
+      return json({ error: 'INVALID_DINE_IN_TABLE_MODE' }, 400);
+    }
     if (payload.storeStatus !== undefined) {
       const rawStatus = typeof payload.storeStatus === 'string' ? payload.storeStatus.split(':')[0].trim() : '';
       if (!['open', 'busy', 'paused', 'closed'].includes(rawStatus)) {
@@ -270,9 +295,7 @@ export async function updateConfig(
       scheduleRevision: payload.scheduleRevision,
       allowScheduledPickup: payload.allowScheduledPickup,
       allowDineIn: allowDineInVal,
-      dineInTableMode: payload.dineInTableMode === 'none' || payload.dineInTableMode === 'optional' || payload.dineInTableMode === 'required'
-        ? payload.dineInTableMode
-        : undefined,
+      dineInTableMode,
       storeStatus: payload.storeStatus,
       autoOpenBeforeMinutes: payload.autoOpenBeforeMinutes !== undefined ? Number(payload.autoOpenBeforeMinutes) : undefined,
       prepTimeMinutes: payload.prepTimeMinutes !== undefined ? Number(payload.prepTimeMinutes) : undefined,
@@ -284,7 +307,9 @@ export async function updateConfig(
       storeNotice,
       aiSettings,
       aiOrderRedirectEnabled,
-      features: payload.features,
+      ...(payload.aiAssistantWriteEnabled !== undefined
+        ? { aiAssistantWriteEnabled: Boolean(payload.aiAssistantWriteEnabled) }
+        : {}),
       ...(normalizedSupportedLocales !== undefined ? { supportedLocales: normalizedSupportedLocales } : {}),
       ...(normalizedTenantI18n !== undefined ? { i18n: normalizedTenantI18n } : {}),
       brandName
@@ -305,6 +330,20 @@ export async function updateConfig(
     if (aiSettings) {
       const current = await tenantRepo.getTenantConfigRow(tenantId);
       responseBody.aiSettings = parseAISettings(current?.ai_settings, current?.ai_order_redirect_enabled);
+    }
+    if (payload.storeStatus !== undefined) {
+      const current = await tenantRepo.getTenantConfigRow(tenantId);
+      const rawStatus = current?.store_status || payload.storeStatus;
+      const autoMins = (current?.auto_open_before_minutes !== undefined && current?.auto_open_before_minutes !== null)
+        ? Number(current.auto_open_before_minutes)
+        : (tenantCtx?.autoOpenBeforeMinutes ?? 60);
+      responseBody.rawStoreStatus = rawStatus;
+      responseBody.storeStatus = normalizeStoreStatus(rawStatus, new Date(), current?.operating_hours || tenantCtx?.operatingHours, autoMins);
+    }
+    const aiAssistantWriteEnabled =
+      payload.aiAssistantWriteEnabled !== undefined ? Boolean(payload.aiAssistantWriteEnabled) : undefined;
+    if (aiAssistantWriteEnabled !== undefined) {
+      responseBody.aiAssistantWriteEnabled = aiAssistantWriteEnabled;
     }
     return json(responseBody);
   } catch (e: any) {

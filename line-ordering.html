@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LINE 點餐系統｜外帶預約、桌邊掃碼與 POS 接單｜Blab</title>
+  <meta name="description" content="了解台灣餐飲店如何用 Blab 串接 LINE 點餐、外帶預約與桌邊掃碼，並在雲端 POS 接單、備餐和發送取餐通知。">
+  <link rel="canonical" href="https://blabfood.app/line-ordering">
+  <link rel="icon" type="image/png" sizes="192x192" href="/blab-favicon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_TW">
+  <meta property="og:site_name" content="Blab">
+  <meta property="og:title" content="Blab LINE 點餐系統｜從顧客下單到店家接單">
+  <meta property="og:description" content="查看外帶預約、桌邊掃碼、POS 接單與 LINE 取餐通知的導入方式。">
+  <meta property="og:url" content="https://blabfood.app/line-ordering">
+  <meta property="og:image" content="https://blabfood.app/landing-share-v1.jpg">
+  <meta property="og:image:alt" content="Blab 的 LINE 取餐號碼 D021 與 POS 訂單畫面">
+  <link rel="stylesheet" href="/frontend/apps/landing/landing.css">
+  <link rel="stylesheet" href="/frontend/apps/landing/guide.css">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "@id": "https://blabfood.app/line-ordering#webpage",
+      "url": "https://blabfood.app/line-ordering",
+      "name": "Blab LINE 點餐系統",
+      "description": "台灣餐飲店的 LINE 點餐、外帶預約、桌邊掃碼與 POS 接單導入說明。",
+      "inLanguage": "zh-Hant-TW",
+      "isPartOf": { "@id": "https://blabfood.app/#website" },
+      "publisher": { "@id": "https://blabfood.app/#organization" }
+    }
+  </script>
+</head>
+<body>
+  <a href="#main" class="skip-link">跳到主要內容</a>
+  <header id="top" class="site-header">
+    <div class="page-width header-inner">
+      <a class="brand" href="/landing" aria-label="Blab 首頁">
+        <img src="/blab_icon.png" alt="" width="38" height="36">
+        <span>Blab</span>
+      </a>
+      <nav aria-label="主要導覽">
+        <a href="/">首頁</a>
+        <a href="/line-ordering" aria-current="page">LINE 點餐</a>
+        <a href="/ai-assistant">AI 助手</a>
+      </nav>
+      <a class="button button--small" href="/landing#order-demo">看點餐示範</a>
+    </div>
+  </header>
+  <main id="main" class="page-width brand-guide">
+    <article aria-labelledby="guide-title">
+      <header class="guide-header">
+        <h1 id="guide-title">Blab LINE 點餐系統</h1>
+        <p>Blab 為台灣餐飲店提供 LINE 點餐與雲端 POS。顧客可從店家分享的點餐連結或桌邊 QR Code 開啟菜單，送出的訂單會出現在店家 POS。門市可依營運方式設定外帶預約、內用點餐及 LINE 取餐通知。</p>
+      </header>
+
+      <section id="pos" class="guide-section" aria-labelledby="pos-title">
+        <h2 id="pos-title">顧客送出訂單後，店員在哪裡接單？</h2>
+        <p>店員在 Blab POS 查看新訂單，核對餐點、客製選項與備註，確認後開始備餐。需要列印時，可依現有出單機或標籤機的型號與連線方式確認相容性。</p>
+        <figure class="guide-example">
+          <img src="/frontend/apps/landing/assets/order-pos.webp" alt="Blab POS 顯示外帶單 D021 的餐點、備註與待處理狀態" width="510" height="400" loading="lazy">
+          <figcaption>示範畫面。外帶單 D021 進入 Blab POS，店員可以核對餐點和顧客備註。</figcaption>
+        </figure>
+      </section>
+
+      <section id="pickup" class="guide-section" aria-labelledby="pickup-title">
+        <h2 id="pickup-title">外帶顧客可以預約取餐時間嗎？</h2>
+        <p>可以。店家開放外帶預約時，顧客可在點餐時選擇門市提供的取餐時段。店員在 POS 查看取餐時間，安排備餐與交付。</p>
+      </section>
+
+      <section id="table-qr" class="guide-section" aria-labelledby="qr-title">
+        <h2 id="qr-title">內用掃碼點餐如何對應桌號？</h2>
+        <p>啟用內用點餐並設定桌號後，店家可放置對應桌號的 QR Code。顧客掃碼開啟菜單，送出的訂單會帶上桌號，方便店員在 POS 確認送餐位置。</p>
+      </section>
+
+      <section id="line-notifications" class="guide-section" aria-labelledby="notifications-title">
+        <h2 id="notifications-title">顧客何時會收到 LINE 取餐通知？</h2>
+        <p>門市完成 LINE 串接並啟用取餐通知後，店員可在餐點備好時，透過 Blab POS 通知顧客取餐。若要把點餐入口放進店家的 LINE 官方帳號，也需要先完成對應的 LINE 設定。</p>
+      </section>
+
+      <section id="setup" class="guide-section" aria-labelledby="setup-title">
+        <h2 id="setup-title">餐飲店導入前要準備什麼？</h2>
+        <ul>
+          <li><strong>菜單與營業時間。</strong> 準備品項、價格、加料或客製選項，以及開放點餐的時段。</li>
+          <li><strong>外帶與內用流程。</strong> 決定是否開放外帶預約、桌邊掃碼，並整理桌號與取餐方式。</li>
+          <li><strong>LINE 帳號與櫃檯設備。</strong> 確認現有的 LINE 官方帳號、平板和出單機。諮詢時可提供設備型號與連線方式。</li>
+        </ul>
+        <div class="hero-actions">
+          <a class="button button--primary" href="https://line.me/ti/p/8k-DsB-f5Y" target="_blank" rel="noopener noreferrer">加 LINE 免費諮詢</a>
+          <a class="demo-link" href="/landing#order-demo">看 D021 外帶訂單示範</a>
+        </div>
+      </section>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <div class="page-width">
+      <div class="site-footer-top">
+        <a class="brand site-footer-brand" href="/" aria-label="Blab 首頁">
+          <img src="/blab_icon.png" alt="" width="34" height="32">
+          <span>Blab</span>
+        </a>
+        <div class="site-footer-actions">
+          <a class="button button--primary" href="https://line.me/ti/p/8k-DsB-f5Y" target="_blank" rel="noopener noreferrer">加 LINE 免費諮詢</a>
+          <a class="button site-footer-secondary" href="/#how-it-works">了解運作流程</a>
+        </div>
+      </div>
+
+      <div class="site-footer-grid">
+        <div>
+          <p class="site-footer-heading" id="footer-col-ordering">點餐服務</p>
+          <ul class="site-footer-list" aria-labelledby="footer-col-ordering">
+            <li><a href="/line-ordering">LINE 點餐系統</a></li>
+            <li><a href="/line-ordering#pickup">外帶預約與桌邊掃碼</a></li>
+            <li><a href="https://explore.blabfood.app">Blab 美食探索</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="site-footer-heading" id="footer-col-pos">POS 與 AI</p>
+          <ul class="site-footer-list" aria-labelledby="footer-col-pos">
+            <li><a href="/#how-it-works">Blab 雲端 POS</a></li>
+            <li><a href="/ai-assistant">AI 營運助手 <span class="footer-badge">新功能</span></a></li>
+            <li><a href="/ai-assistant#wishlist">AI 功能願望清單</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="site-footer-heading" id="footer-col-guides">導入指南</p>
+          <ul class="site-footer-list" aria-labelledby="footer-col-guides">
+            <li><a href="/#order-demo">點餐示範 D021</a></li>
+            <li><a href="/line-ordering#setup">導入前準備清單</a></li>
+            <li><a href="/#faq">常見問題</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="site-footer-heading" id="footer-col-support">聯絡支援</p>
+          <ul class="site-footer-list" aria-labelledby="footer-col-support">
+            <li><a href="https://line.me/ti/p/8k-DsB-f5Y" target="_blank" rel="noopener noreferrer">LINE 官方諮詢</a></li>
+            <li><a href="mailto:blab.taiwan@gmail.com">blab.taiwan@gmail.com</a></li>
+            <li><a href="/#contact">預約專人介紹</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="site-footer-bottom">
+        <p class="site-footer-copy">© 2026 Blab｜台灣餐飲 LINE 點餐與雲端 POS</p>
+        <div class="site-footer-meta">
+          <a href="#top">回到頂部</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

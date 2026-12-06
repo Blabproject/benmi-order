@@ -1,3 +1,4 @@
+import { handleCustomerOrders } from './modules/customer-orders';
 import { handlePaymentRoute, processPayments } from './modules/payments';
 import { tenantIsDeleted } from './utils/tenant-lifecycle';
 import { getOptionCatalog, saveOptionEntity } from './modules/option-groups';
@@ -7,11 +8,13 @@ import { Env } from './types/env';
 import { corsHeaders, json } from './utils/http';
 import { handleLineWebhook } from './modules/line';
 import { createOrder, appendOrder, updateOrder, getOrders, getWaitingCount, getHistorySummary, getOrdersByDate, getHistoryAll, getOrderEditContext, modifyOrder } from './modules/orders';
+import { getOrderDeliveryDetails } from './modules/order-delivery';
 import { getConfig, updateConfig } from './modules/config';
 import { getMenu, updateMenu, updateStockStatus, updateBundleRule, saveBundleProduct, getTenantId } from './modules/menu';
 import { menuShifts, qrChannels } from './modules/menu-shifts';
 import { updateMenuSchedule } from './modules/menu-schedule-settings';
 import { handleAuth, handleAuthChange, handleCreateTempLink, handleVerifyTempLink } from './modules/auth';
+import { handlePosSessionRoute, isProtectedPosRoute, requirePosSessionIfEnabled } from './modules/pos-session';
 import { getImageList, getImage, updateImage, deleteImage } from './modules/image';
 import { resolveTenantContext } from './modules/tenant';
 import { handleLineWebhookProbe, LineRuntimeError } from './modules/line-runtime';
@@ -19,7 +22,15 @@ import { handleAdminRoute } from './modules/admin';
 import { handleStaffRoute } from './modules/staff';
 import { getTenantBootstrap } from './modules/bootstrap';
 import { getItemAnalyticsReport } from './modules/reports';
+import {
+  handleAnalyticsChat,
+  handleAnalyticsChatAction,
+  handleAnalyticsChatQuota,
+  handleAnalyticsChatSuggestions,
+  handleAnalyticsChatTranscribe,
+} from './modules/analytics-chat';
 import { getMarketplaceTenants } from './modules/marketplace';
+import { getExploreStores } from './modules/explore-stores';
 import { getTableStatus } from './modules/tables';
 import { requestOrderReceiptPush, processPendingOrderReceipts } from './modules/line-order-receipts';
 import { recordLiffClientError } from './modules/line-client-telemetry';
@@ -41,6 +52,10 @@ export default {
       // 1. Admin API Routes
       if (path.startsWith("/api/admin")) {
         return handleAdminRoute(request, env, path);
+      }
+
+      if (request.method === 'GET' && (path === '/api/marketplace/stores' || path.startsWith('/api/marketplace/stores/'))) {
+        return getExploreStores(request, env, path);
       }
 
       const webhookTenant = path.match(/^\/webhook\/([a-zA-Z0-9_-]+)(?:\/verify\/[a-f0-9-]{36})?$/);
@@ -74,14 +89,29 @@ export default {
         && await tenantIsDeleted(env.DB, tenantId)) return json({ error: 'TENANT_DELETED' }, 410, { 'Cache-Control': 'no-store' });
       const tenantCtx = await resolveTenantContext(tenantId, env);
 
+      if (path === '/api/customer/orders' || path.startsWith('/api/customer/orders/')) return handleCustomerOrders(request, env, tenantCtx);
+
       if (path.startsWith('/api/payments/')) return handlePaymentRoute(request, env, tenantCtx, path);
+
+      // 3b. POS Web Login Session Routes
+      if (path === '/api/pos/session') {
+        return handlePosSessionRoute(request, env, path, tenantCtx);
+      }
 
       // 4. Staff API Routes
       if (path.startsWith("/api/staff")) {
+        if (!['/api/staff/capabilities', '/api/staff/session'].includes(path)) {
+          const staffAuthError = await requirePosSessionIfEnabled(request, env, tenantCtx);
+          if (staffAuthError) return staffAuthError;
+        }
         return handleStaffRoute(request, env, path, tenantCtx);
       }
 
       // 5. API Endpoints
+      if (isProtectedPosRoute(request.method, path)) {
+        const posAuthError = await requirePosSessionIfEnabled(request, env, tenantCtx);
+        if (posAuthError) return posAuthError;
+      }
       if (request.method === "GET" && (path === "/api/table/status" || path === "/api/tables/status")) return getTableStatus(request, env, tenantCtx);
       if (request.method === "POST" && path === "/api/line/order-receipt/push") return requestOrderReceiptPush(request, env, tenantCtx);
       if (request.method === "POST" && path === "/api/line/client-error") return recordLiffClientError(request, tenantCtx);
@@ -95,10 +125,28 @@ export default {
       if (request.method === "POST" && path === "/api/update") return updateOrder(request, env, ctx, tenantCtx);
       if (request.method === "GET" && path === "/api/orders/waiting-count") return getWaitingCount(request, env);
       if (request.method === "GET" && path === "/api/orders") return getOrders(request, env);
+      if (request.method === "GET" && path === "/api/orders/delivery-details") return getOrderDeliveryDetails(request, env, tenantCtx);
       if (request.method === "GET" && path === "/api/orders/history-summary") return getHistorySummary(request, env);
       if (request.method === "GET" && path === "/api/orders/by-date") return getOrdersByDate(request, env);
       if (request.method === "GET" && path === "/api/orders/history-all") return getHistoryAll(request, env);
-      if (request.method === "GET" && path === "/api/reports/items-analytics") return getItemAnalyticsReport(request, env);
+      if (request.method === "GET" && path === "/api/reports/items-analytics") return getItemAnalyticsReport(request, env, tenantCtx);
+      if (request.method === "POST" && path === "/api/analytics/chat") return handleAnalyticsChat(request, env, tenantCtx);
+      if (request.method === "POST" && path === "/api/analytics/chat/transcribe") return handleAnalyticsChatTranscribe(request, env, tenantCtx);
+      if (request.method === "GET" && path === "/api/analytics/chat/suggestions") return handleAnalyticsChatSuggestions(request, env, tenantCtx);
+      if (request.method === "GET" && path === "/api/analytics/chat/quota") return handleAnalyticsChatQuota(request, env, tenantCtx);
+      const analyticsActionMatch =
+        request.method === "POST"
+          ? path.match(/^\/api\/analytics\/chat\/actions\/([^/]+)\/(confirm|cancel|undo)$/)
+          : null;
+      if (analyticsActionMatch) {
+        return handleAnalyticsChatAction(
+          request,
+          env,
+          tenantCtx,
+          decodeURIComponent(analyticsActionMatch[1]),
+          analyticsActionMatch[2] as 'confirm' | 'cancel' | 'undo'
+        );
+      }
       if (request.method === "GET" && path === "/api/config") return getConfig(request, env, tenantCtx);
       if (request.method === "POST" && path === "/api/config") return updateConfig(request, env, tenantCtx);
       if (request.method === "GET" && path === "/api/menu/options") return getOptionCatalog(request, env);

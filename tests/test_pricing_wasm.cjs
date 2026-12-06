@@ -94,6 +94,69 @@ async function runTests() {
         console.log('  ✓ Full round calculated correctly with bundle discount: $90 (saved $20)\n');
     }
 
+    // The same category discount feeds the cart quote, round total, and option eligibility.
+    {
+        const rule = { bundle_qty: 2, bundle_price: 90.5 };
+        const quote = wasmModule.calculate_category_bundle(rule, [
+            { price: 50.25, qty: 2 },
+            { price: 60.25, qty: 1 }
+        ]);
+        assert.deepStrictEqual(quote, {
+            regularTotal: 160.75, categoryTotal: 140.75, discountAmount: 20,
+            bundleCount: 1, remainderCount: 1
+        });
+
+        const noSavings = wasmModule.calculate_category_bundle(
+            { bundleQty: 2, bundlePrice: 110 },
+            [{ price: 50, qty: 2 }]
+        );
+        assert.deepStrictEqual(noSavings, {
+            regularTotal: 100, categoryTotal: 110, discountAmount: 0,
+            bundleCount: 1, remainderCount: 0
+        });
+
+        const eligibility = { minOrderSubtotal: quote.categoryTotal };
+        const selections = [{
+            groupId: 'topping',
+            items: [{ optionId: 'free-topping', quantity: 1 }]
+        }];
+        const items = [
+            { itemId: 'item_low', quantity: 2 },
+            { itemId: 'item_high', quantity: 1, subtotal: 60.25,
+              bundleSelections: { portions: [{ groups: selections }] } }
+        ];
+        for (const pricingRules of [rule, JSON.stringify({ bundle_qty: 2, bundle_price: '90.50' })]) {
+            eligibility.minOrderSubtotal = quote.categoryTotal;
+            const catalog = {
+                products: [
+                    { id: 'item_low', price: 50.25, categoryId: 'cat_main' },
+                    { id: 'item_high', price: 60.25, categoryId: 'cat_main' }
+                ],
+                categories: [{ id: 'cat_main', pricingRules }],
+                groups: [{
+                    id: 'topping', name: 'Topping', minSelection: 1, maxSelection: 1,
+                    options: [{ id: 'free-topping', name: 'Topping', price: 0, eligibilityRules: [eligibility] }]
+                }],
+                links: [{ itemId: 'item_high', groupId: 'topping' }]
+            };
+            const input = { items, total: quote.categoryTotal, orderSelections: [] };
+            const round = wasmModule.calculate_round_total(catalog, input, 1, 0);
+            assert.strictEqual(round.discount, quote.discountAmount);
+            assert.strictEqual(round.total, quote.categoryTotal);
+            assert.strictEqual(wasmModule.validate_unified_cart(catalog, items, 0).valid, true);
+
+            eligibility.minOrderSubtotal = 140.76;
+            assert.throws(
+                () => wasmModule.calculate_round_total(catalog, input, 1, 0),
+                /MIN_ORDER_SUBTOTAL_NOT_MET/
+            );
+            const rejected = wasmModule.validate_unified_cart(catalog, items, 0);
+            assert.strictEqual(rejected.valid, false);
+            assert.strictEqual(rejected.code, 'MIN_ORDER_SUBTOTAL_NOT_MET');
+        }
+        console.log('  ✓ Cart, round, and validator agree on the category discount and eligibility threshold');
+    }
+
     // 4. Test client-cart.js integration with window.PricingWasm mock
     console.log('4. Testing client-cart.js calculateCategoryBundleSubtotal delegation...');
     {

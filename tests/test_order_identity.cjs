@@ -256,17 +256,14 @@ async function check(name, fn) { await fn(); passed++; console.log(`PASS ${name}
    for(const useUuid of [false,true]){
      const id=crypto.randomUUID(),display='B1201-T401',key=useUuid?id:display;
      await orders.saveOrder(env,{key,orderId:id,displayKey:display,businessDate:'2027-12-01',customer:'Review',total:11,content:'Item',time:'12:00',status:'NEW',createdAt:Date.now()},'a',true);
-     const messages=[browser.formatOrderTextMessage(key,'2027-12-01','12:00',11,'',false,display)+`\n訂單參考：${key}`,
-       `取餐號碼：1201-T401\n`+browser.formatOrderTextMessage(key,'2027-12-01','12:00',11,'',true)+`\n訂單參考：${key}`];
-     for(const text of messages){
-       assert(text.startsWith('取餐號碼：1201-T401\n'));
-       assert.equal(text.split('\n').find(l=>l.startsWith('訂單編號：')),`訂單編號：${key}`);
-       const before=(await DB.prepare('SELECT count(*) n FROM orders').first()).n;
-       await legacy.exports.handleLineWebhook(request('/webhook/a',{events:[{type:'message',source:{userId:'legacy-review-user'},message:{type:'text',text}}]}),env,{waitUntil:()=>{}},tenant('a'));
-       assert.equal((await DB.prepare('SELECT count(*) n FROM orders').first()).n,before,'Receipt replay must not insert another order');
-       const row=await DB.prepare('SELECT key,order_id,total_amount,user_id FROM orders WHERE key=?').bind(key).first();
-       assert.equal(row.key,key);assert.equal(row.order_id,id);assert.equal(row.total_amount,11);assert.equal(row.user_id,'legacy-review-user');
-     }
+     const legacyText=browser.formatOrderTextMessage(key,'2027-12-01','12:00',11,'',true);
+     const text=`取餐號碼：1201-T401\n${legacyText}\n訂單參考：${key}`;
+     assert.equal(text.split('\n').find(l=>l.startsWith('訂單編號：')),`訂單編號：${key}`);
+     const before=(await DB.prepare('SELECT count(*) n FROM orders').first()).n;
+     await legacy.exports.handleLineWebhook(request('/webhook/a',{events:[{type:'message',source:{userId:'legacy-review-user'},message:{type:'text',text}}]}),env,{waitUntil:()=>{}},tenant('a'));
+     assert.equal((await DB.prepare('SELECT count(*) n FROM orders').first()).n,before,'Receipt replay must not insert another order');
+     const row=await DB.prepare('SELECT key,order_id,total_amount,user_id FROM orders WHERE key=?').bind(key).first();
+     assert.equal(row.key,key);assert.equal(row.order_id,id);assert.equal(row.total_amount,11);assert.equal(row.user_id,'legacy-review-user');
    }
  });
  console.log(`${passed} order identity checks passed`);

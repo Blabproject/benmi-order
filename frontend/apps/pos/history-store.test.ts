@@ -1,83 +1,102 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createHistoryBridgeStore } from './history-store';
+import { createHistoryStore } from './history-store';
 import { DEFAULT_SANDBOX_ORDERS, SANDBOX_REFERENCE_NOW_MS } from './history-fixtures';
 
-describe('createHistoryBridgeStore', () => {
-  it('fetches, caches for 15s, falls back to currentOrders, and respects force refresh', async () => {
+const workerBase = 'https://worker.test';
+const firstOrder = DEFAULT_SANDBOX_ORDERS[0]!;
+const secondOrder = DEFAULT_SANDBOX_ORDERS[1]!;
+
+function historyResponse(orders = DEFAULT_SANDBOX_ORDERS) {
+  return new Response(JSON.stringify(orders));
+}
+
+describe('createHistoryStore', () => {
+  it('loads only for an active session, caches for 15s, and respects force refresh', async () => {
     let clock = SANDBOX_REFERENCE_NOW_MS;
-    const fetcher = vi.fn(async () =>
-      new Response(JSON.stringify(DEFAULT_SANDBOX_ORDERS), {
-        status: 200,
-        headers: { 'content-type': 'application/json' }
-      })
-    ) as unknown as typeof fetch;
+    const fetcher = vi.fn(async () => historyResponse());
+    const deps = { workerBase, fetcher, now: () => clock };
+    const store = createHistoryStore({ nowMs: SANDBOX_REFERENCE_NOW_MS });
 
-    const store = createHistoryBridgeStore({ nowMs: SANDBOX_REFERENCE_NOW_MS });
+    await store.fetchHistoryOrders(deps);
+    expect(fetcher).not.toHaveBeenCalled();
 
-    await store.fetchHistoryOrders({
-      tenantId: 'demo',
-      workerBase: 'https://worker.test',
-      fetcher,
-      getFallbackCurrentOrders: () => [],
-      isDineInSupported: () => true,
-      now: () => clock
-    });
-
-    expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(store.getSnapshot().orders).toHaveLength(3);
+    store.setSession('demo', 1);
+    await store.fetchHistoryOrders(deps);
     expect(store.getSnapshot().groups.map(g => g.date)).toEqual(['2026-11-11', '2026-11-10']);
 
-    // Within 15s TTL returns cached orders without re-fetching
-    clock += 5_000;
-    await store.fetchHistoryOrders({
-      tenantId: 'demo',
-      workerBase: 'https://worker.test',
-      fetcher,
-      getFallbackCurrentOrders: () => [],
-      isDineInSupported: () => true,
-      now: () => clock
-    });
+    clock += 14_999;
+    await store.fetchHistoryOrders(deps);
     expect(fetcher).toHaveBeenCalledTimes(1);
 
-    // Force bypasses TTL cache
-    await store.fetchHistoryOrders(
-      {
-        tenantId: 'demo',
-        workerBase: 'https://worker.test',
-        fetcher,
-        getFallbackCurrentOrders: () => [],
-        isDineInSupported: () => true,
-        now: () => clock
-      },
-      true
-    );
-    expect(fetcher).toHaveBeenCalledTimes(2);
+    clock += 1;
+    await store.fetchHistoryOrders(deps);
+    await store.fetchHistoryOrders(deps, true);
+    expect(fetcher).toHaveBeenCalledTimes(3);
   });
 
-  it('falls back to finished live orders when remote history returns empty', async () => {
-    const store = createHistoryBridgeStore({ nowMs: SANDBOX_REFERENCE_NOW_MS });
-    await store.fetchHistoryOrders({
-      tenantId: 'demo',
-      workerBase: 'https://worker.test',
-      fetcher: (async () =>
-        new Response('[]', {
-          status: 200,
-          headers: { 'content-type': 'application/json' }
-        })) as unknown as typeof fetch,
-      getFallbackCurrentOrders: () => [
-        { ...DEFAULT_SANDBOX_ORDERS[0]!, status: 'PAID' },
-        { ...DEFAULT_SANDBOX_ORDERS[1]!, status: 'NEW' }
-      ],
-      isDineInSupported: () => true
-    });
+  it('shares in-flight requests and merges finished orders that arrive while loading', async () => {
+    let respond!: (response: Response) => void;
+    const fetcher = vi.fn(() => new Promise<Response>(resolve => { respond = resolve; }));
+    const deps = { workerBase, fetcher };
+    const store = createHistoryStore();
+    store.setSession('demo', 1);
 
-    expect(store.getSnapshot().orders).toHaveLength(1);
-    expect(store.getSnapshot().orders[0]?.status).toBe('PAID');
+    const request = store.fetchHistoryOrders(deps);
+    expect(store.fetchHistoryOrders(deps, true)).toBe(request);
+    await Promise.resolve();
+
+    store.receiveFinishedOrders([{ ...firstOrder, customer: 'Live copy' }, secondOrder]);
+    respond(historyResponse([firstOrder]));
+    await request;
+
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(store.findOrder(firstOrder.key)?.customer).toBe(firstOrder.customer);
+    expect(store.findOrder(secondOrder.key)).toEqual(secondOrder);
+    expect(store.getSnapshot().orders).toHaveLength(2);
   });
 
-  it('initializes only latest date expanded in production mode, toggles, and clears dine-in filter when unsupported', () => {
-    const store = createHistoryBridgeStore({ expandMode: 'latest', nowMs: SANDBOX_REFERENCE_NOW_MS });
-    store.renderHistory(DEFAULT_SANDBOX_ORDERS, true);
+  it.each([200, 503])('uses finished polling orders for an empty history response (%i)', async status => {
+    const fetcher = vi.fn(async () => new Response('[]', { status }));
+    const store = createHistoryStore();
+    store.setSession('demo', 1);
+    await store.fetchHistoryOrders({ workerBase, fetcher });
+
+    store.receiveFinishedOrders([firstOrder, { ...secondOrder, status: 'NEW' }]);
+    expect(store.getSnapshot().loading).toBe(false);
+    expect(store.getSnapshot().orders).toEqual([firstOrder]);
+  });
+
+  it.each(['demo', 'other'])('clears the old session and ignores its response after login as %s', async nextTenantId => {
+    let respond!: (response: Response) => void;
+    const fetcher = vi.fn<typeof fetch>()
+      .mockImplementationOnce(() => new Promise(resolve => { respond = resolve; }))
+      .mockResolvedValueOnce(historyResponse([secondOrder]));
+    const deps = { workerBase, fetcher };
+    const store = createHistoryStore();
+    store.setSession('demo', 1);
+    const oldRequest = store.fetchHistoryOrders(deps);
+    await Promise.resolve();
+    store.receiveFinishedOrders([firstOrder]);
+    store.setSearchQuery('old customer');
+
+    store.setSession('', 2);
+    expect(fetcher.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+    expect(store.findOrder(firstOrder.key)).toBeUndefined();
+    expect(store.getSnapshot().searchQuery).toBe('');
+
+    store.setSession(nextTenantId, 3);
+    await store.fetchHistoryOrders(deps);
+    respond(historyResponse([firstOrder]));
+    await oldRequest;
+
+    expect(fetcher.mock.calls[1]?.[0]).toContain(`tenant_id=${nextTenantId}`);
+    expect(store.getSnapshot().orders).toEqual([secondOrder]);
+  });
+
+  it('starts with the latest date expanded and resets the filter when dine-in is disabled', () => {
+    const store = createHistoryStore({ expandMode: 'latest', nowMs: SANDBOX_REFERENCE_NOW_MS });
+    store.setSession('demo', 1);
+    store.receiveFinishedOrders(DEFAULT_SANDBOX_ORDERS);
 
     const firstSnap = store.getSnapshot();
     expect(firstSnap.expandedKeys.has('2026-11-11')).toBe(true);
@@ -86,17 +105,13 @@ describe('createHistoryBridgeStore', () => {
 
     store.toggleAllGroups();
     expect(store.getSnapshot().isAllExpanded).toBe(true);
-
     store.setFilterType('dine_in');
     expect(store.getSnapshot().filterType).toBe('dine_in');
-
-    // Toggling the same filter resets back to "all"
     store.setFilterType('dine_in');
     expect(store.getSnapshot().filterType).toBe('all');
 
-    // Disabling dine-in resets active dine-in filter to "all"
     store.setFilterType('dine_in');
-    store.updateFilterVisibility(false);
+    store.setContext('vi', false);
     expect(store.getSnapshot().dineInSupported).toBe(false);
     expect(store.getSnapshot().filterType).toBe('all');
   });

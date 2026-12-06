@@ -1,8 +1,8 @@
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import type { DetailChoice, DetailGroup, DetailLine, HistoryOrderDto, OrderDetailSnapshot } from '@shared/contracts/api';
-import { Button } from '@shared/ui/button';
-import { ReceiptIcon } from '@shared/ui/PosIcons';
 import { LegacyOrderItems, prepareLegacyOrderItems } from './LegacyOrderItems';
+import { OrderDeliveryDetails } from './OrderDeliveryDetails';
+import { StickerPrintButton } from './StickerPrintButton';
 
 declare function t(key: string, params?: Record<string, number>): string;
 declare const OrderDetailView: {
@@ -51,12 +51,14 @@ function OrderLine({ line, orderKey, index, stickerIndex }: { line: DetailLine; 
       </div>
       <div className="review-item-meta-right">
         <span className="review-item-price">${line.subtotal}</span>
-        <Button className="btn btn-ghost review-item-print-btn" data-print-action="stickers" data-print-action-title={label}
-          title={label} onClick={() => quantity > 1
+        <StickerPrintButton
+          className="review-item-print-btn"
+          label={label}
+          withActionTitle
+          onClick={() => quantity > 1
             ? PrinterService.printItemRangeStickers(orderKey, stickerIndex, quantity, line.name)
-            : PrinterService.printSingleItemSticker(orderKey, stickerIndex)}>
-          <ReceiptIcon size={14} /><span>{label}</span>
-        </Button>
+            : PrinterService.printSingleItemSticker(orderKey, stickerIndex)}
+        />
       </div>
     </div>
     {hasPortionDetails && line.portions.map(portion => {
@@ -76,7 +78,7 @@ function OrderLine({ line, orderKey, index, stickerIndex }: { line: DetailLine; 
   </div>;
 }
 
-function OrderRounds({ orderKey, snapshot }: { orderKey: string; snapshot: OrderDetailSnapshot }) {
+function OrderRounds({ orderKey, snapshot, afterOrderNote }: { orderKey: string; snapshot: OrderDetailSnapshot; afterOrderNote: ReactNode }) {
   let index = 0;
   let stickerIndex = 0;
   const rounds = snapshot.rounds.map(round => ({
@@ -87,24 +89,25 @@ function OrderRounds({ orderKey, snapshot }: { orderKey: string; snapshot: Order
       return entry;
     }),
   }));
-  return <>{rounds.reverse().map(({ round, lines }) => {
+  if (rounds.length === 0) return afterOrderNote;
+  return <>{rounds.reverse().map(({ round, lines }, position) => {
     const choices = OrderDetailView.choices(round.groups);
+    const { legacyContent, note } = round;
     return <section className="round-section-block" key={round.roundNumber}>
       {rounds.length > 1 && <div className="round-section-header">{t('detailRound', { n: round.roundNumber })}</div>}
-      {round.legacyContent !== undefined ? <>
+      {legacyContent === undefined && (choices.length > 0 || note?.trim()) && <div className="flavor-custom-card">
+        <div className="flavor-chips-grid">
+          {choices.map((choice, index) => <span className="flavor-chip" key={index}>
+            <span className="flavor-label">{choice.label}:</span><strong className="flavor-val">{choice.value}</strong>
+          </span>)}
+        </div>
+        <Note text={note} label="detailRoundNote" />
+      </div>}
+      {position === 0 && afterOrderNote}
+      {legacyContent !== undefined ? <>
         <div>{t('detailLegacy')}</div>
-        <div className="review-content-raw" style={{ whiteSpace: 'pre-wrap' }}>{round.legacyContent}</div>
-      </> : <>
-        {(choices.length > 0 || round.note?.trim()) && <div className="flavor-custom-card">
-          <div className="flavor-chips-grid">
-            {choices.map((choice, position) => <span className="flavor-chip" key={position}>
-              <span className="flavor-label">{choice.label}:</span><strong className="flavor-val">{choice.value}</strong>
-            </span>)}
-          </div>
-          <Note text={round.note} label="detailRoundNote" />
-        </div>}
-        {lines.map(entry => <OrderLine key={entry.index} orderKey={orderKey} {...entry} />)}
-      </>}
+        <div className="review-content-raw" style={{ whiteSpace: 'pre-wrap' }}>{legacyContent}</div>
+      </> : lines.map(entry => <OrderLine key={entry.index} orderKey={orderKey} {...entry} />)}
     </section>;
   })}</>;
 }
@@ -114,9 +117,10 @@ export function prepareOrderItems(order: HistoryOrderDto) {
   return { legacy: prepareLegacyOrderItems(order) };
 }
 
-export const OrderDetailItems = memo(function OrderDetailItems({ orderKey, data }: { orderKey: string; data: ReturnType<typeof prepareOrderItems> }) {
-  if (data.snapshot) return <div className="detail-content" id="review-content">
-    <OrderRounds orderKey={orderKey} snapshot={data.snapshot} />
+export const OrderDetailItems = memo(function OrderDetailItems({ orderKey, data, showDelivery }: { orderKey: string; data: ReturnType<typeof prepareOrderItems>; showDelivery: boolean }) {
+  const afterOrderNote = showDelivery && <OrderDeliveryDetails key={orderKey} orderKey={orderKey} />;
+  return <div className="detail-content" id="review-content">
+    {data.snapshot ? <OrderRounds orderKey={orderKey} snapshot={data.snapshot} afterOrderNote={afterOrderNote} />
+      : <LegacyOrderItems data={data.legacy} afterOrderNote={afterOrderNote} />}
   </div>;
-  return <div className="detail-content" id="review-content"><LegacyOrderItems data={data.legacy} /></div>;
 });

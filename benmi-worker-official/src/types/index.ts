@@ -1,4 +1,4 @@
-export type DiningOption = 'takeaway' | 'dine_in';
+export type DiningOption = 'takeaway' | 'dine_in' | 'delivery';
 
 export type OrderStatus =
   | 'PENDING_PAYMENT'
@@ -220,6 +220,7 @@ export interface ItemAnalyticsSummary {
   topItem: ItemAnalyticsRow | null;
   items: ItemAnalyticsRow[];
   channels?: ChannelAnalyticsRow[];
+  analyticsChatEnabled?: boolean;
 }
 
 export interface StoreConfig {

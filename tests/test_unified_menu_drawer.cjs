@@ -298,12 +298,13 @@ test('linked sub-option names and stock come from the live catalog and cannot be
   assert.equal(app.posts.length,0); assert.equal(sub.name,'Old tea');
 });
 
-test('optional rule hides minimum; switching required starts at one without correcting maximum', async () => {
+test('optional rule shows zero minimum and automatically opens the popup when the minimum rises', async () => {
   const app = await setup(); app.context.UnifiedMenu.group('drinks');
-  app.input('required', false);
-  assert.equal(app.drawer().querySelector('[data-field="minSelection"]'), null);
+  app.input('minSelection', 0);
+  assert.equal(app.get('[data-field="minSelection"]').value, '0');
+  assert.equal(app.get('[data-field="openOnAdd"]').checked, false);
   assert.equal(app.get('[data-field="maxSelection"]').value, '1');
-  app.input('maxSelection', 0); app.input('required', true);
+  app.input('maxSelection', 0); app.input('minSelection', 1);
   assert.equal(app.get('[data-field="minSelection"]').value, '1');
   assert.equal(app.get('[data-field="maxSelection"]').value, '0');
   await app.click('save'); assert.equal(app.posts.length, 0);
@@ -312,7 +313,7 @@ test('optional rule hides minimum; switching required starts at one without corr
 });
 
 test('numeric rules retain invalid inputs, show field errors and block writes until valid', async () => {
-  for (const [key,value] of [['minSelection',''],['minSelection',0],['minSelection',1.5],['maxSelection',1000],['maxSelection',0]]) {
+  for (const [key,value] of [['minSelection',''],['minSelection',-1],['minSelection',1.5],['maxSelection',1000],['maxSelection',0]]) {
     const app=await setup(); app.context.UnifiedMenu.group('drinks'); app.input(key,value);
     app.emit('focusout',app.get(`[data-field="${key}"]`));
     assert.equal(app.get(`[data-field="${key}"]`).value,String(value));
@@ -322,7 +323,7 @@ test('numeric rules retain invalid inputs, show field errors and block writes un
     app.input(key,1); await app.click('save'); assert.equal(app.drawer().hidden,true); assert.equal(app.posts.length,0);
   }
   const app=await setup(); app.context.UnifiedMenu.group('drinks');
-  app.input('minSelection',2); assert.equal(app.get('[data-field="required"]').checked,true);
+  app.input('minSelection',2); assert.equal(app.get('[data-field="openOnAdd"]').checked,true);
   assert.equal(app.get('[data-field="maxSelection"]').value,'1');
   await app.click('save'); assert.equal(app.posts.length,0);
   assert.match(app.get('#ug-maxSelection-error').textContent,/lớn hơn hoặc bằng/);
@@ -331,12 +332,12 @@ test('numeric rules retain invalid inputs, show field errors and block writes un
 });
 
 test('optional minimum persists zero, rule errors are localized and included quantities stay read-only', async () => {
-  const app=await setup(); app.context.UnifiedMenu.group('drinks'); app.input('required',false); app.input('maxSelection',2);
+  const app=await setup(); app.context.UnifiedMenu.group('drinks'); app.input('minSelection',0); app.input('maxSelection',2);
   await app.click('save'); assert.equal(app.posts[0].minSelection,0); assert.equal(app.posts[0].maxSelection,2);
   const zh=await setup({lang:'zh-TW'}); zh.context.UnifiedMenu.group('drinks'); zh.input('maxSelection',0); await zh.click('save');
   assert.match(zh.get('#ug-maxSelection-error').textContent,/請輸入/);
   const fixed=await setup({included:true}); fixed.context.UnifiedMenu.group('drinks');
-  for(const key of ['required','minSelection','maxSelection','allowRepeats']) assert.equal(fixed.get(`[data-field="${key}"]`).disabled,true);
+  for(const key of ['openOnAdd','minSelection','maxSelection','allowRepeats']) assert.equal(fixed.get(`[data-field="${key}"]`).disabled,true);
 });
 
 test('stepper couples min and max selection to prevent min > max', async () => {
@@ -488,19 +489,20 @@ test('group drawer scope is determined in step 1; detail view does not expose sc
   assert.equal(app2.drawer().querySelector('[data-field="scope"]'), null);
 });
 
-test('group drawer derives autoPopup from required selection without a separate toggle', async () => {
+test('group drawer saves popup independently of minimum and ignores legacy autoPopup', async () => {
   const app = await setup();
 
   app.context.UnifiedMenu.group();
   await app.click('select-new-scope', '[data-scope="item"]');
-  assert.equal(app.drawer().querySelector('[data-field="autoPopup"]'), null);
-  assert.equal(app.get('[data-field="required"]').checked, false);
+  assert.equal(app.get('[data-field="openOnAdd"]').checked, false);
 
-  app.input('required', true);
-  assert.equal(app.get('[data-field="minSelection"]').value, '1');
-
-  app.input('required', false);
-  assert.equal(app.drawer().querySelector('[data-field="minSelection"]'), null);
+  app.input('openOnAdd', true);
+  assert.equal(app.get('[data-field="minSelection"]').value, '0');
+  app.input('minSelection', 1);
+  assert.equal(app.get('[data-field="openOnAdd"]').disabled, true);
+  app.input('minSelection', 0);
+  assert.equal(app.get('[data-field="openOnAdd"]').disabled, false);
+  assert.equal(app.get('[data-field="openOnAdd"]').checked, true);
 
   app.input('name', 'Độ cay');
   await app.click('add-option');
@@ -511,7 +513,8 @@ test('group drawer derives autoPopup from required selection without a separate 
 
   assert.equal(app.posts.length, 1);
   assert.equal(app.posts[0].name, 'Độ cay');
-  assert.equal(app.posts[0].autoPopup, false);
+  assert.equal(app.posts[0].autoPopup, true);
+  assert.equal(app.posts[0].openOnAdd, true);
   assert.equal(app.posts[0].minSelection, 0);
 
   // Reading an old optional group must neither open the popup nor dirty the form.
@@ -523,15 +526,17 @@ test('group drawer derives autoPopup from required selection without a separate 
   await old.click('save');
   assert.equal(old.posts.length, 0);
   old.context.UnifiedMenu.group('drinks');
-  old.input('required', true);
+  assert.equal(old.get('[data-field="openOnAdd"]').checked, false);
+  old.input('minSelection', 1);
   await old.click('save');
   assert.equal(old.posts[0].minSelection, 1);
   assert.equal(old.posts[0].autoPopup, true);
+  assert.equal(old.posts[0].openOnAdd, false);
 
   const app3 = await setup();
   app3.context.UnifiedMenu.group();
   await app3.click('select-new-scope', '[data-scope="order"]');
-  assert.equal(app3.drawer().querySelector('[data-field="autoPopup"]'), null);
+  assert.equal(app3.drawer().querySelector('[data-field="openOnAdd"]'), null);
 });
 
 test('option group rule logic matches Foodpanda specification (Issue #63)', async () => {
@@ -539,10 +544,9 @@ test('option group rule logic matches Foodpanda specification (Issue #63)', asyn
   const app = await setup();
   app.context.alert = (msg) => { alerted = msg; };
 
-  // 1. Foodpanda exact case: required toggle ON, 0 options, min: 2, max: 1
+  // 1. No options, min: 2, max: 1
   app.context.UnifiedMenu.group(); // new group, 0 options
   await app.click('select-new-scope', '[data-scope="item"]');
-  app.input('required', true);
   app.input('minSelection', 2);
   app.input('maxSelection', 1);
 
@@ -647,7 +651,6 @@ test('new option group flow has 2 steps: step 1 picks scope, step 2 fills detail
   assert.equal(app.drawer().querySelector('footer').hidden, false); // Footer visible
   assert.equal(app.get('[data-action="save"]').textContent, 'Lưu nhóm'); // Primary action is save
   assert.equal(app.drawer().querySelector('.ug-scope-selector'), null); // No scope selector in detail view
-  assert.equal(app.drawer().querySelector('[data-field="autoPopup"]'), null);
 
   // 3. Click Back -> returns to Step 1
   await app.click('back');
@@ -659,7 +662,7 @@ test('new option group flow has 2 steps: step 1 picks scope, step 2 fills detail
   await app.click('select-new-scope', '[data-scope="order"]');
   assert.equal(app.get('#ug-title').textContent, 'Thêm nhóm tùy chọn');
   assert.equal(app.drawer().querySelector('.ug-scope-selector'), null); // No scope selector in detail view
-  assert.equal(app.drawer().querySelector('[data-field="autoPopup"]'), null); // No autoPopup for order
+  assert.equal(app.drawer().querySelector('[data-field="openOnAdd"]'), null); // No autoPopup for order
   assert.equal(app.get('[data-action="save"]').textContent, 'Lưu nhóm');
 
   // 5. Test Traditional Chinese (zh-TW)

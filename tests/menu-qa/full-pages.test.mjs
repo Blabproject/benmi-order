@@ -85,7 +85,7 @@ test('Full POS page: create group, persist in D1, independent GET, reload, edit 
     assert.equal((await read()).name, 'QA retained draft');
 
     await editGroup(page, group.id);
-    await field(page, 'required').check();
+    await field(page, 'minSelection').fill('1');
     await saveDrawer(page);
     // Warm the actual customer cache before adding a new product.
     await app.request('/api/tenant/bootstrap');

@@ -1013,6 +1013,15 @@ const I18N = {
     filterTakeaway: "外帶",
     filterDineIn: "內用",
     badgeTakeaway: "外帶",
+    badgeDelivery: "外送",
+    deliveryDetails: "外送資訊",
+    deliveryRecipient: "收件人",
+    deliveryPhone: "聯絡電話",
+    deliveryAddress: "外送地址",
+    deliveryTaxId: "統一編號",
+    deliveryDetailsLoading: "正在載入外送資訊…",
+    deliveryDetailsError: "無法讀取外送資訊。",
+    deliveryTimeLabel: "外送時間",
     badgeDineIn: "內用",
     tableNumber: "桌號",
     tableNumberLabel: "桌號：",
@@ -1101,6 +1110,17 @@ const I18N = {
     unlinkTitle: "解除此設備綁定 / 切換門市",
     unlinkDesc: "解除後此終端機將停止同步該門市訂單，需輸入管理 PIN 碼確認。",
     btnUnlinkStore: "切換門市 / 解除綁定",
+    posLogoutTitle: "登出此裝置 POS",
+    posLogoutDesc: "登出後需重新輸入門市管理 PIN 碼才能存取訂單與設定。",
+    btnPosLogout: "登出 POS",
+    posWebLoginTitle: "登入門市 POS",
+    posWebLoginSub: "請輸入門市管理 PIN 碼以解鎖並管理訂單",
+    activationPinOnlyPlaceholder: "請輸入管理 PIN 碼",
+    btnSubmitPosLogin: "登入 POS",
+    posLoginPinRequired: "請輸入管理 PIN 碼。",
+    posLoginRateLimited: "PIN 碼錯誤次數過多，請稍後再試。",
+    posPinShowAria: "顯示 PIN 碼",
+    posPinHideAria: "隱藏 PIN 碼",
     modalActivationTitle: "門市終端啟用",
     modalActivationSub: "請輸入門市代碼與管理 PIN 碼以綁定此終端設備",
     activationTenantLabel: "門市代碼 (Tenant ID)",
@@ -1483,7 +1503,7 @@ const I18N = {
     qrTablesDisabledDesc: "門市採櫃檯自取模式，無需輸入桌號。若日後需要桌邊點餐可隨時開啟。",
     qrTablesEnableBtn: "開啟桌號管理",
     qrTablesEnabledTitle: "桌號管理已開啟",
-    qrTablesEnabledDesc: "顧客內用時可輸入桌號或掃描桌邊 QR 碼。點擊管理桌號可編輯桌號與列印桌邊 QR。",
+    qrTablesEnabledDesc: "顧客內用時可選擇桌號或掃描桌邊 QR 碼。點擊管理桌號可編輯桌號與列印桌邊 QR。",
     qrTablesOpenSettingsBtn: "管理桌號",
     qrTablesDisableBtn: "關閉（櫃檯自取）",
     qrModalTitlePrefix: "QR Code",
@@ -2158,9 +2178,9 @@ const I18N = {
     createType1Desc: "Bán combo gồm đủ N món từ các danh mục nguồn + tùy chọn đi kèm.",
     createType3Title: "Tùy chọn toàn đơn",
     createType3Desc: "Áp dụng chung cho cả đơn: dụng cụ ăn uống, mức cay toàn đơn, dặn dò...",
-    btnItemModifiers: "Tuỳ chọn món",
-    itemModifiersModalTitle: "Thiết lập tuỳ chọn cho món",
-    itemModifiersModalSub: "Chọn các nhóm tuỳ chọn từ Thư viện để áp dụng cho món này",
+    btnItemModifiers: "Tùy chọn món",
+    itemModifiersModalTitle: "Thiết lập tùy chọn cho món",
+    itemModifiersModalSub: "Chọn các nhóm tùy chọn từ Thư viện để áp dụng cho món này",
     itemModAppliesTo: "Áp dụng cho món",
     itemModDraftNote: "Hoàn tất thiết lập, sau đó lưu thực đơn để đồng bộ thay đổi.",
     itemModInheritedHelp: "Tự động áp dụng từ danh mục, không cần chọn lại.",
@@ -2254,7 +2274,7 @@ const I18N = {
     menuUploadImage: "Tải ảnh",
     menuChangeImage: "Đổi ảnh",
     btnAddDish: "Thêm món",
-    btnItemModifiersShort: "Tuỳ chọn món",
+    btnItemModifiersShort: "Tùy chọn món",
     menuModeLabel: "Chế độ quản lý thực đơn",
     menuEmptyCategory: "Danh mục chưa có món. Hãy thêm món đầu tiên.",
     menuMoveUp: "Đưa lên một vị trí",
@@ -2383,6 +2403,15 @@ const I18N = {
     filterTakeaway: "Mang đi",
     filterDineIn: "Ăn tại quán",
     badgeTakeaway: "Mang đi",
+    badgeDelivery: "Giao hàng",
+    deliveryDetails: "Thông tin giao hàng",
+    deliveryRecipient: "Người nhận",
+    deliveryPhone: "Số điện thoại",
+    deliveryAddress: "Địa chỉ giao hàng",
+    deliveryTaxId: "Mã số thuế",
+    deliveryDetailsLoading: "Đang tải thông tin giao hàng…",
+    deliveryDetailsError: "Không tải được thông tin giao hàng.",
+    deliveryTimeLabel: "Giờ giao hàng",
     badgeDineIn: "Ăn tại quán",
     tableNumber: "Số bàn",
     tableNumberLabel: "Số bàn: ",
@@ -2625,6 +2654,17 @@ const I18N = {
     unlinkTitle: "Hủy ghép đôi thiết bị / Đổi điểm bán",
     unlinkDesc: "Sau khi hủy, thiết bị sẽ ngừng đồng bộ đơn của quán này. Cần nhập mã PIN quản lý để xác nhận.",
     btnUnlinkStore: "Đổi Quán / Hủy Ghép Đôi",
+    posLogoutTitle: "Đăng xuất POS khỏi thiết bị",
+    posLogoutDesc: "Sau khi đăng xuất, cần nhập lại mã PIN quản lý để truy cập đơn hàng và cài đặt.",
+    btnPosLogout: "Đăng xuất POS",
+    posWebLoginTitle: "Đăng nhập POS",
+    posWebLoginSub: "Vui lòng nhập mã PIN quản lý để mở khóa và xử lý đơn hàng",
+    activationPinOnlyPlaceholder: "Nhập mã PIN quản lý",
+    btnSubmitPosLogin: "Đăng nhập POS",
+    posLoginPinRequired: "Vui lòng nhập mã PIN quản lý.",
+    posLoginRateLimited: "Nhập sai mã PIN quá nhiều lần. Vui lòng thử lại sau.",
+    posPinShowAria: "Hiện mã PIN",
+    posPinHideAria: "Ẩn mã PIN",
     modalActivationTitle: "Kích Hoạt Điểm Bán",
     modalActivationSub: "Vui lòng nhập Mã Quán (Tenant ID) và Mã PIN Quản Lý để liên kết thiết bị POS",
     activationTenantLabel: "Mã Điểm Bán (Tenant ID)",
@@ -2773,9 +2813,9 @@ const I18N = {
     itemStaffOnlyDesc: "Khi bật, món sẽ ẩn khỏi trang đặt món LIFF của khách và chỉ hiển thị ở giao diện nhân viên.",
     staffOnlyBadge: "Chỉ Staff",
     itemAdvancedTitle: "Thiết lập nâng cao",
-    cardModifiersTitle: "Tuỳ chọn riêng cho món",
-    cardModifiersEmpty: "Chưa thiết lập tuỳ chọn riêng",
-    cardModifiersCount: "Đang áp dụng {count} nhóm tuỳ chọn",
+    cardModifiersTitle: "Tùy chọn riêng cho món",
+    cardModifiersEmpty: "Chưa thiết lập tùy chọn riêng",
+    cardModifiersCount: "Đang áp dụng {count} nhóm tùy chọn",
     cardBundleTitle: "Cấu hình combo / suất ăn",
     cardBundleEmpty: "Món tiêu chuẩn (Không phải combo)",
     cardBundleCount: "Combo {count} nhóm lựa chọn",
@@ -3010,7 +3050,7 @@ const I18N = {
     qrTablesDisabledDesc: "Quán lấy món tại quầy nên không cần số bàn. Bật nếu sau này cần.",
     qrTablesEnableBtn: "Bật quản lý bàn",
     qrTablesEnabledTitle: "Quản lý bàn đang bật",
-    qrTablesEnabledDesc: "Khách đặt tại chỗ có thể nhập hoặc quét số bàn. Nhấn Quản lý bàn để chỉnh danh sách và in QR bàn.",
+    qrTablesEnabledDesc: "Khách đặt tại chỗ có thể chọn bàn hoặc quét mã QR tại bàn. Nhấn Quản lý bàn để chỉnh danh sách và in QR bàn.",
     qrTablesOpenSettingsBtn: "Quản lý bàn",
     qrTablesDisableBtn: "Tắt (lấy tại quầy)",
     qrModalTitlePrefix: "Mã QR",
@@ -3215,6 +3255,10 @@ function applyLanguageToDOM() {
   if (rightTitle) rightTitle.innerText = dict.panelRightTitle;
   const rightSub = document.getElementById("i18n-right-sub");
   if (rightSub) rightSub.innerText = dict.panelRightSub;
+  const pendingLoading = document.getElementById("list-left-loading");
+  if (pendingLoading) pendingLoading.innerText = dict.loading;
+  const readyLoading = document.getElementById("list-right-loading");
+  if (readyLoading) readyLoading.innerText = dict.loading;
 
   const mobilePendingTitle = document.getElementById("i18n-live-mobile-pending");
   if (mobilePendingTitle) mobilePendingTitle.innerText = dict.panelLeftTitle;
@@ -3230,20 +3274,6 @@ function applyLanguageToDOM() {
   const fDinein = document.getElementById("i18n-filter-dinein");
   if (fDinein) fDinein.innerText = dict.filterDineIn || "內用";
   document.querySelector('#dining-filter-bar .dining-filter-group')?.setAttribute('aria-label', dict.diningOption);
-
-  // View History Headers & Search
-  const histTitle = document.getElementById("i18n-history-title");
-  if (histTitle) histTitle.innerText = dict.historyTitle;
-  const histSub = document.getElementById("i18n-history-sub");
-  if (histSub) histSub.innerText = dict.historySub;
-  const histSearch = document.getElementById("history-search-input");
-  if (histSearch) histSearch.placeholder = dict.historySearchPlaceholder || "搜尋訂單編號 / 顧客姓名 / 桌號...";
-  const histFAll = document.getElementById("i18n-hist-filter-all");
-  if (histFAll) histFAll.innerText = dict.historyFilterAll || "全部";
-  const histFDine = document.getElementById("i18n-hist-filter-dinein");
-  if (histFDine) histFDine.innerText = dict.historyFilterDineIn || "內用";
-  const histFTake = document.getElementById("i18n-hist-filter-takeaway");
-  if (histFTake) histFTake.innerText = dict.historyFilterTakeaway || "外帶";
 
   // BLAB Support & Contact Modal
   const blabSupportLabels = {
@@ -4100,6 +4130,13 @@ function applyLanguageToDOM() {
   const btnUnlSt = document.getElementById("i18n-btn-unlink-store");
   if (btnUnlSt) btnUnlSt.innerText = dict.btnUnlinkStore;
 
+  const logoutT = document.getElementById("i18n-pos-logout-title");
+  if (logoutT) logoutT.innerText = dict.posLogoutTitle;
+  const logoutD = document.getElementById("i18n-pos-logout-desc");
+  if (logoutD) logoutD.innerText = dict.posLogoutDesc;
+  const btnLogout = document.getElementById("i18n-btn-pos-logout");
+  if (btnLogout) btnLogout.innerText = dict.btnPosLogout;
+
   // Store Activation Modal DOM mappings
   const actModT = document.getElementById("i18n-modal-activation-title");
   if (actModT) actModT.innerText = dict.modalActivationTitle;
@@ -4115,6 +4152,9 @@ function applyLanguageToDOM() {
   if (actInpP) actInpP.placeholder = dict.activationPinPlaceholder;
   const btnActTxt = document.getElementById("i18n-btn-submit-activation-text");
   if (btnActTxt) btnActTxt.innerText = dict.btnSubmitActivation;
+  if (typeof applyActivationModalTexts === "function") {
+    applyActivationModalTexts();
+  }
 
   // Bundle Editor Modal DOM mappings
   const bndlModT = document.getElementById("i18n-bundle-modal-title");
@@ -4224,4 +4264,5 @@ applyLanguageToDOM = function () {
   const tableLabel=document.getElementById('table-editor-label');
   if (tableLabel) tableLabel.placeholder=t('tableNamePlaceholder');
   if (window.PaymentPOS && typeof PaymentPOS.translate === 'function') PaymentPOS.translate();
+  if (typeof posHistoryController !== "undefined") posHistoryController?.syncContext();
 };

@@ -24,7 +24,13 @@ const MIME_TYPES = {
 function startDistServer(t) {
   const server = http.createServer((req, res) => {
     const reqPath = new URL(req.url, 'http://127.0.0.1').pathname;
-    const rel = reqPath === '/' ? 'index.html' : reqPath === '/landing' ? 'landing.html' : reqPath.slice(1);
+    const cleanPages = {
+      '/': 'index.html',
+      '/landing': 'landing.html',
+      '/line-ordering': 'line-ordering.html',
+      '/ai-assistant': 'ai-assistant.html',
+    };
+    const rel = cleanPages[reqPath] ?? reqPath.slice(1);
     const abs = path.resolve(distDir, rel);
     if (!abs.startsWith(distDir + path.sep) && abs !== distDir) {
       res.writeHead(403).end();
@@ -91,6 +97,8 @@ test('Vite dist/ bundle coexists with legacy pages and serves POS React sandbox 
     'marketplace.html',
     'payment-result.html',
     'landing.html',
+    'ai-assistant.html',
+    'line-ordering.html',
     'landing-share-v1.jpg',
     'index.css',
     '_headers',
@@ -155,9 +163,7 @@ test('Vite dist/ bundle coexists with legacy pages and serves POS React sandbox 
   // Verify dist/orders.html and dist/index.html load local JS/CSS bundles cleanly without 404s
   await page.route('**/api/**', route => route.fulfill({ json: [] }));
   await page.route('**/bootstrap*', route => route.fulfill({ json: {} }));
-  await page.goto(`${baseUrl}/orders.html?tenant=demo&env=dev`, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => typeof switchTab === 'function' && typeof window.fetchHistoryOrders === 'function');
-  await page.evaluate(() => switchTab('history'));
+  await page.goto(`${baseUrl}/orders.html?tenant=demo&env=dev#history`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#pos-history-react-root #history-search-input');
   await page.goto(`${baseUrl}/payment-result.html?tenant_id=demo&payment_id=11111111-1111-4111-8111-111111111111`, {
     waitUntil: 'domcontentloaded'
@@ -240,6 +246,7 @@ test('Vite dist/ bundle coexists with legacy pages and serves POS React sandbox 
       const landingBrowser = await engine.launch();
       try {
         await verifyLanding(landingBrowser, baseUrl);
+        await verifyAiAssistant(landingBrowser, baseUrl);
       } finally {
         await landingBrowser.close();
       }
@@ -258,8 +265,20 @@ async function verifyLanding(browser, baseUrl) {
     if (response.url().startsWith(baseUrl) && !response.ok()) errors.push(response.url());
   });
   await page.goto(`${baseUrl}/landing`);
-  assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), 'https://blabfood.app/landing');
-  assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'), 'https://blabfood.app/landing');
+  assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), 'https://blabfood.app/');
+  assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'), 'https://blabfood.app/');
+  assert.equal(await page.locator('meta[property="og:site_name"]').getAttribute('content'), 'Blab');
+  const schema = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+  const website = schema['@graph'].find(entity => entity['@type'] === 'WebSite');
+  const organization = schema['@graph'].find(entity => entity['@type'] === 'Organization');
+  assert.equal(website.name, 'Blab');
+  assert.equal(website.url, 'https://blabfood.app/');
+  assert.equal(website.publisher['@id'], organization['@id']);
+  const logoPath = new URL(organization.logo).pathname;
+  assert.equal((await page.request.get(baseUrl + logoPath)).status(), 200);
+  const favicon = page.locator('link[rel="icon"]');
+  assert.equal(await favicon.getAttribute('sizes'), '192x192');
+  assert.equal((await page.request.get(baseUrl + await favicon.getAttribute('href'))).status(), 200);
   const shareImage = await page.locator('meta[property="og:image"]').getAttribute('content');
   assert.equal(new URL(shareImage).origin, 'https://blabfood.app');
   assert.equal((await page.request.get(baseUrl + new URL(shareImage).pathname)).status(), 200);
@@ -292,18 +311,16 @@ async function verifyLanding(browser, baseUrl) {
 
   const stage = page.locator('#iso-workflow-stage');
   await stage.scrollIntoViewIfNeeded();
-  const play = page.getByRole('button', { name: '播放動畫' });
-  await play.waitFor();
+  assert.equal(await stage.locator('.iso-toolbar button').count(), 0);
   assert.match(await stage.getAttribute('class'), /is-paused/);
   await page.locator('.workflow-step-card[data-step="2"]').click();
   await page.locator('#iso-workflow-stage[data-active-step="2"]').waitFor();
   await stage.locator('[data-badge-step="3"]').press('Enter');
   await page.locator('#iso-workflow-stage[data-active-step="3"]').waitFor();
-  await play.click();
-  await page.getByRole('button', { name: '暫停動畫' }).waitFor();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.waitForFunction(() => document.getElementById('iso-workflow-stage').dataset.activeStep !== '3', undefined, { timeout: 6500 });
-  await page.getByRole('button', { name: '暫停動畫' }).click();
-  await play.waitFor();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('#iso-workflow-stage.is-paused').waitFor();
 
   const faq = page.locator('#faq summary').first();
   await faq.focus();
@@ -313,10 +330,14 @@ async function verifyLanding(browser, baseUrl) {
   await page.locator('#sticky-contact').waitFor({ state: 'hidden' });
   assert.deepEqual(errors, [], 'Landing assets and scripts should load without errors');
 
-  await page.route('**/index.html?*', route => route.fulfill({ body: 'Menu', contentType: 'text/html' }));
+  await page.route(url => url.pathname === '/index.html', route => route.fulfill({ body: 'Menu', contentType: 'text/html' }));
   for (const query of ['tenant=demo', 'tenant_id=demo', 'liff.state=%2F%3Ftenant_id%3Ddemo']) {
     await page.goto(`${baseUrl}/landing?${query}&lang=vi#menu`);
     await page.waitForURL(`${baseUrl}/index.html?${query}&lang=vi#menu`);
+  }
+  for (const fragment of ['#tenant_id=demo', '#/menu?tenant=demo&table=12', '#mode=edit&key=opaque']) {
+    await page.goto(`${baseUrl}/landing${fragment}`);
+    await page.waitForURL(`${baseUrl}/index.html${fragment}`);
   }
   await page.close();
 
@@ -324,7 +345,75 @@ async function verifyLanding(browser, baseUrl) {
   await staticPage.goto(`${baseUrl}/landing`);
   assert.equal(await staticPage.getByRole('heading', { level: 1 }).count(), 1);
   assert.equal(await staticPage.locator('#hero-main-cta').isVisible(), true);
+  assert.equal(await staticPage.locator('header nav a[href="/line-ordering"]').isVisible(), true);
+  assert.equal(await staticPage.locator('.site-footer a[href="/line-ordering"]').count() >= 1, true);
+  assert.equal(await staticPage.locator('.site-footer a[href="/ai-assistant"]').count() >= 1, true);
   assert.equal(await staticPage.locator('#demo-fallback figure:visible').count(), 3);
   assert.equal(await staticPage.locator('#iso-workflow-stage svg.iso-illustration').isVisible(), true);
+  await staticPage.getByRole('link', { name: '了解 Blab LINE 點餐系統' }).click();
+  await staticPage.waitForURL(`${baseUrl}/line-ordering`);
+  assert.equal(await staticPage.getByRole('heading', { level: 1 }).textContent(), 'Blab LINE 點餐系統');
+  assert.equal(await staticPage.getByRole('heading', { level: 2 }).count(), 5);
+  assert.equal(await staticPage.locator('link[rel="canonical"]').getAttribute('href'), 'https://blabfood.app/line-ordering');
+  assert.equal(await staticPage.locator('script:not([type="application/ld+json"])').count(), 0);
+  const guideSchema = JSON.parse(await staticPage.locator('script[type="application/ld+json"]').textContent());
+  assert.equal(guideSchema.isPartOf['@id'], 'https://blabfood.app/#website');
+  assert.equal(guideSchema.publisher['@id'], 'https://blabfood.app/#organization');
+  assert.equal(await staticPage.getByRole('link', { name: '看點餐示範' }).getAttribute('href'), '/landing#order-demo');
+  await staticPage.close();
+}
+
+async function verifyAiAssistant(browser, baseUrl) {
+  const page = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: 'reduce',
+  });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('response', response => {
+    if (response.url().startsWith(baseUrl) && !response.ok()) errors.push(response.url());
+  });
+
+  await page.goto(`${baseUrl}/ai-assistant`, { waitUntil: 'networkidle' });
+  const canvas = page.locator('.ai-orbit-canvas');
+  await canvas.waitFor({ state: 'visible' });
+
+  for (const width of [375, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    assert.ok(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      `AI assistant overflows at ${width}px`,
+    );
+    const canvasRect = await canvas.boundingBox();
+    assert.ok(canvasRect && canvasRect.width >= width - 1 && canvasRect.height > 200, `Orbit canvas collapsed at ${width}px`);
+  }
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+  // Verify canvas actually renders non-empty graphics
+  const hasPixels = await page.evaluate(() => {
+    const el = document.querySelector('.ai-orbit-canvas');
+    if (!(el instanceof HTMLCanvasElement)) return false;
+    const ctx = el.getContext('2d');
+    if (!ctx || !el.width || !el.height) return false;
+    const data = ctx.getImageData(0, 0, el.width, el.height).data;
+    for (let i = 3; i < data.length; i += 4) {
+      if ((data[i] ?? 0) > 0) return true;
+    }
+    return false;
+  });
+  assert.equal(hasPixels, true, 'Orbit canvas must draw visible pixels');
+
+  // Demo tabs and stock confirmation remain interactive
+  await page.getByRole('tab', { name: '確認售完' }).click();
+  await page.locator('[data-stock-form] button[type="submit"]').click();
+  await page.locator('[data-stock-result]').waitFor({ state: 'visible' });
+  assert.match(await page.locator('[data-stock-result]').textContent(), /模擬完成/);
+  assert.deepEqual(errors, [], 'AI assistant assets and scripts should load without errors');
+  await page.close();
+
+  const staticPage = await browser.newPage({ javaScriptEnabled: false });
+  await staticPage.goto(`${baseUrl}/ai-assistant`);
+  assert.equal(await staticPage.getByRole('heading', { level: 1 }).count(), 1);
   await staticPage.close();
 }

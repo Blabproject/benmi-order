@@ -2,10 +2,23 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-const source = fs.readFileSync(new URL('../functions/_middleware.js', import.meta.url), 'utf8').replace('export async function', 'async function');
+import {
+  serveExploreDiscovery,
+  serveExploreHomeMarkdown,
+  buildRobotsTxt,
+  acceptsMarkdown,
+  appendVaryAccept,
+  convertHtmlResponseToMarkdown,
+} from '../frontend/apps/marketplace/explore-pages.mjs';
+const source = fs.readFileSync(new URL('../functions/_middleware.js', import.meta.url), 'utf8')
+  .replace(/^import[\s\S]*?from\s+['"][^'"]+['"];?\s*\n/m, '').replace('export async function', 'async function');
 async function dispatch(path, domain = 'legacy', method = 'GET', fail = false) {
   const assets = [], configs = [];
-  const sandbox = { URL, Request, Response, Headers, AbortSignal, fetch: async (url, options) => {
+  const sandbox = {
+    URL, Request, Response, Headers, AbortSignal,
+    serveExploreDiscovery, serveExploreHomeMarkdown, buildRobotsTxt,
+    acceptsMarkdown, appendVaryAccept, convertHtmlResponseToMarkdown,
+    fetch: async (url, options) => {
     configs.push({url, options});
     if (fail) throw new Error('D1 unavailable');
     const orderUrl = domain === 'legacy' ? 'https://benmi-order.pages.dev/?tenant_id=tenant-a' : 'https://order.blabfood.app/tenant-a';
@@ -61,4 +74,95 @@ test('tenant conflict, unavailable config, assets and POST do not redirect',asyn
     assert.equal(await r.response.text(),'next');
     assert.equal(r.configs.length,0);
   }
+});
+
+async function dispatchBrand(path, { host = 'blabfood.app', method = 'GET' } = {}) {
+  const sandbox = {
+    URL, Request, Response, Headers,
+    serveExploreDiscovery, serveExploreHomeMarkdown, buildRobotsTxt,
+    acceptsMarkdown, appendVaryAccept, convertHtmlResponseToMarkdown,
+  };
+  vm.runInNewContext(source, sandbox);
+  const assets = [];
+  const response = await sandbox.onRequest({
+    request: new Request(`https://${host}${path}`, { method }),
+    env: { ASSETS: { fetch: async request => {
+      const asset = new URL(request.url);
+      assets.push(asset.pathname + asset.search);
+      return new Response(request.method === 'HEAD' ? null : asset.pathname);
+    } } },
+    next: async () => new Response('next'),
+  });
+  return { response, assets };
+}
+
+test('brand homepage serves the landing asset and redirects its old aliases', async () => {
+  for (const host of ['blabfood.app', 'www.blabfood.app']) {
+    const home = await dispatchBrand('/?utm_source=line&gclid=ad', { host });
+    assert.equal(home.response.status, 200);
+    assert.equal(home.response.headers.get('location'), null);
+    assert.deepEqual(home.assets, ['/landing?utm_source=line&gclid=ad']);
+    for (const path of ['/landing', '/landing/', '/landing.html']) {
+      const alias = await dispatchBrand(`${path}?utm_source=line`, { host });
+      assert.equal(alias.response.status, 308);
+      assert.equal(alias.response.headers.get('location'), `https://${host}/?utm_source=line`);
+    }
+  }
+  const head = await dispatchBrand('/', { method: 'HEAD' });
+  assert.equal(head.response.status, 200);
+  assert.equal(await head.response.text(), '');
+  assert.deepEqual(head.assets, ['/landing']);
+});
+
+test('brand routing defers checkout and callbacks to existing routes', async () => {
+  for (const path of [
+    '/?tenant_id=benmi&utm_source=line', '/?code=opaque&state=opaque', '/?liff.state=opaque',
+    '/?future_order_param=opaque', '/index.html?tenant=benmi', '/landing?tenant=benmi',
+    '/payment-result', '/staff-order',
+  ]) {
+    assert.equal(await (await dispatchBrand(path)).response.text(), 'next', path);
+  }
+  const fragmentDestination = await dispatchBrand('/index.html');
+  assert.deepEqual(fragmentDestination.assets, ['/']);
+  assert.equal(await fragmentDestination.response.text(), '/');
+  assert.equal(await (await dispatchBrand('/', { host: 'benmi-order.pages.dev' })).response.text(), 'next');
+  assert.equal(await (await dispatchBrand('/landing', { method: 'POST' })).response.text(), 'next');
+});
+
+test('brand discovery serves text and XML with the canonical homepage URL', async () => {
+  for (const host of ['blabfood.app', 'www.blabfood.app']) {
+    const { response: robots } = await dispatchBrand('/robots.txt', { host });
+    assert.equal(robots.status, 200);
+    assert.match(robots.headers.get('content-type'), /^text\/plain/);
+    assert.equal(robots.headers.get('cache-control'), 'public, max-age=0, must-revalidate');
+    assert.equal(
+      await robots.text(),
+      'User-agent: *\nContent-Signal: ai-train=yes, search=yes, ai-input=yes\nAllow: /\nSitemap: https://blabfood.app/sitemap.xml\n',
+    );
+  }
+  const { response: robotsHead } = await dispatchBrand('/robots.txt', { method: 'HEAD' });
+  assert.equal(robotsHead.status, 200);
+  assert.match(robotsHead.headers.get('content-type'), /^text\/plain/);
+  assert.equal(await robotsHead.text(), '');
+
+  const { response: sitemap } = await dispatchBrand('/sitemap.xml');
+  assert.equal(sitemap.status, 200);
+  assert.match(sitemap.headers.get('content-type'), /^application\/xml/);
+  assert.deepEqual((await sitemap.text()).match(/<loc>[^<]+<\/loc>/g), [
+    '<loc>https://blabfood.app/</loc>',
+    '<loc>https://blabfood.app/line-ordering</loc>',
+    '<loc>https://blabfood.app/ai-assistant</loc>',
+  ]);
+  const { response: head } = await dispatchBrand('/sitemap.xml', { method: 'HEAD' });
+  assert.equal(head.headers.get('content-type'), sitemap.headers.get('content-type'));
+  assert.equal(await head.text(), '');
+});
+
+test('product guide aliases redirect permanently and retain campaign parameters', async () => {
+  for (const path of ['/line-ordering.html', '/line-ordering/']) {
+    const { response } = await dispatchBrand(`${path}?utm_source=line`);
+    assert.equal(response.status, 308);
+    assert.equal(response.headers.get('location'), 'https://blabfood.app/line-ordering?utm_source=line');
+  }
+  assert.equal(await (await dispatchBrand('/line-ordering.html', { host: 'benmi-order.pages.dev' })).response.text(), 'next');
 });

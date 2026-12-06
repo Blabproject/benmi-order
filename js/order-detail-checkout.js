@@ -2,7 +2,11 @@
 var DetailCheckout = (function () {
   const enabled = () => typeof bootstrapData !== 'undefined' && bootstrapData?.orderDetailVersion === 1;
   const storageKey = () => `order_detail_pending:${typeof getTenantIdFromUrl === 'function' ? getTenantIdFromUrl() : ''}`;
+  const createDetailUuid = () => (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
+    ? crypto.randomUUID()
+    : `ord_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
   let pending = null;
+  let pendingDelivery = null;
   let context = null;
   const sources = new Map();
   function selections() {
@@ -52,10 +56,17 @@ var DetailCheckout = (function () {
     const fingerprint = JSON.stringify({ key, items: modern.items, groups: modern.orderSelections, note: modern.note,
       total: modern.appended_total ?? modern.new_total ?? modern.total, revision: modern.expectedDetailRevision,
       target: modern.targetRound, dining: modern.dining_option, table: modern.table_number,
-      channel: modern.channel_id || modern.channel_code, shift: modern.shift_id });
-    try { pending ||= JSON.parse(sessionStorage.getItem(storageKey()) || 'null'); } catch (_) {}
+      channel: modern.channel_id || modern.channel_code, shift: modern.shift_id, delivery: modern.delivery_details,
+      deliveryTime: modern.delivery_details ? modern.time : undefined });
+    if (modern.delivery_details) {
+      if (pendingDelivery?.fingerprint === fingerprint) return pendingDelivery.payload;
+      modern.operationId = modern.uuid = createDetailUuid();
+      pendingDelivery = { fingerprint, payload: modern };
+      return modern;
+    }
+    try { if (!pending) pending = JSON.parse(sessionStorage.getItem(storageKey()) || 'null'); } catch (_) {}
     if (pending?.fingerprint === fingerprint) return pending.payload;
-    modern.operationId = crypto.randomUUID();
+    modern.operationId = createDetailUuid();
     if (!key) modern.uuid = modern.operationId;
     pending = { fingerprint, payload: modern };
     try { sessionStorage.setItem(storageKey(), JSON.stringify(pending)); } catch (_) {}

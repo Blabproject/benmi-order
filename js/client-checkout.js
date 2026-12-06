@@ -33,7 +33,7 @@ const _CO_VI_FALLBACKS = {
     alert_select_required_item: 'Vui lòng chọn "{mod}" cho {item} (Phần {n}).',
     threshold_subtotal_min_alert: '{title}: Tổng tiền món phải đạt tối thiểu ${min}. Vui lòng điều chỉnh giỏ hàng.',
     alert_max_per_order: '"{item}" giới hạn {max} phần/đơn (đang chọn {qty}).',
-    alert_enter_table: 'Vui lòng nhập số bàn để nhân viên phục vụ!',
+    alert_select_table: 'Vui lòng chọn bàn để nhân viên phục vụ!',
     confirm_closed_title: 'Quán đang ngoài giờ mở cửa',
     confirm_closed_dinein: 'Quán mở lại vào <b>{day} {time}</b>.<br>Bạn có chắc muốn đặt trước đơn ăn tại bàn ngay bây giờ?',
     confirm_closed_pickup: 'Quán mở lại vào <b>{day} {time}</b>.<br>Bạn có chắc muốn đặt trước đơn ngay bây giờ?',
@@ -235,28 +235,41 @@ async function getLiffDeliveryDiagnostic() {
     const contextType = context?.type || null;
     return {
         permissionState, isInClient, contextType,
+        lineUserId: isInClient && /^U[0-9a-f]{32}$/i.test(context?.userId) ? context.userId : null,
         deliveryMode: !isInClient || ['prompt', 'unavailable'].includes(permissionState)
             || ['none', 'external'].includes(contextType) ? 'push' : 'reply'
     };
 }
 
+function createCheckoutTimeoutSignal(timeoutMs) {
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+        return { signal: AbortSignal.timeout(timeoutMs), clear: () => {} };
+    }
+    if (typeof AbortController === 'undefined') {
+        return { signal: undefined, clear: () => {} };
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    return { signal: controller.signal, clear: () => clearTimeout(timer) };
+}
+
 async function requestOrderConfirmationPush(notification, tenantId) {
     if (!notification?.id || !notification?.token) return;
+    const timeout = createCheckoutTimeoutSignal(6000);
     try {
-        const timeoutSignal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
-            ? AbortSignal.timeout(6000)
-            : undefined;
         const response = await fetch(`${WORKER_BASE}/api/line/order-receipt/push?tenant_id=${encodeURIComponent(tenantId)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-Tenant-ID': tenantId },
             body: JSON.stringify({ id: notification.id, token: notification.token }),
             keepalive: true,
-            signal: timeoutSignal
+            signal: timeout.signal
         });
         if (!response.ok) throw new Error(`Receipt fallback HTTP ${response.status}`);
     } catch (error) {
         // The committed backend receipt remains pending for scheduled delivery.
         console.error('[LINE] Receipt fallback request failed', { receiptId: notification.id, message: String(error?.message || error) });
+    } finally {
+        timeout.clear();
     }
 }
 
@@ -265,7 +278,7 @@ async function sendOrderConfirmation(messages, context, notification, diagnostic
         await requestOrderConfirmationPush(notification, context.tenantId);
         return;
     }
-    const trackedMessages = notification?.id ? messages.map(message => message.type === 'text'
+    const trackedMessages = notification?.id && context.flow !== 'create' ? messages.map(message => message.type === 'text'
         ? { ...message, text: `${message.text}\n確認參考：${notification.id}` } : message) : messages;
     if (notification?.id && trackedMessages.some(message => message.type === 'text' && message.text.length > 5000)) {
         await requestOrderConfirmationPush(notification, context.tenantId);
@@ -468,15 +481,6 @@ function initAppendModeIfPresent() {
         const checkoutToggleGroup = document.getElementById('checkout-dining-option-group');
         if (checkoutToggleGroup) checkoutToggleGroup.style.display = 'none';
 
-        // Hide table number input in append mode (table is already bound to parent order)
-        const tableGroup = document.getElementById('dinein-table-input-group');
-        if (tableGroup) tableGroup.style.display = 'none';
-
-        const tableInput = document.getElementById('dinein-table-number');
-        if (tableInput && paramTableNumber) {
-            tableInput.value = paramTableNumber;
-        }
-
         // Update submit button text
         const submitBtn = document.getElementById('btn-submit');
         if (submitBtn) {
@@ -508,11 +512,6 @@ function clearTableQrModeState({ clearUiLocks = true } = {}) {
     }
 
     if (clearUiLocks) {
-        const tableInput = document.getElementById('dinein-table-number');
-        if (tableInput) {
-            if (tableInput.readOnly) tableInput.value = '';
-            tableInput.readOnly = false;
-        }
         const toggleWrapper = document.getElementById('dining-option-wrapper');
         if (toggleWrapper) toggleWrapper.style.display = '';
         const checkoutToggleGroup = document.getElementById('checkout-dining-option-group');
@@ -534,11 +533,6 @@ async function initTableQrModeIfPresent() {
     if (!paramTable) {
         if (hasExplicitQrChannel) {
             clearTableQrModeState({ clearUiLocks: false });
-            const tableInput = document.getElementById('dinein-table-number');
-            if (tableInput) {
-                if (tableInput.readOnly) tableInput.value = '';
-                tableInput.readOnly = false;
-            }
         }
         return;
     }
@@ -558,11 +552,11 @@ async function initTableQrModeIfPresent() {
     const checkoutToggleGroup = document.getElementById('checkout-dining-option-group');
     if (checkoutToggleGroup) checkoutToggleGroup.style.display = 'none';
 
-    // Lock table input
-    const tableInput = document.getElementById('dinein-table-number');
-    if (tableInput) {
-        tableInput.value = paramTable;
-        tableInput.readOnly = true;
+    const tableBanner = document.getElementById('table-order-banner');
+    if (tableBanner && !window.isAppendMode) {
+        tableBanner.style.display = 'flex';
+        const labelEl = document.getElementById('table-order-banner-label');
+        if (labelEl) labelEl.innerText = paramTable;
     }
 
     // Always verify table status when ?table= is explicitly present so deactivated tables cannot remain locked in append mode.
@@ -642,18 +636,13 @@ async function initTableQrModeIfPresent() {
                     const keyEl = document.getElementById('append-mode-key');
                     if (keyEl) keyEl.innerText = OrderCode.format(window.parentOrderDisplayKey);
                 }
-                const tableBanner = document.getElementById('table-order-banner');
                 if (tableBanner) tableBanner.style.display = 'none';
-
-                const tableGroup = document.getElementById('dinein-table-input-group');
-                if (tableGroup) tableGroup.style.display = 'none';
 
                 const submitBtn = document.getElementById('btn-submit');
                 if (submitBtn) submitBtn.innerText = _coT('btn_submit_append', null, '確認加點');
             } else {
                 // Table has no active order -> fresh table order!
                 window.isAppendMode = false;
-                const tableBanner = document.getElementById('table-order-banner');
                 if (tableBanner) {
                     tableBanner.style.display = 'flex';
                     const labelEl = document.getElementById('table-order-banner-label');
@@ -690,20 +679,6 @@ function cancelAppendMode() {
             tableBanner.style.display = 'flex';
             const labelEl = document.getElementById('table-order-banner-label');
             if (labelEl) labelEl.innerText = window.currentTableNumber;
-        }
-    } else {
-        // Khôi phục ô nhập số bàn
-        const tableGroup = document.getElementById('dinein-table-input-group');
-        if (tableGroup && window.currentDiningOption === 'dine_in') {
-            tableGroup.style.display = 'block';
-        }
-        const tableInput = document.getElementById('dinein-table-number');
-        if (tableInput) {
-            tableInput.value = '';
-            tableInput.readOnly = false;
-            tableInput.style.backgroundColor = '#fff';
-            tableInput.style.color = '#1e1b4b';
-            tableInput.style.cursor = 'text';
         }
     }
 
@@ -982,6 +957,7 @@ async function initEditOrderModeIfPresent() {
 // PICKUP TIME PICKER (BOTTOM SHEET / TIME SLOTS - MOBILE FIRST)
 // ============================================================
 var pickupTimePickerState = {
+    forDelivery: false,
     selectedDate: '',        // 'YYYY-MM-DD'
     selectedTime: '',        // 'HH:mm'
     selectedType: 'asap',    // 'asap' | 'slot'
@@ -992,13 +968,18 @@ var pickupTimePickerState = {
     asapTime: ''             // Calculated ASAP time string
 };
 
+function getResolvedClientStoreStatus(cfg = storeConfig) {
+    if (!cfg) return 'open';
+    if (typeof resolveStoreStatus === 'function') return resolveStoreStatus(cfg);
+    return cfg.storeStatus || 'open';
+}
+
 function getActiveStoreConfig() {
     const cfg = (typeof storeConfig !== 'undefined' && storeConfig) ? storeConfig : (typeof window !== 'undefined' && window.storeConfig ? window.storeConfig : null);
-    if (cfg && typeof cfg.storeStatus === 'string' && cfg.storeStatus.startsWith('closed:')) {
-        const closedDate = cfg.storeStatus.slice(7).trim();
-        const twNow = (typeof getTaiwanDate === 'function') ? getTaiwanDate() : new Date();
-        const todayStr = (typeof formatTaiwanDateTime === 'function') ? formatTaiwanDateTime(twNow).dateStr : twNow.toISOString().slice(0, 10);
-        cfg.storeStatus = (closedDate && todayStr > closedDate) ? 'open' : 'closed';
+    if (!cfg) return null;
+    const resolved = getResolvedClientStoreStatus(cfg);
+    if (resolved && resolved !== cfg.storeStatus) {
+        return { ...cfg, storeStatus: resolved };
     }
     return cfg;
 }
@@ -1025,13 +1006,7 @@ function parseShiftMinutes(shift) {
 
 function getStoreOperatingShifts(dateObj) {
     const cfg = getActiveStoreConfig();
-    let status = cfg?.storeStatus;
-    if (typeof status === 'string' && status.startsWith('closed:')) {
-        const closedDate = status.slice(7).trim();
-        const twNow = (typeof getTaiwanDate === 'function') ? getTaiwanDate() : new Date();
-        const todayStr = (typeof formatTaiwanDateTime === 'function') ? formatTaiwanDateTime(twNow).dateStr : twNow.toISOString().slice(0, 10);
-        status = (closedDate && todayStr > closedDate) ? 'open' : 'closed';
-    }
+    const status = getResolvedClientStoreStatus(cfg);
     if (status === 'paused') return [];
     if (status === 'closed') {
         const twNow = (typeof getTaiwanDate === 'function') ? getTaiwanDate() : new Date();
@@ -1066,6 +1041,7 @@ function getStoreOperatingShifts(dateObj) {
 }
 
 function calcAsapPickupTime(twNow) {
+    if (window.currentDiningOption === 'delivery') return null;
     const cfg = getActiveStoreConfig();
     const isBusy = (cfg && cfg.storeStatus === 'busy');
     const prepMinutes = (cfg && typeof cfg.prepTimeMinutes === 'number')
@@ -1154,7 +1130,7 @@ function generatePickupSlots(dateStr) {
         : (cfg && cfg.prepTimeMinutes !== undefined ? Number(cfg.prepTimeMinutes) : 5);
     const bufferMin = isBusy ? Math.max(prepMinutes, 60) : prepMinutes;
     const nowMin = twNow.getHours() * 60 + twNow.getMinutes();
-    const minAllowedMin = nowMin + bufferMin;
+    const minAllowedMin = nowMin + (window.currentDiningOption === 'delivery' ? Math.max(1, bufferMin) : bufferMin);
 
     const slots = [];
     const seen = new Set();
@@ -1205,10 +1181,13 @@ function syncPickupTimeDisplay() {
 
     const dateVal = dateEl ? dateEl.value : '';
     const timeVal = timeEl ? timeEl.value : '';
+    const isDelivery = window.currentDiningOption === 'delivery';
 
     if (!dateVal || !timeVal) {
-        primaryLabel.textContent = _coT('pickup_select_prompt_primary', null, '請選擇預計取餐時間');
-        secondaryLabel.textContent = _coT('pickup_select_prompt_secondary', null, '點擊選擇取餐日期與時段');
+        primaryLabel.textContent = isDelivery ? _coT('delivery_time_select', null, '選擇外送時間')
+            : _coT('pickup_select_prompt_primary', null, '請選擇預計取餐時間');
+        secondaryLabel.textContent = isDelivery ? _coT('delivery_time_hint', null, '點擊選擇外送日期與時段')
+            : _coT('pickup_select_prompt_secondary', null, '點擊選擇取餐日期與時段');
         return;
     }
 
@@ -1232,7 +1211,7 @@ function syncPickupTimeDisplay() {
         dayLabel = `${daysName[dObj.getDay()]} (${dateFormatted})`;
     }
 
-    if (pickupTimePickerState.selectedType === 'asap' && dateVal === todayStr) {
+    if (!isDelivery && pickupTimePickerState.selectedType === 'asap' && dateVal === todayStr) {
         const cfg = getActiveStoreConfig();
         const prepMin = (cfg && typeof cfg.prepTimeMinutes === 'number')
             ? cfg.prepTimeMinutes
@@ -1242,7 +1221,8 @@ function syncPickupTimeDisplay() {
             ? _coT('pickup_asap_sec_prep', { day: dayLabel, min: prepMin }, `${dayLabel} · 備餐約 ${prepMin} 分鐘`)
             : _coT('pickup_asap_sec_now', { day: dayLabel }, `${dayLabel} · 店家即刻備餐`);
     } else {
-        primaryLabel.textContent = _coT('pickup_slot_primary', { time: timeVal }, `${timeVal} 取餐`);
+        primaryLabel.textContent = isDelivery ? _coT('delivery_slot_primary', { time: timeVal }, `${timeVal} 外送`)
+            : _coT('pickup_slot_primary', { time: timeVal }, `${timeVal} 取餐`);
         secondaryLabel.textContent = _coT('pickup_slot_sec', { day: dayLabel }, `${dayLabel} · 預約時段`);
     }
 }
@@ -1297,7 +1277,8 @@ function initPickupTimePicker() {
     const dateEl = document.getElementById('pickup-date');
     const timeEl = document.getElementById('pickup-time');
 
-    const avail = findFirstAvailableDate();
+    const isDelivery = window.currentDiningOption === 'delivery';
+    const avail = isDelivery !== pickupTimePickerState.forDelivery ? resetPickupTimeToDefault() : findFirstAvailableDate();
 
     if (dateEl) {
         dateEl.min = todayStr;
@@ -1313,8 +1294,12 @@ function initPickupTimePicker() {
     const asap = isToday ? calcAsapPickupTime(twNow) : null;
     const slots = generatePickupSlots(curDate);
 
-    // Default state: ASAP is usable and pre-selected!
-    if (!timeEl || !timeEl.value || timeEl.value === '' || (!isToday && !slots.includes(timeEl.value))) {
+    if (isDelivery) {
+        const slot = slots.includes(timeEl?.value) ? timeEl.value : (slots[0] || '');
+        if (timeEl) timeEl.value = slot;
+        pickupTimePickerState.selectedTime = slot;
+        pickupTimePickerState.selectedType = 'slot';
+    } else if (!timeEl || !timeEl.value || (!isToday && !slots.includes(timeEl.value))) {
         if (timeEl) timeEl.value = avail.defaultTime;
         pickupTimePickerState.selectedTime = avail.defaultTime;
         pickupTimePickerState.selectedType = avail.defaultType;
@@ -1385,6 +1370,7 @@ function resetPickupTimeToDefault() {
     const avail = findFirstAvailableDate();
 
     window.isPickupTimeManuallyChanged = false;
+    pickupTimePickerState.forDelivery = window.currentDiningOption === 'delivery';
     if (dateEl) {
         const twNow = (typeof getTaiwanDate === 'function') ? getTaiwanDate() : new Date();
         const todayStr = (typeof formatTaiwanDateTime === 'function') ? formatTaiwanDateTime(twNow).dateStr : twNow.toISOString().slice(0, 10);
@@ -1456,6 +1442,17 @@ window.refreshPickupTimeIfStale = refreshPickupTimeIfStale;
 function openPickupTimeModal() {
     const modal = document.getElementById('pickup-time-modal');
     if (!modal) return;
+    const isDelivery = window.currentDiningOption === 'delivery';
+    const modalTitle = document.getElementById('pickup-time-modal-title');
+    const slotsTitle = document.getElementById('pickup-slots-title');
+    if (modalTitle) {
+        modalTitle.dataset.i18n = isDelivery ? 'delivery_time_select' : 'pickup_modal_title';
+        modalTitle.textContent = _coT(modalTitle.dataset.i18n, null, isDelivery ? '選擇外送時間' : '選擇取餐時間');
+    }
+    if (slotsTitle) {
+        slotsTitle.dataset.i18n = isDelivery ? 'delivery_slots_title' : 'pickup_slots_title';
+        slotsTitle.textContent = _coT(slotsTitle.dataset.i18n, null, isDelivery ? '可預約時段' : '或選擇指定時間');
+    }
 
     const twNow = (typeof getTaiwanDate === 'function') ? getTaiwanDate() : new Date();
     const todayStr = (typeof formatTaiwanDateTime === 'function') ? formatTaiwanDateTime(twNow).dateStr : twNow.toISOString().slice(0, 10);
@@ -1480,14 +1477,15 @@ function openPickupTimeModal() {
     const activeSlots = isCurDateFallback ? generatePickupSlots(curDate) : curSlots;
     const activeAsap = isNowToday ? calcAsapPickupTime(twNow) : null;
 
-    if (!curTime || isCurDateFallback || (!isNowToday && !activeSlots.includes(curTime))) {
+    if (!curTime || isCurDateFallback || ((isDelivery || !isNowToday) && !activeSlots.includes(curTime))) {
         curTime = isNowToday && activeAsap ? activeAsap.timeStr : (activeSlots.length > 0 ? activeSlots[0] : avail.defaultTime);
     }
 
     pickupTimePickerState.activeTabDate = curDate;
     pickupTimePickerState.tempDate = curDate;
     pickupTimePickerState.tempTime = curTime;
-    pickupTimePickerState.tempType = (isNowToday && activeAsap && curTime === activeAsap.timeStr) ? 'asap' : (pickupTimePickerState.selectedType || 'slot');
+    pickupTimePickerState.tempType = (isNowToday && activeAsap && curTime === activeAsap.timeStr) ? 'asap'
+        : isDelivery ? 'slot' : (pickupTimePickerState.selectedType || 'slot');
 
     renderPickupDateTabs();
     renderPickupModalBodyForDate(curDate);
@@ -1861,7 +1859,7 @@ function isCheckoutSectionVisible() {
 
 // 2. Cập nhật trạng thái chữ trên nút cố định ở chân trang
 function updateFooterButtonState() {
-    if (!window.isSubmitting && ['paused', 'closed'].includes(getActiveStoreConfig()?.storeStatus) && !window.LinePayCheckout?.blocked()) {
+    if (!window.isSubmitting && ['paused', 'closed'].includes(getResolvedClientStoreStatus(getActiveStoreConfig())) && !window.LinePayCheckout?.blocked()) {
         setAllSubmitButtonsState(true, _coT('btn_store_paused', null, '店家目前暫停接單'));
         return;
     }
@@ -1889,7 +1887,7 @@ function updateFooterButtonState() {
 
     if (window.isEditOrderMode) {
         const hasItems = window.editOrderContextLoaded && hasAvailableCartItems();
-        const isPaused = typeof storeConfig !== 'undefined' && ['paused', 'closed'].includes(storeConfig?.storeStatus);
+        const isPaused = typeof storeConfig !== 'undefined' && ['paused', 'closed'].includes(getResolvedClientStoreStatus(storeConfig));
         const deskBtn = document.getElementById('btn-desktop-submit');
         if (!hasItems || isPaused) {
             const label = isPaused
@@ -2316,15 +2314,10 @@ function resolveOptionDisplayName(val) {
 }
 
 // 8.1 Định dạng nội dung tin nhắn đơn hàng
-function formatOrderTextMessage(orderNum, dateInput, timeInput, currentTotal, mainNote, canonical = false, displayKey = orderNum) {
+function formatOrderTextMessage(orderNum, dateInput, timeInput, currentTotal, mainNote, canonical = false) {
     const zhNumbers = ['第一份', '第二份', '第三份', '第四份', '第五份', '第六份', '第七份', '第八份', '第九份', '第十份'];
-    // Legacy LINE readers use 訂單編號 as the lookup key. Keep it exact;
-    // the separate receipt label is presentation-only, including UUID-key orders.
-    let msg = `訂單編號：${orderNum}\n\n`;
-    if (!canonical) {
-        const displayCode = OrderCode.format(displayKey);
-        if (displayCode && displayCode !== orderNum) msg = `取餐號碼：${displayCode}\n` + msg;
-    }
+    // The legacy submission protocol still needs the original reference.
+    let msg = canonical ? `訂單編號：${orderNum}\n\n` : `取餐號碼：${OrderCode.format(orderNum)}\n\n`;
 
     const globalFlavor = formatGlobalCustomizationsText();
     if (globalFlavor) {
@@ -2446,10 +2439,9 @@ function formatOrderTextMessage(orderNum, dateInput, timeInput, currentTotal, ma
     msg += itemLines.join(presentation ? '\n\n' : '\n') + '\n\n';
 
     const isDineIn = (window.currentDiningOption === 'dine_in');
-    const tableInput = document.getElementById('dinein-table-number');
-    const tableNumber = (isDineIn && tableInput) ? tableInput.value.trim() : '';
+    const tableNumber = getCheckoutTableNumber();
 
-    const diningLabel = isDineIn ? (tableNumber ? `內用 (桌號：${tableNumber})` : '內用') : '外帶';
+    const diningLabel = isDineIn ? (tableNumber ? `內用 (桌號：${tableNumber})` : '內用') : window.currentDiningOption === 'delivery' ? '外送' : '外帶';
     msg += `📍 用餐方式：${diningLabel}\n\n`;
 
     if (isDineIn) {
@@ -2458,8 +2450,8 @@ function formatOrderTextMessage(orderNum, dateInput, timeInput, currentTotal, ma
             msg += `\n🪑 用餐桌號：${tableNumber}`;
         }
     } else {
-        const isScheduledEnabled = !(storeConfig && storeConfig.allowScheduledPickup === false);
-        const timeLabel = isScheduledEnabled ? '取餐時間' : '訂餐時間';
+        const timeLabel = window.currentDiningOption === 'delivery' ? '外送時間'
+            : storeConfig?.allowScheduledPickup === false ? '訂餐時間' : '取餐時間';
         msg += `🕒 ${timeLabel}：${dateInput} ${timeInput}`;
     }
     if (mainNote) msg += `\n📝 總備註：${mainNote}`;
@@ -2777,6 +2769,47 @@ function isPickupTimeValid(dateTime) {
 }
 
 // 9. Thực thi gửi đơn hàng với Timeout 8s & Bảo vệ nút bấm
+function readCheckoutDeliveryDetails() {
+    const fields = [...document.querySelectorAll('#checkout-delivery-details [name]')];
+    if (fields.length !== 4) return null;
+    const details = {};
+    for (const field of fields) {
+        if (!field.oninput) field.oninput = () => {
+            field.setCustomValidity('');
+            field.removeAttribute('aria-invalid');
+        };
+        const value = field.value.trim();
+        const invalidPhone = field.name === 'phone' && value &&
+            (!/^[+() .0-9-]+$/.test(value) || !/^\d{7,20}$/.test(value.replace(/\D/g, '')));
+        const error = invalidPhone ? ct('delivery_invalid_phone') : field.required && !value ? ct('delivery_required') : '';
+        field.setCustomValidity(error);
+        field.setAttribute('aria-invalid', String(Boolean(error)));
+        if (!field.reportValidity()) return null;
+        if (value) details[field.name] = value;
+    }
+    return details;
+}
+
+function getCheckoutTableNumber() {
+    if (window.isAppendMode) return window.appendTableNumber || window.currentTableNumber || '';
+    if (window.currentDiningOption !== 'dine_in') return '';
+    if (window.currentTableNumber) return window.currentTableNumber;
+    const picker = document.getElementById('dinein-table-number');
+    return picker && !picker.disabled ? picker.value : '';
+}
+
+function validateDineInTableSelection() {
+    const picker = document.getElementById('dinein-table-number');
+    if (window.currentDiningOption !== 'dine_in' || window.isAppendMode || window.isEditOrderMode ||
+        window.currentTableNumber || !picker?.required || picker.disabled || picker.value) return true;
+    picker.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    picker.focus();
+    picker.classList.add('attention-pulse');
+    setTimeout(() => picker.classList.remove('attention-pulse'), 1500);
+    customAlert(_coT('alert_select_table', null, '請選擇您的用餐桌號，方便門市人員為您送餐！'));
+    return false;
+}
+
 async function submitOrder() {
     if (window.isStaffOrderMode) return StaffOrder.submit();
     if(window.LinePayCheckout?.blocked()){LinePayCheckout.manage();return;}
@@ -2785,13 +2818,15 @@ async function submitOrder() {
         return;
     }
 
-    if (storeConfig && ['paused', 'closed'].includes(storeConfig.storeStatus)) {
+    if (storeConfig && ['paused', 'closed'].includes(getResolvedClientStoreStatus(storeConfig))) {
         return customAlert(_coT('alert_store_paused', null, '店家目前暫停接單中，暫時無法下單，敬請見諒！'));
     }
 
     const hasItem = Object.values(cart || {}).some(q => q > 0);
     if (!hasItem) return customAlert(_coT('alert_cart_empty', null, '請先選擇餐點品項加入購物車'));
     if (!hasAvailableCartItems()) return customAlert(_coT('alert_cart_all_oos', null, '購物車內餐點已全數售完，請重新挑選其他餐點'));
+
+    if (window.currentDiningOption === 'delivery' && !readCheckoutDeliveryDetails()) return;
 
     // Validate Required Global Customizations (Type 3)
     if (typeof bootstrapData !== 'undefined' && bootstrapData && Array.isArray(bootstrapData.customizations)) {
@@ -2894,7 +2929,7 @@ async function submitOrder() {
 
     const twNow = getTaiwanDate();
     const isDineIn = (window.currentDiningOption === 'dine_in');
-    const isScheduledEnabled = !(storeConfig && storeConfig.allowScheduledPickup === false);
+    const isScheduledEnabled = isScheduledCheckoutEnabled();
     let dateInput = "";
     let timeInput = "";
 
@@ -2914,20 +2949,7 @@ async function submitOrder() {
     };
 
     if (isDineIn) {
-        const requiresTable = !window.isAppendMode && (!storeConfig || !storeConfig.dineInTableMode || storeConfig.dineInTableMode === 'required');
-        if (requiresTable) {
-            const tableInput = document.getElementById('dinein-table-number');
-            const tableNumber = tableInput ? tableInput.value.trim() : '';
-            if (!tableNumber) {
-                if (tableInput) {
-                    tableInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    tableInput.focus();
-                    tableInput.classList.add('attention-pulse');
-                    setTimeout(() => tableInput.classList.remove('attention-pulse'), 1500);
-                }
-                return customAlert(_coT('alert_enter_table', null, '請填寫您的用餐桌號，方便門市人員為您送餐！'));
-            }
-        }
+        if (!validateDineInTableSelection()) return;
 
         const { dateStr, timeStr } = formatTaiwanDateTime(twNow);
         dateInput = dateStr;
@@ -2967,6 +2989,10 @@ async function submitOrder() {
         if (!dateInput || !timeInput) {
             highlightMissingPickupTime();
             return;
+        }
+        if (window.currentDiningOption === 'delivery' &&
+            (dateInput < todayStr || !generatePickupSlots(dateInput).includes(timeInput))) {
+            return customAlert(_coT('delivery_invalid_time', null, '請重新選擇可預約的外送時段。'), highlightMissingPickupTime);
         }
 
         const [pYear, pMonth, pDay] = dateInput.split('-').map(Number);
@@ -3060,13 +3086,16 @@ async function validateCartStockBeforeSubmit() {
     const tenantId = getTenantIdFromUrl();
     try {
         console.log(`[Validation] Fetching fresh bootstrap data for tenant: ${tenantId}...`);
-        const fetchSignal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
-            ? AbortSignal.timeout(5000)
-            : undefined;
-        const res = await fetch(`${WORKER_BASE}/api/tenant/bootstrap?tenant_id=${tenantId}`, {
-            cache: 'no-cache',
-            signal: fetchSignal
-        });
+        const timeout = createCheckoutTimeoutSignal(5000);
+        let res;
+        try {
+            res = await fetch(`${WORKER_BASE}/api/tenant/bootstrap?tenant_id=${tenantId}`, {
+                cache: 'no-cache',
+                signal: timeout.signal
+            });
+        } finally {
+            timeout.clear();
+        }
         if (!res.ok) {
             console.warn(`[Validation] Bootstrap fetch returned status ${res.status}`);
             return { valid: false, unavailable: true, outOfStockItems: [], paused: false };
@@ -3079,7 +3108,14 @@ async function validateCartStockBeforeSubmit() {
         }
         bootstrapData = freshData;
         window.bootstrapData = freshData;
-        if (storeConfig && freshData.tenant) storeConfig.storeStatus = freshData.tenant.storeStatus;
+        if (typeof syncCustomerDineInTablePicker === 'function') syncCustomerDineInTablePicker();
+        if (storeConfig && freshData.tenant) {
+            storeConfig.rawStoreStatus = freshData.tenant.rawStoreStatus || freshData.tenant.storeStatus;
+            storeConfig.storeStatus = freshData.tenant.storeStatus;
+            if (freshData.tenant.autoOpenBeforeMinutes !== undefined) {
+                storeConfig.autoOpenBeforeMinutes = Number(freshData.tenant.autoOpenBeforeMinutes);
+            }
+        }
         if (typeof buildModifierPriceMap === 'function') buildModifierPriceMap(freshData);
         if (typeof reconcileCartOptions === 'function') reconcileCartOptions(freshData);
         try {
@@ -3087,7 +3123,7 @@ async function validateCartStockBeforeSubmit() {
         } catch(e) {}
 
         // 1. Kiểm tra trạng thái tạm ngưng nhận đơn của quán
-        if (freshData.tenant && ['paused', 'closed'].includes(freshData.tenant.storeStatus)) {
+        if (freshData.tenant && ['paused', 'closed'].includes(getResolvedClientStoreStatus(storeConfig || freshData.tenant))) {
             try { if (typeof checkStoreStatus === 'function') checkStoreStatus(); } catch(e) {}
             return { valid: false, outOfStockItems: [], paused: true };
         }
@@ -3169,6 +3205,9 @@ async function validateCartStockBeforeSubmit() {
 
 // 10. Hàm nội bộ thực thi POST dữ liệu
 async function doSubmitOrderExecution(dateInput, timeInput) {
+    const isDelivery = window.currentDiningOption === 'delivery';
+    const deliveryDetails = isDelivery ? readCheckoutDeliveryDetails() : null;
+    if (isDelivery && !deliveryDetails) return;
     if (window.LinePayCheckout && LinePayCheckout.blocked()) { LinePayCheckout.manage(); return; }
     if (window.LinePayCheckout && LinePayCheckout.selected() && (window.isEditOrderMode || window.isAppendOrderMode)) {
         customAlert(_coT('alert_linepay_new_takeaway_only', null, 'LINE Pay 僅支援新的外帶訂單。')); return;
@@ -3350,15 +3389,17 @@ async function doSubmitOrderExecution(dateInput, timeInput) {
         }
 
         const currentTotal = typeof updateTotal === 'function' ? updateTotal() : 0;
+        if (isDelivery !== (window.currentDiningOption === 'delivery')) {
+            return customAlert(ct('delivery_unavailable'));
+        }
         const isDineIn = (window.currentDiningOption === 'dine_in');
-        const diningOption = isDineIn ? 'dine_in' : 'takeaway';
-        const tableInput = document.getElementById('dinein-table-number');
-        const tableNumber = (isDineIn && tableInput) ? tableInput.value.trim() : '';
+        const diningOption = isDelivery ? 'delivery' : isDineIn ? 'dine_in' : 'takeaway';
+        if (!validateDineInTableSelection()) return;
+        const tableNumber = getCheckoutTableNumber();
         const structuredItems = buildStructuredCartItems();
         const mainNote = document.getElementById('note') ? document.getElementById('note').value : '';
         const orderUuid = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : ('ord_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9));
-        let orderNum = generateOrderNumber(diningOption);
-        let msg = formatOrderTextMessage(orderNum, dateInput, timeInput, currentTotal, mainNote);
+        const orderNum = generateOrderNumber(diningOption);
 
         const deliveryDiagnostic = await getLiffDeliveryDiagnostic();
         const isDesktop = !deliveryDiagnostic.isInClient;
@@ -3367,7 +3408,6 @@ async function doSubmitOrderExecution(dateInput, timeInput) {
         if (window.isAppendMode && window.parentOrderKey) {
             const rawItemsText = formatAppendItemsOnlyText(true);
             const displayItemsText = formatAppendItemsOnlyText();
-            const currentTable = (tableInput && tableInput.value.trim()) || window.appendTableNumber || window.currentTableNumber || '';
             const appendPayload = {
                 parent_order_key: window.parentOrderKey,
                 user_id: userId,
@@ -3375,7 +3415,7 @@ async function doSubmitOrderExecution(dateInput, timeInput) {
                 customer_locale: _coCustomerLocale(),
                 appended_content: rawItemsText,
                 appended_total: currentTotal,
-                table_number: currentTable || undefined,
+                table_number: tableNumber || undefined,
                 note: mainNote,
                 tenant_id: tenantId,
                 items: structuredItems,
@@ -3416,7 +3456,7 @@ async function doSubmitOrderExecution(dateInput, timeInput) {
 
             setAllSubmitButtonsState(true, _coT('btn_append_submitted', null, '加點已送出'), { cursor: 'not-allowed', opacity: '0.6' });
 
-            const tablePart = currentTable ? `\n桌號：${currentTable}` : '';
+            const tablePart = tableNumber ? `\n桌號：${tableNumber}` : '';
             const notePart = mainNote ? `\n📝 備註：${mainNote}` : '';
             const appendChatMsg = `[加點 ${OrderCode.format(window.parentOrderDisplayKey || "")}]\n訂單參考：${window.parentOrderKey}${tablePart}\n現場加點品項：\n${displayItemsText}${notePart}\n\n💰 加點金額：+$${currentTotal}`;
 
@@ -3533,11 +3573,12 @@ async function doSubmitOrderExecution(dateInput, timeInput) {
         const orderPayload = {
             key: orderNum,
             uuid: orderUuid,
-            userId: userId,
+            userId: userId.startsWith('guest_') && deliveryDiagnostic.lineUserId ? deliveryDiagnostic.lineUserId : userId,
             customer: customerName,
             customer_locale: _coCustomerLocale(),
             time: `${dateInput} ${timeInput}`,
             dining_option: diningOption,
+            ...(deliveryDetails ? { delivery_details: deliveryDetails } : {}),
             table_number: tableNumber || undefined,
             channel_id: activeChannel?.id || undefined,
             channel_code: activeChannel?.code || undefined,
@@ -3579,6 +3620,8 @@ async function doSubmitOrderExecution(dateInput, timeInput) {
             if (errData && errData.code === 'ITEMS_OUT_OF_STOCK') {
                 return _coHandleOutOfStockResponse(errData.outOfStockItems || [], 'create', false);
             }
+            if (errData.error === 'DELIVERY_UNAVAILABLE') return customAlert(ct('delivery_unavailable'));
+            if (errData.code === 'INVALID_DELIVERY_DETAILS') return customAlert(ct('delivery_invalid_details'));
             const serverError = new Error(errData.error || `API returned status ${res.status}`);
             serverError.serverRejected = true;
             serverError.details = errData;
@@ -3586,11 +3629,8 @@ async function doSubmitOrderExecution(dateInput, timeInput) {
         }
 
         const resData = await res.json().catch(() => ({}));
-        if (resData && resData.key) {
-            orderNum = resData.displayKey || resData.key;
-            msg = formatOrderTextMessage(resData.key, dateInput, timeInput, currentTotal, mainNote, false, orderNum);
-            msg += `\n訂單參考：${resData.key}`;
-        }
+        if (resData.success && typeof DetailCheckout !== 'undefined') DetailCheckout.completed();
+        const msg = formatOrderTextMessage(resData.displayKey || orderNum, dateInput, timeInput, currentTotal, mainNote);
 
         orderSubmittedSuccessfully = true;
         setAllSubmitButtonsState(true, _coT('btn_order_submitted', null, '訂單已送出'), { cursor: 'not-allowed', opacity: '0.6' });
@@ -3608,9 +3648,25 @@ async function doSubmitOrderExecution(dateInput, timeInput) {
         const orderSuccessTitle = _coT('alert_order_success_title', null, '訂單已送出成功！');
         const orderSuccessMsg = _coT('alert_order_success_body', null, '店家已收到您的訂單，請在 LINE 查看訂單確認與進度。');
 
-        customAlert(_coSuccessAlertHtml(orderSuccessTitle, orderSuccessMsg), () => {
-            if (typeof closeAndExitLiff === 'function') closeAndExitLiff();
-        });
+        let trackingOpened = false;
+        try {
+            trackingOpened = Boolean(window.CustomerMyOrders?.track(resData));
+            if (trackingOpened) {
+                isSubmitting = false;
+                const noteInput = document.getElementById('note');
+                if (noteInput) noteInput.value = '';
+                setAllSubmitButtonsState(false, _coT('btn_submit_order', null, '確認下單'), { cursor: 'pointer', opacity: '1' });
+                if (typeof renderDynamicCatalog === 'function') renderDynamicCatalog({ resetOrderOptions: true });
+                updateFooterButtonState();
+            }
+        } catch (trackingError) {
+            console.warn('[Checkout] Order tracking unavailable:', trackingError);
+        }
+        if (!trackingOpened) {
+            customAlert(_coSuccessAlertHtml(orderSuccessTitle, orderSuccessMsg), () => {
+                if (typeof closeAndExitLiff === 'function') closeAndExitLiff();
+            });
+        }
 
         // Gửi xác nhận LINE chạy ngầm, không chặn thông báo thành công của người dùng
         sendOrderConfirmation([{ type: 'text', text: msg }], {
@@ -3638,10 +3694,11 @@ async function doSubmitOrderExecution(dateInput, timeInput) {
                 const affected = buildStructuredCartItems()[Number(details.itemIndex || 0)];
                 let key = affected && Object.keys(cart).find(candidate => _rejectResolve(candidate)?.itemId === affected.itemId);
                 let location = key ? parseCartKey(key) : null;
+                const refreshTimeout = createCheckoutTimeoutSignal(8000);
                 try {
                     const fresh = await fetch(`${WORKER_BASE}/api/tenant/bootstrap?tenant_id=${encodeURIComponent(getTenantIdFromUrl())}&_t=${Date.now()}`, {
                         cache: 'no-store',
-                        signal: AbortSignal.timeout(8000)
+                        signal: refreshTimeout.signal
                     });
                     if (fresh.ok) {
                         const data = await fresh.json();
@@ -3652,7 +3709,7 @@ async function doSubmitOrderExecution(dateInput, timeInput) {
                             if (typeof buildModifierPriceMap === 'function') buildModifierPriceMap(data);
                         }
                     }
-                } catch (refreshError) { console.warn('[Bundle] Refresh failed', refreshError); }
+                } catch (refreshError) { console.warn('[Bundle] Refresh failed', refreshError); } finally { refreshTimeout.clear(); }
                 // Cart keys include names: retain selections when the same product was renamed.
                 const category = bootstrapData?.catalog?.find(cat => cat.items?.some(item => item.id === affected?.itemId));
                 const product = category?.items?.find(item => item.id === affected?.itemId);
@@ -3698,7 +3755,7 @@ async function doSubmitOrderExecution(dateInput, timeInput) {
             }
             return;
         }
-        if (typeof DetailCheckout !== 'undefined' && DetailCheckout.enabled()) {
+        if (isDelivery || (typeof DetailCheckout !== 'undefined' && DetailCheckout.enabled())) {
             customAlert(_coT('err_unconfirmed_retry', null, '尚未確認送出結果，購物車已保留，請重試。'));
             return;
         }
@@ -3718,8 +3775,7 @@ async function doSubmitOrderExecution(dateInput, timeInput) {
                     });
                 } else if (window.isAppendMode && window.parentOrderKey) {
                     const rawItemsText = formatAppendItemsOnlyText(true);
-                    const tableInput = document.getElementById('dinein-table-number');
-                    const currentTable = (tableInput && tableInput.value.trim()) || window.appendTableNumber || window.currentTableNumber || '';
+                    const currentTable = getCheckoutTableNumber();
                     const tablePart = currentTable ? `\n桌號：${currentTable}` : '';
                     const notePart = mainNote ? `\n📝 備註：${mainNote}` : '';
                     const appendChatMsg = `[加點 ${OrderCode.format(window.parentOrderDisplayKey || "")}]\n訂單參考：${window.parentOrderKey}${tablePart}\n現場加點品項：\n${rawItemsText}${notePart}\n\n💰 加點金額：+$${currentTotal}`;

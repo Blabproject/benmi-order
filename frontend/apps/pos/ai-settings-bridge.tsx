@@ -58,7 +58,7 @@ function buildFetchDeps(): AiSettingsFetchDependencies {
   return {
     tenantId: readTenantId(),
     workerBase: readWorkerBase(),
-    fetcher: window.fetch.bind(window),
+    fetcher: (getPosWindow() as unknown as { posApiFetch?: typeof fetch }).posApiFetch ?? window.fetch.bind(window),
     getCurrentTenantId: readTenantId
   };
 }
@@ -72,8 +72,13 @@ function PosAiSettingsWorkspace({ store }: { store: AiSettingsBridgeStore }) {
       busy={snapshot.busy}
       status={snapshot.status}
       locale={snapshot.locale}
+      analyticsChatEnabled={snapshot.analyticsChatEnabled}
+      aiAssistantWriteEnabled={snapshot.aiAssistantWriteEnabled}
       onToggleSetting={(key, checked) => {
         void store.toggle(buildFetchDeps(), key, checked);
+      }}
+      onToggleAssistantWrite={checked => {
+        void store.toggleAssistantWrite(buildFetchDeps(), checked);
       }}
       onRetry={() => {
         void store.load(buildFetchDeps());
@@ -113,6 +118,12 @@ export function mountPosAiSettingsBridge(
     },
     get values() {
       return store.getSnapshot().values;
+    },
+    get analyticsChatEnabled() {
+      return store.getSnapshot().analyticsChatEnabled;
+    },
+    get aiAssistantWriteEnabled() {
+      return store.getSnapshot().aiAssistantWriteEnabled;
     },
     get busy() {
       return store.getSnapshot().busy;

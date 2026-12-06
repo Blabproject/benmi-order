@@ -11,6 +11,10 @@ export default (ctx: ConfigContext) => {
 	if (ctx.mode && !["dev", "test", "staging", "production"].includes(ctx.mode)) {
 		throw new Error(`Unknown Cloudflare mode: ${ctx.mode}. Use dev, test, staging, or production.`);
 	}
+	const exploreSeo = {
+		EXPLORE_SEO_PILOT_IDS: bindings.text('["maozhanggui","qiaqiamawan1","qiaqiamawan2"]'),
+		EXPLORE_SEO_EXCLUDED_IDS: bindings.text('["blab_demo"]'),
+	};
 	switch (ctx.mode) {
 		case "staging":
 		case "test": {
@@ -39,6 +43,8 @@ export default (ctx: ConfigContext) => {
 						},
 					},
 					env: {
+						...exploreSeo,
+						EXPLORE_SEO_MODE: bindings.text("pilot"),
 						BUILD_COMMIT: bindings.text(metadata.commit),
 						BUILD_ENVIRONMENT: bindings.text(metadata.environment),
 						BUILD_DIRTY: bindings.text(String(metadata.dirty)),
@@ -48,6 +54,7 @@ export default (ctx: ConfigContext) => {
 						PRICING_RUST_ENABLED: bindings.text("true"),
 						PRICING_ENGINE: bindings.worker({ worker: "benmi-pricing-rs" }),
 						AI: bindings.ai(),
+						AI_GATEWAY_ID: bindings.text("blab-ai-dev"),
 						MULTILINGUAL_TENANTS: bindings.text('["blab_demo"]'),
 						LINE_RUNTIME_ENABLED: bindings.text("false"),
 						LINE_RUNTIME_TENANTS: bindings.text("[]"),
@@ -106,6 +113,8 @@ export default (ctx: ConfigContext) => {
 						},
 					},
 					env: {
+						...exploreSeo,
+						EXPLORE_SEO_MODE: bindings.text("off"),
 						PAYMENT_ALLOW_LIVE_IN_DEV: bindings.text("true"),
 						BUILD_COMMIT: bindings.text(metadata.commit),
 						BUILD_ENVIRONMENT: bindings.text(metadata.environment),
@@ -116,6 +125,7 @@ export default (ctx: ConfigContext) => {
 						PRICING_RUST_ENABLED: bindings.text("true"),
 						PRICING_ENGINE: bindings.worker({ worker: "benmi-pricing-rs" }),
 						AI: bindings.ai(),
+						AI_GATEWAY_ID: bindings.text("blab-ai-dev"),
 						MULTILINGUAL_TENANTS: bindings.text('["blab_demo"]'),
 						LINE_RUNTIME_ENABLED: bindings.text("false"),
 						LINE_RUNTIME_TENANTS: bindings.text("[]"),
@@ -174,6 +184,8 @@ export default (ctx: ConfigContext) => {
 						},
 					},
 					env: {
+						...exploreSeo,
+						EXPLORE_SEO_MODE: bindings.text("public"),
 						BUILD_COMMIT: bindings.text(metadata.commit),
 						BUILD_ENVIRONMENT: bindings.text(metadata.environment),
 						BUILD_DIRTY: bindings.text(String(metadata.dirty)),
@@ -183,6 +195,7 @@ export default (ctx: ConfigContext) => {
 						PRICING_RUST_ENABLED: bindings.text("true"),
 						PRICING_ENGINE: bindings.worker({ worker: "benmi-pricing-rs" }),
 						AI: bindings.ai(),
+						AI_GATEWAY_ID: bindings.text("blab-ai-prod"),
 						MULTILINGUAL_TENANTS: bindings.text('["blab_demo"]'),
 						LINE_RUNTIME_ENABLED: bindings.text("false"),
 						LINE_RUNTIME_TENANTS: bindings.text("[]"),

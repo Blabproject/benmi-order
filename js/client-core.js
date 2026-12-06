@@ -709,10 +709,14 @@ function findNextCollectionSlot(shift) {
     return null;
 }
 
+function isScheduledCheckoutEnabled(orderType = window.currentDiningOption, config = storeConfig) {
+    return orderType === 'delivery' || config?.allowScheduledPickup !== false;
+}
+
 function syncCollectionPickupSlotIfNeeded(shift) {
     if (!shift || window.isStaffOrderMode || window.isEditOrderMode || window.isAppendMode || window.currentTableNumber) return;
     if (window.isPickupTimeManuallyChanged) return;
-    if (storeConfig && storeConfig.allowScheduledPickup === false) return;
+    if (!isScheduledCheckoutEnabled()) return;
     if (typeof MenuSchedule === 'undefined' || typeof MenuSchedule.isShiftActiveAt !== 'function') return;
 
     const twNow = getTaiwanDate();
@@ -816,7 +820,10 @@ function renderMenuCollectionSwitcher() {
         </button>`;
     }
 
-    bar.innerHTML = html;
+    if (bar.dataset.collectionMarkup !== html) {
+        bar.innerHTML = html;
+        bar.dataset.collectionMarkup = html;
+    }
     wrapper.style.display = 'block';
 
     if (banner) {
@@ -830,7 +837,7 @@ function renderMenuCollectionSwitcher() {
                 ? MenuSchedule.isShiftActiveAt(selectedShift, twNow)
                 : true;
             const winLabel = formatCollectionWindowSummary(selectedShift);
-            const allowScheduled = !storeConfig || storeConfig.allowScheduledPickup !== false;
+            const allowScheduled = isScheduledCheckoutEnabled();
             if (!isOpenNow && winLabel) {
                 banner.textContent = allowScheduled
                     ? tFn('collection_scheduled_hint', { window: winLabel }, `此時段供應時間為 ${winLabel}，已自動切換為預約時段`)
@@ -867,7 +874,7 @@ function setCustomerMenuCollection(shiftId) {
         }
         window.__collectionAutoSnappedTime = false;
     } else if (shift) {
-        if (shift.diningPolicy === 'takeaway_only' && !window.isAppendMode && !window.currentTableNumber) {
+        if (shift.diningPolicy === 'takeaway_only' && window.currentDiningOption !== 'delivery' && !window.isAppendMode && !window.currentTableNumber) {
             window.currentDiningOption = 'takeaway';
         } else if (shift.diningPolicy === 'dine_in_only' && storeConfig?.allowDineIn !== false && (window.currentQrChannel || (Array.isArray(storeConfig?.features) && storeConfig.features.includes('dine_in')))) {
             window.currentDiningOption = 'dine_in';
@@ -880,30 +887,10 @@ function setCustomerMenuCollection(shiftId) {
 window.setCustomerMenuCollection = setCustomerMenuCollection;
 
 function setCustomerDiningOption(opt) {
-    if (opt !== 'takeaway' && opt !== 'dine_in') return;
-    if (window.diningOptionLocked && opt !== window.diningOptionLocked && !window.currentTableNumber && !window.isAppendMode && !window.isEditOrderMode) {
-        return;
-    }
+    if (!['takeaway', 'dine_in', 'delivery'].includes(opt)) return;
+    if (window.diningOptionLocked && opt !== window.diningOptionLocked && !window.currentTableNumber && !window.isAppendMode && !window.isEditOrderMode) return;
+    if (opt === 'delivery' && document.getElementById('checkout-btn-delivery')?.hidden !== false) return;
     window.currentDiningOption = opt;
-
-    // Sync top segmented switcher
-    const btnTopTakeaway = document.getElementById('btn-dining-takeaway');
-    const btnTopDinein = document.getElementById('btn-dining-dinein');
-    if (btnTopTakeaway) {
-        btnTopTakeaway.classList.toggle('active', opt === 'takeaway');
-        btnTopTakeaway.setAttribute('aria-selected', opt === 'takeaway');
-    }
-    if (btnTopDinein) {
-        btnTopDinein.classList.toggle('active', opt === 'dine_in');
-        btnTopDinein.setAttribute('aria-selected', opt === 'dine_in');
-    }
-
-    // Sync checkout section switcher
-    const btnChkTakeaway = document.getElementById('checkout-btn-takeaway');
-    const btnChkDinein = document.getElementById('checkout-btn-dinein');
-    if (btnChkTakeaway) btnChkTakeaway.classList.toggle('active', opt === 'takeaway');
-    if (btnChkDinein) btnChkDinein.classList.toggle('active', opt === 'dine_in');
-
     applyPickupConfig();
 }
 
@@ -1119,6 +1106,8 @@ function applyTenantTheme(tenant, skipLocaleInit = false) {
     if (tenant.allowDineIn !== undefined) storeConfig.allowDineIn = tenant.allowDineIn;
     if (tenant.dineInTableMode) storeConfig.dineInTableMode = tenant.dineInTableMode;
     if (tenant.storeStatus) storeConfig.storeStatus = tenant.storeStatus;
+    if (tenant.rawStoreStatus) storeConfig.rawStoreStatus = tenant.rawStoreStatus;
+    if (tenant.autoOpenBeforeMinutes !== undefined) storeConfig.autoOpenBeforeMinutes = Number(tenant.autoOpenBeforeMinutes);
     if (tenant.prepTimeMinutes !== undefined) {
         storeConfig.prepTimeMinutes = Number(tenant.prepTimeMinutes);
     } else if (storeConfig.prepTimeMinutes === undefined) {
@@ -1206,21 +1195,47 @@ function updateAsapTimeDisplay() {
     if (dineinTimeEl) dineinTimeEl.innerText = fullStr;
 }
 
-function applyPickupConfig() {
+function syncCustomerDineInTablePicker() {
+    if (window.isStaffOrderMode) return;
+    const group = document.getElementById('dinein-table-input-group');
+    const picker = document.getElementById('dinein-table-number');
+    if (!group || !picker?.options) return;
+
+    const tenant = window.bootstrapData?.tenant;
+    const tables = tenant?.dineInTableMode !== 'none' && Array.isArray(tenant?.dineInTables) ? tenant.dineInTables : [];
+    const visible = window.currentDiningOption === 'dine_in' && tables.length > 0 &&
+        !window.currentTableNumber && !window.isAppendMode && !window.isEditOrderMode;
+    const selected = picker.value;
+    if (picker.options.length !== tables.length + 1 || tables.some((label, index) => picker.options[index + 1].value !== label)) {
+        picker.options.length = 1;
+        for (const label of tables) picker.add(new Option(label, label));
+        picker.value = tables.includes(selected) ? selected : '';
+    }
+
+    group.style.display = visible ? 'block' : 'none';
+    picker.disabled = !visible;
+    picker.required = visible;
+}
+
+function syncPickupConfig() {
     const pickerGroup = document.getElementById('pickup-time-picker-group');
     const asapNotice = document.getElementById('pickup-time-asap-notice');
     const dineInNotice = document.getElementById('pickup-time-dinein-notice');
     const diningWrapper = document.getElementById('dining-option-wrapper');
     const checkoutDiningGroup = document.getElementById('checkout-dining-option-group');
     const selectedShift = typeof getSelectedMenuCollectionShift === 'function' ? getSelectedMenuCollectionShift() : null;
-    const showLegacyDiningToggle = Boolean(window.enableLegacyDiningToggle);
 
     const ch = window.currentQrChannel || null;
     const chPolicy = ch ? (ch.diningPolicy || 'customer_choice') : null;
     const storeAllowsDineIn = !(storeConfig && storeConfig.allowDineIn === false);
     const hasDineInFeature = Boolean(storeConfig && Array.isArray(storeConfig.features) && (storeConfig.features.includes('dine_in') || storeConfig.features.includes('table_qr_ordering')));
 
-    const syncCustomerChoiceButtons = (choiceOpt, showTop, showCheckout, lockedMode = null) => {
+    const deliveryAllowed = Array.isArray(storeConfig?.features) && storeConfig.features.includes('delivery') &&
+        !window.isStaffOrderMode && !window.isEditOrderMode && !window.isAppendMode && !window.currentTableNumber &&
+        (!ch || chPolicy === 'customer_choice') && selectedShift?.diningPolicy !== 'dine_in_only';
+    const offPremiseChoice = deliveryAllowed && window.currentDiningOption === 'delivery' ? 'delivery' : 'takeaway';
+
+    const syncCustomerChoiceButtons = (choiceOpt, showTop, showCheckout, lockedMode = null, showDineIn = true) => {
         window.diningOptionLocked = lockedMode || null;
         const blockToggleUi = Boolean(window.isStaffOrderMode || window.isEditOrderMode);
         if (diningWrapper) diningWrapper.style.display = (showTop && !blockToggleUi) ? 'block' : 'none';
@@ -1247,10 +1262,20 @@ function applyPickupConfig() {
         };
         syncTopBtn(btnTopTakeaway, 'takeaway');
         syncTopBtn(btnTopDinein, 'dine_in');
+        const btnTopDelivery = document.getElementById('btn-dining-delivery');
+        const btnChkDelivery = document.getElementById('checkout-btn-delivery');
+        if (btnTopDelivery) btnTopDelivery.hidden = !deliveryAllowed || Boolean(lockedMode);
+        if (btnTopDinein) btnTopDinein.hidden = !showDineIn;
+        if (btnChkDelivery) btnChkDelivery.hidden = !deliveryAllowed || Boolean(lockedMode);
+        syncTopBtn(btnTopDelivery, 'delivery');
         const btnChkTakeaway = document.getElementById('checkout-btn-takeaway');
         const btnChkDinein = document.getElementById('checkout-btn-dinein');
-        if (btnChkTakeaway) btnChkTakeaway.classList.toggle('active', choiceOpt === 'takeaway');
-        if (btnChkDinein) btnChkDinein.classList.toggle('active', choiceOpt === 'dine_in');
+        if (btnChkDinein) btnChkDinein.hidden = !showDineIn;
+        for (const [button, mode] of [[btnChkTakeaway, 'takeaway'], [btnChkDinein, 'dine_in'], [btnChkDelivery, 'delivery']]) {
+            if (!button) continue;
+            button.classList.toggle('active', choiceOpt === mode);
+            button.setAttribute('aria-pressed', String(choiceOpt === mode));
+        }
     };
 
     const allowCollectionOrChannelChoice =
@@ -1265,6 +1290,9 @@ function applyPickupConfig() {
     if (window.isAppendMode || window.currentTableNumber) {
         window.currentDiningOption = 'dine_in';
         syncCustomerChoiceButtons('dine_in', false, false, 'dine_in');
+    } else if (deliveryAllowed && (selectedShift?.diningPolicy === 'takeaway_only' || (ch && !storeAllowsDineIn))) {
+        window.currentDiningOption = offPremiseChoice;
+        syncCustomerChoiceButtons(offPremiseChoice, false, true, null, false);
     } else if (selectedShift && selectedShift.diningPolicy === 'takeaway_only') {
         window.currentDiningOption = 'takeaway';
         syncCustomerChoiceButtons('takeaway', showLockedCorner, false, 'takeaway');
@@ -1275,51 +1303,69 @@ function applyPickupConfig() {
         window.currentDiningOption = 'dine_in';
         syncCustomerChoiceButtons('dine_in', showLockedCorner || chPolicy === 'dine_in', false, 'dine_in');
     } else if (allowCollectionOrChannelChoice) {
-        const cur = window.currentDiningOption === 'dine_in' ? 'dine_in' : 'takeaway';
+        const cur = window.currentDiningOption === 'dine_in' ? 'dine_in' : offPremiseChoice;
         window.currentDiningOption = cur;
         syncCustomerChoiceButtons(cur, true, true, null);
     } else if (window.isStaffOrderMode && hasDineInFeature && storeAllowsDineIn) {
         syncCustomerChoiceButtons(window.currentDiningOption === 'dine_in' ? 'dine_in' : 'takeaway', false, false, null);
     } else {
-        const isDineInAllowed = showLegacyDiningToggle && hasDineInFeature && storeAllowsDineIn;
+        const isDineInAllowed = hasDineInFeature && storeAllowsDineIn;
         if (!isDineInAllowed) {
             if (!selectedShift || selectedShift.diningPolicy !== 'dine_in_only' || !hasDineInFeature || !storeAllowsDineIn) {
-                window.currentDiningOption = 'takeaway';
+                window.currentDiningOption = offPremiseChoice;
             }
-            syncCustomerChoiceButtons(window.currentDiningOption === 'dine_in' ? 'dine_in' : 'takeaway', false, false, null);
+            syncCustomerChoiceButtons(window.currentDiningOption, false, deliveryAllowed, null, false);
         } else {
-            const cur = window.currentDiningOption === 'dine_in' ? 'dine_in' : 'takeaway';
+            const cur = window.currentDiningOption === 'dine_in' ? 'dine_in' : offPremiseChoice;
+            window.currentDiningOption = cur;
             syncCustomerChoiceButtons(cur, true, true, null);
         }
     }
 
-    const tableGroup = document.getElementById('dinein-table-input-group');
+    syncCustomerDineInTablePicker();
+    if (window.isStaffOrderMode) {
+        const tableGroup = document.getElementById('dinein-table-input-group');
+        if (tableGroup) {
+            const show = window.currentDiningOption === 'dine_in' && !window.isAppendMode && storeConfig?.dineInTableMode !== 'none';
+            tableGroup.style.display = show ? 'block' : 'none';
+        }
+    }
     const secTitle = document.getElementById('pickup-time-section-title');
     const secTitleText = document.getElementById('pickup-time-title-text');
+    const isDelivery = deliveryAllowed && window.currentDiningOption === 'delivery';
+    const deliverySection = document.getElementById('checkout-delivery-details');
+    if (deliverySection) deliverySection.hidden = !isDelivery;
+    const pickupLabel = document.querySelector?.('#pickup-time-picker-group [data-fulfillment-time-label]');
+    if (pickupLabel && typeof ct === 'function') {
+        const labelKey = isDelivery ? 'delivery_time_title' : 'pickup_eta_label';
+        pickupLabel.dataset.i18n = labelKey;
+        pickupLabel.textContent = ct(labelKey);
+    }
+    const timeTrigger = document.getElementById('pickup-time-trigger');
+    if (timeTrigger && typeof ct === 'function') {
+        const labelKey = isDelivery ? 'delivery_time_select' : 'pickup_aria_select';
+        timeTrigger.setAttribute('data-i18n-aria-label', labelKey);
+        timeTrigger.setAttribute('aria-label', ct(labelKey));
+    }
 
     if (window.currentDiningOption === 'dine_in') {
         if (secTitle) secTitle.style.display = window.isStaffOrderMode ? 'none' : '';
-        if (secTitleText) secTitleText.innerText = (typeof ct === 'function' ? ct('order_time_title') : '點餐時間');
+        if (secTitleText) {
+            if (secTitleText.dataset) secTitleText.dataset.i18n = 'order_time_title';
+            secTitleText.innerText = typeof ct === 'function' ? ct('order_time_title') : '點餐時間';
+        }
         if (pickerGroup) pickerGroup.style.display = 'none';
         if (asapNotice) asapNotice.style.display = 'none';
         if (dineInNotice) dineInNotice.style.display = window.isStaffOrderMode ? 'none' : 'block';
-        const hideTableInput = Boolean(window.isAppendMode || (storeConfig && storeConfig.dineInTableMode === 'none'));
-        if (tableGroup) {
-            tableGroup.style.display = hideTableInput ? 'none' : 'block';
-            if (window.currentTableNumber) {
-                const tableInput = document.getElementById('dinein-table-number');
-                if (tableInput) {
-                    tableInput.value = window.currentTableNumber;
-                    tableInput.readOnly = true;
-                }
-            }
-        }
         if (!window.isStaffOrderMode) updateAsapTimeDisplay();
     } else {
-        if (secTitleText) secTitleText.innerText = (typeof ct === 'function' ? ct('pickup_time_title') : '取餐時間');
+        if (secTitleText) {
+            const headingKey = isDelivery ? 'delivery_time_title' : 'pickup_time_title';
+            if (secTitleText.dataset) secTitleText.dataset.i18n = headingKey;
+            secTitleText.innerText = typeof ct === 'function' ? ct(headingKey) : '取餐時間';
+        }
         if (dineInNotice) dineInNotice.style.display = 'none';
-        if (tableGroup) tableGroup.style.display = 'none';
-        if (storeConfig && storeConfig.allowScheduledPickup === false) {
+        if (!isScheduledCheckoutEnabled()) {
             if (secTitle) secTitle.style.display = window.isStaffOrderMode ? 'none' : '';
             if (pickerGroup) pickerGroup.style.display = 'none';
             if (asapNotice) asapNotice.style.display = window.isStaffOrderMode ? 'none' : 'block';
@@ -1339,6 +1385,10 @@ function applyPickupConfig() {
     }
     if (typeof renderQrChannelBanner === 'function') renderQrChannelBanner();
     if (typeof renderMenuCollectionSwitcher === 'function') renderMenuCollectionSwitcher();
+}
+
+function applyPickupConfig() {
+    syncPickupConfig();
     if (typeof renderDynamicCatalog === 'function' && (window.bootstrapData?.catalog || (typeof bootstrapData !== 'undefined' && bootstrapData?.catalog))) {
         renderDynamicCatalog();
         if (typeof updateTotal === 'function') updateTotal();
@@ -1784,38 +1834,37 @@ async function updateDesktopAuthUI() {
         console.warn('[LIFF] Desktop initialization notice:', initErr);
     }
 
-    if (!isDesktopOutsideLiff()) {
-        if (bar) bar.style.display = 'none';
-        if (centerOverlay) centerOverlay.style.display = 'none';
-        if (pageBody) pageBody.classList.remove('desktop-guest-locked');
-        syncOrderStickyLayout();
-        window.__storeAuthCleared = true;
-        maybeShowStoreNotice();
-        return;
+    let isLoggedIn = false;
+    if (isLiffInitialized && typeof liff !== 'undefined') {
+        try {
+            if (typeof liff.isLoggedIn === 'function') isLoggedIn = liff.isLoggedIn();
+        } catch (e) {
+            console.warn('[LIFF] Browser context check notice:', e);
+        }
     }
 
+    const showAuthBar = !window.isStaffOrderMode;
+    const needsLogin = isDesktopOutsideLiff() && !isLoggedIn;
     const loggedInEl = document.getElementById('desktop-auth-logged-in');
     const loggedOutEl = document.getElementById('desktop-auth-logged-out');
 
-    let isLoggedIn = false;
-    try {
-        if (isLiffInitialized && typeof liff !== 'undefined' && typeof liff.isLoggedIn === 'function') {
-            isLoggedIn = liff.isLoggedIn();
-        }
-    } catch(e) {
-        console.warn('[LIFF] isLoggedIn check notice:', e);
+    if (bar) bar.style.display = showAuthBar ? 'block' : 'none';
+    if (loggedInEl) loggedInEl.style.display = showAuthBar && isLoggedIn ? 'flex' : 'none';
+    if (loggedOutEl) loggedOutEl.style.display = showAuthBar && !isLoggedIn ? 'flex' : 'none';
+    window.CustomerMyOrders?.setBrowserMode?.(showAuthBar);
+
+    if (centerOverlay) centerOverlay.style.display = needsLogin ? 'flex' : 'none';
+    if (pageBody) pageBody.classList.toggle('desktop-guest-locked', needsLogin);
+    window.__storeAuthCleared = !needsLogin;
+    syncOrderStickyLayout();
+
+    if (needsLogin) {
+        document.getElementById('store-notice-modal')?.classList.remove('is-open');
+        return;
     }
 
-    if (isLoggedIn) {
-        if (bar) bar.style.display = 'block';
-        if (loggedOutEl) loggedOutEl.style.display = 'none';
-        if (loggedInEl) loggedInEl.style.display = 'flex';
-        if (centerOverlay) centerOverlay.style.display = 'none';
-        if (pageBody) pageBody.classList.remove('desktop-guest-locked');
-        syncOrderStickyLayout();
-        window.__storeAuthCleared = true;
-        maybeShowStoreNotice();
-
+    maybeShowStoreNotice();
+    if (showAuthBar && isLoggedIn) {
         try {
             const profile = await liff.getProfile();
             if (profile) {
@@ -1830,17 +1879,7 @@ async function updateDesktopAuthUI() {
                 }
             }
         } catch(e) {}
-    } else {
-        window.__storeAuthCleared = false;
-        const noticeModal = document.getElementById('store-notice-modal');
-        if (noticeModal) noticeModal.classList.remove('is-open');
-        if (bar) bar.style.display = 'none';
-        if (loggedInEl) loggedInEl.style.display = 'none';
-        if (loggedOutEl) loggedOutEl.style.display = 'none';
-        if (centerOverlay) centerOverlay.style.display = 'flex';
-        if (pageBody) pageBody.classList.add('desktop-guest-locked');
     }
-    syncOrderStickyLayout();
 }
 
 // --- STORE STATUS & BUSINESS HOURS ---
@@ -1853,8 +1892,8 @@ function hasConfiguredOperatingHours(cfg = storeConfig) {
 function getEffectiveMenuScheduleTime() {
     const orderType = (typeof window !== 'undefined' && (window.currentDiningOption || window.selectedOrderType))
         || (typeof selectedOrderType !== 'undefined' ? selectedOrderType : 'takeaway');
-    const allowScheduled = !storeConfig || storeConfig.allowScheduledPickup !== false;
-    if (orderType === 'takeaway' && allowScheduled && !window.isStaffOrderMode && typeof document !== 'undefined') {
+    const allowScheduled = isScheduledCheckoutEnabled(orderType);
+    if ((orderType === 'takeaway' || orderType === 'delivery') && allowScheduled && !window.isStaffOrderMode && typeof document !== 'undefined') {
         const dateEl = document.getElementById('pickup-date');
         const timeEl = document.getElementById('pickup-time');
         const dateStr = dateEl && typeof dateEl.value === 'string' ? dateEl.value.trim() : '';
@@ -1867,6 +1906,43 @@ function getEffectiveMenuScheduleTime() {
     return { dateStr: nowParts.dateStr, timeStr: nowParts.timeStr, isScheduled: false };
 }
 
+function parseClientClockToHours(clock) {
+    if (typeof clock !== 'string') return null;
+    const match = clock.trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (!match) return null;
+    const h = Number(match[1]);
+    const m = Number(match[2]);
+    if (!Number.isFinite(h) || !Number.isFinite(m) || h < 0 || h > 24 || m < 0 || m > 59) return null;
+    return h + m / 60;
+}
+
+function parseClientOperatingHoursMap(operatingHours) {
+    if (!operatingHours) return {};
+    if (typeof operatingHours === 'string') {
+        const trimmed = operatingHours.trim();
+        if (!trimmed) return {};
+        try {
+            const parsed = JSON.parse(trimmed);
+            if (Array.isArray(parsed)) {
+                const res = {};
+                for (let i = 0; i < 7; i++) res[i] = parsed;
+                return res;
+            }
+            return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch {
+            const match = trimmed.match(/(\d{1,2}:\d{2})\s*[-~至到]\s*(\d{1,2}:\d{2})/);
+            if (!match) return {};
+            const start = match[1].padStart(5, '0');
+            const end = match[2].padStart(5, '0');
+            const res = {};
+            for (let i = 0; i < 7; i++) res[i] = [{ start, end }];
+            return res;
+        }
+    }
+    if (typeof operatingHours === 'object') return operatingHours;
+    return {};
+}
+
 function isStoreClosedExpired(closedDate, nowTime = new Date(), operatingHours = null, autoOpenBeforeMinutes = 60) {
     if (!closedDate) return true;
     const match = closedDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -1875,14 +1951,7 @@ function isStoreClosedExpired(closedDate, nowTime = new Date(), operatingHours =
     const cMonth = parseInt(match[2], 10);
     const cDay = parseInt(match[3], 10);
 
-    const parsedHours = (() => {
-        if (!operatingHours) return {};
-        if (typeof operatingHours === 'string') {
-            try { return JSON.parse(operatingHours); } catch { return {}; }
-        }
-        if (typeof operatingHours === 'object') return operatingHours;
-        return {};
-    })();
+    const parsedHours = parseClientOperatingHoursMap(operatingHours);
 
     const leadMinutes = typeof autoOpenBeforeMinutes === 'number' && !isNaN(autoOpenBeforeMinutes) && autoOpenBeforeMinutes >= 0
         ? autoOpenBeforeMinutes
@@ -1893,14 +1962,20 @@ function isStoreClosedExpired(closedDate, nowTime = new Date(), operatingHours =
         const candDateUtc = new Date(Date.UTC(cYear, cMonth - 1, cDay + offset));
         const dayOfWeek = candDateUtc.getUTCDay();
         const shifts = parsedHours[dayOfWeek] || parsedHours[String(dayOfWeek)];
-        if (Array.isArray(shifts) && shifts.length > 0 && shifts[0]?.start) {
-            foundShift = {
-                candYear: candDateUtc.getUTCFullYear(),
-                candMonth: candDateUtc.getUTCMonth() + 1,
-                candDay: candDateUtc.getUTCDate(),
-                start: shifts[0].start
-            };
-            break;
+        if (Array.isArray(shifts) && shifts.length > 0) {
+            const validStarts = shifts
+                .map(s => ({ start: s?.start, hours: parseClientClockToHours(s?.start) }))
+                .filter(s => typeof s.start === 'string' && s.hours !== null)
+                .sort((a, b) => a.hours - b.hours);
+            if (validStarts.length > 0) {
+                foundShift = {
+                    candYear: candDateUtc.getUTCFullYear(),
+                    candMonth: candDateUtc.getUTCMonth() + 1,
+                    candDay: candDateUtc.getUTCDate(),
+                    start: validStarts[0].start
+                };
+                break;
+            }
         }
     }
 
@@ -1932,11 +2007,13 @@ function isStoreClosedExpired(closedDate, nowTime = new Date(), operatingHours =
 }
 
 function resolveStoreStatus(cfg = storeConfig, nowTime = new Date()) {
-    let status = cfg?.storeStatus;
+    let status = cfg?.rawStoreStatus || cfg?.storeStatus;
     if (!status) return status;
     if (typeof status === 'string' && status.startsWith('closed:')) {
         const closedDate = status.slice(7).trim();
-        const autoOpenMins = cfg?.autoOpenBeforeMinutes ?? 60;
+        const autoOpenMins = cfg?.autoOpenBeforeMinutes !== undefined && cfg?.autoOpenBeforeMinutes !== null
+            ? Number(cfg.autoOpenBeforeMinutes)
+            : 60;
         status = isStoreClosedExpired(closedDate, nowTime, cfg?.operatingHours, autoOpenMins) ? 'open' : 'closed';
     }
     return status;
@@ -2120,6 +2197,24 @@ async function fetchWaitingCounter() {
     }
 }
 
+function buildClientStoreConfig(tenant) {
+    return {
+        allowScheduledPickup: tenant.allowScheduledPickup,
+        allowDineIn: tenant.allowDineIn,
+        dineInTableMode: tenant.dineInTableMode || 'required',
+        features: tenant.features || [],
+        orderPrefix: tenant.orderPrefix,
+        rawStoreStatus: tenant.rawStoreStatus || tenant.storeStatus,
+        storeStatus: tenant.storeStatus,
+        autoOpenBeforeMinutes: tenant.autoOpenBeforeMinutes !== undefined ? Number(tenant.autoOpenBeforeMinutes) : 60,
+        prepTimeMinutes: tenant.prepTimeMinutes !== undefined ? Number(tenant.prepTimeMinutes) : 5,
+        operatingHours: tenant.parsedHours,
+        operatingShifts: tenant.operatingShifts || [],
+        qrChannels: tenant.qrChannels || [],
+        liffId: tenant.liffId
+    };
+}
+
 // --- INIT APP BOOTLOADER ---
 async function initApp() {
     if (window.__appInitialized) return;
@@ -2140,23 +2235,8 @@ async function initApp() {
                 if (typeof buildModifierPriceMap === 'function') {
                     buildModifierPriceMap(parsed);
                 }
-                storeConfig = {
-                    allowScheduledPickup: parsed.tenant.allowScheduledPickup,
-                    allowDineIn: parsed.tenant.allowDineIn,
-                    dineInTableMode: parsed.tenant.dineInTableMode || 'required',
-                    features: parsed.tenant.features || [],
-                    orderPrefix: parsed.tenant.orderPrefix,
-                    storeStatus: parsed.tenant.storeStatus,
-                    prepTimeMinutes: parsed.tenant.prepTimeMinutes !== undefined ? Number(parsed.tenant.prepTimeMinutes) : 5,
-                    operatingHours: parsed.tenant.parsedHours,
-                    operatingShifts: parsed.tenant.operatingShifts || [],
-                    qrChannels: parsed.tenant.qrChannels || [],
-                    liffId: parsed.tenant.liffId
-                };
-                window.storeConfig = storeConfig;
+                storeConfig = window.storeConfig = buildClientStoreConfig(parsed.tenant);
                 applyTenantTheme(parsed.tenant);
-                if (typeof renderDynamicCatalog === 'function') renderDynamicCatalog();
-                renderStoreOperatingHours();
                 applyPickupConfig();
             }
         }
@@ -2165,13 +2245,7 @@ async function initApp() {
     }
 
     // 2. Fetch fresh bootstrap in background (Stale-While-Revalidate)
-    window.menuPromise = (typeof fetchMenu === 'function' ? fetchMenu() : Promise.resolve()).then(() => {
-        if (typeof renderDynamicCatalog === 'function') renderDynamicCatalog();
-        renderStoreOperatingHours();
-        applyPickupConfig();
-    }).catch(err => {
-        console.warn('[MenuPromise] Background refresh notice:', err);
-    });
+    window.menuPromise = typeof fetchMenu === 'function' ? fetchMenu() : Promise.resolve();
 
     // 3. Initialize LIFF asynchronously via Singleton Gate
     ensureLiffReady().then(() => {
@@ -2230,10 +2304,13 @@ async function initApp() {
 
     window.addEventListener('pageshow', () => {
         setTodayDate(true);
+        checkStoreStatus();
     });
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
             setTodayDate(false);
+            checkStoreStatus();
+            if (typeof fetchMenu === 'function') fetchMenu();
         }
     });
 }

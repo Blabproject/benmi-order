@@ -25,6 +25,7 @@ export interface PaymentResultDto {
   currency?: string;
   paidAt?: number | null;
   orderStatus?: OrderStatus | null;
+  orderKey?: string | null;
   displayKey?: string | null;
   pickupTime?: string | null;
   receipt?: OrderDetailSnapshot | string | null;

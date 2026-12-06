@@ -44,7 +44,11 @@ for (const mode of ['dev', 'test', 'production']) {
     expected.PRICING_ENGINE = { type: 'worker', worker: 'benmi-pricing-rs' };
     expected.PRICING_RUST_ENABLED = { type: 'text', value: 'true' };
     expected.AI = { type: 'ai' };
+    expected.AI_GATEWAY_ID = { type: 'text', value: mode === 'production' ? 'blab-ai-prod' : 'blab-ai-dev' };
     expected.MULTILINGUAL_TENANTS = { type: 'text', value: '["blab_demo"]' };
+    expected.EXPLORE_SEO_MODE = { type: 'text', value: { dev: 'off', test: 'pilot', production: 'public' }[mode] };
+    expected.EXPLORE_SEO_PILOT_IDS = { type: 'text', value: '["maozhanggui","qiaqiamawan1","qiaqiamawan2"]' };
+    expected.EXPLORE_SEO_EXCLUDED_IDS = { type: 'text', value: '["blab_demo"]' };
     assert.match(worker.env.BUILD_COMMIT.value, /^[a-f0-9]{40}$/);
     assert.equal(worker.env.BUILD_ENVIRONMENT.value, mode === "test" ? "staging" : mode);
     assert.match(worker.env.BUILD_DIRTY.value, /^(true|false)$/);

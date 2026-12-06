@@ -2,13 +2,26 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import { test } from "node:test";
+import {
+  serveExploreDiscovery,
+  serveExploreHomeMarkdown,
+  buildRobotsTxt,
+  acceptsMarkdown,
+  appendVaryAccept,
+  convertHtmlResponseToMarkdown,
+} from "../frontend/apps/marketplace/explore-pages.mjs";
 
 const source = (await readFile(new URL("../functions/_middleware.js", import.meta.url), "utf8"))
+  .replace(/^import[\s\S]*?from\s+['"][^'"]+['"];?\s*\n/m, "")
   .replace("export async function", "async function");
 
 async function dispatch(url) {
   let servedAsset;
-  const sandbox = { URL, Request, Response, Headers };
+  const sandbox = {
+    URL, Request, Response, Headers,
+    serveExploreDiscovery, serveExploreHomeMarkdown, buildRobotsTxt,
+    acceptsMarkdown, appendVaryAccept, convertHtmlResponseToMarkdown,
+  };
   vm.runInNewContext(source, sandbox);
   const response = await sandbox.onRequest({
     request: new Request(url),
@@ -53,7 +66,7 @@ test("pos.blabfood.app serves orders at root, /:tenant/orders, and /:tenant whil
 
 test("other domains, static assets, and reserved paths retain existing Pages behavior", async () => {
   for (const url of [
-    "https://blabfood.app/",
+    "https://blabfood.app/?tenant_id=benmi",
     "https://benmi-order.pages.dev/",
     "https://explore.blabfood.app/marketplace",
     "https://explore.blabfood.app/js/marketplace.js",

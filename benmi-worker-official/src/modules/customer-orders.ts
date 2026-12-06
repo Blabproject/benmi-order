@@ -1,0 +1,163 @@
+import type { Env } from '../types/env';
+import type { TenantContext } from '../types/tenant';
+import type { DetailLine } from '../types/order-detail';
+import { json } from '../utils/http';
+import { buildDetailRound, DetailError, readDetail, DetailView } from './order-detail';
+import { loadOptionCatalog } from './option-groups';
+import { verifyLineCustomer } from './line-customer-identity';
+
+const active = "('NEW','ACCEPTED','WAITING_CUSTOMER_CHANGE','WAITING_CUSTOMER_REJECT','DONE')";
+const history = "('PICKED_UP','PAID','REJECTED','EXPIRED','FORCE_REJECT')";
+const pageSize = 15;
+const privateJson = (data: unknown, status = 200) => json(data, status, { 'Cache-Control': 'private, no-store' });
+
+interface CustomerOrderRow {
+  key: string;
+  order_id: string | null;
+  display_key: string | null;
+  status: string;
+  dining_option: string | null;
+  table_number: string | null;
+  pickup_time: string | null;
+  created_at: string;
+  total_amount: number;
+}
+
+interface ItemSummary {
+  order_key: string;
+  item_name: string;
+  quantity: number;
+  unit_price: number;
+  subtotal: number;
+  selected_options: string | null;
+  notes: string | null;
+}
+
+const orderColumns = 'key,order_id,display_key,status,dining_option,table_number,pickup_time,created_at,total_amount';
+const owned = "tenant_id=? AND user_id=? AND (source IS NULL OR source<>'staff')";
+const projectOrder = (row: CustomerOrderRow) => ({
+  id: row.order_id || row.key,
+  displayKey: row.display_key,
+  status: row.status,
+  diningOption: row.dining_option || 'takeaway',
+  tableNumber: row.dining_option === 'dine_in' ? row.table_number : null,
+  pickupTime: row.pickup_time,
+  createdAt: row.created_at,
+  total: row.total_amount,
+});
+
+async function listOrders(env: Env, tenant: string, user: string, params: URLSearchParams) {
+  const current = params.get('tab') !== 'history';
+  const before = params.get('before');
+  const beforeKey = params.get('beforeKey');
+  if (Boolean(before) !== Boolean(beforeKey) || (before && (!/^\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d(?:\.\d{1,6})?Z?$/.test(before) || beforeKey!.length > 160))) {
+    return privateJson({ code: 'INVALID_CURSOR' }, 400);
+  }
+  const page = env.DB.prepare(`SELECT ${orderColumns} FROM orders WHERE ${owned} AND status IN ${current ? active : history}
+    ${before ? 'AND (created_at,key) < (?,?)' : ''} ORDER BY created_at DESC,key DESC LIMIT ?`)
+    .bind(tenant, user, ...(before ? [before, beforeKey] : []), pageSize + 1);
+  const count = env.DB.prepare(`SELECT count(*) AS count FROM orders WHERE ${owned} AND status IN ${active}`).bind(tenant, user);
+  const [rows, totals] = await env.DB.batch<CustomerOrderRow | { count: number }>([page, count]);
+  const orders = (rows.results as CustomerOrderRow[]).slice(0, pageSize);
+  const keys = orders.map(row => row.key);
+  const summaries = new Map<string, { count: number; names: string[] }>();
+  if (keys.length) {
+    const { results } = await env.DB.prepare(`SELECT order_key,SUM(quantity) AS count,MIN(item_name) AS first_name,
+      MAX(item_name) AS last_name FROM order_items WHERE tenant_id=? AND order_key IN (${keys.map(() => '?').join(',')})
+      GROUP BY order_key`).bind(tenant, ...keys).all<{ order_key: string; count: number; first_name: string; last_name: string }>();
+    for (const row of results) summaries.set(row.order_key, { count: row.count, names: [...new Set([row.first_name, row.last_name])] });
+  }
+  const last = orders.at(-1);
+  return privateJson({
+    orders: orders.map(row => ({ ...projectOrder(row), ...summaries.get(row.key) })),
+    activeCount: (totals.results[0] as { count: number }).count,
+    nextCursor: rows.results.length > pageSize && last ? { before: last.created_at, beforeKey: last.key } : null,
+  });
+}
+
+async function getOwnedOrder(env: Env, tenant: string, user: string, id: string) {
+  if (!id || id.length > 160) return null;
+  return env.DB.prepare(`SELECT ${orderColumns} FROM orders WHERE ${owned}
+    AND status IN (${active.slice(1, -1)},${history.slice(1, -1)})
+    AND (order_id=? OR (order_id IS NULL AND key=?))`).bind(tenant, user, id, id).first<CustomerOrderRow>();
+}
+
+async function orderDetail(env: Env, tenant: string, row: CustomerOrderRow) {
+  const detail = await readDetail(env, tenant, row.key);
+  if (detail) return privateJson({ order: projectOrder(row), snapshot: detail.snapshot });
+
+  const { results } = await env.DB.prepare(`SELECT order_key,item_name,quantity,unit_price,subtotal,selected_options,notes
+    FROM order_items WHERE tenant_id=? AND order_key=? ORDER BY round_number,rowid LIMIT 500`)
+    .bind(tenant, row.key).all<ItemSummary>();
+  const legacy = results.length ? null : await env.DB.prepare('SELECT order_content FROM orders WHERE tenant_id=? AND key=?')
+    .bind(tenant, row.key).first<{ order_content: string }>();
+  return privateJson({ order: projectOrder(row), items: results.map(({ item_name, quantity, unit_price, subtotal, selected_options, notes }) =>
+    ({ name: item_name, quantity, unitPrice: unit_price, subtotal, options: selected_options, note: notes })),
+    legacyContent: (legacy?.order_content || '').split('\n').filter(line => !/^\s*(?:訂單參考|確認參考|Order reference|Mã tham chiếu)\s*[:：]/i.test(line)).join('\n') });
+}
+
+async function quoteReorder(request: Request, env: Env, tenant: TenantContext, row: CustomerOrderRow) {
+  if (tenant.storeStatus === 'paused' || tenant.storeStatus === 'closed') return privateJson({ code: 'STORE_PAUSED' }, 409);
+  if (!['PICKED_UP', 'PAID', 'REJECTED', 'EXPIRED', 'FORCE_REJECT'].includes(row.status)) return privateJson({ code: 'ORDER_NOT_IN_HISTORY' }, 409);
+  const detail = await readDetail(env, tenant.tenantId, row.key);
+  if (!detail || !DetailView.isSnapshot(detail.snapshot) || detail.snapshot.rounds.some(round => round.legacyContent !== undefined)) {
+    return privateJson({ code: 'REORDER_MANUAL' }, 409);
+  }
+  const historical = detail.snapshot.rounds.flatMap(round => round.items);
+  if (!historical.length) return privateJson({ code: 'REORDER_MANUAL' }, 409);
+  const input = await request.json().catch(() => null) as { items?: unknown[]; orderSelections?: unknown[]; time?: string } | null;
+  if (!input || !Array.isArray(input.items) || !Array.isArray(input.orderSelections)) return privateJson({ code: 'INVALID_CART' }, 400);
+
+  const restore = (line: DetailLine) => ({
+    itemId: line.itemId,
+    quantity: line.quantity,
+    bundleSelections: { portions: line.portions },
+    portionNotes: line.portions.map(portion => [line.note, portion.note].filter(Boolean).join('\n')),
+  });
+  const items = [...input.items, ...historical.map(restore)];
+  const quantities = items.map(item => (item as { quantity?: number } | null)?.quantity ?? 0);
+  if (items.length > 200 || quantities.some(n => !Number.isInteger(n) || n < 1 || n > 999) ||
+      quantities.reduce((total, qty) => total + qty, 0) > 3000) return privateJson({ code: 'INVALID_CART' }, 400);
+
+  const catalog = await loadOptionCatalog(env, tenant.tenantId);
+  const quote = await buildDetailRound(env, tenant.tenantId, {
+    items, orderSelections: input.orderSelections, time: input.time || new Date().toISOString(),
+  }, 1, undefined, tenant.features, { quote: true, catalog });
+  return privateJson({
+    items: quote.items,
+    catalogRevision: catalog.revision || 0,
+    total: quote.total,
+    existingLines: input.items.length,
+    previousSubtotals: historical.map(line => line.subtotal),
+  });
+}
+
+export async function handleCustomerOrders(request: Request, env: Env, tenant: TenantContext | null) {
+  if (!tenant) return privateJson({ code: 'TENANT_NOT_FOUND' }, 404);
+  const url = new URL(request.url);
+  const path = url.pathname;
+  const list = request.method === 'GET' && path === '/api/customer/orders';
+  const detail = request.method === 'GET' && path === '/api/customer/orders/detail';
+  const reorder = request.method === 'POST' && path === '/api/customer/orders/reorder';
+  if (!list && !detail && !reorder) return privateJson({ code: 'NOT_FOUND' }, 404);
+  const token = request.headers.get('Authorization')?.match(/^Bearer ([^\s]+)$/i)?.[1];
+  if (!token) return privateJson({ code: 'LINE_LOGIN_REQUIRED' }, 401);
+
+  let user: string | null;
+  try {
+    user = await verifyLineCustomer(token, tenant.liffId);
+  } catch {
+    return privateJson({ code: 'LINE_IDENTITY_UNAVAILABLE' }, 503);
+  }
+  if (!user) return privateJson({ code: 'LINE_LOGIN_REQUIRED' }, 401);
+  try {
+    if (list) return await listOrders(env, tenant.tenantId, user, url.searchParams);
+    const order = await getOwnedOrder(env, tenant.tenantId, user, url.searchParams.get('id') || '');
+    if (!order) return privateJson({ code: 'ORDER_NOT_FOUND' }, 404);
+    return detail ? await orderDetail(env, tenant.tenantId, order) : await quoteReorder(request, env, tenant, order);
+  } catch (error) {
+    if (error instanceof DetailError) return privateJson({ code: error.code }, error.status);
+    console.error('[Customer orders] Request failed', { route: path, tenant: tenant.tenantId });
+    return privateJson({ code: 'ORDERS_UNAVAILABLE' }, 503);
+  }
+}

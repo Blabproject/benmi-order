@@ -45,7 +45,7 @@ report.dependencies = {
   lockfiles: Object.fromEntries(['package-lock.json', 'benmi-worker-official/package-lock.json'].map(file =>
     [file, createHash('sha256').update(readFileSync(path.join(root, file))).digest('hex')]))
 };
-const sourcePaths = ['*.html', 'index.css', 'js', 'css', 'frontend', 'vite.config.mts', 'vitest.config.mts', 'tsconfig.frontend.json', 'tsconfig.node.json', 'benmi-worker-official/src', 'benmi-worker-official/migrations', 'benmi-worker-official/cloudflare.config.ts', 'benmi-worker-official/wrangler.config.ts'];
+const sourcePaths = ['*.html', 'index.css', 'js', 'css', 'frontend', 'functions', 'vite.config.mts', 'vitest.config.mts', 'tsconfig.frontend.json', 'tsconfig.node.json', 'benmi-worker-official/src', 'benmi-worker-official/migrations', 'benmi-worker-official/cloudflare.config.ts', 'benmi-worker-official/wrangler.config.ts'];
 const sourceFiles = git('ls-files', '--cached', '--others', '--exclude-standard', '--', ...sourcePaths).split('\n').filter(Boolean).sort();
 const sourceHash = createHash('sha256');
 for (const file of sourceFiles) {
@@ -58,7 +58,7 @@ report.application = { sha256: sourceHash.digest('hex'), fileCount: sourceFiles.
 const menuOnly = process.argv.includes('--menu');
 const suites = [
   ['frontend-static', ['scripts/check-frontend.js']],
-  ['routing-lifecycle', ['--test', 'scripts/test-frontend-scope.cjs', 'scripts/test-explore-routing.mjs', 'scripts/test-client-modular.mjs', 'scripts/test-line-tenant-redirect.mjs', 'scripts/test-line-text-normalization.mjs', 'scripts/test-order-domain-routing.mjs', 'scripts/test-order-domain-api.cjs', 'scripts/test-tenant-lifecycle.cjs']],
+  ['routing-lifecycle', ['--test', 'scripts/test-frontend-scope.cjs', 'scripts/test-explore-routing.mjs', 'scripts/test-explore-stores.cjs', 'scripts/test-markdown-negotiation.mjs', 'scripts/test-client-modular.mjs', 'scripts/test-line-tenant-redirect.mjs', 'scripts/test-line-text-normalization.mjs', 'scripts/test-order-domain-routing.mjs', 'scripts/test-order-domain-api.cjs', 'scripts/test-tenant-lifecycle.cjs']],
   ['worker-types', ['benmi-worker-official/node_modules/typescript/bin/tsc', '--noEmit', '-p', 'benmi-worker-official/tsconfig.json']],
   ['cloudflare-config', ['--test', 'scripts/test-cloudflare-cli.mjs']],
   ['staff-runtime', ['--test', 'tests/test_staff_ordering.cjs', 'tests/test_staff_migration.cjs', 'tests/test_store_pin_api.cjs', 'tests/test_store_status.cjs']],
@@ -74,6 +74,8 @@ const suites = [
   ['staff-table-sync', ['--test', 'tests/test_staff_table_sync_browser.cjs']],
   ['staff-print', ['--test', 'tests/test_staff_print.cjs', 'tests/test_staff_pos.cjs']],
   ['staff-capability-schema', ['--test', 'tests/test_staff_capability_schema.cjs']],
+  ['customer-my-orders', ['--test', 'tests/test_customer_my_orders.cjs']],
+  ['customer-my-orders-browser', ['--test', 'tests/test_customer_my_orders_browser.cjs']],
   ['order-identity', ['tests/test_order_identity.cjs']],
   ['linepay-runtime', ['--test', 'tests/test_linepay.cjs', 'tests/test_payment_redirect.cjs']],
   ['payment-workspace-runtime', ['--test', 'tests/test_payment_workspace.cjs']],
@@ -93,6 +95,7 @@ const suites = [
   ['pos-display-webkit', ['tests/test_pos_display.cjs'], { POS_DISPLAY_BROWSER: 'webkit' }],
   ...['chromium', 'webkit'].map(browser => [`pos-tablet-layout-${browser}`,
     ['--test', 'tests/test_pos_tablet_layout.cjs'], { POS_DISPLAY_BROWSER: browser }]),
+  ['liff-menu-polling', ['--test', 'tests/test_client_menu_polling_browser.cjs']],
   ['pos-live-mobile', ['tests/test_pos_live_mobile.cjs']],
   ['pos-detail-scroll', ['tests/test_order_detail_mobile_scroll.cjs']],
   ['multilingual-menu', ['--experimental-sqlite', '--test', 'tests/multilingual-menu.test.mjs']]
@@ -117,6 +120,7 @@ const PHASE_3_ISOLATED_NAMES = new Set([
 
 // Suites that launch Playwright browsers or Miniflare sandboxes share a heavy-slot budget so GPU/CPU threads aren't thrashed.
 const HEAVY_SUITES = new Set([
+  'customer-my-orders-browser',
   'staff-browser',
   'staff-runtime',
   'pos-tablet-layout-webkit',
@@ -127,6 +131,7 @@ const HEAVY_SUITES = new Set([
   'menu-components-webkit',
   'menu-components-chromium',
   'payment-workspace-browser',
+  'liff-menu-polling',
   'pos-live-mobile',
   'pos-detail-scroll',
   'staff-table-sync',

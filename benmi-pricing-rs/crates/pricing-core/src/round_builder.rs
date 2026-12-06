@@ -1,3 +1,4 @@
+use crate::category_bundle::category_bundle_discount;
 use crate::graph::{effective_groups, group_options};
 use crate::types::*;
 use crate::validator::{validate_option_selection, SelectedGroupInput};
@@ -362,52 +363,12 @@ pub fn build_detail_round(
         });
     }
 
-    // Category bundle discounts
-    let mut discount = Decimal::ZERO;
-    for cat in &catalog.categories {
-        let rule_val = cat.pricing_rules.as_ref();
-        let rule: Option<serde_json::Value> = match rule_val {
-            Some(serde_json::Value::String(s)) => serde_json::from_str(s).ok(),
-            Some(v) => Some(v.clone()),
-            None => None,
-        };
-
-        if let Some(r) = rule {
-            let bundle_qty = r.get("bundle_qty").and_then(|v| v.as_u64()).map(|q| q as usize);
-            let bundle_price = r.get("bundle_price").and_then(|v| {
-                if let Some(n) = v.as_f64() {
-                    Decimal::from_str_exact(&n.to_string()).ok()
-                } else if let Some(s) = v.as_str() {
-                    s.parse::<Decimal>().ok()
-                } else {
-                    None
-                }
-            });
-
-            if let (Some(b_qty), Some(b_price)) = (bundle_qty, bundle_price) {
-                if b_qty > 0 {
-                    let mut prices: Vec<Decimal> = Vec::new();
-                    for i in &items {
-                        if i.category_id == cat.id {
-                            for _ in 0..i.quantity {
-                                prices.push(i.unit_price);
-                            }
-                        }
-                    }
-                    prices.sort_by(|a, b| b.cmp(a));
-                    let count = prices.len() / b_qty;
-                    if count > 0 {
-                        let take_count = count * b_qty;
-                        let sum_orig: Decimal = prices[0..take_count].iter().sum();
-                        let target_discount = sum_orig - (b_price * Decimal::from(count));
-                        if target_discount > Decimal::ZERO {
-                            discount += target_discount;
-                        }
-                    }
-                }
-            }
-        }
-    }
+    let mut discount = category_bundle_discount(
+        &catalog.categories,
+        items
+            .iter()
+            .map(|item| (item.category_id.as_str(), item.unit_price, u64::from(item.quantity))),
+    );
 
     if let Some(prev) = previous {
         if items.len() == prev.items.len() && input.items.iter().all(|i| unchanged_line(i).is_some()) {

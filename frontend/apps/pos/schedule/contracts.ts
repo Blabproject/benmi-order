@@ -30,7 +30,7 @@ export interface ShiftWindow {
 export type ShiftDisplayMode = 'switcher' | 'schedule_only' | 'qr_only';
 export type ShiftDiningPolicy = 'inherit' | 'both' | 'takeaway_only' | 'dine_in_only';
 export type QrChannelDiningPolicy = 'customer_choice' | 'dine_in' | 'takeaway';
-export type DineInTableMode = 'required' | 'optional' | 'none';
+export type DineInTableMode = 'required' | 'none';
 
 export interface Shift {
   id: string;

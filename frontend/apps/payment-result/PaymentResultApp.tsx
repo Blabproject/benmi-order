@@ -361,7 +361,7 @@ export function PaymentResultApp({
   }, [cancelDialogOpen]);
 
   const navigateMenu = useCallback(
-    (restore = false) => {
+    (restore = false, track = false) => {
       clearPollTimer();
       if (session) {
         if (restore) {
@@ -371,6 +371,10 @@ export function PaymentResultApp({
         }
       }
       const targetUrl = buildPaymentMenuUrl(latestRef.current?.menuUrl, tenant, locale);
+      if (track) {
+        const key = latestRef.current?.orderKey;
+        targetUrl.hash = key && /^[a-zA-Z0-9_-]{1,160}$/.test(key) ? 'my-orders/' + key : 'my-orders';
+      }
       navigate(targetUrl.toString());
     },
     [clearPollTimer, client, locale, navigate, session, tenant]
@@ -520,6 +524,9 @@ export function PaymentResultApp({
                       {t('重新查詢', 'Kiểm tra lại')}
                     </button>
                   )}
+                  <button type="button" className="payment-button payment-secondary" onClick={() => navigateMenu(false, true)}>
+                    {t('查看我的訂單', 'Xem đơn hàng của tôi')}
+                  </button>
                   <button type="button" className="payment-button payment-primary" onClick={() => navigateMenu(false)}>
                     {t('再訂一筆', 'Đặt đơn mới')}
                   </button>

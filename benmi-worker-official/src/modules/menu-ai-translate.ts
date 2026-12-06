@@ -2,6 +2,7 @@ import type { Env } from "../types/env";
 import type { TenantContext } from "../types/tenant";
 import { json } from "../utils/http";
 import { getTenantId } from "./menu";
+import { buildAiGatewayRunOptions } from "../utils/ai-gateway";
 import { resolveTenantContext } from "./tenant";
 import { invalidateBootstrapCache } from "./bootstrap";
 import {
@@ -354,7 +355,8 @@ async function runCloudflareTranslationBatch(
   sourceLocale: string,
   targetLocales: string[],
   storeBrandName?: string,
-  modelChain: readonly string[] = CLOUDFLARE_TRANSLATION_MODELS
+  modelChain: readonly string[] = CLOUDFLARE_TRANSLATION_MODELS,
+  gatewayOptions?: ReturnType<typeof buildAiGatewayRunOptions>
 ): Promise<{ modelUsed: string; translations: Record<string, EntityI18nMap> }> {
   const compactItems = entries.map((entry) => ({
     key: entryKey(entry.type, entry.id),
@@ -403,7 +405,7 @@ async function runCloudflareTranslationBatch(
     try {
       let response: unknown;
       try {
-        response = await ai.run(model as any, {
+        const primaryPayload = {
           messages,
           temperature: 0.2,
           max_tokens: maxTokens,
@@ -413,16 +415,22 @@ async function runCloudflareTranslationBatch(
             enable_thinking: false,
             thinking: false,
           },
-        });
+        };
+        response = gatewayOptions
+          ? await (ai as any).run(model, primaryPayload, gatewayOptions)
+          : await ai.run(model as any, primaryPayload);
       } catch (optErr) {
         const msg = optErr instanceof Error ? optErr.message : String(optErr);
         // Retry once with minimal standard parameters if a model rejects optional JSON/thinking hints.
         if (/invalid|schema|unsupported|property|reasoning|thinking|response_format/i.test(msg)) {
-          response = await ai.run(model as any, {
+          const fallbackPayload = {
             messages,
             temperature: 0.2,
             max_tokens: maxTokens,
-          });
+          };
+          response = gatewayOptions
+            ? await (ai as any).run(model, fallbackPayload, gatewayOptions)
+            : await ai.run(model as any, fallbackPayload);
         } else {
           throw optErr;
         }
@@ -857,6 +865,7 @@ export async function handleMenuAiTranslate(
       }
     }
 
+    const gatewayOptions = buildAiGatewayRunOptions(env, tenantId, "menu_ai_translate");
     const batchResults = await runWithConcurrency(
       batchTasks,
       BATCH_CONCURRENCY,
@@ -869,7 +878,8 @@ export async function handleMenuAiTranslate(
           sourceLocale,
           group.locales,
           tenantCtx?.brandName,
-          group.modelChain
+          group.modelChain,
+          gatewayOptions
         ),
       })
     );

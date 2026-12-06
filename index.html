@@ -3,16 +3,16 @@
 
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="/css/staff-order.css?v=20261122_staff_shadcn_v1">
+    <link rel="stylesheet" href="/css/staff-order.css?v=20261206_staff_card_align_v1">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title id="page-title" data-i18n="page_default_title">線上點餐</title>
-    <link rel="preload" href="/index.css?v=20261124_uber_header_v1" as="style">
+    <link rel="preload" href="/index.css?v=20261202_compact_header_v1" as="style">
     <link rel="preload" href="/js/store-notice-format.js?v=20261111_store_notice_v1" as="script">
     <link rel="preload" href="/js/menu-schedule.js?v=20261121_collection_qr_v1" as="script">
-    <link rel="preload" href="/js/client-i18n.js?v=20261124_uber_header_v1" as="script">
-    <link rel="preload" href="/js/client-core.js?v=20261124_uber_header_v1" as="script">
-    <link rel="preload" href="/js/client-menu.js?v=20261125_staff_only_v1" as="script">
-    <link rel="stylesheet" href="/index.css?v=20261124_uber_header_v1">
+    <link rel="preload" href="/js/client-i18n.js?v=20261206_placed_confirm_v1" as="script">
+    <link rel="preload" href="/js/client-core.js?v=20261206_auto_reopen_sync_v1" as="script">
+    <link rel="preload" href="/js/client-menu.js?v=20261205_liff_menu_refresh_v1" as="script">
+    <link rel="stylesheet" href="/index.css?v=20261202_compact_header_v1">
     <style>html.tenant-resolution-failed body > :not(#tenant-resolution-error) { display: none !important; }</style>
     <script>
         try {
@@ -132,7 +132,10 @@
 
         function requestTenantBootstrap(tenantId) {
             const url = `${window.WORKER_BASE}/api/tenant/bootstrap?tenant_id=${encodeURIComponent(tenantId)}`;
-            return fetch(url, { cache: 'no-cache' });
+            const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+                ? AbortSignal.timeout(12000)
+                : undefined;
+            return fetch(url, { cache: 'no-cache', signal });
         }
 
         (function () {
@@ -209,6 +212,7 @@
     </script>
     <script src="/js/orders-display.js?v=20261121_settings_react_v1" data-staff-only></script>
 <link rel="stylesheet" href="/css/client-option-groups.css?v=20261118_multi_portion_copy_v1">
+  <link rel="stylesheet" href="/css/client-my-orders.css?v=20261206_placed_confirm_v1">
   <link rel="stylesheet" href="/css/payments.css?v=20261118_webview_compat_v1">
 </head>
 
@@ -250,6 +254,13 @@
                     <span data-i18n="desktop_login_btn">LINE 帳號登入</span>
                 </button>
             </div>
+            <button type="button" id="my-orders-header-button" class="my-orders-header-button" aria-haspopup="dialog"
+                aria-controls="my-orders" aria-describedby="my-orders-header-status" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 3h14v18l-3.5-2.5L12 21l-3.5-2.5L5 21zM9 8h6m-6 4h4"/></svg>
+                <span data-i18n="my_orders_title">我的訂單</span>
+                <span class="my-orders-count" data-my-orders-count aria-hidden="true" hidden></span>
+                <span class="my-orders-sr" id="my-orders-header-status"></span>
+            </button>
         </div>
     </div>
     <div class="store-header" id="store-header-box">
@@ -267,95 +278,52 @@
             </div>
         </div>
         <div class="store-details">
-            <div class="store-detail-row" id="store-address-row"
-                style="display: none; align-items: flex-start; gap: 8px;">
-                <svg class="detail-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444"
+            <div class="store-detail-row" id="store-address-row" style="display: none;">
+                <svg class="detail-svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ef4444"
                     stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
-                    style="flex-shrink: 0; margin-top: 3px;">
+                    style="margin-top: 2px;">
                     <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
                     <circle cx="12" cy="10" r="3"></circle>
                 </svg>
-                <span id="store-address"
-                    style="font-size: 15.5px; font-weight: 500; color: #374151; line-height: 1.4; white-space: pre-line; word-break: break-word; flex: 1;"></span>
+                <span id="store-address" class="store-detail-text"></span>
             </div>
             <div class="store-detail-row store-hours-row" id="store-hours-row" onclick="toggleStoreHours(event)"
                 style="cursor: pointer; display: none;">
                 <div style="flex: 1; min-width: 0;">
-                    <div class="store-hours-toggle"
-                        style="display: flex; align-items: center; justify-content: space-between; user-select: none; gap: 8px; flex-wrap: wrap;">
-                        <div style="display: flex; align-items: center; gap: 7px; flex-wrap: wrap;">
-                            <svg class="detail-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                                stroke="#4b5563" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
-                                style="flex-shrink: 0;">
+                    <div class="store-hours-toggle">
+                        <div class="store-hours-summary-inline">
+                            <svg class="detail-svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                stroke="#4b5563" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                 <circle cx="12" cy="12" r="10"></circle>
                                 <polyline points="12 6 12 12 16 14"></polyline>
                             </svg>
-                            <span
-                                style="font-weight: 700; color: #111; font-size: 15.5px; line-height: 1.4;" data-i18n="hours_label">營業時間</span>
-                            <span id="hours-today-preview"
-                                style="font-size: 14px; font-weight: 600; color: #059669; background: #f0fdf4; padding: 2px 8px; border-radius: 6px; border: 1px solid #bbf7d0; line-height: 1.4;" data-i18n="hours_loading">載入中...</span>
+                            <span class="store-hours-label" data-i18n="hours_label">營業時間</span>
+                            <span id="hours-today-preview" class="hours-today-preview" data-i18n="hours_loading">載入中...</span>
                         </div>
                         <div id="hours-toggle-btn" class="hours-toggle-btn">
                             <span id="hours-toggle-text" data-i18n="hours_expand">展開</span>
-                            <svg id="hours-arrow-icon" class="hours-arrow-icon" width="14" height="14"
+                            <svg id="hours-arrow-icon" class="hours-arrow-icon" width="12" height="12"
                                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
                                 stroke-linecap="round" stroke-linejoin="round">
                                 <polyline points="6 9 12 15 18 9"></polyline>
                             </svg>
                         </div>
                     </div>
-                    <div class="time-block" id="store-hours-display"
-                        style="display: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #e2e8f0; font-size: 14.5px; line-height: 1.6; color: #374151; padding-left: 23px;">
-                    </div>
+                    <div class="time-block" id="store-hours-display" style="display: none;"></div>
                 </div>
             </div>
-            <div class="store-detail-row" id="store-announcement-row"
-                style="display: none; align-items: flex-start; gap: 8px;">
-                <svg class="detail-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4b5563"
+            <div class="store-detail-row" id="store-announcement-row" style="display: none;">
+                <svg class="detail-svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4b5563"
                     stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
-                    style="flex-shrink: 0; margin-top: 3px;">
+                    style="margin-top: 2px;">
                     <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
                     <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
                 </svg>
-                <span id="store-announcement"
-                    style="font-size: 15.5px; font-weight: 500; color: #374151; line-height: 1.4; word-break: break-word; flex: 1;"></span>
-            </div>
-            <div class="store-detail-row store-lang-row" id="client-lang-switcher" style="display: none;">
-                <div class="store-lang-label-wrap">
-                    <svg class="detail-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                        stroke="#4b5563" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"
-                        aria-hidden="true">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <line x1="2" y1="12" x2="22" y2="12"></line>
-                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-                    </svg>
-                    <label for="client-lang-select" class="store-lang-label" data-i18n="lang_label">語言</label>
-                </div>
-                <div class="client-lang-select-wrap">
-                    <select id="client-lang-select" name="locale" class="client-lang-select"
-                        data-i18n-aria-label="lang_select_aria" aria-label="選擇語言"
-                        onchange="setClientLocale(this.value)">
-                    </select>
-                    <svg class="client-lang-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
-                        aria-hidden="true">
-                        <polyline points="6 9 12 15 18 9"></polyline>
-                    </svg>
-                </div>
+                <span id="store-announcement" class="store-detail-text"></span>
             </div>
         </div>
         <div class="store-header-tags">
-            <!-- QR Attribution Channel Pill (Tags / Channels / Special Links) -->
-            <div id="qr-channel-banner" class="qr-channel-banner" style="display: none;">
-                <svg class="qr-channel-banner-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
-                    <line x1="7" y1="7" x2="7.01" y2="7"></line>
-                </svg>
-                <span class="qr-channel-banner-text">
-                    <span data-i18n="qr_channel_banner_prefix">Tag：</span><strong id="qr-channel-banner-label"></strong>
-                </span>
-            </div>
-            <!-- Compact Uber-Style Dining Mode Switcher / Locked Pill (Corner of Store Header) -->
+            <!-- Compact Uber-Style Dining Mode Switcher / Locked Pill (Left Corner of Store Header) -->
             <div id="dining-option-wrapper" class="dining-option-wrapper" style="display: none;">
                 <div class="dining-segmented-control" role="tablist" data-i18n-aria-label="dining_method_label" aria-label="用餐方式">
                     <button type="button" class="dining-seg-btn active" id="btn-dining-takeaway" role="tab"
@@ -372,6 +340,11 @@
                             <path d="m4.9 4.9 14.2 14.2"></path>
                         </svg>
                         <span class="dining-seg-text" data-i18n="dining_takeaway">外帶自取</span>
+                    </button>
+                    <button type="button" class="dining-seg-btn" id="btn-dining-delivery" role="tab" aria-selected="false"
+                        onclick="setCustomerDiningOption('delivery')" hidden>
+                        <svg class="dining-seg-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17h4V5H2v12h2m14 0h4v-4l-3-4h-5m0 8h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>
+                        <span class="dining-seg-text" data-i18n="dining_delivery">外送</span>
                     </button>
                     <button type="button" class="dining-seg-btn" id="btn-dining-dinein" role="tab" aria-selected="false"
                         onclick="setCustomerDiningOption('dine_in')">
@@ -390,6 +363,26 @@
                         </svg>
                         <span class="dining-seg-text" data-i18n="dining_dinein">店內用餐</span>
                     </button>
+                </div>
+            </div>
+            <div class="store-lang-row" id="client-lang-switcher" style="display: none;">
+                <div class="client-lang-select-wrap">
+                    <svg class="client-lang-globe" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"
+                        aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="2" y1="12" x2="22" y2="12"></line>
+                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                    </svg>
+                    <select id="client-lang-select" name="locale" class="client-lang-select"
+                        data-i18n-aria-label="lang_select_aria" aria-label="選擇語言"
+                        onchange="setClientLocale(this.value)">
+                    </select>
+                    <svg class="client-lang-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                        aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
                 </div>
             </div>
         </div>
@@ -720,6 +713,11 @@
                                 </svg>
                                 <span class="dining-seg-text" data-i18n="dining_takeaway">外帶自取</span>
                             </button>
+                            <button type="button" class="dining-seg-btn" id="checkout-btn-delivery" aria-pressed="false"
+                                onclick="setCustomerDiningOption('delivery')" hidden>
+                                <svg class="dining-seg-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17h4V5H2v12h2m14 0h4v-4l-3-4h-5m0 8h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>
+                                <span class="dining-seg-text" data-i18n="dining_delivery">外送</span>
+                            </button>
                             <button type="button" class="dining-seg-btn" id="checkout-btn-dinein"
                                 onclick="setCustomerDiningOption('dine_in')">
                                 <svg class="dining-seg-svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
@@ -746,10 +744,10 @@
                             <span id="pickup-time-title-text" data-i18n="pickup_time_title">取餐時間</span>
                         </div>
 
-                        <!-- Dine-In Table Number Input -->
+                        <!-- Dine-in table selection -->
                         <div class="input-group" id="dinein-table-input-group"
                             style="display: none; margin-bottom: 14px;">
-                            <label
+                            <label for="dinein-table-number"
                                 style="font-weight: 800; color: #5b21b6; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between;">
                                 <span style="display: flex; align-items: center; gap: 6px;">
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -761,13 +759,12 @@
                                     <span data-i18n="table_number_label">用餐桌號</span>
                                 </span>
                                 <span data-i18n="table_required_badge"
-                                    style="font-size: 11px; background: #ede9fe; color: #6d28d9; padding: 2px 8px; border-radius: 6px; font-weight: 800;">必填
-                                    (送餐依據)</span>
+                                    style="font-size: 11px; background: #ede9fe; color: #6d28d9; padding: 2px 8px; border-radius: 6px; font-weight: 800;">必填</span>
                             </label>
-                            <input type="text" id="dinein-table-number" placeholder="請輸入桌號 (例如: 1, 05, A2, B3...)" data-i18n-placeholder="table_placeholder"
-                                maxlength="20"
-                                style="width: 100%; box-sizing: border-box; padding: 12px 14px; font-size: 16px; font-weight: 700; border-radius: 10px; border: 2px solid #c4b5fd; background: #fff; color: #1e1b4b;"
-                                autocomplete="off">
+                            <select id="dinein-table-number" disabled
+                                style="width: 100%; box-sizing: border-box; min-height: 48px; padding: 12px 14px; font-size: 16px; font-weight: 700; border-radius: 10px; border: 2px solid #c4b5fd; background: #fff; color: #1e1b4b;">
+                                <option value="" data-i18n="table_placeholder">請選擇桌號</option>
+                            </select>
                         </div>
 
                         <div class="input-group" id="pickup-time-picker-group">
@@ -780,7 +777,7 @@
                                         <line x1="12" y1="8" x2="12" y2="12"></line>
                                         <line x1="12" y1="16" x2="12.01" y2="16"></line>
                                     </svg>
-                                    <span data-i18n="pickup_eta_label">預計取餐時間</span>
+                                    <span data-fulfillment-time-label data-i18n="pickup_eta_label">預計取餐時間</span>
                                 </div>
                                 <span style="font-size: 11px; font-weight: 700; color: var(--primary); background: #f0fdf4; border: 1px solid #bbf7d0; padding: 2px 8px; border-radius: 99px;" data-i18n="pickup_tap_change">點擊修改</span>
                             </label>
@@ -844,10 +841,6 @@
                                 <span id="dinein-current-time"
                                     style="font-weight: 900; color: #5b21b6; font-size: 16px; font-family: ui-monospace, monospace;">-</span>
                             </div>
-                            <div data-i18n="dinein_live_note"
-                                style="margin-top: 6px; font-size: 12px; color: #6d28d9; font-weight: 600; line-height: 1.45;">
-                                ※ 訂單送出後廚房將立即依照排單順序為您製作，出餐時請留意叫號或您的取餐號碼。
-                            </div>
                         </div>
                         <div id="pickup-time-asap-notice"
                             style="display:none; padding: 14px 16px; background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 14px; color: #166534; margin-bottom: 12px;">
@@ -875,6 +868,23 @@
                             </div>
                         </div>
                     </div>
+
+                    <section id="checkout-delivery-details" aria-labelledby="checkout-delivery-heading" hidden>
+                        <h3 class="section-title checkout-section-title" id="checkout-delivery-heading">
+                            <svg class="section-title-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17h4V5H2v12h2m14 0h4v-4l-3-4h-5m0 8h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>
+                            <span data-i18n="delivery_details">外送資訊</span>
+                        </h3>
+                        <div class="input-group delivery-fields">
+                            <label for="delivery-recipient"><span data-i18n="delivery_recipient">收件人姓名</span> <span aria-hidden="true">*</span></label>
+                            <input id="delivery-recipient" name="recipient" autocomplete="shipping name" maxlength="100" required>
+                            <label for="delivery-phone"><span data-i18n="delivery_phone">聯絡電話</span> <span aria-hidden="true">*</span></label>
+                            <input id="delivery-phone" name="phone" type="tel" autocomplete="shipping tel" maxlength="32" required>
+                            <label for="delivery-address"><span data-i18n="delivery_address">外送地址</span> <span aria-hidden="true">*</span></label>
+                            <textarea id="delivery-address" name="address" autocomplete="shipping street-address" rows="2" maxlength="300" required></textarea>
+                            <label for="delivery-tax-id"><span data-i18n="delivery_tax_id">統一編號</span> <span class="delivery-optional" data-i18n="delivery_optional">選填</span></label>
+                            <input id="delivery-tax-id" name="taxId" inputmode="numeric" maxlength="32">
+                        </div>
+                    </section>
 
                     <div class="section-title checkout-section-title">
                         <svg class="section-title-svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
@@ -948,6 +958,25 @@
             </div>
         </div>
     </div><!-- /page-body-content -->
+
+    <dialog id="my-orders" class="my-orders" aria-labelledby="my-orders-title">
+        <div class="my-orders-shell">
+            <header class="my-orders-header">
+                <button type="button" id="my-orders-back" class="my-orders-back" aria-labelledby="my-orders-back-label">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7m-7 7h14"/></svg>
+                    <span class="my-orders-sr" id="my-orders-back-label" data-i18n="my_orders_menu">返回菜單</span>
+                </button>
+                <h1 id="my-orders-title" data-i18n="my_orders_title">我的訂單</h1>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 3h14v18l-3.5-2.5L12 21l-3.5-2.5L5 21zM9 8h6m-6 4h4"/></svg>
+            </header>
+            <nav class="my-orders-tabs" aria-labelledby="my-orders-title">
+                <button type="button" data-orders-tab="current" aria-pressed="true"><span data-i18n="my_orders_current">進行中</span><span id="my-orders-current-count" hidden></span></button>
+                <button type="button" data-orders-tab="history" aria-pressed="false" data-i18n="my_orders_history">歷史訂單</button>
+            </nav>
+            <div id="my-orders-content" class="my-orders-content" tabindex="-1"></div>
+            <p id="my-orders-announcement" class="my-orders-sr" role="status"></p>
+        </div>
+    </dialog>
 
     <div id="custom-alert" class="custom-alert-overlay">
         <div class="custom-alert-box">
@@ -1063,7 +1092,7 @@
                         <circle cx="12" cy="12" r="10"></circle>
                         <polyline points="12 6 12 12 16 14"></polyline>
                     </svg>
-                    <span data-i18n="pickup_modal_title">選擇取餐時間</span>
+                    <span id="pickup-time-modal-title" data-i18n="pickup_modal_title">選擇取餐時間</span>
                 </div>
                 <button type="button" class="pickup-sheet-close" onclick="closePickupTimeModal()" aria-label="關閉" data-i18n-aria-label="btn_close">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -1095,7 +1124,7 @@
 
                 <!-- Slots Section Title -->
                 <div class="pickup-slots-section-title">
-                    <span data-i18n="pickup_slots_title">或選擇指定時間</span>
+                    <span id="pickup-slots-title" data-i18n="pickup_slots_title">或選擇指定時間</span>
                     <span class="pickup-slots-step-hint" data-i18n="pickup_slots_hint">每 15 分鐘為一時段</span>
                 </div>
 
@@ -1117,16 +1146,16 @@
 
     <script src="/js/order-code.js?v=20261109_order_code_v1"></script>
     <script src="/js/menu-schedule.js?v=20261121_collection_qr_v1"></script>
-    <script src="/js/client-pricing-wasm.js?v=20261116_menu_schedule_v1"></script>
+    <script src="/js/client-pricing-wasm.js?v=20261128_category_bundle_v1"></script>
     <script src="/js/store-notice-format.js?v=20261111_store_notice_v1"></script>
-    <script src="/js/client-i18n.js?v=20261124_uber_header_v1"></script>
-    <script src="/js/client-core.js?v=20261124_uber_header_v1"></script>
-    <script src="/js/client-menu.js?v=20261125_staff_only_v1"></script>
+    <script src="/js/client-i18n.js?v=20261206_placed_confirm_v1"></script>
+    <script src="/js/client-core.js?v=20261206_auto_reopen_sync_v1"></script>
+    <script src="/js/client-menu.js?v=20261205_liff_menu_refresh_v1"></script>
     <script src="/js/client-customizations.js?v=20261118_multi_portion_copy_v1"></script>
     <script src="/js/client-bundle.js?v=20261125_staff_only_v1"></script>
     <script src="/js/client-cart.js?v=20261122_staff_order_react_v1"></script>
-    <script src="/js/bundle-builder-v2.js?v=20261114_multilingual_v1"></script>
-    <script src="/js/client-option-groups.js?v=20261125_staff_only_v1"></script>
+    <script src="/js/bundle-builder-v2.js?v=20261127_webview_compat_v1"></script>
+    <script src="/js/client-option-groups.js?v=20261127_webview_compat_v1"></script>
     <!-- Center Auth Card & Overlay for Desktop Guest Users -->
     <div id="desktop-center-auth-overlay" class="desktop-center-auth-overlay" style="display: none;">
         <div class="desktop-center-auth-backdrop" onclick="triggerDesktopLineLogin()"></div>
@@ -1151,10 +1180,10 @@
     </div>
     <script src="/js/order-legacy-adapter.js?v=20261017_order_detail_v1"></script>
   <script src="/js/order-detail-view.js?v=20261119_print_options_v2"></script>
-  <script src="/js/order-detail-checkout.js?v=20261121_collection_qr_v1"></script>
+  <script src="/js/order-detail-checkout.js?v=20261127_webview_compat_v1"></script>
   <script src="/js/line-order-presentation.js?v=20261030_line_portions_v3"></script>
-    <script src="/js/client-checkout.js?v=20261123_tag_banner_v2"></script>
-    <script src="/js/staff-order.js?v=20261123_prod_release_v1"></script>
+    <script src="/js/client-checkout.js?v=20261206_auto_reopen_sync_v1"></script>
+    <script src="/js/staff-order.js?v=20261206_table_natural_sort_v1"></script>
     <script>
         if (window.__TENANT_RESOLUTION_FAILED) {
             document.getElementById('page-body-content').style.display = 'none';
@@ -1163,10 +1192,11 @@
             if (!window.isStaffOrderMode) initApp();
         }
     </script>
-  <script src="/js/payment-session.js?v=20261103_linepay_mobile_redirect_v1"></script>
+  <script src="/js/payment-session.js?v=20261127_webview_compat_v1"></script>
   <script src="/js/payment-view.js?v=20261101_payment_result_v1"></script>
   <script src="/js/payment-actions.js?v=20261109_order_code_v1"></script>
-  <script src="/js/client-payments.js?v=20261120_counter_payment_v1"></script>
+  <script src="/js/client-my-orders.js?v=20261206_placed_confirm_v1"></script>
+  <script src="/js/client-payments.js?v=20261205_liff_menu_refresh_v1"></script>
     <script type="module" src="/frontend/apps/staff-order/entry.ts"></script>
 </body>
 

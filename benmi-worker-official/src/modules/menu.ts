@@ -184,6 +184,122 @@ export async function getMenu(request: Request, env: Env): Promise<Response> {
   }
 }
 
+export function computeOutOfStockUntil(
+  status: string,
+  duration?: string | null,
+  untilDate?: string | null
+): string | null {
+  if (status !== 'out_of_stock') {
+    return null;
+  }
+  if (duration === 'today') {
+    // Tự động khôi phục lúc 04:00 AM ngày hôm sau (theo múi giờ GMT+7)
+    const nowGmt7 = new Date(new Date().getTime() + 7 * 60 * 60 * 1000);
+    const tomorrow4AmGmt7 = new Date(nowGmt7);
+    tomorrow4AmGmt7.setDate(nowGmt7.getDate() + 1);
+    tomorrow4AmGmt7.setHours(4, 0, 0, 0);
+    // Chuyển ngược lại UTC để lưu DB
+    return new Date(tomorrow4AmGmt7.getTime() - 7 * 60 * 60 * 1000).toISOString();
+  }
+  if (duration === 'multiple_days') {
+    if (!untilDate) {
+      throw new Error('Missing until_date for multiple_days duration');
+    }
+    return new Date(untilDate).toISOString();
+  }
+  // Vô thời hạn: Đặt mốc xa năm 9999
+  return '9999-12-31T23:59:59.000Z';
+}
+
+export async function applyBulkMenuItemStockStatus(
+  env: Pick<Env, 'DB' | 'ORDER_STATE'>,
+  tenantId: string,
+  itemIds: string[],
+  outOfStockUntil: string | null
+): Promise<number> {
+  const uniqueIds = Array.from(new Set(itemIds.map((id) => String(id || '').trim()).filter(Boolean)));
+  if (uniqueIds.length === 0) return 0;
+
+  let totalChanges = 0;
+  const isOos = outOfStockUntil !== null ? 1 : 0;
+  const CHUNK_SIZE = 50;
+
+  for (let i = 0; i < uniqueIds.length; i += CHUNK_SIZE) {
+    const chunk = uniqueIds.slice(i, i + CHUNK_SIZE);
+    const placeholders = chunk.map(() => '?').join(',');
+    const dbRes = await env.DB.prepare(
+      `UPDATE menu_items
+       SET out_of_stock_until = ?, updated_at = datetime('now')
+       WHERE tenant_id = ? AND id IN (${placeholders})`
+    )
+      .bind(outOfStockUntil, tenantId, ...chunk)
+      .run();
+    totalChanges += Number(dbRes.meta?.changes || 0);
+
+    try {
+      await env.DB.prepare(
+        `UPDATE modifier_options
+         SET out_of_stock_until = ?, is_out_of_stock = ?, updated_at = datetime('now')
+         WHERE tenant_id = ? AND product_id IN (${placeholders})`
+      )
+        .bind(outOfStockUntil, isOos, tenantId, ...chunk)
+        .run();
+    } catch {
+      // Ignore if schema does not expose modifier_options shadow fields
+    }
+  }
+
+  if (env.ORDER_STATE) {
+    await env.ORDER_STATE.delete(`tenant:${tenantId}:menu`);
+  }
+  await invalidateBootstrapCache(tenantId, env as Env);
+
+  return totalChanges;
+}
+
+export async function restoreMenuItemStockSnapshots(
+  env: Pick<Env, 'DB' | 'ORDER_STATE'>,
+  tenantId: string,
+  snapshots: Array<{ item_id: string; out_of_stock_until: string | null }>
+): Promise<number> {
+  if (!Array.isArray(snapshots) || snapshots.length === 0) return 0;
+
+  let totalChanges = 0;
+  for (const snap of snapshots) {
+    const itemId = String(snap?.item_id || '').trim();
+    if (!itemId) continue;
+    const until = snap.out_of_stock_until ?? null;
+    const isOos = until !== null ? 1 : 0;
+    const dbRes = await env.DB.prepare(
+      `UPDATE menu_items
+       SET out_of_stock_until = ?, updated_at = datetime('now')
+       WHERE tenant_id = ? AND id = ?`
+    )
+      .bind(until, tenantId, itemId)
+      .run();
+    totalChanges += Number(dbRes.meta?.changes || 0);
+
+    try {
+      await env.DB.prepare(
+        `UPDATE modifier_options
+         SET out_of_stock_until = ?, is_out_of_stock = ?, updated_at = datetime('now')
+         WHERE tenant_id = ? AND product_id = ?`
+      )
+        .bind(until, isOos, tenantId, itemId)
+        .run();
+    } catch {
+      // Ignore if shadow sync is not applicable
+    }
+  }
+
+  if (env.ORDER_STATE) {
+    await env.ORDER_STATE.delete(`tenant:${tenantId}:menu`);
+  }
+  await invalidateBootstrapCache(tenantId, env as Env);
+
+  return totalChanges;
+}
+
 // POST /api/menu/stock-status
 export async function updateStockStatus(request: Request, env: Env): Promise<Response> {
   try {
@@ -195,25 +311,10 @@ export async function updateStockStatus(request: Request, env: Env): Promise<Res
 
     const tenantId = getTenantId(request);
     let outOfStockUntil: string | null = null;
-
-    if (status === "out_of_stock") {
-      if (duration === "today") {
-        // Tự động khôi phục lúc 04:00 AM ngày hôm sau (theo múi giờ GMT+7)
-        const nowGmt7 = new Date(new Date().getTime() + 7 * 60 * 60 * 1000);
-        const tomorrow4AmGmt7 = new Date(nowGmt7);
-        tomorrow4AmGmt7.setDate(nowGmt7.getDate() + 1);
-        tomorrow4AmGmt7.setHours(4, 0, 0, 0);
-        // Chuyển ngược lại UTC để lưu DB
-        outOfStockUntil = new Date(tomorrow4AmGmt7.getTime() - 7 * 60 * 60 * 1000).toISOString();
-      } else if (duration === "multiple_days") {
-        if (!until_date) {
-          return json({ error: "Missing until_date for multiple_days duration" }, 400);
-        }
-        outOfStockUntil = new Date(until_date).toISOString();
-      } else {
-        // Vô thời hạn: Đặt mốc xa năm 9999
-        outOfStockUntil = "9999-12-31T23:59:59.000Z";
-      }
+    try {
+      outOfStockUntil = computeOutOfStockUntil(status, duration, until_date);
+    } catch (e: any) {
+      return json({ error: e?.message || "Invalid duration" }, 400);
     }
 
     // Helper to update stock status in modifier_options

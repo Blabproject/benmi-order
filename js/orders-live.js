@@ -3,6 +3,8 @@
 // ==========================================
 
 let currentDiningFilter = "all"; // 'all' | 'takeaway' | 'dine_in'
+// Live filters use the capabilities confirmed by /api/config.
+let liveDiningFeatures = [];
 
 // Separate from the main POS tab: both queues keep receiving live updates.
 const LIVE_MOBILE_QUERY = "(max-width: 680px)";
@@ -118,6 +120,11 @@ function setLiveMobileStation(station) {
 function initLiveMobileSwipe() {
   const view = document.getElementById("view-live");
   if (!view) return;
+  const tileSelector = ".tile[data-order-key]";
+  const interactiveSelector = 'button, a, input, select, textarea, [role="button"], [contenteditable]';
+  const maxTapHorizontalDrift = 24;
+  const maxTapVerticalDrift = 12;
+  const maxTapDuration = 350;
   let gesture = null;
   let touchTarget = null;
   let suppressedClickTarget = null;
@@ -140,6 +147,7 @@ function initLiveMobileSwipe() {
       touchTarget.removeEventListener("touchmove", onTouchMove);
       touchTarget.removeEventListener("touchend", onTouchEnd);
       touchTarget.removeEventListener("touchcancel", clearGesture);
+      touchTarget.removeEventListener("pointercancel", onPointerCancel);
     }
     touchTarget = null;
     gesture = null;
@@ -150,21 +158,27 @@ function initLiveMobileSwipe() {
     suppressedClickTarget = null;
     if (!isLiveMobilePortrait() || activeTab !== "live" || event.touches.length !== 1) return;
     const target = event.target;
-    if (!target.closest(".live-panel-body") || target.closest('button, a, input, select, textarea, [role="button"], [contenteditable]')) return;
+    if (!target.closest(".live-panel-body") || target.closest(interactiveSelector)) return;
     const touch = event.touches[0];
     // Reserve screen edges for the browser/system back gesture.
     if (touch.clientX < 24 || touch.clientX > window.innerWidth - 24) return;
     gesture = {
       id: touch.identifier, x: touch.clientX, y: touch.clientY,
       startedAt: Date.now(), station: liveMobileStation,
-      target: target.closest(".tile") || target, horizontal: false
+      target: target.closest(tileSelector) || target, horizontal: false,
+      moved: false, withinTapBounds: true
     };
     // Touch events retain their original target, even if polling replaces its card.
     touchTarget = target;
     touchTarget.addEventListener("touchmove", onTouchMove, { passive: false });
     touchTarget.addEventListener("touchend", onTouchEnd, { passive: false });
     touchTarget.addEventListener("touchcancel", clearGesture, { passive: true });
+    touchTarget.addEventListener("pointercancel", onPointerCancel, { passive: true });
   }, { passive: true });
+
+  function onPointerCancel(event) {
+    if (event.pointerType === "touch") clearGesture();
+  }
 
   function onTouchMove(event) {
     if (!gesture) return;
@@ -178,11 +192,13 @@ function initLiveMobileSwipe() {
     const diffY = touch.clientY - gesture.y;
     const dx = Math.abs(diffX);
     const dy = Math.abs(diffY);
-    if (dy > 12 && dy >= dx) {
+    if (dy > maxTapVerticalDrift && dy >= dx) {
       clearGesture();
       return;
     }
-    if (dx >= 16 && dx >= dy * 1.5) {
+    gesture.moved = true;
+    if (dx > maxTapHorizontalDrift || dy > maxTapVerticalDrift) gesture.withinTapBounds = false;
+    if ((gesture.horizontal || dx > maxTapHorizontalDrift) && dx >= dy * 1.5) {
       gesture.horizontal = true;
       if (event.cancelable) event.preventDefault();
 
@@ -213,14 +229,35 @@ function initLiveMobileSwipe() {
     if (!touch) return;
     const dx = touch.clientX - completed.x;
     const dy = touch.clientY - completed.y;
-    const horizontal = Math.abs(dx) >= 48 && Math.abs(dx) >= Math.abs(dy) * 1.5;
-    if (completed.horizontal || horizontal) {
-      // A swipe on a clickable card must not open the order after finger release.
+    const absX = Math.abs(dx);
+    const absY = Math.abs(dy);
+    const horizontal = absX >= absY * 1.5;
+    const swipe = horizontal && absX >= 48;
+    const now = Date.now();
+    const elapsed = now - completed.startedAt;
+    // A short horizontal drift can lose its native click before it becomes a swipe.
+    const tap = completed.moved && completed.withinTapBounds && horizontal && absX > 0 &&
+      absX <= maxTapHorizontalDrift && absY <= maxTapVerticalDrift && elapsed <= maxTapDuration;
+    const sameStation = (tap || swipe) && activeTab === "live" &&
+      liveMobileStation === completed.station && isLiveMobilePortrait();
+    let tapTarget = null;
+    if (tap && sameStation && completed.target.matches(tileSelector)) {
+      const releaseTarget = document.elementFromPoint(touch.clientX, touch.clientY);
+      if (releaseTarget?.closest(tileSelector) === completed.target && !releaseTarget.closest(interactiveSelector)) {
+        tapTarget = completed.target;
+      }
+    }
+    if (tapTarget || completed.horizontal || swipe) {
+      // Suppress the native click after a handled tap or swipe.
       suppressedClickTarget = completed.target;
-      suppressClickUntil = Date.now() + 400;
+      suppressClickUntil = now + 400;
       if (event.cancelable) event.preventDefault();
     }
-    if (!horizontal || Date.now() - completed.startedAt > 800 || !isLiveMobilePortrait() || activeTab !== "live" || liveMobileStation !== completed.station) {
+    if (tapTarget) {
+      tapTarget.click();
+      return;
+    }
+    if (!swipe || elapsed > 800 || !sameStation) {
       const split = getSplit();
       if (split) {
         split.classList.add("is-animating");
@@ -306,7 +343,7 @@ function isOrderDineIn(order) {
   if (!order) return false;
   const opt = String(order.diningOption || order.dining_option || "").toLowerCase().trim();
   if (opt === "dine_in" || opt === "dinein" || opt === "in") return true;
-  if (opt === "takeaway" || opt === "take_out" || opt === "out") return false;
+  if (opt === "delivery" || opt === "takeaway" || opt === "take_out" || opt === "out") return false;
 
   const table = (typeof getOrderTableNumber === "function" ? getOrderTableNumber(order) : String(order.tableNumber || order.table_number || "")).trim();
   if (table) return true;
@@ -382,13 +419,15 @@ function isOrderMetadataText(text) {
   return false;
 }
 
-function updateDiningFilterStats(allLiveOrders) {
-  const isFeatureEnabled = typeof window.isDineInSupported === "function"
-    ? window.isDineInSupported()
-    : ((Array.isArray(window.currentTenantFeatures) && window.currentTenantFeatures.includes('dine_in')) && (window.allowDineIn !== false));
-
+function syncLiveDiningFilter(allowDineIn, features = liveDiningFeatures) {
+  liveDiningFeatures = features;
+  const enabled = isDineInSupported(features, allowDineIn);
   const diningFilterBar = document.getElementById("dining-filter-bar");
-  const filterDineInBtn = document.getElementById("filter-btn-dine-in");
+  if (diningFilterBar) diningFilterBar.hidden = !enabled;
+  if (!enabled && currentDiningFilter !== "all") setDiningFilter("all");
+}
+
+function updateDiningFilterStats(allLiveOrders) {
   const dineInStatEl = document.getElementById("stat-pill-dinein");
 
   let takeawayCount = 0;
@@ -417,27 +456,22 @@ function updateDiningFilterStats(allLiveOrders) {
   if (takeawayStatEl) takeawayStatEl.innerHTML = `${POS_SVG.takeaway} ${t('badgeTakeaway')} ${takeawayCount}`;
 
   if (dineInStatEl) dineInStatEl.innerHTML = `${POS_SVG.dineIn} ${t('badgeDineIn')} ${dineInCount}`;
-
-  if (!isFeatureEnabled) {
-    if (diningFilterBar) diningFilterBar.style.display = "none";
-    if (filterDineInBtn) filterDineInBtn.style.display = "none";
-    if (dineInStatEl) dineInStatEl.style.display = "none";
-    if (currentDiningFilter === "dine_in") {
-      currentDiningFilter = "all";
-      syncDiningFilterButtons();
-    }
-  } else {
-    if (diningFilterBar) diningFilterBar.style.display = "flex";
-    if (filterDineInBtn) filterDineInBtn.style.display = "inline-flex";
-    if (dineInStatEl) dineInStatEl.style.display = "inline-flex";
-  }
 }
 
 function renderLiveOrderLists(pending, ready) {
+  if (isFirstLoad && !pending.length && !ready.length && document.getElementById("list-left-loading")) return;
   window.PosLiveOrders?.render(pending, ready, currentDiningFilter);
 }
 
 function updateNewAlert() {
+  var startShift = (typeof document !== "undefined") ? document.getElementById("startShiftModal") : null;
+  if ((typeof isPosAuthLocked === "function" && isPosAuthLocked()) || (startShift && startShift.style && startShift.style.display === "flex")) {
+    if (window.PosOrderAlert && typeof window.PosOrderAlert.hide === "function") {
+      window.PosOrderAlert.hide();
+    }
+    if (typeof stopContinuousAlarm === "function") stopContinuousAlarm();
+    return;
+  }
   const newCount = pendingNewOrders.length;
   const appendCount = (typeof unacknowledgedAppends !== "undefined") ? unacknowledgedAppends.size : 0;
   const totalCount = newCount + appendCount;
@@ -1046,10 +1080,21 @@ function renderItemRowHtml(it, idx, orderKey) {
     ? parsePortionCustomizations(String(optsToRender).trim()) : null;
   const portionExtras = new Map();
   const attachedPortions = new Set();
+  const renderStickerButton = ({ className, label, title, withActionTitle, onclickAttr }) => {
+    const actionTitleAttr = withActionTitle ? ` data-print-action-title="${escapeHtml(label)}"` : '';
+    const disabledAttr = canPrintStickers ? '' : ' disabled aria-disabled="true"';
+    return `<button type="button" class="btn btn-ghost ${className}" data-print-action="stickers"${actionTitleAttr}${disabledAttr} onclick="${onclickAttr}" title="${escapeHtml(title || label)}"><span class="review-item-print-pill">${printerIcon}<span>${escapeHtml(label)}</span></span></button>`;
+  };
   const renderPortionPrint = (portion, fallbackIndex) => {
     const number = reviewPortionNumber(portion.label);
     const stickerIndex = startStickerIndex + (number ? number - 1 : fallbackIndex);
-    return `<button type="button" class="btn btn-ghost portion-print-btn" data-print-action="stickers" ${canPrintStickers ? '' : 'disabled aria-disabled="true"'} onclick="if(typeof PrinterService !== 'undefined') PrinterService.printSingleItemSticker('${escapeHtml(orderKey)}', ${stickerIndex})" title="${escapeHtml(t('btnPrintPortion'))}">${printerIcon}<span>${escapeHtml(printLabel)}</span></button>`;
+    return renderStickerButton({
+      className: 'portion-print-btn',
+      label: printLabel,
+      title: t('btnPrintPortion'),
+      withActionTitle: false,
+      onclickAttr: `if(typeof PrinterService !== 'undefined') PrinterService.printSingleItemSticker('${escapeHtml(orderKey)}', ${stickerIndex})`
+    });
   };
   if (bundleInfo?.isStructured && parsed?.portions) {
     parsed.portions.forEach((portion, index) => {
@@ -1151,10 +1196,13 @@ function renderItemRowHtml(it, idx, orderKey) {
         <div class="review-item-name"><span class="review-item-qty-badge">${itemQty}×</span><span class="review-item-name-text">${escapeHtml(it.name)}</span></div>
         <div class="review-item-meta-right">
           <span class="review-item-price ${isEmptyPrice ? 'is-empty' : ''}">${escapeHtml(displayPrice || "—")}</span>
-          <button type="button" class="btn btn-ghost review-item-print-btn" data-print-action="stickers" data-print-action-title="${escapeHtml(mainPrintLabel)}" ${canPrintStickers ? "" : "disabled aria-disabled=\"true\""} onclick="${mainPrintAction}" title="${escapeHtml(mainPrintLabel)}">
-            ${printerIcon}
-            <span>${escapeHtml(mainPrintLabel)}</span>
-          </button>
+          ${renderStickerButton({
+            className: 'review-item-print-btn',
+            label: mainPrintLabel,
+            title: mainPrintLabel,
+            withActionTitle: true,
+            onclickAttr: mainPrintAction
+          })}
         </div>
       </div>
       ${bundleHtml}
@@ -1436,10 +1484,12 @@ async function updateStatus(key, status, extra = {}, btn = null, autoAccept = fa
     if (autoAccept && (order?.status !== "NEW" || (order.updatedAt ?? null) !== extra.expectedUpdatedAt)) return false;
     const staff = order?.source === 'staff';
     const savedToken = (typeof sessionStorage !== 'undefined') ? sessionStorage.getItem('staff_session_token_' + getTenantIdFromUrl()) : null;
-    const token = staff ? null : savedToken;
+    const posToken = (typeof getPosSessionToken === 'function') ? getPosSessionToken() : null;
+    const token = posToken || (staff ? null : savedToken);
     const endpoint = staff ? `/api/staff/orders/${encodeURIComponent(key)}/status`
       : autoAccept ? '/api/orders/auto-accept' : '/api/update';
-    const response = await fetch(`${WORKER_BASE}${endpoint}?tenant_id=${getTenantIdFromUrl()}`, {
+    const fetchFn = typeof posApiFetch === 'function' ? posApiFetch : fetch;
+    const response = await fetchFn(`${WORKER_BASE}${endpoint}?tenant_id=${getTenantIdFromUrl()}`, {
       signal: controller.signal,
       method: staff ? 'PATCH' : 'POST',
       headers: { 'Content-Type':'application/json', ...(token ? {Authorization:`Bearer ${token}`} : {}) },
@@ -1551,6 +1601,7 @@ async function reviewForceCancel(btn) {
 window.isOrderDineIn = isOrderDineIn;
 window.getOrderTableNumber = getOrderTableNumber;
 window.setDiningFilter = setDiningFilter;
+window.syncLiveDiningFilter = syncLiveDiningFilter;
 window.updateDiningFilterStats = updateDiningFilterStats;
 window.renderLiveOrderLists = renderLiveOrderLists;
 window.updateNewAlert = updateNewAlert;

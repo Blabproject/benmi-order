@@ -302,7 +302,7 @@
         const visible = reports.filter(report => container.dataset.printerReports === 'current'
           ? report.key === current
           : Object.values(report.stations || {}).some(entry => !this.isPrintPartComplete(entry.state))).slice(-10).reverse();
-        container.replaceChildren();
+        container.textContent = '';
         container.hidden = visible.length === 0;
         for (const report of visible) {
           const group = document.createElement('div');
@@ -461,7 +461,9 @@
         // Customer orders must be explicitly accepted on this POS before printing.
         if (order?.key && order.source === 'staff') {
           await this.handleStaffRounds(order,1,1,'auto_print_new');
-          const latestRound = Number(order.round_count || order.roundCount || order.detailSnapshot?.rounds?.at(-1)?.roundNumber) || 1;
+          const rounds = order.detailSnapshot?.rounds;
+          const lastRound = Array.isArray(rounds) && rounds.length ? rounds[rounds.length - 1] : null;
+          const latestRound = Number(order.round_count || order.roundCount || lastRound?.roundNumber) || 1;
           if (latestRound > 1) await this.handleStaffRounds(order,2,latestRound,'auto_print_round');
         }
       }
@@ -688,12 +690,8 @@
         const found = latestOrders.find(o => o && String(o.key) === String(orderKey));
         if (found) return found;
       }
-      if (typeof lastHistoryOrders !== 'undefined' && Array.isArray(lastHistoryOrders)) {
-        const found = lastHistoryOrders.find(o => o && String(o.key) === String(orderKey));
-        if (found) return found;
-      }
-      if (typeof historyOrders !== 'undefined' && Array.isArray(historyOrders)) {
-        const found = historyOrders.find(o => o && String(o.key) === String(orderKey));
+      if (typeof posHistoryController !== 'undefined') {
+        const found = posHistoryController?.findOrder(String(orderKey));
         if (found) return found;
       }
       if (typeof reviewingOrder !== 'undefined' && reviewingOrder && String(reviewingOrder.key) === String(orderKey)) {
@@ -1090,7 +1088,7 @@
       if (isKitchen) row('廚房出餐聯', 45, '', 'normal', true);
       divider();
       const tableLabel = order.tableNumber ? ` ${isNarrow ? '' : '桌號：'}${order.tableNumber}` : '';
-      const diningText = order.diningOption === 'dine_in' ? '內用' + tableLabel : '外帶自取';
+      const diningText = order.diningOption === 'dine_in' ? '內用' + tableLabel : order.diningOption === 'delivery' ? '外送' : '外帶自取';
       row(OrderCode.format(order.displayKey || order.key), 36, diningText, 'bold', false, 32, 'bold');
       row('顧客：' + (order.customer || '顧客'), 29, '', 'normal');
       row('時間：' + (order.time || ''), 29, '', 'normal');
@@ -1299,7 +1297,7 @@
 
     // --- 7. TSPL CANVAS PAINTERS (Order Summary Label & Individual Cup/Item Stickers) ---
     drawOrderLabelToCanvas(order, isKitchen, widthMm = 100, heightMm = 150, dpi = 203) {
-      const dining = order.diningOption === 'dine_in' ? '桌:' + (order.tableNumber || '-') : '外帶';
+      const dining = order.diningOption === 'dine_in' ? '桌:' + (order.tableNumber || '-') : order.diningOption === 'delivery' ? '外送' : '外帶';
       const body = this.parseOrderItems(order, false).map(item =>
         [item.quantity + ' x ' + item.name, item.options, item.note].filter(Boolean).join('\n')).join('\n');
       const dateTime = this.formatShortDateTime(order.time, order.createdAt);
@@ -1349,7 +1347,7 @@
 
     drawItemStickerToCanvas(item, orderContext, itemIdx, totalItems, widthMm = 40, heightMm = 30, dpi = 203) {
       const compact = widthMm <= 42;
-      const dining = orderContext.diningOption === 'dine_in' ? '桌:' + (orderContext.tableNumber || '-') : '外帶';
+      const dining = orderContext.diningOption === 'dine_in' ? '桌:' + (orderContext.tableNumber || '-') : orderContext.diningOption === 'delivery' ? '外送' : '外帶';
       const header = OrderCode.format(orderContext.displayKey || orderContext.key) + ' ' + dining + ' [' + itemIdx + '/' + totalItems + ']';
       const body = [item.name + ' x' + item.quantity, item.options, item.note].filter(Boolean).join('\n');
       const dateTime = this.formatShortDateTime(orderContext.time, orderContext.createdAt);

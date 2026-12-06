@@ -12,7 +12,7 @@ import {
 import { formatOrderCode } from '@shared/contracts/order-formatters';
 import type { PosLocale } from '@shared/i18n/pos-dictionary';
 
-export interface HistoryBridgeSnapshot {
+export interface HistorySnapshot {
   orders: HistoryOrderDto[];
   locale: PosLocale;
   loading: boolean;
@@ -29,19 +29,15 @@ export interface HistoryBridgeSnapshot {
 }
 
 export interface FetchHistoryDependencies {
-  tenantId: string;
   workerBase: string;
   fetcher: typeof fetch;
-  getFallbackCurrentOrders: () => readonly HistoryOrderDto[];
-  isDineInSupported: () => boolean;
   now?: () => number;
 }
 
 const HISTORY_CACHE_TTL_MS = 15_000;
 const FINISHED_FALLBACK_STATUSES = new Set(['PICKED_UP', 'REJECTED', 'PAID']);
 
-/** Framework-agnostic reactive store backing both React UI and legacy imperative POS callers. */
-export function createHistoryBridgeStore(options: {
+export function createHistoryStore(options: {
   initialLocale?: PosLocale;
   initialDineInSupported?: boolean;
   expandMode?: DefaultHistoryExpandMode;
@@ -56,13 +52,17 @@ export function createHistoryBridgeStore(options: {
   let dineInSupported = options.initialDineInSupported ?? true;
   let expandedKeys = new Set<string>();
   let initialized = false;
-  let lastTenantId: string | null = null;
-  let lastFetchedAt = 0;
+  let tenantId = '';
+  let sessionVersion = 0;
+  let lastFetchedAt: number | undefined;
+  let pending: { controller: AbortController; promise: Promise<void> } | undefined;
+  let archivedOrders = new Map<string, HistoryOrderDto>();
+  const recentOrders = new Map<string, HistoryOrderDto>();
 
   const listeners = new Set<() => void>();
   let currentSnapshot = buildSnapshot();
 
-  function buildSnapshot(): HistoryBridgeSnapshot {
+  function buildSnapshot(): HistorySnapshot {
     const isFiltering = Boolean(searchQuery.trim() || filterType !== 'all');
     const { filtered, groups } = buildHistoryGroups(orders, {
       filterType,
@@ -109,6 +109,17 @@ export function createHistoryBridgeStore(options: {
     }
   }
 
+  function updateOrders(): void {
+    orders = [...archivedOrders.values(), ...recentOrders.values()];
+    ensureInitialExpansion(orders);
+    emit();
+  }
+
+  function setArchivedOrders(nextOrders: readonly HistoryOrderDto[]): void {
+    archivedOrders = new Map(nextOrders.filter(order => order?.key).map(order => [order.key, order]));
+    for (const key of archivedOrders.keys()) recentOrders.delete(key);
+  }
+
   return {
     subscribe(listener: () => void): () => void {
       listeners.add(listener);
@@ -117,46 +128,47 @@ export function createHistoryBridgeStore(options: {
       };
     },
 
-    getSnapshot(): HistoryBridgeSnapshot {
+    getSnapshot(): HistorySnapshot {
       return currentSnapshot;
     },
 
-    getOrders(): HistoryOrderDto[] {
-      return orders;
-    },
-
-    setOrders(nextOrders: readonly HistoryOrderDto[]): void {
-      orders = Array.isArray(nextOrders) ? [...nextOrders] : [];
-      ensureInitialExpansion(orders);
-      emit();
-    },
-
-    renderHistory(nextOrders?: readonly HistoryOrderDto[], isSupported?: boolean): void {
-      if (typeof isSupported === 'boolean') {
-        dineInSupported = isSupported;
-        if (!dineInSupported && filterType !== 'all') {
-          filterType = 'all';
-        }
-      }
-      if (Array.isArray(nextOrders)) {
-        orders = [...nextOrders];
-      }
+    setSession(nextTenantId: string, nextSessionVersion: number): void {
+      if (tenantId === nextTenantId && sessionVersion === nextSessionVersion) return;
+      pending?.controller.abort();
+      pending = undefined;
+      tenantId = nextTenantId;
+      sessionVersion = nextSessionVersion;
+      lastFetchedAt = undefined;
+      archivedOrders.clear();
+      recentOrders.clear();
       loading = false;
-      ensureInitialExpansion(orders);
-      emit();
+      searchQuery = '';
+      filterType = 'all';
+      expandedKeys = new Set();
+      initialized = false;
+      updateOrders();
     },
 
-    updateFilterVisibility(isSupported: boolean): void {
-      dineInSupported = isSupported;
-      if (!isSupported && filterType !== 'all') {
-        filterType = 'all';
+    findOrder(key: string): HistoryOrderDto | undefined {
+      return archivedOrders.get(key) ?? recentOrders.get(key);
+    },
+
+    receiveFinishedOrders(nextOrders: readonly HistoryOrderDto[]): void {
+      if (!tenantId) return;
+      let changed = false;
+      for (const order of nextOrders) {
+        if (!order?.key || !FINISHED_FALLBACK_STATUSES.has(order.status)) continue;
+        if (archivedOrders.has(order.key) || recentOrders.get(order.key) === order) continue;
+        recentOrders.set(order.key, order);
+        changed = true;
       }
-      emit();
+      if (changed) updateOrders();
     },
 
-    setLocale(nextLocale: PosLocale): void {
-      if (locale === nextLocale) return;
+    setContext(nextLocale: PosLocale, isDineInSupported: boolean): void {
       locale = nextLocale;
+      dineInSupported = isDineInSupported;
+      if (!dineInSupported) filterType = 'all';
       emit();
     },
 
@@ -204,60 +216,53 @@ export function createHistoryBridgeStore(options: {
       emit();
     },
 
-    async fetchHistoryOrders(deps: FetchHistoryDependencies, force = false): Promise<void> {
-      const now = deps.now ? deps.now() : Date.now();
-      const supported = deps.isDineInSupported();
-      dineInSupported = supported;
-      if (!supported && filterType !== 'all') {
-        filterType = 'all';
+    fetchHistoryOrders(deps: FetchHistoryDependencies, force = false): Promise<void> {
+      if (!tenantId) return Promise.resolve();
+      if (pending) return pending.promise;
+
+      const now = (deps.now ?? Date.now)();
+      if (!force && lastFetchedAt !== undefined && now - lastFetchedAt < HISTORY_CACHE_TTL_MS) {
+        return Promise.resolve();
       }
 
-      if (!force && lastTenantId === deps.tenantId && orders.length > 0 && now - lastFetchedAt < HISTORY_CACHE_TTL_MS) {
-        emit();
-        return;
-      }
+      const controller = new AbortController();
+      const url = `${deps.workerBase}/api/orders/history-all?tenant_id=${encodeURIComponent(tenantId)}&_t=${now}`;
+      const promise = Promise.resolve().then(async () => {
+        if (controller.signal.aborted) return;
+        try {
+          const response = await deps.fetcher(url, { signal: controller.signal });
+          if (!response.ok || controller.signal.aborted) return;
+          const data: unknown = await response.json();
+          if (controller.signal.aborted) return;
 
-      if (orders.length === 0 || lastTenantId !== deps.tenantId) {
+          const list = Array.isArray(data)
+            ? data
+            : data && typeof data === 'object' && 'orders' in data && Array.isArray(data.orders)
+              ? data.orders
+              : null;
+          if (list) {
+            setArchivedOrders(list);
+            lastFetchedAt = (deps.now ?? Date.now)();
+          }
+        } catch (error) {
+          if (!controller.signal.aborted) console.error('[History] Failed to fetch orders:', error);
+        } finally {
+          if (pending?.controller === controller) {
+            pending = undefined;
+            loading = false;
+            updateOrders();
+          }
+        }
+      });
+
+      pending = { controller, promise };
+      if (orders.length === 0) {
         loading = true;
         emit();
       }
-
-      try {
-        const res = await deps.fetcher(
-          `${deps.workerBase}/api/orders/history-all?tenant_id=${encodeURIComponent(deps.tenantId)}&_t=${now}`
-        );
-        if (res.ok) {
-          const data: unknown = await res.json();
-          const list = Array.isArray(data)
-            ? data
-            : data && typeof data === 'object' && Array.isArray((data as { orders?: unknown }).orders)
-              ? (data as { orders: HistoryOrderDto[] }).orders
-              : null;
-          if (list) {
-            orders = list;
-            lastTenantId = deps.tenantId;
-            lastFetchedAt = deps.now ? deps.now() : Date.now();
-          }
-        }
-      } catch (err) {
-        console.error('[fetchHistoryOrders] Error:', err);
-      } finally {
-        loading = false;
-      }
-
-      if (orders.length === 0) {
-        const fallback = deps
-          .getFallbackCurrentOrders()
-          .filter(o => o && FINISHED_FALLBACK_STATUSES.has(String(o.status || '')));
-        if (fallback.length > 0) {
-          orders = [...fallback];
-        }
-      }
-
-      ensureInitialExpansion(orders);
-      emit();
+      return promise;
     }
   };
 }
 
-export type HistoryBridgeStore = ReturnType<typeof createHistoryBridgeStore>;
+export type HistoryStore = ReturnType<typeof createHistoryStore>;

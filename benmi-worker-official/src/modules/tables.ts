@@ -1,6 +1,17 @@
 import { Env } from '../types/env';
 import { json } from '../utils/http';
 import { TenantContext } from '../types/tenant';
+import { hasDbTable } from './operating-shifts';
+
+export async function loadActiveTableLabels(db: D1Database, tenantId: string): Promise<string[]> {
+  if (!await hasDbTable(db, 'restaurant_tables')) return [];
+  const { results } = await db.prepare(
+    `SELECT label FROM restaurant_tables
+     WHERE tenant_id = ? AND is_active = 1
+     ORDER BY sort_order ASC, label ASC`
+  ).bind(tenantId).all<{ label: string }>();
+  return results.map(({ label }) => label);
+}
 
 export async function getTableStatus(
   request: Request,
