@@ -28,7 +28,6 @@ function CategoryList({ categories, t, onSelect, onAdd }: CategoryListProps) {
           <span className="menu-option-card-subtitle">{itemCount} {t('menuItemUnit')}</span>
         </span>
         <span className="menu-option-card-right">
-          <span className="menu-option-card-badge">{itemCount}</span>
           <span className="menu-option-card-chevron"><ChevronRightIcon /></span>
         </span>
       </button>
@@ -130,46 +129,74 @@ function ProductList(props: ProductListProps) {
     const { name, price, isOos, staffOnly, badge, bundleCount, modifierCount } = product;
     const bundle = bundleCount !== undefined;
     const status = t(isOos ? 'stockStatusOutOfStock' : 'stockStatusInStock');
-    const modifierText = modifierCount ? `${modifierCount} ${t('customItemModifiers')}`
-      : inheritedCount ? `${inheritedCount} ${t('inheritedCatModifiers')}` : t('noModifiersApplied');
+    const optionsActionText = modifierCount ? `${modifierCount} ${t('customItemModifiers')}`
+      : inheritedCount ? `${inheritedCount} ${t('inheritedCatModifiers')}`
+      : (t('btnItemModifiersShort') || t('btnItemModifiers'));
+    const optionsStateClass = modifierCount ? 'has-custom-mods' : inheritedCount ? 'has-inherited-mods' : 'is-empty-mods';
     const tooltip = bundle ? `${t('bundleBadge')} (${bundleCount}${language === 'vi' ? ' ' : ''}${t('bundleGroupUnit')})` : undefined;
+    const hasQuickBadge = Boolean(badge);
+    const hasMetaRow = bundle || staffOnly || Boolean(optionsActionText);
     return <Card key={index} flush className={`menu-item-row-card menu-catalog-row${bundle ? ' is-bundle-row' : ''}`}
       id={`menu-item-card-${categoryIndex}-${index}`} data-item-index={index} tabIndex={0} role="group"
       aria-label={`${t('itemDetailTitle')}: ${name}`} aria-keyshortcuts="Enter Space" title={tooltip}
       onClick={event => props.onOpen(event, index)} onKeyDown={event => props.onOpen(event, index)}>
       <div className="menu-item-row-left">
         <span className="menu-item-drag-handle" title={t('menuDragSort')} aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 8h16M4 16h16" /></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="9" cy="5" r="1.5" /><circle cx="15" cy="5" r="1.5" />
+            <circle cx="9" cy="12" r="1.5" /><circle cx="15" cy="12" r="1.5" />
+            <circle cx="9" cy="19" r="1.5" /><circle cx="15" cy="19" r="1.5" />
+          </svg>
         </span>
         <ProductThumbnail product={product} index={index} t={t} onEdit={props.onEdit}
           onUpload={props.onUpload} onImageError={props.onImageError} />
         <div className="menu-item-details-col">
-          <div className="menu-item-name-col">
-            <input type="text" className="menu-item-name-input" defaultValue={name} data-name-cidx={categoryIndex} data-name-iidx={index}
-              onInput={props.onChange} placeholder={t('newItemPlaceholder')} aria-label={t('colItemName')} />
+          <div className={`menu-item-name-col${hasQuickBadge ? ' has-quick-badge' : ''}`}>
+            {hasQuickBadge ? (
+              <span className="menu-item-name-autosize" data-value={name || t('newItemPlaceholder')}>
+                <input
+                  type="text"
+                  size={1}
+                  className="menu-item-name-input"
+                  defaultValue={name}
+                  data-name-cidx={categoryIndex}
+                  data-name-iidx={index}
+                  onInput={event => {
+                    const wrapper = event.currentTarget.parentElement;
+                    if (wrapper) {
+                      wrapper.setAttribute('data-value', event.currentTarget.value || t('newItemPlaceholder'));
+                    }
+                    props.onChange();
+                  }}
+                  placeholder={t('newItemPlaceholder')}
+                  aria-label={t('colItemName')}
+                />
+              </span>
+            ) : (
+              <input
+                type="text"
+                className="menu-item-name-input"
+                defaultValue={name}
+                data-name-cidx={categoryIndex}
+                data-name-iidx={index}
+                onInput={props.onChange}
+                placeholder={t('newItemPlaceholder')}
+                aria-label={t('colItemName')}
+              />
+            )}
+            {badge && <span className="menu-item-quick-badge">{badge}</span>}
           </div>
-          <div className="menu-item-meta-col">
+          {hasMetaRow && <div className="menu-item-meta-col">
             {bundle && <Badge variant="amber" shape="square" className="menu-combo-badge">{t('bundleBadge')}</Badge>}
             {staffOnly && <Badge variant="blue" shape="square" className="menu-item-staff-only-badge">{t('staffOnlyBadge')}</Badge>}
-            {badge && <Badge variant="destructive" shape="square" className="menu-item-quick-badge">{badge}</Badge>}
-            <Badge
-              variant={modifierCount ? 'blue' : inheritedCount ? 'secondary' : 'outline'}
-              shape="rounded"
-              className={`item-mod-pill ${modifierCount ? 'custom-mods' : inheritedCount ? 'inherited-mods' : 'empty-mods'}`}
-              title={modifierText}
-            >
-              {modifierCount > 0 && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>}
-              <span>{modifierText}</span>
-            </Badge>
-            <Button variant="secondary" id={`menu-item-options-${categoryIndex}-${index}`} className="menu-item-options-btn" onClick={() => props.onOptions(index)}>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <Button variant="ghost" id={`menu-item-options-${categoryIndex}-${index}`} className={`menu-item-options-btn ${optionsStateClass}`} onClick={() => props.onOptions(index)} title={optionsActionText}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m0 4v6m-6-8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v4m6-2a2 2 0 100 4m0-4a2 2 0 110 4m0-4V4m0 12v4" />
               </svg>
-              <span>{t('btnItemModifiersShort') || t('btnItemModifiers')}</span>
-              {modifierCount > 0 && <span className="opt-count-pill">{modifierCount}</span>}
+              <span>{optionsActionText}</span>
             </Button>
-            {bundle && <Button variant="secondary" className="menu-item-options-btn" onClick={() => props.onBundle(index)}>{t('menuBundleSettings')}</Button>}
-          </div>
+            {bundle && <Button variant="ghost" className="menu-item-options-btn" onClick={() => props.onBundle(index)}>{t('menuBundleSettings')}</Button>}
+          </div>}
         </div>
       </div>
       <div className="menu-item-row-right">

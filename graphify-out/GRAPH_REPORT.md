@@ -1,7 +1,7 @@
-# Graph Report - benmi-order-placed-ux  (2026-12-06)
+# Graph Report - benmi-order-prod-release  (2026-12-06)
 
 ## Corpus Check
-- 960 files · ~1,184,014 words
+- 960 files · ~1,184,062 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 103 file(s) not represented in the graph (top: .apk 27, .css 26, (none) 18)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `2f98fa79`
+- Built from commit: `a9837622`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

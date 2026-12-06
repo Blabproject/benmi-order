@@ -47,7 +47,7 @@ test('Menu dish cards, inputs and segmented toggle scale dynamically with --menu
   // Dish name, price, stock toggle, options button scale
   assert.match(css, /--menu-row-name-size:\s*var\(--menu-font-md\)/);
   assert.match(css, /\.menu-item-name-input[\s\S]*?font-size:\s*var\(--menu-row-name-size\)/);
-  assert.match(css, /\.menu-item-name-input[\s\S]*?min-height:\s*48px/);
+  assert.match(css, /\.menu-item-name-input[\s\S]*?min-height:\s*calc\(26px\s*\*\s*var\(--menu-font-scale\)\)/);
   assert.match(css, /\.menu-item-price-wrapper\s*\{[\s\S]*?min-height:\s*48px/);
   assert.match(css, /\.menu-item-price-input[\s\S]*?font-size:\s*var\(--menu-row-name-size\)/);
   assert.match(css, /\.menu-item-stock-toggle[\s\S]*?font-size:\s*var\(--menu-font-xs\)/);
