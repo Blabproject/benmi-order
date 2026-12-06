@@ -2304,10 +2304,13 @@ async function initApp() {
 
     window.addEventListener('pageshow', () => {
         setTodayDate(true);
+        checkStoreStatus();
     });
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
             setTodayDate(false);
+            checkStoreStatus();
+            if (typeof fetchMenu === 'function') fetchMenu();
         }
     });
 }

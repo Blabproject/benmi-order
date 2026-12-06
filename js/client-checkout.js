@@ -968,13 +968,18 @@ var pickupTimePickerState = {
     asapTime: ''             // Calculated ASAP time string
 };
 
+function getResolvedClientStoreStatus(cfg = storeConfig) {
+    if (!cfg) return 'open';
+    if (typeof resolveStoreStatus === 'function') return resolveStoreStatus(cfg);
+    return cfg.storeStatus || 'open';
+}
+
 function getActiveStoreConfig() {
     const cfg = (typeof storeConfig !== 'undefined' && storeConfig) ? storeConfig : (typeof window !== 'undefined' && window.storeConfig ? window.storeConfig : null);
-    if (cfg && typeof cfg.storeStatus === 'string' && cfg.storeStatus.startsWith('closed:')) {
-        const closedDate = cfg.storeStatus.slice(7).trim();
-        const twNow = (typeof getTaiwanDate === 'function') ? getTaiwanDate() : new Date();
-        const todayStr = (typeof formatTaiwanDateTime === 'function') ? formatTaiwanDateTime(twNow).dateStr : twNow.toISOString().slice(0, 10);
-        cfg.storeStatus = (closedDate && todayStr > closedDate) ? 'open' : 'closed';
+    if (!cfg) return null;
+    const resolved = getResolvedClientStoreStatus(cfg);
+    if (resolved && resolved !== cfg.storeStatus) {
+        return { ...cfg, storeStatus: resolved };
     }
     return cfg;
 }
@@ -1001,13 +1006,7 @@ function parseShiftMinutes(shift) {
 
 function getStoreOperatingShifts(dateObj) {
     const cfg = getActiveStoreConfig();
-    let status = cfg?.storeStatus;
-    if (typeof status === 'string' && status.startsWith('closed:')) {
-        const closedDate = status.slice(7).trim();
-        const twNow = (typeof getTaiwanDate === 'function') ? getTaiwanDate() : new Date();
-        const todayStr = (typeof formatTaiwanDateTime === 'function') ? formatTaiwanDateTime(twNow).dateStr : twNow.toISOString().slice(0, 10);
-        status = (closedDate && todayStr > closedDate) ? 'open' : 'closed';
-    }
+    const status = getResolvedClientStoreStatus(cfg);
     if (status === 'paused') return [];
     if (status === 'closed') {
         const twNow = (typeof getTaiwanDate === 'function') ? getTaiwanDate() : new Date();
@@ -1860,7 +1859,7 @@ function isCheckoutSectionVisible() {
 
 // 2. Cập nhật trạng thái chữ trên nút cố định ở chân trang
 function updateFooterButtonState() {
-    if (!window.isSubmitting && ['paused', 'closed'].includes(getActiveStoreConfig()?.storeStatus) && !window.LinePayCheckout?.blocked()) {
+    if (!window.isSubmitting && ['paused', 'closed'].includes(getResolvedClientStoreStatus(getActiveStoreConfig())) && !window.LinePayCheckout?.blocked()) {
         setAllSubmitButtonsState(true, _coT('btn_store_paused', null, '店家目前暫停接單'));
         return;
     }
@@ -1888,7 +1887,7 @@ function updateFooterButtonState() {
 
     if (window.isEditOrderMode) {
         const hasItems = window.editOrderContextLoaded && hasAvailableCartItems();
-        const isPaused = typeof storeConfig !== 'undefined' && ['paused', 'closed'].includes(storeConfig?.storeStatus);
+        const isPaused = typeof storeConfig !== 'undefined' && ['paused', 'closed'].includes(getResolvedClientStoreStatus(storeConfig));
         const deskBtn = document.getElementById('btn-desktop-submit');
         if (!hasItems || isPaused) {
             const label = isPaused
@@ -2819,7 +2818,7 @@ async function submitOrder() {
         return;
     }
 
-    if (storeConfig && ['paused', 'closed'].includes(storeConfig.storeStatus)) {
+    if (storeConfig && ['paused', 'closed'].includes(getResolvedClientStoreStatus(storeConfig))) {
         return customAlert(_coT('alert_store_paused', null, '店家目前暫停接單中，暫時無法下單，敬請見諒！'));
     }
 
@@ -3110,7 +3109,13 @@ async function validateCartStockBeforeSubmit() {
         bootstrapData = freshData;
         window.bootstrapData = freshData;
         if (typeof syncCustomerDineInTablePicker === 'function') syncCustomerDineInTablePicker();
-        if (storeConfig && freshData.tenant) storeConfig.storeStatus = freshData.tenant.storeStatus;
+        if (storeConfig && freshData.tenant) {
+            storeConfig.rawStoreStatus = freshData.tenant.rawStoreStatus || freshData.tenant.storeStatus;
+            storeConfig.storeStatus = freshData.tenant.storeStatus;
+            if (freshData.tenant.autoOpenBeforeMinutes !== undefined) {
+                storeConfig.autoOpenBeforeMinutes = Number(freshData.tenant.autoOpenBeforeMinutes);
+            }
+        }
         if (typeof buildModifierPriceMap === 'function') buildModifierPriceMap(freshData);
         if (typeof reconcileCartOptions === 'function') reconcileCartOptions(freshData);
         try {
@@ -3118,7 +3123,7 @@ async function validateCartStockBeforeSubmit() {
         } catch(e) {}
 
         // 1. Kiểm tra trạng thái tạm ngưng nhận đơn của quán
-        if (freshData.tenant && ['paused', 'closed'].includes(freshData.tenant.storeStatus)) {
+        if (freshData.tenant && ['paused', 'closed'].includes(getResolvedClientStoreStatus(storeConfig || freshData.tenant))) {
             try { if (typeof checkStoreStatus === 'function') checkStoreStatus(); } catch(e) {}
             return { valid: false, outOfStockItems: [], paused: true };
         }

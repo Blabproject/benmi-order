@@ -102,6 +102,7 @@ function getPosStoreBusinessDateStr(dateObj = new Date(), operatingHours = null)
 
   const yesterdayShifts = parsedHours[yesterdayDow] || parsedHours[String(yesterdayDow)];
   let maxOvernightEnd = 0;
+  let endedAtMidnight = false;
   if (Array.isArray(yesterdayShifts)) {
     for (const shift of yesterdayShifts) {
       const startVal = _parsePosClockToHours(shift?.start);
@@ -110,13 +111,15 @@ function getPosStoreBusinessDateStr(dateObj = new Date(), operatingHours = null)
       const endVal = (shift?.end === '00:00' || shift?.end === '24:00' || rawEndVal === 0 || (startVal >= 12 && rawEndVal === 12))
         ? 24
         : rawEndVal;
-      if (endVal < startVal && endVal > maxOvernightEnd) {
+      if (endVal === 24) {
+        endedAtMidnight = true;
+      } else if (endVal < startVal && endVal > maxOvernightEnd) {
         maxOvernightEnd = endVal;
       }
     }
   }
 
-  if (maxOvernightEnd > 0) {
+  if (maxOvernightEnd > 0 || endedAtMidnight) {
     const todayShifts = parsedHours[todayDow] || parsedHours[String(todayDow)];
     let todayFirstStart = 24;
     if (Array.isArray(todayShifts)) {
@@ -127,7 +130,9 @@ function getPosStoreBusinessDateStr(dateObj = new Date(), operatingHours = null)
         }
       }
     }
-    const overnightGraceCutoff = Math.min(maxOvernightEnd + 2, todayFirstStart);
+    const overnightGraceCutoff = maxOvernightEnd > 0
+      ? Math.min(Math.max(maxOvernightEnd + 4, 6), todayFirstStart)
+      : Math.min(2, todayFirstStart);
     if (timeValue < overnightGraceCutoff) {
       const yTw = new Date(dateObj.getTime() - 86400000 + 8 * 3600000);
       return `${yTw.getUTCFullYear()}-${String(yTw.getUTCMonth() + 1).padStart(2, '0')}-${String(yTw.getUTCDate()).padStart(2, '0')}`;
@@ -346,6 +351,7 @@ async function setAutoOpenBeforeMinutes(mins, e) {
 
   const prev = currentAutoOpenBeforeMinutes;
   renderAutoOpenBeforeMinutesUI(mins);
+  renderStoreStatusUI(rawStoreStatus || currentStoreStatus);
 
   try {
     const tenantId = typeof getTenantIdFromUrl === 'function' ? getTenantIdFromUrl() : '';
@@ -364,6 +370,7 @@ async function setAutoOpenBeforeMinutes(mins, e) {
   } catch (err) {
     alert((t("saveFail") || "儲存失敗: ") + err.message);
     renderAutoOpenBeforeMinutesUI(prev);
+    renderStoreStatusUI(rawStoreStatus || currentStoreStatus);
   }
 }
 
@@ -437,7 +444,8 @@ function ensureParsedOperatingHours(raw) {
   return createDefaultOperatingHours();
 }
 
-async function loadStoreStatus() {
+async function loadStoreStatus(options = {}) {
+  const isBackground = Boolean(options && options.background);
   const tenantId = getTenantIdFromUrl();
   try {
     const res = await _settingsApiFetch(`${WORKER_BASE}/api/config?tenant_id=${tenantId}&_t=${Date.now()}`);
@@ -480,8 +488,10 @@ async function loadStoreStatus() {
           typeof data.i18nEnabled === "boolean" ? data.i18nEnabled : undefined
         );
       }
-      storeOperatingHours = ensureParsedOperatingHours(data.operatingHours);
-      storeScheduleRevision = data.scheduleRevision;
+      if (!isBackground) {
+        storeOperatingHours = ensureParsedOperatingHours(data.operatingHours);
+        storeScheduleRevision = data.scheduleRevision;
+      }
       if (data.features && typeof data.allowDineIn === "boolean") {
         window.syncLiveDiningFilter?.(data.allowDineIn, currentTenantFeatures);
       }

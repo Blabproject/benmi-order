@@ -206,6 +206,7 @@ export function getStoreBusinessDateStr(dateObj: Date = new Date(), operatingHou
 
   const yesterdayShifts = parsedHours[yesterdayDow] || parsedHours[String(yesterdayDow)];
   let maxOvernightEnd = 0;
+  let endedAtMidnight = false;
   if (Array.isArray(yesterdayShifts)) {
     for (const shift of yesterdayShifts) {
       const startVal = parseClockToHours(shift?.start);
@@ -214,13 +215,15 @@ export function getStoreBusinessDateStr(dateObj: Date = new Date(), operatingHou
       const endVal = (shift?.end === '00:00' || shift?.end === '24:00' || rawEndVal === 0 || (startVal >= 12 && rawEndVal === 12))
         ? 24
         : rawEndVal;
-      if (endVal < startVal && endVal > maxOvernightEnd) {
+      if (endVal === 24) {
+        endedAtMidnight = true;
+      } else if (endVal < startVal && endVal > maxOvernightEnd) {
         maxOvernightEnd = endVal;
       }
     }
   }
 
-  if (maxOvernightEnd > 0) {
+  if (maxOvernightEnd > 0 || endedAtMidnight) {
     const todayShifts = parsedHours[todayDow] || parsedHours[String(todayDow)];
     let todayFirstStart = 24;
     if (Array.isArray(todayShifts)) {
@@ -231,7 +234,9 @@ export function getStoreBusinessDateStr(dateObj: Date = new Date(), operatingHou
         }
       }
     }
-    const overnightGraceCutoff = Math.min(maxOvernightEnd + 2, todayFirstStart);
+    const overnightGraceCutoff = maxOvernightEnd > 0
+      ? Math.min(Math.max(maxOvernightEnd + 4, 6), todayFirstStart)
+      : Math.min(2, todayFirstStart);
     if (timeValue < overnightGraceCutoff) {
       return getTaiwanDateStr(new Date(dateObj.getTime() - 86400000));
     }

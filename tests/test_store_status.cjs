@@ -1,4 +1,5 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');
+const fs=require('node:fs');const path=require('node:path');const vm=require('node:vm');
 const {fixture}=require('./helpers/staff-ordering.cjs');
 const {createTenantRepository}=require('../benmi-worker-official/src/repositories/tenant.repository.ts');
 const {getConfig,updateConfig}=require('../benmi-worker-official/src/modules/config.ts');
@@ -91,6 +92,14 @@ test('overnight operating hours (yanxiansuji) attribute post-midnight close to p
   // Closing at 01:20 TW (shortly after 01:15 wrap-up) still attributes to Thursday 2026-12-03
   const fri0120 = new Date('2026-12-03T17:20:00Z');
   assert.equal(getStoreBusinessDateStr(fri0120, yanxiansujiHours), '2026-12-03');
+
+  // Closing at 03:30 TW (after overnight cleanup) still attributes to Thursday 2026-12-03
+  const fri0330 = new Date('2026-12-03T19:30:00Z');
+  assert.equal(getStoreBusinessDateStr(fri0330, yanxiansujiHours), '2026-12-03');
+
+  // Closing at 00:30 TW Monday after Sunday's 16:00-00:00 shift attributes to Sunday 2026-12-06
+  const mon0030 = new Date('2026-12-06T16:30:00Z');
+  assert.equal(getStoreBusinessDateStr(mon0030, yanxiansujiHours), '2026-12-06');
 
   // Closing at 10:00 TW Friday (deciding to take Friday off) attributes to Friday 2026-12-04
   const fri1000 = new Date('2026-12-04T02:00:00Z');
@@ -301,4 +310,78 @@ test('store_status updates support closed with auto-date stamp and auto-reopenin
   assert.equal(mktHit.headers.get('X-Cache'), 'HIT');
   const mktHitBody = await mktHit.json();
   assert.equal(mktHitBody.data.find(x => x.tenantId === 'a').storeStatus, 'open');
+});
+
+test('LIFF checkout and POS helpers resolve auto-reopen without mutating rawStoreStatus', () => {
+  const root = path.resolve(__dirname, '..');
+  const clientCoreSrc = fs.readFileSync(path.join(root, 'js/client-core.js'), 'utf8');
+  const clientCheckoutSrc = fs.readFileSync(path.join(root, 'js/client-checkout.js'), 'utf8');
+  const ordersSettingsSrc = fs.readFileSync(path.join(root, 'js/orders-settings.js'), 'utf8');
+
+  const overnightHours = {
+    0: [{ start: '16:00', end: '01:00' }],
+    1: [{ start: '16:00', end: '01:00' }],
+    2: [{ start: '16:00', end: '01:00' }],
+    3: [{ start: '16:00', end: '01:00' }],
+    4: [{ start: '16:00', end: '01:00' }],
+    5: [{ start: '16:00', end: '01:00' }],
+    6: [{ start: '16:00', end: '01:00' }]
+  };
+
+  const clientCtx = vm.createContext({
+    console, Date, Math, Number, String, Array, Object, Set, Map, JSON, RegExp, Intl, URLSearchParams,
+    location: { search: '?tenant=yanxiansuji', hostname: 'order.blabfood.app', pathname: '/' },
+    localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+    document: {
+      getElementById: () => null,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      addEventListener: () => {},
+      documentElement: { style: { setProperty: () => {} }, classList: { add: () => {}, remove: () => {}, toggle: () => {} } }
+    },
+    window: {},
+    setInterval: () => 0, setTimeout: () => 0, clearTimeout: () => {},
+    addEventListener: () => {}
+  });
+  clientCtx.window = clientCtx;
+  vm.runInContext(clientCoreSrc, clientCtx);
+  vm.runInContext(clientCheckoutSrc, clientCtx);
+
+  clientCtx.storeConfig = {
+    rawStoreStatus: 'closed:2026-12-05',
+    storeStatus: 'closed',
+    autoOpenBeforeMinutes: 0,
+    operatingHours: overnightHours
+  };
+  const activeCfg = clientCtx.getActiveStoreConfig();
+  assert.equal(activeCfg.rawStoreStatus, 'closed:2026-12-05');
+  assert.equal(clientCtx.resolveStoreStatus(clientCtx.storeConfig, new Date('2026-12-06T07:59:00Z')), 'closed');
+  assert.equal(clientCtx.resolveStoreStatus(clientCtx.storeConfig, new Date('2026-12-06T08:00:00Z')), 'open');
+  assert.equal(clientCtx.storeConfig.rawStoreStatus, 'closed:2026-12-05');
+
+  const elements = {
+    'store-status-btn': { className: '', classList: { toggle: () => {}, add: () => {}, remove: () => {} } },
+    'store-status-label': { innerText: '' }
+  };
+  const posCtx = vm.createContext({
+    console, Date, Math, Number, String, Array, Object, Set, Map, JSON, RegExp, Intl, URLSearchParams,
+    location: { search: '?tenant=yanxiansuji', hostname: 'pos.blabfood.app', pathname: '/orders.html' },
+    document: {
+      getElementById: id => elements[id] || null,
+      querySelectorAll: () => [],
+      addEventListener: () => {}
+    },
+    window: {},
+    t: k => k,
+    getTenantIdFromUrl: () => 'yanxiansuji',
+    WORKER_BASE: 'https://api.test',
+    addEventListener: () => {},
+    setInterval: () => 0, setTimeout: () => 0, clearTimeout: () => {}
+  });
+  posCtx.window = posCtx;
+  vm.runInContext(ordersSettingsSrc, posCtx);
+  vm.runInContext('storeOperatingHours = ' + JSON.stringify(overnightHours) + '; currentAutoOpenBeforeMinutes = 0;', posCtx);
+  posCtx.renderStoreStatusUI('closed:2026-11-01');
+  assert.equal(vm.runInContext('currentStoreStatus', posCtx), 'open');
+  assert.equal(elements['store-status-label'].innerText, 'statusOpen');
 });

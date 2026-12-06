@@ -2044,3 +2044,18 @@ setInterval(() => {
 setInterval(() => {
   if (typeof updateNewAlert === "function") updateNewAlert();
 }, 1000);
+
+// 60s timer and visibility sync to refresh POS store status across auto-reopen boundaries and devices
+setInterval(() => {
+  if (typeof isPosAuthLocked === "function" && isPosAuthLocked()) return;
+  if (typeof loadStoreStatus === "function") loadStoreStatus({ background: true });
+}, 60000);
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  if (typeof renderStoreStatusUI === "function") {
+    renderStoreStatusUI(typeof rawStoreStatus === "string" ? rawStoreStatus : undefined);
+  }
+  if (typeof isPosAuthLocked === "function" && isPosAuthLocked()) return;
+  if (typeof loadStoreStatus === "function") loadStoreStatus({ background: true });
+});
