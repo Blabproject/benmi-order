@@ -150,6 +150,7 @@ const I18N = {
     paymentCheck: "重新查詢",
 
     detailRound: "第 {n} 輪",
+    detailOriginalRound: "原訂單",
     detailPortion: "第 {n} 份",
     detailLegacy: "原始訂單內容",
     detailOptionGroup: "客製化選項",
@@ -1729,6 +1730,7 @@ const I18N = {
     paymentCheck: "Kiểm tra lại",
 
     detailRound: "Đợt {n}",
+    detailOriginalRound: "Đơn gốc",
     detailPortion: "Phần {n}",
     detailLegacy: "Nội dung đơn cũ",
     detailOptionGroup: "Nhóm tùy chọn",

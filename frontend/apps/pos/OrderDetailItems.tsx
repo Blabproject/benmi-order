@@ -78,7 +78,12 @@ function OrderLine({ line, orderKey, index, stickerIndex }: { line: DetailLine; 
   </div>;
 }
 
-function OrderRounds({ orderKey, rounds: detailRounds, afterOrderNote }: { orderKey?: string; rounds: DetailRound[]; afterOrderNote?: ReactNode }) {
+function OrderRounds({ orderKey, rounds: detailRounds, afterOrderNote, cardMode = false }: {
+  orderKey?: string;
+  rounds: DetailRound[];
+  afterOrderNote?: ReactNode;
+  cardMode?: boolean;
+}) {
   let index = 0;
   let stickerIndex = 0;
   const rounds = detailRounds.map(round => ({
@@ -90,24 +95,36 @@ function OrderRounds({ orderKey, rounds: detailRounds, afterOrderNote }: { order
     }),
   }));
   if (rounds.length === 0) return afterOrderNote;
+  const showHeader = cardMode || rounds.length > 1;
   return <>{rounds.reverse().map(({ round, lines }, position) => {
     const choices = OrderDetailView.choices(round.groups);
     const { legacyContent, note } = round;
-    return <section className="round-section-block" key={round.roundNumber}>
-      {rounds.length > 1 && <div className="round-section-header">{t('detailRound', { n: round.roundNumber })}</div>}
-      {legacyContent === undefined && (choices.length > 0 || note?.trim()) && <div className="flavor-custom-card">
-        <div className="flavor-chips-grid">
-          {choices.map((choice, index) => <span className="flavor-chip" key={index}>
-            <span className="flavor-label">{choice.label}:</span><strong className="flavor-val">{choice.value}</strong>
-          </span>)}
+    const itemCount = lines.reduce((sum, entry) => sum + Math.max(1, entry.line.quantity || 1), 0);
+    const title = round.roundNumber === 1 ? t('detailOriginalRound') : t('detailRound', { n: round.roundNumber });
+    const hasRoundTotal = typeof round.total === 'number' && Number.isFinite(round.total);
+    return <section className={`round-section-block${cardMode ? ' round-card' : ''}`} key={round.roundNumber}>
+      {showHeader && <div className="round-section-header">
+        <div className="round-card-title-wrap">
+          <span className="round-card-title">{title}</span>
+          {cardMode && <span className="round-card-count">{t('tileItemCount', { count: itemCount })}</span>}
         </div>
-        <Note text={note} label="detailRoundNote" />
+        {cardMode && hasRoundTotal && <strong className="round-card-total">${Number(round.total).toLocaleString()}</strong>}
       </div>}
-      {position === 0 && afterOrderNote}
-      {legacyContent !== undefined ? <>
-        <div>{t('detailLegacy')}</div>
-        <div className="review-content-raw" style={{ whiteSpace: 'pre-wrap' }}>{legacyContent}</div>
-      </> : lines.map(entry => <OrderLine key={entry.index} orderKey={orderKey} {...entry} />)}
+      <div className={cardMode ? 'round-card-body' : undefined}>
+        {legacyContent === undefined && (choices.length > 0 || note?.trim()) && <div className="flavor-custom-card">
+          <div className="flavor-chips-grid">
+            {choices.map((choice, index) => <span className="flavor-chip" key={index}>
+              <span className="flavor-label">{choice.label}:</span><strong className="flavor-val">{choice.value}</strong>
+            </span>)}
+          </div>
+          <Note text={note} label="detailRoundNote" />
+        </div>}
+        {position === 0 && afterOrderNote}
+        {legacyContent !== undefined ? <>
+          <div>{t('detailLegacy')}</div>
+          <div className="review-content-raw" style={{ whiteSpace: 'pre-wrap' }}>{legacyContent}</div>
+        </> : lines.map(entry => <OrderLine key={entry.index} orderKey={orderKey} {...entry} />)}
+      </div>
     </section>;
   })}</>;
 }
@@ -121,10 +138,15 @@ export function prepareOrderItems(order: HistoryOrderDto) {
   return { legacy: prepareLegacyOrderItems(order) };
 }
 
-export const OrderDetailItems = memo(function OrderDetailItems({ orderKey, data, showDelivery }: { orderKey: string; data: ReturnType<typeof prepareOrderItems>; showDelivery: boolean }) {
+export const OrderDetailItems = memo(function OrderDetailItems({ orderKey, data, showDelivery, cardMode = false }: {
+  orderKey: string;
+  data: ReturnType<typeof prepareOrderItems>;
+  showDelivery: boolean;
+  cardMode?: boolean;
+}) {
   const afterOrderNote = showDelivery && <OrderDeliveryDetails key={orderKey} orderKey={orderKey} />;
-  return <div className="detail-content" id="review-content">
-    {data.snapshot ? <OrderRounds orderKey={orderKey} rounds={data.snapshot.rounds} afterOrderNote={afterOrderNote} />
+  return <div className={`detail-content${cardMode ? ' detail-content--cards' : ''}`} id="review-content">
+    {data.snapshot ? <OrderRounds orderKey={orderKey} rounds={data.snapshot.rounds} afterOrderNote={afterOrderNote} cardMode={cardMode} />
       : <LegacyOrderItems data={data.legacy} afterOrderNote={afterOrderNote} />}
   </div>;
 });

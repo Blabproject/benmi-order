@@ -142,9 +142,14 @@ function PrintRequest({ row }: { row: AddOnRequest }) {
   </article>;
 }
 
-export function TakeawayAddOnReview({ order }: { order: HistoryOrderDto }) {
+export interface TakeawayReviewData {
+  rows: AddOnRequest[];
+  needsPairing: boolean;
+}
+
+export function TakeawayAddOnReview({ order, review: providedReview }: { order: HistoryOrderDto; review?: TakeawayReviewData }) {
   const [batchBusy, setBatchBusy] = useState(false);
-  const review = typeof TakeawayPOS !== 'undefined' ? TakeawayPOS.reviewData(order) : undefined;
+  const review = providedReview ?? (typeof TakeawayPOS !== 'undefined' ? TakeawayPOS.reviewData(order) : undefined);
   if (!review || (!review.needsPairing && !review.rows.length)) return null;
   const pendingRows = review.rows.filter(row => row.state === 'PENDING');
   const printRows = review.rows.filter(row => row.state !== 'PENDING');

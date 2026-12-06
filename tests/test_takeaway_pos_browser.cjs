@@ -97,6 +97,11 @@ test('POS resolves a pending takeaway request and prints only its kitchen round 
   const panel = page.locator('#review-takeaway-add-ons');
   await panel.getByText('加點奶茶', { exact: true }).waitFor();
   await panel.getByText('去冰', { exact: true }).waitFor();
+  assert.equal(await page.locator('#review-items-count').count(), 0);
+  const originalCard = page.locator('#review-content .round-card');
+  await originalCard.getByText('原訂單', { exact: true }).waitFor();
+  await originalCard.locator('.round-card-count').getByText('1 項', { exact: true }).waitFor();
+  await originalCard.locator('.round-card-total').getByText('$100', { exact: true }).waitFor();
   const [panelPos, itemsPos] = await Promise.all([panel.boundingBox(), page.locator('#review-content').boundingBox()]);
   assert.ok(panelPos.y < itemsPos.y);
   assert.equal(await panel.locator('.review-item-price').textContent(), '$30');
@@ -108,9 +113,10 @@ test('POS resolves a pending takeaway request and prints only its kitchen round 
   await page.evaluate(() => setLanguage('vi'));
   await pendingBadge.getByText('Món thêm chờ duyệt', { exact: true }).waitFor();
   await panel.getByRole('heading', { name: 'Món gọi thêm' }).waitFor();
+  await originalCard.getByText('Đơn gốc', { exact: true }).waitFor();
   assert.equal(await panel.getByRole('button', { name: 'Nhận món thêm' }).isDisabled(), true);
   if (process.env.TAKEAWAY_UI_ARTIFACTS) {
-    await panel.screenshot({ path: path.join(process.env.TAKEAWAY_UI_ARTIFACTS, 'takeaway-pos-mobile-vi.png') });
+    await page.locator('.order-detail-main-col').screenshot({ path: path.join(process.env.TAKEAWAY_UI_ARTIFACTS, 'takeaway-pos-mobile-vi.png') });
   }
   await page.evaluate(() => setLanguage('zh-TW'));
   const declinedButton = panel.getByRole('button', { name: '拒絕加點' });
@@ -127,7 +133,7 @@ test('POS resolves a pending takeaway request and prints only its kitchen round 
   assert.ok(panelBox.x >= 0 && panelBox.x + panelBox.width <= 361);
   await page.setViewportSize({ width: 990, height: 820 });
   if (process.env.TAKEAWAY_UI_ARTIFACTS) {
-    await panel.screenshot({ path: path.join(process.env.TAKEAWAY_UI_ARTIFACTS, 'takeaway-pos.png') });
+    await page.locator('.order-detail-main-col').screenshot({ path: path.join(process.env.TAKEAWAY_UI_ARTIFACTS, 'takeaway-pos.png') });
   }
   await page.evaluate(async () => {
     updateFixtureOrderStatus();
