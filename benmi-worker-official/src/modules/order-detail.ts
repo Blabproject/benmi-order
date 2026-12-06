@@ -84,7 +84,7 @@ export async function buildDetailRound(env: Env, tenant: string, input: any, rou
     const scheduleCheck = validateCatalogScheduleForItems(catalog, itemsToCheckSchedule, input.time);
     if (!scheduleCheck.valid) fail('PRODUCT_UNAVAILABLE');
   }
-  if (pricingRustEnabled(env, features)) {
+  if (!options?.quote && pricingRustEnabled(env, features)) {
     try {
       return await callRustBuildDetailRound(env, catalog, input, roundNumber, previous);
     } catch (err) {
@@ -193,10 +193,14 @@ export function detailStatement(env: Env, tenant: string, key: string, revision:
 export function detailProjection(env: Env, tenant: string, key: string, snapshot: OrderDetailSnapshot) {
   const legacyThrough = Math.max(0, ...snapshot.rounds.filter(r => r.legacyContent !== undefined).map(r => r.roundNumber));
   return [env.DB.prepare('DELETE FROM order_items WHERE tenant_id=? AND order_key=? AND round_number>?').bind(tenant, key, legacyThrough),
-    ...DetailView.lines(snapshot).map((i: any) => env.DB.prepare(`INSERT INTO order_items
+    ...insertDetailItems(env, tenant, key, snapshot)];
+}
+
+export function insertDetailItems(env: Env, tenant: string, key: string, snapshot: OrderDetailSnapshot) {
+  return DetailView.lines(snapshot).map((i: ReturnType<typeof DetailView.lines>[number]) => env.DB.prepare(`INSERT INTO order_items
       (tenant_id,order_key,round_number,item_id,item_name,category_name,quantity,unit_price,subtotal,selected_options,notes)
       VALUES (?,?,?,?,?,?,?,?,?,?,?)`).bind(tenant, key, i.round_number, i.itemId, i.name, i.category,
-        i.quantity, i.unit_price, i.subtotal, i.selected_options, i.note))];
+        i.quantity, i.unit_price, i.subtotal, i.selected_options, i.note));
 }
 
 export async function attachOrderDetails(env: Env, tenant: string, orders: Order[]) {

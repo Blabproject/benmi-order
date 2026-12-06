@@ -14,6 +14,7 @@ export type OrderStatus =
   | 'FORCE_REJECT';
 
 export interface Order {
+  takeawayAddOnManaged?: boolean;
   payment?: { id: string; method: string; status: string; amount: number; currency: string; paidAt: number | null; refundedAmount: number };
   detailSnapshot?: import('./order-detail').OrderDetailSnapshot;
   detailRevision?: number;

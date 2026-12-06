@@ -116,3 +116,22 @@ body:has(.my-orders[open]) { overflow: hidden; }
 .my-orders-placed-actions .my-orders-action { width: 100%; border-radius: 12px; }
 .my-orders-placed-actions .my-orders-action--secondary { background: #f1f4f7; color: #3b4758; }
 .my-orders button:focus-visible, .my-orders summary:focus-visible, .my-orders-header-button:focus-visible { outline: 2px solid #1674cc; outline-offset: 2px; }
+
+.takeaway-addon-banner:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 12px 0;
+    padding: 8px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--primary, #166534);
+    font-weight: 650;
+}
+.takeaway-addon-banner .my-orders-action { min-height: 44px; }
+body[data-takeaway-addon] #dining-option-wrapper,
+body[data-takeaway-addon] #checkout-dining-option-group,
+body[data-takeaway-addon] #checkout-payment-method,
+body[data-takeaway-addon] #pickup-time-section,
+body[data-takeaway-addon] #checkout-delivery-details { display: none !important; }
