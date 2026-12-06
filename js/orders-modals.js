@@ -136,6 +136,10 @@ function refreshOrderDetail(refreshItems = true) {
   const modal = document.getElementById("reviewModal");
   if (!reviewingOrder || modal?.style.display !== "flex") return;
   const etaOrder = latestOrders.find(order => order?.key === reviewingOrder.key) || reviewingOrder;
+  if (etaOrder.takeawayAddOnManaged && etaOrder.revision !== reviewingOrder.revision) {
+    refreshItems ||= etaOrder.detailRevision !== reviewingOrder.detailRevision;
+    reviewingOrder = etaOrder;
+  }
   window.PosOrderDetail?.render(reviewingOrder, etaOrder, refreshItems);
 }
 

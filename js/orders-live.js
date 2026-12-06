@@ -1447,14 +1447,15 @@ async function autoAcceptPendingOrders() {
   if (autoAcceptingOrders || typeof PrinterService === "undefined" || !PrinterService.canAutoAcceptOrders()) return;
   const candidates = pendingNewOrders.filter(order =>
     order.source !== "staff" && (!order.takeawayAddOnManaged || window.TakeawayPOS?.token()) && !(order.is_modified || order.isModified) &&
-    (Number(order.round_count || order.roundCount) || 1) === 1);
+    (order.takeawayAddOnManaged || (Number(order.round_count || order.roundCount) || 1) === 1));
   let attempted = false;
   autoAcceptingOrders = true;
   try {
-    for (const { key, updatedAt } of candidates) {
+    for (const { key, updatedAt, takeawayAddOnManaged, revision } of candidates) {
       if (!PrinterService.canAutoAcceptOrders()) break;
-      if (attemptedAutoAcceptKeys.has(key) || processingKeys.has(key) || localOverrides[key]) continue;
-      attemptedAutoAcceptKeys.add(key);
+      const attemptKey = takeawayAddOnManaged ? JSON.stringify([key, revision]) : key;
+      if (attemptedAutoAcceptKeys.has(attemptKey) || processingKeys.has(key) || localOverrides[key]) continue;
+      attemptedAutoAcceptKeys.add(attemptKey);
       attempted = true;
       await updateStatus(key, "ACCEPTED", { expectedUpdatedAt: updatedAt ?? null }, null, true);
     }

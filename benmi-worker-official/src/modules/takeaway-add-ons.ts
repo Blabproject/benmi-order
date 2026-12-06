@@ -49,7 +49,7 @@ interface AddOn {
 function project(addOn: AddOn) {
   const round = JSON.parse(addOn.round_json) as DetailRound;
   return { id: addOn.id, state: addOn.state, reason: addOn.reason, roundNumber: addOn.round_number,
-    roundTotal: round.total, round };
+    roundTotal: round.total, round, mergedIntoOrder: addOn.state === 'ACCEPTED' && addOn.decision_revision === null };
 }
 
 async function getOrder(env: Env, tenant: string, id: string, owner?: string) {
@@ -76,7 +76,7 @@ export async function customerAddOnDetail(env: Env, tenant: TenantContext, id: s
   if (!await schemaReady(env)) return undefined;
   const order = await env.DB.prepare(`SELECT o.status, o.revision, o.total_amount, o.pickup_time, s.snapshot_json,
     EXISTS(SELECT 1 FROM payments p WHERE p.tenant_id=o.tenant_id AND p.order_key=o.key) AS payment,
-    a.id, a.state, a.reason, a.round_number, a.round_json
+    a.id, a.state, a.reason, a.round_number, a.round_json, a.decision_revision
     FROM orders o JOIN order_detail_snapshots s
       ON s.tenant_id=o.tenant_id AND s.order_key=o.key AND s.revision=o.detail_revision
     LEFT JOIN takeaway_add_ons a ON a.id=(SELECT x.id FROM takeaway_add_ons x
@@ -91,7 +91,7 @@ export async function customerAddOnDetail(env: Env, tenant: TenantContext, id: s
           : !await hasPairedDevice(env, tenant.tenantId) ? 'DEVICE_REQUIRED' : null;
   return {
     snapshot: JSON.parse(order.snapshot_json) as OrderDetailSnapshot,
-    status: order.status, total: order.total_amount, pickupTime: order.pickup_time,
+    status: order.status, total: order.total_amount, pickupTime: order.pickup_time, revision: order.revision,
     addOn: { canAppend: reason === null, reason, revision: order.revision, request: order.id ? project(order) : null },
   };
 }
@@ -113,6 +113,19 @@ async function loadRound(env: Env, tenant: TenantContext, order: ManagedOrder, i
   const round = await buildDetailRound(env, tenant.tenantId, { ...input, time }, order.round_count + 1,
     undefined, tenant.features, { quote: true, catalog });
   return { round, current };
+}
+
+function appendRound(env: Env, tenantId: string, order: ManagedOrder, current: { snapshot: OrderDetailSnapshot; revision: number },
+  round: DetailRound, id: string, hash: string) {
+  const snapshot: OrderDetailSnapshot = { ...current.snapshot, rounds: [...current.snapshot.rounds, round],
+    total: Math.round((current.snapshot.total + round.total) * 100) / 100 };
+  return [
+    detailStatement(env, tenantId, order.key, current.revision + 1, id, hash, snapshot, 'append'),
+    env.DB.prepare(`UPDATE orders SET detail_revision=?, total_amount=?, order_content=?, note=?, round_count=?,
+      last_appended_at=strftime('%Y-%m-%d %H:%M:%f','now') WHERE tenant_id=? AND key=?`)
+      .bind(current.revision + 1, snapshot.total, DetailView.text(snapshot), DetailView.notes(snapshot), round.roundNumber, tenantId, order.key),
+    ...insertDetailItems(env, tenantId, order.key, { schemaVersion: 1, rounds: [round], total: round.total }),
+  ];
 }
 
 export async function submitTakeawayAddOn(request: Request, env: Env, tenant: TenantContext, user: string, id: string) {
@@ -147,22 +160,44 @@ export async function submitTakeawayAddOn(request: Request, env: Env, tenant: Te
   if (!available.includes(order.status) || order.payment) return reply({ code: 'ORDER_LOCKED' }, 409);
   if (order.revision !== expectedRevision) return reply({ code: 'ORDER_CONFLICT' }, 409);
 
-  let round: DetailRound;
+  if (await env.DB.prepare("SELECT 1 FROM takeaway_add_ons WHERE tenant_id=? AND order_key=? AND state='PENDING'")
+    .bind(tenantId, order.key).first()) return reply({ code: 'ADD_ON_PENDING' }, 409);
+
+  let quoted: Awaited<ReturnType<typeof loadRound>>;
   try {
-    ({ round } = await loadRound(env, tenant, order, input));
+    quoted = await loadRound(env, tenant, order, input);
   } catch (error) {
     return domainError(error);
   }
+  const { current } = quoted;
+  const round = quoted.round;
   if (Math.abs(round.total - total) > 0.001) return reply({ code: 'ORDER_PRICE_CHANGED', total: round.total }, 409);
+
+  const mergeIntoOrder = order.status === 'NEW';
   const requestId = crypto.randomUUID();
+  const now = Date.now();
+  const addition: AddOn = {
+    id: requestId, order_key: order.key, request_hash: hash, input_json: inputJson,
+    state: mergeIntoOrder ? 'ACCEPTED' : 'PENDING', reason: null, decision_revision: null,
+    round_number: mergeIntoOrder ? round.roundNumber : null,
+    round_json: JSON.stringify(mergeIntoOrder ? round : { ...round, roundNumber: 0 }),
+  };
+  const insert = env.DB.prepare(`INSERT INTO takeaway_add_ons
+    (id, tenant_id, order_key, operation_id, request_hash, submitted_revision, input_json, round_json, created_at,
+      state, round_number, decided_at)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`)
+    .bind(requestId, tenantId, order.key, operationId, hash, expectedRevision, inputJson, addition.round_json,
+      now, addition.state, addition.round_number, mergeIntoOrder ? now : null);
   try {
-    const row = await env.DB.prepare(`INSERT INTO takeaway_add_ons
-      (id, tenant_id, order_key, operation_id, request_hash, submitted_revision, input_json, round_json, created_at)
-      VALUES(?,?,?,?,?,?,?,?,?) RETURNING *`)
-      .bind(requestId, tenantId, order.key, operationId, hash, expectedRevision, inputJson,
-        JSON.stringify({ ...round, roundNumber: 0 }), Date.now()).first<AddOn>();
-    console.info('[TakeawayAddOn]', { tenantId, order: id, requestId, event: 'submitted' });
-    return reply({ request: project(row!), revision: expectedRevision + 1 }, 201);
+    if (mergeIntoOrder) {
+      // The insert fences the order revision before any detail writes. POS acceptance
+      // advances the same revision, so a stale submit cannot merge into a received order.
+      await env.DB.batch([insert, ...appendRound(env, tenantId, order, current, round, requestId, hash)]);
+    } else {
+      await insert.run();
+    }
+    console.info('[TakeawayAddOn]', { tenantId, order: id, requestId, event: mergeIntoOrder ? 'merged' : 'submitted' });
+    return reply({ request: project(addition), revision: expectedRevision + 1 }, 201);
   } catch (error) {
     return await replay() || domainError(error);
   }
@@ -257,13 +292,7 @@ async function decide(request: Request, env: Env, tenant: TenantContext, ctx: Ex
 
   if (accepting) {
     const { current } = await loadRound(env, tenant, order, JSON.parse(addOn.input_json));
-    const snapshot: OrderDetailSnapshot = { ...current.snapshot, rounds: [...current.snapshot.rounds, round],
-      total: Math.round((current.snapshot.total + round.total) * 100) / 100 };
-    statements.push(detailStatement(env, tenantId, order.key, current.revision + 1, id, addOn.request_hash, snapshot, 'append'));
-    statements.push(env.DB.prepare(`UPDATE orders SET detail_revision=?, total_amount=?, order_content=?, note=?, round_count=?,
-      last_appended_at=strftime('%Y-%m-%d %H:%M:%f','now') WHERE tenant_id=? AND key=?`)
-      .bind(current.revision + 1, snapshot.total, DetailView.text(snapshot), DetailView.notes(snapshot), roundNumber, tenantId, order.key));
-    statements.push(...insertDetailItems(env, tenantId, order.key, { schemaVersion: 1, rounds: [round], total: round.total }));
+    statements.push(...appendRound(env, tenantId, order, current, round, id, addOn.request_hash));
   }
 
   const locale = tenant.locale === 'vi' ? 1 : tenant.locale === 'en' ? 2 : 0;
@@ -281,7 +310,7 @@ async function decide(request: Request, env: Env, tenant: TenantContext, ctx: Ex
   await env.DB.batch(statements);
   await pushOrderReceiptInBackground(env, receipt?.notification.id, ctx, tenant);
   console.info('[TakeawayAddOn]', { tenantId, order: orderId, requestId: id, event: body.state });
-  return reply({ request: project({ ...addOn, state: body.state, reason: decisionReason, round_number: roundNumber, round_json: JSON.stringify(round) }),
+  return reply({ request: project({ ...addOn, state: body.state, reason: decisionReason, decision_revision: order.revision, round_number: roundNumber, round_json: JSON.stringify(round) }),
     revision: order.revision + 1 });
 }
 

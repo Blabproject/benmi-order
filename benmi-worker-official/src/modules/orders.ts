@@ -1230,7 +1230,7 @@ async function updateOrderInternal(
     // Only the terminal that changes the row may auto-print. Compare the
     // polled snapshot for automatic acceptance so a newer edit wins.
     const initialOrder = autoAccept
-      ? "AND updated_at IS ? AND COALESCE(round_count, 1) = 1 AND COALESCE(is_modified, 0) = 0"
+      ? `AND updated_at IS ? AND COALESCE(is_modified, 0) = 0 ${managed ? "" : "AND COALESCE(round_count, 1) = 1"}`
       : "";
     const updated = await env.DB.prepare(
       `UPDATE orders SET status = 'ACCEPTED', reason = COALESCE(?, reason), note = COALESCE(?, note),

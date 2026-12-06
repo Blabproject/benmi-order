@@ -23,13 +23,13 @@ function setup(t) {
     CREATE TABLE tenant_lifecycle(tenant_id TEXT PRIMARY KEY,state TEXT);
     INSERT INTO tenant_lifecycle VALUES('a','active'),('b','active');
     CREATE TABLE orders(key TEXT PRIMARY KEY,order_id TEXT,display_key TEXT,tenant_id TEXT,user_id TEXT,status TEXT,
-      source TEXT,dining_option TEXT,table_number TEXT,pickup_time TEXT,created_at TEXT,total_amount REAL,order_content TEXT);
+      source TEXT,dining_option TEXT,table_number TEXT,pickup_time TEXT,created_at TEXT,total_amount REAL,order_content TEXT,revision INTEGER DEFAULT 0);
   `);
   for (const migration of ['0032_create_order_items.sql', '0069_order_detail_snapshots.sql', '0079_customer_order_history_index.sql']) {
     f.db.exec(fs.readFileSync('benmi-worker-official/migrations/' + migration, 'utf8'));
   }
   const add = (id, status, owner = customer, store = 'a', source = 'liff') => {
-    f.db.prepare("INSERT INTO orders VALUES(?,?,?,?,?,?,?,'takeaway',NULL,'2026-11-29 18:30','2026-11-29 10:00:00',100,'1份 x Meal',0)")
+    f.db.prepare("INSERT INTO orders VALUES(?,?,?,?,?,?,?,'takeaway',NULL,'2026-11-29 18:30','2026-11-29 10:00:00',100,'1份 x Meal',0,0)")
       .run('row-' + id, id, 'A' + id, store, owner, status, source);
   };
   const fetch = mock.method(globalThis, 'fetch', async (raw, options) => {

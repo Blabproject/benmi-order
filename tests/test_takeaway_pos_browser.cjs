@@ -36,7 +36,7 @@ test('paired POS resolves a pending takeaway request and prints only its kitchen
         { optionId: 'no-ice', name: '去冰', quantity: 1, surcharge: 0 }
       ] }] }] }] };
     const order = { key, orderId: 'uuid-1', displayKey: 'K1206-T123', status: 'NEW', diningOption: 'takeaway',
-      time: pickup, createdAt: Date.now(), total: 100, content: '原訂餐點', revision: 1, roundCount: 1, takeawayAddOnManaged: true,
+      time: pickup, createdAt: Date.now(), total: 100, content: '原訂餐點', revision: 1, detailRevision: 1, roundCount: 1, takeawayAddOnManaged: true,
       detailSnapshot: { schemaVersion: 1, total: 100, rounds: [oldRound] } };
     const addOn = { id: 'addon-1', orderKey: key, orderId: order.orderId, displayKey: order.displayKey,
       pickupTime: pickup, state: 'PENDING', roundNumber: null, roundTotal: 30, round, orderStatus: order.status, revision: 1 };
@@ -61,6 +61,7 @@ test('paired POS resolves a pending takeaway request and prints only its kitchen
         order.roundCount = 2;
         order.total = 130;
         order.revision++;
+        order.detailRevision++;
         order.detailSnapshot = { schemaVersion: 1, total: 130, rounds: [oldRound, round] };
         return res({ request: addOn, revision: order.revision });
       }
@@ -128,6 +129,8 @@ test('paired POS resolves a pending takeaway request and prints only its kitchen
   assert.equal(await page.evaluate(() => window.posRequests.some(call => call.pathname === '/api/update')), false);
   await accept.click();
   await page.waitForFunction(() => window.posRequests.some(call => call.body?.action === 'sent'));
+  await page.locator('#review-content').getByText('加點奶茶', { exact: true }).waitFor();
+  assert.equal(await page.locator('#review-total').textContent(), '$130');
   const evidence = await page.evaluate(() => ({ tickets: window.kitchenTickets, requests: window.posRequests, fragment: location.hash }));
   assert.equal(evidence.fragment, '');
   assert.equal(evidence.tickets.length, 1);

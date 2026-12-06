@@ -35,6 +35,8 @@ test('customer storefront tracks status and reorders at the confirmed current pr
   const addOnSubmissions = [];
   let submitted;
   let status = 'ACCEPTED';
+  let currentSnapshot = snapshot;
+  const currentOrder = () => ({ ...order, status, total: currentSnapshot.total, revision: addOnContext?.revision });
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => {
     const external = new URLSearchParams(location.search).has('external');
@@ -73,11 +75,11 @@ test('customer storefront tracks status and reorders at the confirmed current pr
       case '/api/customer/orders':
         assert.equal(route.request().headers().authorization, 'Bearer synthetic-token');
         currentReads++;
-        value = { orders: (url.searchParams.get('tab') === 'history') === (status === 'PICKED_UP') ? [{ ...order, status }] : [],
+        value = { orders: (url.searchParams.get('tab') === 'history') === (status === 'PICKED_UP') ? [currentOrder()] : [],
           activeCount: status === 'PICKED_UP' ? 0 : 1, nextCursor: null };
         break;
       case '/api/customer/orders/detail':
-        value = { order: { ...order, status }, snapshot, ...(addOnContext ? { addOn: addOnContext } : {}) };
+        value = { order: currentOrder(), snapshot: currentSnapshot, ...(addOnContext ? { addOn: addOnContext } : {}) };
         break;
       case '/api/customer/orders/owned-order/add-ons': {
         assert.equal(route.request().headers().authorization, 'Bearer synthetic-token');
@@ -86,8 +88,15 @@ test('customer storefront tracks status and reorders at the confirmed current pr
         if (submission.total !== addOnPrice) {
           return route.fulfill({ status: 409, json: { code: 'ORDER_PRICE_CHANGED', total: addOnPrice }, headers });
         }
-        addOnContext = { canAppend: false, revision: 3, request: { id: 'request-1', state: 'PENDING', roundTotal: addOnPrice } };
-        value = { request: addOnContext.request, revision: 3 };
+        const mergedIntoOrder = status === 'NEW';
+        const round = { items: [{ ...historicalLine, lineId: 'added', name: '加點餐點 B', subtotal: addOnPrice }],
+          groups: [], note: '分開包裝', total: addOnPrice, roundNumber: mergedIntoOrder ? 2 : 0 };
+        const revision = addOnContext.revision + 1;
+        addOnContext = { canAppend: mergedIntoOrder, revision, request: {
+          id: 'request-' + revision, state: mergedIntoOrder ? 'ACCEPTED' : 'PENDING', mergedIntoOrder, roundTotal: addOnPrice, round
+        } };
+        if (mergedIntoOrder) currentSnapshot = { ...snapshot, rounds: [...snapshot.rounds, round], total: snapshot.total + round.total };
+        value = { request: addOnContext.request, revision };
         break;
       }
       case '/api/customer/orders/reorder':
@@ -233,13 +242,44 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     assert.deepEqual(await page.evaluate(() => window.cart), { 'food_餐點 A': 1 });
     await page.evaluate(() => submitOrder());
     const addOnStatus = dialog.locator('.my-orders-addon-status');
-    await addOnStatus.getByText('等待店家確認', { exact: true }).waitFor();
-    assert.equal(await addOnStatus.locator('strong').textContent(), 'NT$150');
+    await addOnStatus.getByText('加點待店家確認', { exact: true }).waitFor();
+    assert.equal(await addOnStatus.locator(':scope > .my-orders-row strong').textContent(), 'NT$150');
+    await addOnStatus.getByText('1 × 加點餐點 B', { exact: true }).waitFor();
+    await addOnStatus.getByText('分開包裝', { exact: true }).waitFor();
+    await addOnStatus.getByText('不加蔥', { exact: true }).waitFor();
+    assert.equal(await dialog.locator('.my-orders-total').textContent(), 'NT$100');
     assert.deepEqual(await page.evaluate(() => window.cart), { 'food_餐點 A': 2 });
     assert.equal(addOnSubmissions.length, 2);
     assert.equal(addOnSubmissions[1].items[0].quantity, 1);
     assert.equal(addOnSubmissions[1].expectedRevision, 2);
     assert.notEqual(addOnSubmissions[0].operationId, addOnSubmissions[1].operationId);
+
+    // A decline can change only the revision. The open detail must still refresh.
+    addOnContext = { ...addOnContext, canAppend: true, revision: 4,
+      request: { ...addOnContext.request, state: 'DECLINED', reason: 'UNAVAILABLE' } };
+    await page.evaluate(() => window.__ordersRefresh.forEach(callback => callback()));
+    await addOnStatus.getByText('店家未接受加點', { exact: true }).waitFor();
+    assert.equal(await dialog.locator('.my-orders-total').textContent(), 'NT$100');
+    await page.keyboard.press('Escape');
+
+    status = 'NEW';
+    addOnContext = { canAppend: true, request: null, revision: 5 };
+    addOnPrice = 135;
+    await headerButton.click();
+    await dialog.getByRole('heading', { name: '等待店家確認' }).waitFor();
+    await dialog.getByText('查看訂單明細', { exact: true }).click();
+    await dialog.getByRole('button', { name: '加點', exact: true }).click();
+    await page.evaluate(() => {
+      window.cart = { 'food_餐點 A': 1 };
+      window.updateTotal();
+      window.updateFooterButtonState();
+    });
+    await page.getByRole('button', { name: '加入訂單', exact: true }).click();
+    await addOnStatus.getByText('已加入原訂單', { exact: true }).waitFor();
+    await dialog.getByText('1 × 加點餐點 B', { exact: true }).waitFor();
+    assert.equal(await addOnStatus.getByText('1 × 加點餐點 B', { exact: true }).count(), 0);
+    assert.equal(await dialog.locator('.my-orders-total').textContent(), 'NT$235');
+    assert.equal(addOnSubmissions[2].expectedRevision, 5);
     await page.keyboard.press('Escape');
 
     await page.setViewportSize({ width: 320, height: 700 });

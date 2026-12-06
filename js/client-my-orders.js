@@ -198,23 +198,26 @@
         return raw;
     }
 
+    function renderRound(rows, round) {
+        if (round.legacyContent) rows.append(node('p', 'my-orders-muted', round.legacyContent));
+        for (const line of OrderDetailView.lines({ schemaVersion: 1, rounds: [round] })) {
+            const item = node('div', 'my-orders-round-item');
+            const header = node('div', 'my-orders-row');
+            header.append(node('strong', '', line.quantity + ' × ' + line.name), node('span', '', money(line.subtotal)));
+            item.append(header);
+            for (const option of line.options) item.append(node('p', 'my-orders-muted', option.choice));
+            if (line.note) item.append(node('p', 'my-orders-muted', line.note));
+            rows.append(item);
+        }
+        for (const choice of OrderDetailView.choices(round.groups)) {
+            rows.append(node('p', 'my-orders-muted', choice.label + ' · ' + choice.value));
+        }
+        if (round.note) rows.append(node('p', 'my-orders-muted', round.note));
+    }
+
     function detailItems(detail) {
         const rows = node('div');
-        if (detail.snapshot) {
-            for (const round of detail.snapshot.rounds) {
-                if (round.legacyContent) rows.append(node('p', 'my-orders-muted', round.legacyContent));
-                const snapshot = { ...detail.snapshot, rounds: [round] };
-                for (const line of OrderDetailView.lines(snapshot)) {
-                    rows.append(node('p', '', line.quantity + ' × ' + line.name + ' · ' + money(line.subtotal)));
-                    for (const option of line.options) rows.append(node('p', 'my-orders-muted', option.choice));
-                    if (line.note) rows.append(node('p', 'my-orders-muted', line.note));
-                }
-                for (const choice of OrderDetailView.choices(round.groups)) {
-                    rows.append(node('p', 'my-orders-muted', choice.label + ' · ' + choice.value));
-                }
-                if (round.note) rows.append(node('p', 'my-orders-muted', round.note));
-            }
-        }
+        for (const round of detail.snapshot?.rounds || []) renderRound(rows, round);
         for (const item of detail.items || []) {
             rows.append(node('p', '', item.quantity + ' × ' + item.name + ' · ' + money(item.subtotal)));
             if (item.options) {
@@ -235,10 +238,16 @@
         if (submitted) {
             const status = node('div', 'my-orders-addon-status');
             const line = node('div', 'my-orders-row');
-            const pill = node('span', 'my-orders-pill', tx('addon_' + submitted.state.toLowerCase()));
+            const state = submitted.mergedIntoOrder ? 'merged' : submitted.state.toLowerCase();
+            const pill = node('span', 'my-orders-pill', tx('addon_' + state));
             pill.dataset.tone = { PENDING: 'waiting', ACCEPTED: 'done', DECLINED: 'declined' }[submitted.state];
             line.append(pill, node('strong', '', money(submitted.roundTotal)));
             status.append(line);
+            if (submitted.state !== 'ACCEPTED' && submitted.round) {
+                const items = node('div', 'my-orders-addon-items');
+                renderRound(items, submitted.round);
+                status.append(items);
+            }
             if (submitted.reason) status.append(node('p', 'my-orders-muted', tx('addon_reason_' + submitted.reason)));
             panel.append(status);
         }
@@ -262,6 +271,14 @@
         updateFooterButtonState();
     }
 
+    function addOnDirect() {
+        return addOnDraft?.detail.order.status === 'NEW';
+    }
+
+    function syncAddOnMode() {
+        document.body.dataset.takeawayAddon = addOnDirect() ? 'direct' : 'request';
+    }
+
     function beginAddOn(detail) {
         if (window.isAppendMode || window.isEditOrderMode || window.LinePayCheckout?.blocked() || addOnDraft) {
             return customAlert(tx('addon_busy'));
@@ -277,7 +294,7 @@
         document.getElementById('takeaway-addon-time').textContent = detail.order.pickupTime || '';
         document.getElementById('takeaway-addon-pickup').hidden = !detail.order.pickupTime;
         banner.hidden = false;
-        document.body.dataset.takeawayAddon = 'true';
+        syncAddOnMode();
         close();
         redrawDraft();
         banner.scrollIntoView({ block: 'nearest' });
@@ -335,7 +352,10 @@
                 customAlert(tx('addon_repriced', { amount: money(error.result.total) }));
             } else if (['ORDER_CONFLICT', 'ORDER_LOCKED', 'ADD_ON_PENDING'].includes(error.message)) {
                 const detail = await request('/detail', { id: draft.detail.order.id }).catch(() => null);
-                if (detail?.addOn) draft.detail = detail;
+                if (detail?.addOn) {
+                    draft.detail = detail;
+                    syncAddOnMode();
+                }
                 customAlert(tx(detail?.addOn?.canAppend ? 'addon_conflict' : 'addon_locked'));
             } else {
                 const menuIssue = /^(OPTION_|PRODUCT_|ITEM_LIMIT_|INVALID_|MIN_ORDER_)/.test(error.message);
@@ -438,6 +458,18 @@
         return card;
     }
 
+    function orderChanged(current, previous) {
+        return !current || current.status !== previous.status || Number(current.total) !== Number(previous.total)
+            || current.revision !== previous.revision;
+    }
+
+    function discardStaleDetails(orders) {
+        for (const order of orders) {
+            const cached = detailCache.get(order.id);
+            if (cached && orderChanged(order, cached.order)) detailCache.delete(order.id);
+        }
+    }
+
     function renderList(data, append) {
         if (!append) {
             content.replaceChildren();
@@ -474,12 +506,7 @@
             if (generation !== view) return;
             cursor = data.nextCursor;
             if (tab === 'current' && !append) {
-                data.orders.forEach(order => {
-                    const cached = detailCache.get(order.id);
-                    if (cached && (cached.order?.status !== order.status || Number(cached.order?.total) !== Number(order.total))) {
-                        detailCache.delete(order.id);
-                    }
-                });
+                discardStaleDetails(data.orders);
                 syncActive(data);
             }
             renderList(data, append);
@@ -702,7 +729,7 @@
             if (!dialog.open || tab !== 'current' || navigating) return;
             if (selected && lastDetail) {
                 const current = data.orders.find(order => order.id === selected);
-                if (lastDetail.addOn?.request?.state === 'PENDING' || !current || current.status !== lastDetail.order.status || current.total !== lastDetail.order.total) {
+                if (lastDetail.addOn?.request?.state === 'PENDING' || orderChanged(current, lastDetail.order)) {
                     const detail = await request('/detail', { id: selected });
                     if (generation !== view) return;
                     const wasTerminal = terminal.has(lastDetail.order.status);
@@ -717,12 +744,7 @@
                 const focusedId = document.activeElement?.closest('article[data-order-id]')?.dataset?.orderId;
                 const focusedSummary = document.activeElement?.tagName === 'SUMMARY' && focusedId;
                 if (signature !== content.dataset.ordersSignature && (focusedSummary || !Array.from(cards).some(card => card.contains(document.activeElement)))) {
-                    data.orders.forEach(order => {
-                        const cached = detailCache.get(order.id);
-                        if (cached && (cached.order?.status !== order.status || Number(cached.order?.total) !== Number(order.total))) {
-                            detailCache.delete(order.id);
-                        }
-                    });
+                    discardStaleDetails(data.orders);
                     renderList(data, false);
                     if (focusedSummary) content.querySelector(`article[data-order-id="${CSS.escape(focusedId)}"] summary`)?.focus({ preventScroll: true });
                 }
@@ -851,6 +873,7 @@
     window.CustomerMyOrders = {
         setBrowserMode,
         addOnActive: () => Boolean(addOnDraft),
+        addOnDirect,
         addOnPickup: () => addOnDraft?.detail.order.pickupTime,
         submitAddOn,
         track(result) {

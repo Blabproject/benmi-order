@@ -81,20 +81,18 @@ test('verified checkout, approval, immutable history and one recoverable kitchen
   const current = await f.detail(original.orderId);
   assert.equal(current.addOn.canAppend, true);
 
-  const body = f.cart();
+  assert.equal((await f.status(original.key, 'ACCEPTED', 0)).http, 200);
+  const body = f.cart(1);
   const created = await f.submit(original.orderId, body);
   assert.equal(created.http, 201, JSON.stringify(created));
   const id = created.request.id;
   assert.equal(created.request.roundNumber, null);
   assert.equal(f.order(original.key).total_amount, 100);
-  assert.equal(f.order(original.key).status, 'NEW');
+  assert.equal(f.order(original.key).status, 'ACCEPTED');
   assert.equal((await f.submit(original.orderId, body)).idempotent, true);
   assert.equal((await f.submit(original.orderId, { ...body, note: 'different draft' })).code, 'OPERATION_ID_REUSED');
   assert.equal((await f.submit(original.orderId, body, 'other-token')).http, 404);
-  assert.equal((await f.submit(original.orderId, f.cart(1))).code, 'ADD_ON_PENDING');
-  assert.equal((await f.decide(original.orderId, id, 1, 'ACCEPTED')).code, 'ACCEPT_ORDER_FIRST');
-
-  assert.equal((await f.status(original.key, 'ACCEPTED', 1)).http, 200);
+  assert.equal((await f.submit(original.orderId, f.cart(2))).code, 'ADD_ON_PENDING');
   assert.equal((await f.status(original.key, 'DONE', 2)).code, 'ADD_ON_PENDING');
   f.db.prepare("UPDATE menu_items SET price=150 WHERE id='a_main'").run();
   const decisions = await Promise.all([
@@ -132,6 +130,59 @@ test('verified checkout, approval, immutable history and one recoverable kitchen
   assert.equal((await f.status(original.key, 'PICKED_UP', 4)).http, 200);
 });
 
+test('unaccepted orders absorb additions atomically and the first POS acceptance sees the full order', async t => {
+  const f = await setup(t);
+  const original = await f.make();
+  assert.equal(original.http, 200);
+  const firstCart = f.cart(0, { note: 'No onions' });
+  const extra = await f.submit(original.orderId, firstCart);
+  assert.equal(extra.http, 201, JSON.stringify(extra));
+  assert.equal(extra.request.state, 'ACCEPTED');
+  assert.equal(extra.request.mergedIntoOrder, true);
+  assert.equal(extra.request.roundNumber, 2);
+  assert.equal(extra.request.round.note, 'No onions');
+  assert.equal((await f.submit(original.orderId, firstCart)).idempotent, true);
+  assert.equal((await f.status(original.key, 'ACCEPTED', 0)).code, 'ORDER_CONFLICT');
+  assert.equal((await f.submit(original.orderId, f.cart(1))).request.roundNumber, 3);
+  const stored = f.order(original.key);
+  assert.equal(stored.status, 'NEW');
+  assert.equal(stored.total_amount, 300);
+  assert.equal(stored.round_count, 3);
+  assert.equal(stored.revision, 2);
+  assert.equal(stored.pickup_time, f.payload.time);
+  const detail = await f.detail(original.orderId);
+  assert.equal(detail.order.total, 300);
+  assert.equal(detail.order.revision, 2);
+  assert.equal(detail.snapshot.rounds.length, 3);
+  assert.equal(detail.addOn.canAppend, true);
+  assert.deepEqual((await f.pos('/api/pos/takeaway-add-ons', undefined, f.device.token)).requests, []);
+  const beforeAccept = (await (await getOrders(request('/api/orders?tenant_id=a'), f.env)).json())
+    .find(order => order.key === original.key);
+  assert.equal(beforeAccept.detailSnapshot.total, 300);
+  assert.deepEqual(beforeAccept.detailSnapshot.rounds.map(round => round.items.length), [1, 1, 1]);
+  const accepted = await readResponse(updateOrder(request('/api/orders/auto-accept?tenant_id=a', {
+    key: original.key, status: 'ACCEPTED', expectedRevision: stored.revision, expectedUpdatedAt: stored.updated_at,
+  }, { 'X-Takeaway-Device': f.device.token }), f.env, undefined, tenant, true));
+  assert.equal(accepted.acceptedNow, true);
+  assert.equal((await f.submit(original.orderId, f.cart(2))).code, 'ORDER_CONFLICT');
+  const pending = await f.submit(original.orderId, f.cart(3));
+  assert.equal(pending.request.state, 'PENDING');
+  assert.equal(f.order(original.key).total_amount, 300);
+});
+
+test('a racing POS acceptance cannot print a stale pre-merge revision', async t => {
+  const f = await setup(t);
+  const original = await f.make();
+  const [addition, acceptance] = await Promise.all([
+    f.submit(original.orderId, f.cart()), f.status(original.key, 'ACCEPTED', 0),
+  ]);
+  assert.deepEqual([addition.http, acceptance.http].sort(), addition.http === 201 ? [201, 409] : [200, 409]);
+  const stored = f.order(original.key);
+  assert.equal(stored.revision, 1);
+  assert.equal(stored.total_amount, addition.http === 201 ? 200 : 100);
+  assert.equal(stored.status, acceptance.http === 200 ? 'ACCEPTED' : 'NEW');
+});
+
 test('deny cross-tenant device and legacy append, drain decline after flag is off, and preserve the bill', async t => {
   const f = await setup(t);
   const original = await f.make();
@@ -148,10 +199,17 @@ test('deny cross-tenant device and legacy append, drain decline after flag is of
   const repriced = await f.submit(original.orderId, f.cart(0, { total: 25 }));
   assert.equal(repriced.code, 'ORDER_PRICE_CHANGED');
   assert.equal(repriced.total, 100);
-  const pending = await f.submit(original.orderId, f.cart());
-  assert.equal(pending.http, 201);
+  // An outstanding request from the previous release remains reviewable.
+  const pendingId = crypto.randomUUID();
+  const { snapshot } = await f.detail(original.orderId);
+  f.db.prepare(`INSERT INTO takeaway_add_ons
+    (id,tenant_id,order_key,operation_id,request_hash,submitted_revision,input_json,round_json,created_at)
+    VALUES(?,'a',?,?,?,0,?,?,?)`).run(pendingId, original.key, crypto.randomUUID(), 'legacy',
+      JSON.stringify(f.cart()), JSON.stringify({ ...snapshot.rounds[0], roundNumber: 0 }), Date.now());
   assert.equal((await f.detail(original.orderId, tenantOff)).addOn.request.state, 'PENDING');
-  assert.equal((await f.decide(original.orderId, pending.request.id, 1, 'DECLINED')).http, 200);
+  assert.equal((await f.submit(original.orderId, f.cart(1))).code, 'ADD_ON_PENDING');
+  assert.equal((await f.decide(original.orderId, pendingId, 1, 'ACCEPTED')).code, 'ACCEPT_ORDER_FIRST');
+  assert.equal((await f.decide(original.orderId, pendingId, 1, 'DECLINED')).http, 200);
   assert.equal(f.order(original.key).status, 'NEW');
   assert.equal(f.order(original.key).total_amount, 100);
   assert.equal((await f.submit(original.orderId, f.cart(2), 'owner-token', tenantOff)).code, 'FEATURE_UNAVAILABLE');

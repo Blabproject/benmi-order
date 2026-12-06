@@ -22,6 +22,7 @@ interface CustomerOrderRow {
   pickup_time: string | null;
   created_at: string;
   total_amount: number;
+  revision: number;
 }
 
 interface ItemSummary {
@@ -34,7 +35,7 @@ interface ItemSummary {
   notes: string | null;
 }
 
-const orderColumns = 'key,order_id,display_key,status,dining_option,table_number,pickup_time,created_at,total_amount';
+const orderColumns = 'key,order_id,display_key,status,dining_option,table_number,pickup_time,created_at,total_amount,revision';
 const owned = "tenant_id=? AND user_id=? AND (source IS NULL OR source<>'staff')";
 const projectOrder = (row: CustomerOrderRow) => ({
   id: row.order_id || row.key,
@@ -45,6 +46,7 @@ const projectOrder = (row: CustomerOrderRow) => ({
   pickupTime: row.pickup_time,
   createdAt: row.created_at,
   total: row.total_amount,
+  revision: row.revision,
 });
 
 async function listOrders(env: Env, tenant: string, user: string, params: URLSearchParams) {
@@ -87,7 +89,7 @@ async function orderDetail(env: Env, context: TenantContext, row: CustomerOrderR
   const tenant = context.tenantId;
   const managed = row.order_id ? await customerAddOnDetail(env, context, row.order_id, user) : undefined;
   if (managed) return privateJson({
-    order: { ...projectOrder(row), status: managed.status, total: managed.total, pickupTime: managed.pickupTime },
+    order: { ...projectOrder(row), status: managed.status, total: managed.total, pickupTime: managed.pickupTime, revision: managed.revision },
     snapshot: managed.snapshot, addOn: managed.addOn,
   });
   const detail = await readDetail(env, tenant, row.key);

@@ -1930,7 +1930,7 @@ function updateFooterButtonState() {
         emptyHint.hidden = hasItems;
         emptyHint.textContent = _coT('empty_cart_hint', null, '請先將餐點加入購物車。');
     }
-    const checkoutLabel = window.CustomerMyOrders?.addOnActive?.() ? ct('my_orders_addon_send')
+    const checkoutLabel = window.CustomerMyOrders?.addOnActive?.() ? ct(window.CustomerMyOrders.addOnDirect() ? 'my_orders_addon_add_now' : 'my_orders_addon_send')
         : window.LinePayCheckout?.buttonLabel?.() || _coT('btn_submit_order', null, '確認下單');
     for (const button of getAllSubmitButtons()) {
         if (!hasItems) {
