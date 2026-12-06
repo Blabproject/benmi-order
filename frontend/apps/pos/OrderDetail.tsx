@@ -5,7 +5,7 @@ import type { HistoryOrderDto } from '@shared/contracts/api';
 import { extractOrderChannelLabel, isDeliveryOrder } from '@shared/contracts/history-model';
 import { Button } from '@shared/ui/button';
 import { OrderDetailItems, prepareOrderItems } from './OrderDetailItems';
-import { TakeawayAddOnReview, type TakeawayReviewData } from './TakeawayAddOnReview';
+import { TakeawayAddOnReview, type AddOnRequest, type TakeawayReviewData } from './TakeawayAddOnReview';
 import { ClockIcon, CloseIcon, ModifyIcon, ReceiptIcon, TagIcon } from '@shared/ui/PosIcons';
 
 interface PrintItem { name?: string; price?: string | number; unitPrice?: string | number; quantity?: number }
@@ -163,9 +163,21 @@ function OrderDetail({ order, etaOrder, detail }: { order: HistoryOrderDto; etaO
   }).TakeawayPOS;
   const addOnReview = takeawayPos?.reviewData?.(etaOrder);
   const hasPendingAddOn = Boolean(etaOrder.takeawayAddOnManaged && takeawayPos?.pending(order.key));
-  const hasAddOnCards = Boolean(addOnReview && (addOnReview.needsPairing || addOnReview.rows.length > 0));
+  const committedRounds = new Set(detail.items.snapshot?.rounds.map(r => r.roundNumber) ?? []);
+  const printRowsByRound = new Map<number, AddOnRequest>();
+  const suppressPrintRowIds = new Set<string>();
+  for (const row of addOnReview?.rows ?? []) {
+    if (row.state !== 'PENDING' && row.roundNumber && committedRounds.has(row.roundNumber)) {
+      printRowsByRound.set(row.roundNumber, row);
+      suppressPrintRowIds.add(row.id);
+    }
+  }
+  const hasTopAddOnCards = Boolean(addOnReview && (
+    addOnReview.needsPairing
+    || addOnReview.rows.some(row => row.state === 'PENDING' || !suppressPrintRowIds.has(row.id))
+  ));
   const hasMultipleRounds = Boolean(detail.items.snapshot && detail.items.snapshot.rounds.length > 1);
-  const cardMode = hasAddOnCards || hasMultipleRounds;
+  const cardMode = hasTopAddOnCards || hasMultipleRounds || printRowsByRound.size > 0;
   const appended = (Number(order.round_count || order.roundCount) || 1) > 1 || Boolean(order.lastAppendedAt || order.last_appended_at);
   const customer = order.customer?.trim();
   const name = customer || t('defaultCustomer');
@@ -193,8 +205,8 @@ function OrderDetail({ order, etaOrder, detail }: { order: HistoryOrderDto; etaO
     <div className="order-detail-grid">
       <div className="order-detail-main-col">
         {!cardMode && <div className="order-detail-meta-bar"><span className="order-detail-items-count" id="review-items-count">{t('tileItemCount', { count: detail.itemCount })}</span></div>}
-        <TakeawayAddOnReview key={order.key} order={etaOrder} review={addOnReview} />
-        <OrderDetailItems orderKey={order.key} data={detail.items} showDelivery={delivery} cardMode={cardMode} />
+        <TakeawayAddOnReview key={order.key} order={etaOrder} review={addOnReview} suppressPrintRowIds={suppressPrintRowIds} />
+        <OrderDetailItems orderKey={order.key} data={detail.items} showDelivery={delivery} cardMode={cardMode} printRowsByRound={printRowsByRound} />
         <div className="order-detail-totals-block">
           {detail.discount > 0 && <>
             <div className="order-detail-total-row subtotal-row" id="review-subtotal-row">

@@ -1,27 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import type { DetailRound, HistoryOrderDto } from '@shared/contracts/api';
+import type { HistoryOrderDto } from '@shared/contracts/api';
 import { Badge } from '@shared/ui/badge';
 import { Button } from '@shared/ui/button';
 import { ChevronDownIcon, ClockIcon, PlusIcon } from '@shared/ui/PosIcons';
 import { OrderRoundPreview } from './OrderDetailItems';
+import {
+  AddOnPrintHeader,
+  type AddOnRequest,
+  type DeclineReason,
+  type TakeawayReviewData,
+} from './TakeawayAddOnPrintHeader';
 
-type DeclineReason = 'PICKUP_TOO_SOON' | 'UNAVAILABLE';
-
-interface AddOnRequest {
-  id: string;
-  orderId?: string;
-  revision?: number;
-  state: 'PENDING' | 'ACCEPTED';
-  orderStatus: string;
-  roundNumber?: number | null;
-  round: DetailRound;
-  roundTotal: number;
-  printState?: 'QUEUED' | 'CLAIMED' | 'UNKNOWN';
-}
+export type { AddOnRequest, TakeawayReviewData };
 
 declare function t(key: string, params?: Record<string, string | number>): string;
 declare const TakeawayPOS: {
-  reviewData(order: HistoryOrderDto): { rows: AddOnRequest[]; needsPairing: boolean };
+  reviewData(order: HistoryOrderDto): TakeawayReviewData;
   decide(row: AddOnRequest, state: 'ACCEPTED' | 'DECLINED', reason?: DeclineReason): Promise<void>;
   decideAll?(order: HistoryOrderDto, rows: AddOnRequest[]): Promise<void>;
   print(row: AddOnRequest, reprint: boolean): Promise<void>;
@@ -104,37 +98,9 @@ function ReviewRequest({ row, pendingIndex }: { row: AddOnRequest; pendingIndex?
 
 function PrintRequest({ row }: { row: AddOnRequest }) {
   const [busy, setBusy] = useState(false);
-  const reprint = row.printState === 'UNKNOWN';
-  const claimed = row.printState === 'CLAIMED';
-  const title = row.roundNumber ? message('PrintRoundTitle', { n: row.roundNumber }) : message('Title');
-
-  async function print() {
-    if (reprint) {
-      const confirmed = TakeawayPOS.confirmReprint
-        ? await TakeawayPOS.confirmReprint()
-        : window.confirm(message('ReprintConfirm'));
-      if (!confirmed) return;
-    }
-    setBusy(true);
-    try {
-      await TakeawayPOS.print(row, reprint);
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return <article className="takeaway-pos-print" aria-busy={busy}>
-    <div className="takeaway-pos-print-header">
-      <div className="takeaway-pos-print-meta">
-        <h3>{title}</h3>
-        <Badge variant={reprint ? 'destructive' : 'amber'} className="takeaway-pos-status">
-          {message(reprint ? 'PrintUnknown' : claimed ? 'Printing' : 'PrintQueued')}
-        </Badge>
-      </div>
-      {!claimed && <Button className="btn-lifecycle-secondary" disabled={busy} onClick={() => void print()}>
-        {message(reprint ? 'Reprint' : 'Print')}
-      </Button>}
-    </div>
+    <AddOnPrintHeader row={row} onBusyChange={setBusy} />
     {row.round && <OrderRoundPreview round={row.round} />}
     <div className="takeaway-pos-subtotal">
       <span>{message('Total')}</span><strong>${row.roundTotal.toLocaleString()}</strong>
@@ -142,17 +108,24 @@ function PrintRequest({ row }: { row: AddOnRequest }) {
   </article>;
 }
 
-export interface TakeawayReviewData {
-  rows: AddOnRequest[];
-  needsPairing: boolean;
-}
-
-export function TakeawayAddOnReview({ order, review: providedReview }: { order: HistoryOrderDto; review?: TakeawayReviewData }) {
+export function TakeawayAddOnReview({
+  order,
+  review: providedReview,
+  suppressPrintRowIds,
+}: {
+  order: HistoryOrderDto;
+  review?: TakeawayReviewData;
+  suppressPrintRowIds?: Set<string>;
+}) {
   const [batchBusy, setBatchBusy] = useState(false);
   const review = providedReview ?? (typeof TakeawayPOS !== 'undefined' ? TakeawayPOS.reviewData(order) : undefined);
-  if (!review || (!review.needsPairing && !review.rows.length)) return null;
-  const pendingRows = review.rows.filter(row => row.state === 'PENDING');
-  const printRows = review.rows.filter(row => row.state !== 'PENDING');
+  if (!review) return null;
+  const visibleRows = suppressPrintRowIds?.size
+    ? review.rows.filter(row => row.state === 'PENDING' || !suppressPrintRowIds.has(row.id))
+    : review.rows;
+  if (!review.needsPairing && !visibleRows.length) return null;
+  const pendingRows = visibleRows.filter(row => row.state === 'PENDING');
+  const printRows = visibleRows.filter(row => row.state !== 'PENDING');
   const canAcceptAll = pendingRows.length >= 2 && order.status === 'ACCEPTED' && typeof TakeawayPOS.decideAll === 'function';
 
   async function acceptAll() {

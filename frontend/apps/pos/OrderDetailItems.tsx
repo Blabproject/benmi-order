@@ -1,8 +1,9 @@
-import { memo, type ReactNode } from 'react';
+import { memo, useState, type ReactNode } from 'react';
 import type { DetailChoice, DetailGroup, DetailLine, DetailRound, HistoryOrderDto, OrderDetailSnapshot } from '@shared/contracts/api';
 import { LegacyOrderItems, prepareLegacyOrderItems } from './LegacyOrderItems';
 import { OrderDeliveryDetails } from './OrderDeliveryDetails';
 import { StickerPrintButton } from './StickerPrintButton';
+import { AddOnPrintHeader, type AddOnRequest } from './TakeawayAddOnPrintHeader';
 
 declare function t(key: string, params?: Record<string, number>): string;
 declare const OrderDetailView: {
@@ -78,11 +79,73 @@ function OrderLine({ line, orderKey, index, stickerIndex }: { line: DetailLine; 
   </div>;
 }
 
-function OrderRounds({ orderKey, rounds: detailRounds, afterOrderNote, cardMode = false }: {
+function RoundCard({
+  round,
+  lines,
+  orderKey,
+  showHeader,
+  cardMode,
+  afterOrderNote,
+  printRow,
+}: {
+  round: DetailRound;
+  lines: { line: DetailLine; index: number; stickerIndex: number }[];
+  orderKey?: string;
+  showHeader: boolean;
+  cardMode: boolean;
+  afterOrderNote?: ReactNode;
+  printRow?: AddOnRequest;
+}) {
+  const [printBusy, setPrintBusy] = useState(false);
+  const choices = OrderDetailView.choices(round.groups);
+  const { legacyContent, note } = round;
+  const itemCount = lines.reduce((sum, entry) => sum + Math.max(1, entry.line.quantity || 1), 0);
+  const title = round.roundNumber === 1 ? t('detailOriginalRound') : t('detailRound', { n: round.roundNumber });
+  const hasRoundTotal = typeof round.total === 'number' && Number.isFinite(round.total);
+  const sectionClass = `round-section-block${cardMode ? ' round-card' : ''}${printRow ? ' takeaway-pos-print' : ''}`;
+
+  return <section className={sectionClass} aria-busy={printRow ? printBusy : undefined}>
+    {printRow ? (
+      <AddOnPrintHeader
+        row={printRow}
+        itemCount={cardMode ? itemCount : undefined}
+        roundTotal={cardMode && hasRoundTotal ? Number(round.total) : undefined}
+        inline
+        onBusyChange={setPrintBusy}
+      />
+    ) : showHeader && (
+      <div className="round-section-header">
+        <div className="round-card-title-wrap">
+          <span className="round-card-title">{title}</span>
+          {cardMode && <span className="round-card-count">{t('tileItemCount', { count: itemCount })}</span>}
+        </div>
+        {cardMode && hasRoundTotal && <strong className="round-card-total">${Number(round.total).toLocaleString()}</strong>}
+      </div>
+    )}
+    <div className={cardMode ? 'round-card-body' : undefined}>
+      {legacyContent === undefined && (choices.length > 0 || note?.trim()) && <div className="flavor-custom-card">
+        <div className="flavor-chips-grid">
+          {choices.map((choice, index) => <span className="flavor-chip" key={index}>
+            <span className="flavor-label">{choice.label}:</span><strong className="flavor-val">{choice.value}</strong>
+          </span>)}
+        </div>
+        <Note text={note} label="detailRoundNote" />
+      </div>}
+      {afterOrderNote}
+      {legacyContent !== undefined ? <>
+        <div>{t('detailLegacy')}</div>
+        <div className="review-content-raw" style={{ whiteSpace: 'pre-wrap' }}>{legacyContent}</div>
+      </> : lines.map(entry => <OrderLine key={entry.index} orderKey={orderKey} {...entry} />)}
+    </div>
+  </section>;
+}
+
+function OrderRounds({ orderKey, rounds: detailRounds, afterOrderNote, cardMode = false, printRowsByRound }: {
   orderKey?: string;
   rounds: DetailRound[];
   afterOrderNote?: ReactNode;
   cardMode?: boolean;
+  printRowsByRound?: Map<number, AddOnRequest>;
 }) {
   let index = 0;
   let stickerIndex = 0;
@@ -96,37 +159,18 @@ function OrderRounds({ orderKey, rounds: detailRounds, afterOrderNote, cardMode 
   }));
   if (rounds.length === 0) return afterOrderNote;
   const showHeader = cardMode || rounds.length > 1;
-  return <>{rounds.reverse().map(({ round, lines }, position) => {
-    const choices = OrderDetailView.choices(round.groups);
-    const { legacyContent, note } = round;
-    const itemCount = lines.reduce((sum, entry) => sum + Math.max(1, entry.line.quantity || 1), 0);
-    const title = round.roundNumber === 1 ? t('detailOriginalRound') : t('detailRound', { n: round.roundNumber });
-    const hasRoundTotal = typeof round.total === 'number' && Number.isFinite(round.total);
-    return <section className={`round-section-block${cardMode ? ' round-card' : ''}`} key={round.roundNumber}>
-      {showHeader && <div className="round-section-header">
-        <div className="round-card-title-wrap">
-          <span className="round-card-title">{title}</span>
-          {cardMode && <span className="round-card-count">{t('tileItemCount', { count: itemCount })}</span>}
-        </div>
-        {cardMode && hasRoundTotal && <strong className="round-card-total">${Number(round.total).toLocaleString()}</strong>}
-      </div>}
-      <div className={cardMode ? 'round-card-body' : undefined}>
-        {legacyContent === undefined && (choices.length > 0 || note?.trim()) && <div className="flavor-custom-card">
-          <div className="flavor-chips-grid">
-            {choices.map((choice, index) => <span className="flavor-chip" key={index}>
-              <span className="flavor-label">{choice.label}:</span><strong className="flavor-val">{choice.value}</strong>
-            </span>)}
-          </div>
-          <Note text={note} label="detailRoundNote" />
-        </div>}
-        {position === 0 && afterOrderNote}
-        {legacyContent !== undefined ? <>
-          <div>{t('detailLegacy')}</div>
-          <div className="review-content-raw" style={{ whiteSpace: 'pre-wrap' }}>{legacyContent}</div>
-        </> : lines.map(entry => <OrderLine key={entry.index} orderKey={orderKey} {...entry} />)}
-      </div>
-    </section>;
-  })}</>;
+  return <>{rounds.reverse().map(({ round, lines }, position) => (
+    <RoundCard
+      key={round.roundNumber}
+      round={round}
+      lines={lines}
+      orderKey={orderKey}
+      showHeader={showHeader}
+      cardMode={cardMode}
+      afterOrderNote={position === 0 ? afterOrderNote : undefined}
+      printRow={printRowsByRound?.get(round.roundNumber)}
+    />
+  ))}</>;
 }
 
 export function OrderRoundPreview({ round }: { round: DetailRound }) {
@@ -138,15 +182,16 @@ export function prepareOrderItems(order: HistoryOrderDto) {
   return { legacy: prepareLegacyOrderItems(order) };
 }
 
-export const OrderDetailItems = memo(function OrderDetailItems({ orderKey, data, showDelivery, cardMode = false }: {
+export const OrderDetailItems = memo(function OrderDetailItems({ orderKey, data, showDelivery, cardMode = false, printRowsByRound }: {
   orderKey: string;
   data: ReturnType<typeof prepareOrderItems>;
   showDelivery: boolean;
   cardMode?: boolean;
+  printRowsByRound?: Map<number, AddOnRequest>;
 }) {
   const afterOrderNote = showDelivery && <OrderDeliveryDetails key={orderKey} orderKey={orderKey} />;
   return <div className={`detail-content${cardMode ? ' detail-content--cards' : ''}`} id="review-content">
-    {data.snapshot ? <OrderRounds orderKey={orderKey} rounds={data.snapshot.rounds} afterOrderNote={afterOrderNote} cardMode={cardMode} />
+    {data.snapshot ? <OrderRounds orderKey={orderKey} rounds={data.snapshot.rounds} afterOrderNote={afterOrderNote} cardMode={cardMode} printRowsByRound={printRowsByRound} />
       : <LegacyOrderItems data={data.legacy} afterOrderNote={afterOrderNote} />}
   </div>;
 });

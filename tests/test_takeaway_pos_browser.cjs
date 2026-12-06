@@ -230,7 +230,13 @@ test('unpaired POS hides pairing prompts, allows status updates, and uses dialog
   const printCard = page.locator('.takeaway-pos-print');
   await printCard.getByRole('heading', { name: '加點 · 第 2 輪' }).waitFor();
   await printCard.getByText('加點烏龍', { exact: true }).waitFor();
+  assert.equal(await page.locator('#reviewModal').getByText('加點烏龍', { exact: true }).count(), 1);
   await printCard.getByText('請確認加點列印結果', { exact: true }).waitFor();
+  await printCard.locator('.round-card-total').getByText('$45', { exact: true }).waitFor();
+  assert.equal(await page.locator('#review-takeaway-add-ons').count(), 0);
+  if (process.env.TAKEAWAY_UI_ARTIFACTS) {
+    await page.locator('.order-detail-main-col').screenshot({ path: path.join(process.env.TAKEAWAY_UI_ARTIFACTS, 'takeaway-pos-print-deduped.png') });
+  }
   await printCard.getByRole('button', { name: '重印加點' }).click();
   const confirmDialog = page.locator('#takeaway-confirm-dialog');
   await confirmDialog.waitFor({ state: 'visible' });
