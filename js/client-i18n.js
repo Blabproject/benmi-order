@@ -23,6 +23,7 @@
     var CLIENT_I18N = {
         'zh-TW': {
             my_orders_title: "我的訂單",
+            my_orders_close: "關閉我的訂單",
             my_orders_close_shortcuts: "關閉訂單選單",
             my_orders_active_count: "{n} 筆進行中",
             my_orders_menu: "返回菜單",
@@ -40,8 +41,11 @@
             my_orders_addon_cart: "本次加點",
             my_orders_addon_total: "加點小計",
             my_orders_addon_total_pending_note: "加點金額待店家確認後才會計入訂單總計。",
-            my_orders_addon_list_pending: "加點待確認 · +{amount}",
+            my_orders_addon_list_pending: "加點待店家確認 · +{amount}",
             my_orders_addon_list_declined: "上次加點未接受",
+            my_orders_base_total: "原訂單金額",
+            my_orders_pending_addon_amount: "待確認加點",
+            my_orders_estimated_total: "預計總金額（尚未確認）",
             my_orders_addon_confirmation: "加點經店家確認後才會加入原訂單。",
             my_orders_addon_empty: "請先選擇餐點。",
             my_orders_addon_busy: "請先完成目前的點餐。",
@@ -464,6 +468,7 @@
 
         'en': {
             my_orders_title: "My orders",
+            my_orders_close: "Close my orders",
             my_orders_close_shortcuts: "Close order shortcuts",
             my_orders_active_count: "{n} orders in progress",
             my_orders_menu: "Back to menu",
@@ -481,8 +486,11 @@
             my_orders_addon_cart: "Items to add",
             my_orders_addon_total: "Add-on subtotal",
             my_orders_addon_total_pending_note: "Pending add-on items are excluded from the order total until confirmed.",
-            my_orders_addon_list_pending: "Add-on pending · +{amount}",
+            my_orders_addon_list_pending: "Add-on awaiting confirmation · +{amount}",
             my_orders_addon_list_declined: "Last add-on declined",
+            my_orders_base_total: "Original order",
+            my_orders_pending_addon_amount: "Pending add-on",
+            my_orders_estimated_total: "Est. total (unconfirmed)",
             my_orders_addon_confirmation: "The store must accept these items before they are added to your order.",
             my_orders_addon_empty: "Choose items first.",
             my_orders_addon_busy: "Finish your current checkout first.",
@@ -899,6 +907,7 @@
 
         'vi': {
             my_orders_title: "Đơn hàng của tôi",
+            my_orders_close: "Đóng đơn hàng của tôi",
             my_orders_close_shortcuts: "Đóng menu đơn hàng",
             my_orders_active_count: "{n} đơn đang xử lý",
             my_orders_menu: "Quay lại menu",
@@ -916,8 +925,11 @@
             my_orders_addon_cart: "Món gọi thêm",
             my_orders_addon_total: "Tạm tính món thêm",
             my_orders_addon_total_pending_note: "Tiền món thêm chỉ được cộng vào tổng đơn sau khi quán xác nhận.",
-            my_orders_addon_list_pending: "Món thêm chờ duyệt · +{amount}",
+            my_orders_addon_list_pending: "Món thêm chờ quán xác nhận · +{amount}",
             my_orders_addon_list_declined: "Lượt gọi thêm trước bị từ chối",
+            my_orders_base_total: "Tiền đơn gốc",
+            my_orders_pending_addon_amount: "Gọi thêm chờ duyệt",
+            my_orders_estimated_total: "Tổng dự kiến (chưa xác nhận)",
             my_orders_addon_confirmation: "Món thêm sẽ được tính vào đơn sau khi quán xác nhận.",
             my_orders_addon_empty: "Hãy chọn món trước.",
             my_orders_addon_busy: "Vui lòng hoàn tất thao tác đặt món đang mở.",

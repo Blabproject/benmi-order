@@ -140,11 +140,9 @@ test('customer storefront tracks status and reorders at the confirmed current pr
 
     await headerButton.click();
     await dialog.getByRole('heading', { name: '餐點製作中' }).waitFor();
-    assert.equal(await dialog.getByText('查看訂單明細', { exact: true }).count(), 1);
     assert.equal(await dialog.locator('.my-orders-code').textContent(), 'A028');
-    await dialog.getByText('查看訂單明細', { exact: true }).click();
     await dialog.getByText('不加蔥', { exact: true }).waitFor();
-    await dialog.getByRole('heading', { name: '餐點製作中' }).waitFor();
+    await dialog.locator('#my-orders-footer .my-orders-total').getByText('NT$100', { exact: true }).waitFor();
 
     status = 'DONE';
     await page.evaluate(() => window.__ordersRefresh.forEach(refresh => refresh()));
@@ -154,11 +152,13 @@ test('customer storefront tracks status and reorders at the confirmed current pr
 
     status = 'PICKED_UP';
     await page.evaluate(() => window.__ordersRefresh.forEach(refresh => refresh()));
-    await dialog.getByText('目前沒有進行中的訂單。').waitFor();
+    await dialog.locator('.my-orders-state-badge[data-tone=done]').getByText('已完成', { exact: true }).waitFor();
     assert.equal(await headerButton.locator('.my-orders-count').isHidden(), true);
+    await dialog.getByRole('button', { name: '進行中' }).click();
+    await dialog.getByText('目前沒有進行中的訂單。').waitFor();
     await dialog.getByRole('button', { name: '歷史訂單' }).click();
     await dialog.getByRole('button', { name: '查看訂單明細' }).click();
-    await dialog.locator('.my-orders-pill[data-tone=done]').getByText('已完成', { exact: true }).waitFor();
+    await dialog.locator('.my-orders-state-badge[data-tone=done]').getByText('已完成', { exact: true }).waitFor();
     await dialog.getByRole('button', { name: '歷史訂單' }).click();
     await dialog.getByRole('button', { name: '再次訂購' }).click();
     await dialog.getByText('原價 NT$100，目前 NT$135', { exact: true }).waitFor();
@@ -185,7 +185,7 @@ test('customer storefront tracks status and reorders at the confirmed current pr
       pending: sessionStorage.getItem('order_detail_pending:fixture') })), { cart: {}, submitting: false, pending: null });
     // Verify the 5s confirmation automatically transitions to order details
     await dialog.getByRole('heading', { name: '等待店家確認' }).waitFor({ timeout: 7000 });
-    await dialog.locator('.my-orders-card').getByRole('button', { name: '返回菜單' }).click();
+    await dialog.locator('#my-orders-footer').getByRole('button', { name: '返回菜單' }).click();
     await dialog.waitFor({ state: 'hidden' });
     await page.waitForFunction(() => window.scrollY === 0);
     // Verify "View Order Details" button skips the remaining countdown immediately
@@ -197,7 +197,7 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     await dialog.getByRole('heading', { name: '訂單已送出成功！' }).waitFor();
     await dialog.getByRole('button', { name: '立即查看訂單內容' }).click();
     await dialog.getByRole('heading', { name: '等待店家確認' }).waitFor();
-    await dialog.locator('.my-orders-card').getByRole('button', { name: '返回菜單' }).click();
+    await dialog.locator('#my-orders-footer').getByRole('button', { name: '返回菜單' }).click();
     await dialog.waitFor({ state: 'hidden' });
     assert.ok(currentReads >= 4);
 
@@ -212,8 +212,7 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     });
     await headerButton.click();
     await dialog.getByRole('heading', { name: '餐點製作中' }).waitFor();
-    await dialog.getByText('查看訂單明細', { exact: true }).click();
-    await dialog.getByRole('button', { name: '加點', exact: true }).click();
+    await dialog.locator('#my-orders-footer').getByRole('button', { name: '加點', exact: true }).click();
     await dialog.waitFor({ state: 'hidden' });
     assert.deepEqual(await page.evaluate(() => window.cart), {});
     const addOnBanner = page.locator('#takeaway-addon-banner');
@@ -272,20 +271,35 @@ test('customer storefront tracks status and reorders at the confirmed current pr
       ['2026-11-29T10:00:00.000Z', '2026-11-29T10:13:00.000Z']);
     const sectionStyles = await sections.evaluateAll(elements => elements.map(element => {
       const css = getComputedStyle(element);
-      return { background: css.backgroundColor, leftBorder: css.borderLeftWidth, topBorder: css.borderTopWidth };
+      return { background: css.backgroundColor, borderWidth: css.borderTopWidth, radius: css.borderTopLeftRadius };
     }));
     assert.deepEqual(sectionStyles, [
-      { background: 'rgba(0, 0, 0, 0)', leftBorder: '0px', topBorder: '0px' },
-      { background: 'rgba(0, 0, 0, 0)', leftBorder: '0px', topBorder: '1px' }
+      { background: 'rgb(255, 255, 255)', borderWidth: '1px', radius: '14px' },
+      { background: 'rgb(255, 255, 255)', borderWidth: '1px', radius: '14px' }
     ]);
     await addOnStatus.getByText('加點待店家確認', { exact: true }).waitFor();
     assert.equal(await addOnStatus.locator('header .my-orders-row strong').textContent(), 'NT$150');
     await addOnStatus.getByText('1 × 加點餐點 B', { exact: true }).waitFor();
     await addOnStatus.getByText('分開包裝', { exact: true }).waitFor();
     await addOnStatus.getByText('不加蔥', { exact: true }).waitFor();
-    await dialog.locator('.my-orders-pending-note').getByText('加點金額待店家確認後才會計入訂單總計。', { exact: true }).waitFor();
-    await dialog.locator('.my-orders-addon-status-row').getByText('加點待確認 · +NT$150', { exact: true }).waitFor();
-    assert.equal(await dialog.locator('.my-orders-total').textContent(), 'NT$100');
+    const myOrdersFooter = dialog.locator('#my-orders-footer');
+    await myOrdersFooter.getByText('原訂單金額', { exact: true }).waitFor();
+    await myOrdersFooter.getByText('待確認加點', { exact: true }).waitFor();
+    await myOrdersFooter.getByText('+NT$150', { exact: true }).waitFor();
+    await myOrdersFooter.getByText('預計總金額（尚未確認）', { exact: true }).waitFor();
+    await myOrdersFooter.getByText('NT$250', { exact: true }).waitFor();
+    const estimateBg = await myOrdersFooter.locator('.my-orders-footer-estimate').evaluate(el => getComputedStyle(el).backgroundColor);
+    assert.equal(estimateBg, 'rgb(255, 251, 235)');
+    await dialog.locator('.my-orders-addon-status-row').getByText('加點待店家確認 · +NT$150', { exact: true }).waitFor();
+    assert.equal(await myOrdersFooter.locator('.my-orders-total').textContent(), 'NT$100');
+    assert.equal(await myOrdersFooter.evaluate(el => el.scrollWidth <= el.clientWidth), true);
+    if (process.env.TAKEAWAY_UI_ARTIFACTS) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await dialog.screenshot({ path: path.join(process.env.TAKEAWAY_UI_ARTIFACTS, 'takeaway-liff-pending-390.png') });
+      await page.setViewportSize({ width: 760, height: 860 });
+      await dialog.screenshot({ path: path.join(process.env.TAKEAWAY_UI_ARTIFACTS, 'takeaway-liff-pending-760.png') });
+      await page.setViewportSize({ width: 320, height: 800 });
+    }
     assert.deepEqual(await page.evaluate(() => window.cart), { 'food_餐點 A': 2 });
     assert.equal(addOnSubmissions.length, 2);
     assert.equal(addOnSubmissions[1].items[0].quantity, 1);
@@ -307,8 +321,7 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     addOnPrice = 135;
     await headerButton.click();
     await dialog.getByRole('heading', { name: '等待店家確認' }).waitFor();
-    await dialog.getByText('查看訂單明細', { exact: true }).click();
-    await dialog.getByRole('button', { name: '加點', exact: true }).click();
+    await dialog.locator('#my-orders-footer').getByRole('button', { name: '加點', exact: true }).click();
     await page.evaluate(() => {
       window.cart = { 'food_餐點 A': 1 };
       window.updateTotal();
@@ -358,7 +371,7 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     await page.goto(origin + '/?tenant_id=fixture&external=1&signed_in=1');
     await dialog.getByRole('button', { name: '再次訂購' }).waitFor();
     assert.equal(await dialog.getByRole('button', { name: '歷史訂單' }).getAttribute('aria-pressed'), 'true');
-    await dialog.getByRole('button', { name: '返回菜單' }).click();
+    await dialog.getByRole('button', { name: '關閉我的訂單' }).click();
     await headerButton.waitFor();
     const [profileBox, ordersBox] = await Promise.all([
       header.locator('#desktop-auth-logged-in').boundingBox(), headerButton.boundingBox(),

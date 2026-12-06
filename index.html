@@ -9,7 +9,7 @@
     <link rel="preload" href="/index.css?v=20261202_compact_header_v1" as="style">
     <link rel="preload" href="/js/store-notice-format.js?v=20261111_store_notice_v1" as="script">
     <link rel="preload" href="/js/menu-schedule.js?v=20261121_collection_qr_v1" as="script">
-    <link rel="preload" href="/js/client-i18n.js?v=20261206_takeaway_ui_v3" as="script">
+    <link rel="preload" href="/js/client-i18n.js?v=20261207_liff_my_orders_v1" as="script">
     <link rel="preload" href="/js/client-core.js?v=20261206_auto_reopen_sync_v1" as="script">
     <link rel="preload" href="/js/client-menu.js?v=20261206_takeaway_add_ons_v1" as="script">
     <link rel="stylesheet" href="/index.css?v=20261202_compact_header_v1">
@@ -212,7 +212,7 @@
     </script>
     <script src="/js/orders-display.js?v=20261121_settings_react_v1" data-staff-only></script>
 <link rel="stylesheet" href="/css/client-option-groups.css?v=20261118_multi_portion_copy_v1">
-  <link rel="stylesheet" href="/css/client-my-orders.css?v=20261206_takeaway_ui_v3">
+  <link rel="stylesheet" href="/css/client-my-orders.css?v=20261207_liff_my_orders_v2">
   <link rel="stylesheet" href="/css/payments.css?v=20261118_webview_compat_v1">
 </head>
 
@@ -995,18 +995,21 @@
     <dialog id="my-orders" class="my-orders" aria-labelledby="my-orders-title">
         <div class="my-orders-shell">
             <header class="my-orders-header">
-                <button type="button" id="my-orders-back" class="my-orders-back" aria-labelledby="my-orders-back-label">
+                <button type="button" id="my-orders-back" class="my-orders-back" aria-labelledby="my-orders-back-label" hidden>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7m-7 7h14"/></svg>
                     <span class="my-orders-sr" id="my-orders-back-label" data-i18n="my_orders_menu">返回菜單</span>
                 </button>
                 <h1 id="my-orders-title" data-i18n="my_orders_title">我的訂單</h1>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 3h14v18l-3.5-2.5L12 21l-3.5-2.5L5 21zM9 8h6m-6 4h4"/></svg>
+                <button type="button" id="my-orders-close" class="my-orders-back my-orders-close" aria-label="關閉我的訂單" data-i18n-aria-label="my_orders_close">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
             </header>
             <nav class="my-orders-tabs" aria-labelledby="my-orders-title">
                 <button type="button" data-orders-tab="current" aria-pressed="true"><span data-i18n="my_orders_current">進行中</span><span id="my-orders-current-count" hidden></span></button>
                 <button type="button" data-orders-tab="history" aria-pressed="false" data-i18n="my_orders_history">歷史訂單</button>
             </nav>
             <div id="my-orders-content" class="my-orders-content" tabindex="-1"></div>
+            <div id="my-orders-footer" class="my-orders-footer" hidden></div>
             <p id="my-orders-announcement" class="my-orders-sr" role="status"></p>
         </div>
     </dialog>
@@ -1192,7 +1195,7 @@
     <script src="/js/menu-schedule.js?v=20261121_collection_qr_v1"></script>
     <script src="/js/client-pricing-wasm.js?v=20261128_category_bundle_v1"></script>
     <script src="/js/store-notice-format.js?v=20261111_store_notice_v1"></script>
-    <script src="/js/client-i18n.js?v=20261206_takeaway_ui_v3"></script>
+    <script src="/js/client-i18n.js?v=20261207_liff_my_orders_v1"></script>
     <script src="/js/client-core.js?v=20261206_auto_reopen_sync_v1"></script>
     <script src="/js/client-menu.js?v=20261206_takeaway_add_ons_v1"></script>
     <script src="/js/client-customizations.js?v=20261118_multi_portion_copy_v1"></script>
@@ -1239,7 +1242,7 @@
   <script src="/js/payment-session.js?v=20261127_webview_compat_v1"></script>
   <script src="/js/payment-view.js?v=20261101_payment_result_v1"></script>
   <script src="/js/payment-actions.js?v=20261109_order_code_v1"></script>
-  <script src="/js/client-my-orders.js?v=20261206_takeaway_ui_v3"></script>
+  <script src="/js/client-my-orders.js?v=20261207_liff_my_orders_v1"></script>
   <script src="/js/client-payments.js?v=20261205_liff_menu_refresh_v1"></script>
     <script type="module" src="/frontend/apps/staff-order/entry.ts"></script>
 </body>

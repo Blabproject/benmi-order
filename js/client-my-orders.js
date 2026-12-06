@@ -5,7 +5,9 @@
     if (!dialog || !headerButton || window.isStaffOrderMode) return;
 
     const content = document.getElementById('my-orders-content');
+    const footer = document.getElementById('my-orders-footer');
     const back = document.getElementById('my-orders-back');
+    const closeButton = document.getElementById('my-orders-close');
     const backLabel = document.getElementById('my-orders-back-label');
     const announcement = document.getElementById('my-orders-announcement');
     const headerStatus = document.getElementById('my-orders-header-status');
@@ -22,11 +24,12 @@
     let activeOrder = null;
     let lastDetail = null;
     let navigating = false;
-    let account = null;
-    let refreshing = false;
+    let fromList = false;
     let returnToMenuTop = false;
     let placedTimer = null;
     let addOnDraft = null;
+    let account = null;
+    let refreshing = false;
     const detailCache = new Map();
     const openDetails = new Set();
 
@@ -42,22 +45,55 @@
         delete dialog.dataset.mode;
     }
 
-    function checkCircleIcon() {
+    function svgIcon(size, paths, strokeWidth = 2) {
         const ns = 'http://www.w3.org/2000/svg';
         const svg = document.createElementNS(ns, 'svg');
         svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('width', '30');
-        svg.setAttribute('height', '30');
+        svg.setAttribute('width', String(size));
+        svg.setAttribute('height', String(size));
         svg.setAttribute('fill', 'none');
         svg.setAttribute('stroke', 'currentColor');
-        svg.setAttribute('stroke-width', '2.5');
+        svg.setAttribute('stroke-width', String(strokeWidth));
         svg.setAttribute('stroke-linecap', 'round');
         svg.setAttribute('stroke-linejoin', 'round');
         svg.setAttribute('aria-hidden', 'true');
-        const poly = document.createElementNS(ns, 'polyline');
-        poly.setAttribute('points', '20 6 9 17 4 12');
-        svg.append(poly);
+        for (const spec of paths) {
+            const shape = document.createElementNS(ns, spec.tag || 'path');
+            for (const [attr, val] of Object.entries(spec)) {
+                if (attr !== 'tag') shape.setAttribute(attr, String(val));
+            }
+            svg.append(shape);
+        }
         return svg;
+    }
+
+    const checkCircleIcon = () => svgIcon(30, [{ tag: 'polyline', points: '20 6 9 17 4 12' }], 2.5);
+    const clockIcon = () => svgIcon(16, [{ tag: 'circle', cx: 12, cy: 12, r: 10 }, { tag: 'polyline', points: '12 6 12 12 16 14' }]);
+    const calendarIcon = () => svgIcon(14, [
+        { tag: 'rect', x: 3, y: 4, width: 18, height: 18, rx: 2, ry: 2 },
+        { tag: 'line', x1: 16, y1: 2, x2: 16, y2: 6 },
+        { tag: 'line', x1: 8, y1: 2, x2: 8, y2: 6 },
+        { tag: 'line', x1: 3, y1: 10, x2: 21, y2: 10 },
+    ]);
+    const placedIcon = () => svgIcon(14, [
+        { d: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z' },
+        { tag: 'polyline', points: '14 2 14 8 20 8' },
+        { tag: 'line', x1: 16, y1: 13, x2: 8, y2: 13 },
+        { tag: 'line', x1: 16, y1: 17, x2: 8, y2: 17 },
+    ]);
+    const plusIcon = () => svgIcon(18, [{ d: 'M12 5v14' }, { d: 'M5 12h14' }], 2.4);
+
+    function syncBackControl() {
+        const canGoBack = Boolean(selected && fromList && dialog.dataset.mode !== 'placed');
+        if (closeButton) back.hidden = !canGoBack;
+        backLabel.dataset.i18n = canGoBack ? 'my_orders_back' : 'my_orders_menu';
+        backLabel.textContent = tx(canGoBack ? 'back' : 'menu');
+    }
+
+    function clearFooter() {
+        if (!footer) return;
+        footer.hidden = true;
+        footer.replaceChildren();
     }
 
     function node(tag, className, value) {
@@ -152,6 +188,7 @@
     }
 
     function message(label, button, handler) {
+        clearFooter();
         const empty = node('section', 'my-orders-card my-orders-empty');
         empty.append(node('p', '', tx(label)));
         if (handler) empty.append(action(button, handler));
@@ -191,7 +228,7 @@
             card.append(node('p', 'my-orders-muted my-orders-summary', summary));
         }
         const actions = node('div', 'my-orders-actions');
-        actions.append(action('details', () => loadDetail(order.id)),
+        actions.append(action('details', () => loadDetail(order.id, { fromList: true })),
             action('reorder', () => preview(order.id)));
         card.append(actions);
         return card;
@@ -213,8 +250,8 @@
             const header = node('div', 'my-orders-row');
             header.append(node('strong', '', line.quantity + ' × ' + line.name), node('span', '', money(line.subtotal)));
             item.append(header);
-            for (const option of line.options) item.append(node('p', 'my-orders-muted', option.choice));
-            if (line.note) item.append(node('p', 'my-orders-muted', line.note));
+            for (const option of line.options) item.append(node('p', 'my-orders-round-option', option.choice));
+            if (line.note) item.append(node('p', 'my-orders-round-option', line.note));
             rows.append(item);
         }
         for (const choice of OrderDetailView.choices(round.groups)) {
@@ -242,22 +279,24 @@
         const section = node('section', 'my-orders-order-section');
         const header = node('header', 'my-orders-section-heading');
         const line = node('div', 'my-orders-row');
-        line.append(node('h3', '', title), node('strong', '', money(round.total ?? request?.roundTotal)));
-        header.append(line);
-
-        const meta = node('div', 'my-orders-section-meta');
-        if (Number.isFinite(time.valueOf())) {
-            const timestamp = node('time', '', formatOrderDate(time));
-            timestamp.dateTime = time.toISOString();
-            meta.append(timestamp);
-        }
+        const titleWrap = node('div', 'my-orders-section-title');
+        titleWrap.append(node('h3', '', title));
         if (request) {
             const state = request.mergedIntoOrder ? 'merged' : request.state.toLowerCase();
             const pill = node('span', 'my-orders-pill', tx('addon_' + state));
             pill.dataset.tone = { PENDING: 'waiting', ACCEPTED: 'done', DECLINED: 'declined' }[request.state];
-            meta.append(pill);
+            titleWrap.append(pill);
         }
-        if (meta.childElementCount) header.append(meta);
+        line.append(titleWrap, node('strong', '', money(round.total ?? request?.roundTotal)));
+        header.append(line);
+
+        if (Number.isFinite(time.valueOf())) {
+            const meta = node('div', 'my-orders-section-meta');
+            const timestamp = node('time', '', formatOrderDate(time));
+            timestamp.dateTime = time.toISOString();
+            meta.append(timestamp);
+            header.append(meta);
+        }
         section.append(header);
         renderRound(section, round);
         if (request?.reason) section.append(node('p', 'my-orders-addon-reason', tx('addon_reason_' + request.reason)));
@@ -286,10 +325,7 @@
         events.forEach(({ round, request, time }, index) => {
             groups.append(addOnSection(tx('addon_section', { n: index + 1 }), time, round, request));
         });
-        if (!events.some(event => event.request?.state === 'PENDING')) return groups;
-        const wrapper = node('div');
-        wrapper.append(groups, node('p', 'my-orders-pending-note', tx('addon_total_pending_note')));
-        return wrapper;
+        return groups;
     }
 
     function checkoutDraft() {
@@ -431,14 +467,46 @@
         if (submitted) finishAddOn();
     }
 
+    function heroRow(icon, label, value, bold = false) {
+        const row = node('div', 'my-orders-hero-time');
+        row.append(icon, node('span', '', label + '：'));
+        row.append(bold ? node('strong', '', value) : node('span', '', value));
+        return row;
+    }
+
     function trackingCard(order, detail) {
         const card = node('article', 'my-orders-card');
         card.dataset.orderId = order.id;
+        const state = status(order);
+
+        const hero = node('div', 'my-orders-hero');
+        const main = node('div', 'my-orders-hero-main');
+        const orderCode = order.diningOption !== 'delivery' ? code(order) : '';
+        if (orderCode) {
+            main.append(node('span', 'my-orders-hero-label', tx(order.diningOption === 'dine_in' ? 'table' : 'pickup_code')));
+        }
+        const head = node('div', 'my-orders-hero-head');
+        if (orderCode) {
+            const displayCode = order.diningOption === 'dine_in' && order.tableNumber ? `${orderCode} · ${order.tableNumber}` : orderCode;
+            head.append(node('strong', 'my-orders-code', displayCode));
+        } else if (terminal.has(order.status)) {
+            head.append(node('strong', 'my-orders-code', document.getElementById('store-name')?.textContent || tx('title')));
+        }
+        const statusHeading = node('h2', 'my-orders-state-badge', tx(state.key));
+        statusHeading.dataset.tone = state.tone;
+        head.append(statusHeading);
+        main.append(head);
+
+        const times = node('div', 'my-orders-hero-times');
+        if (order.diningOption !== 'dine_in' && order.pickupTime) {
+            times.append(heroRow(calendarIcon(), tx(order.diningOption === 'delivery' ? 'delivery_time' : 'pickup_time'), order.pickupTime, true));
+        }
+        const placedText = date(order.createdAt);
+        if (placedText) times.append(heroRow(placedIcon(), tx('placed'), placedText));
+        hero.append(main, times);
+        card.append(hero);
+
         if (!terminal.has(order.status)) {
-            const state = status(order);
-            const panel = node('div', 'my-orders-state');
-            panel.dataset.tone = state.tone;
-            panel.append(node('h2', '', tx(state.key)));
             const steps = node('ol', 'my-orders-steps');
             const ready = order.diningOption === 'takeaway' ? 'pickup_stage' : 'finish_stage';
             ['accepted', 'preparing', ready, 'completed'].forEach((key, index) => {
@@ -448,91 +516,77 @@
                 if (index === state.stage) step.setAttribute('aria-current', 'step');
                 steps.append(step);
             });
-            card.append(panel, steps);
+            card.append(steps);
             const summary = order.addOnSummary || (detail?.addOn?.request && ['PENDING', 'DECLINED'].includes(detail.addOn.request.state)
                 ? { state: detail.addOn.request.state, roundTotal: detail.addOn.request.roundTotal } : null);
             if (summary && ['PENDING', 'DECLINED'].includes(summary.state)) {
                 const statusRow = node('div', 'my-orders-addon-status-row');
-                const pill = node('span', 'my-orders-pill', summary.state === 'PENDING'
+                const banner = node('div', 'my-orders-addon-banner');
+                banner.dataset.tone = summary.state === 'PENDING' ? 'waiting' : 'declined';
+                banner.append(clockIcon(), node('span', '', summary.state === 'PENDING'
                     ? tx('addon_list_pending', { amount: money(summary.roundTotal) })
-                    : tx('addon_list_declined'));
-                pill.dataset.tone = summary.state === 'PENDING' ? 'waiting' : 'declined';
-                statusRow.append(pill);
+                    : tx('addon_list_declined')));
+                statusRow.append(banner);
                 card.append(statusRow);
             }
-        } else {
-            const row = node('div', 'my-orders-row');
-            row.append(node('strong', '', document.getElementById('store-name')?.textContent || tx('title')), badge(order));
-            card.append(row);
+        }
+
+        if (detail) {
+            card.append(orderSections(detail));
+            return card;
         }
 
         const meta = node('dl', 'my-orders-meta');
-        function metric(label, value, style) {
-            if (!value) return;
-            const entry = node('div', 'my-orders-row');
-            entry.append(node('dt', '', tx(label)), node('dd', style, value));
-            meta.append(entry);
-        }
-        if (order.diningOption !== 'delivery') metric('pickup_code', code(order), 'my-orders-code');
-        metric('placed', date(order.createdAt));
-        if (order.diningOption !== 'dine_in') metric(order.diningOption === 'delivery' ? 'delivery_time' : 'pickup_time', order.pickupTime);
-        metric('total', money(order.total), 'my-orders-total');
+        const totalRow = node('div', 'my-orders-row');
+        totalRow.append(node('dt', '', tx('total')), node('dd', 'my-orders-total', money(order.total)));
+        meta.append(totalRow);
         card.append(meta);
 
-        const cachedDetail = detail || detailCache.get(order.id) || null;
-        if (cachedDetail) detailCache.set(order.id, cachedDetail);
-        const details = node('details', 'my-orders-details');
-        details.open = Boolean(detail) || openDetails.has(order.id);
-        const summary = node('summary', '', tx('details'));
-        const body = node('div', 'my-orders-details-body');
-        function renderInlineDetail(fetched) {
-            body.replaceChildren(orderSections(fetched));
-            if (fetched.addOn?.canAppend) {
-                const actions = node('div', 'my-orders-actions');
-                actions.append(action('addon_start', () => beginAddOn(fetched), true));
-                body.append(actions);
-            }
-        }
-        if (cachedDetail) renderInlineDetail(cachedDetail);
-        let loadingInline = false;
-        async function loadInlineDetail() {
-            if (loadingInline) return;
-            loadingInline = true;
-            const generation = view;
-            body.replaceChildren(node('p', 'my-orders-muted', tx('loading')));
-            try {
-                const fetched = await request('/detail', { id: order.id });
-                if (generation !== view) return;
-                detailCache.set(order.id, fetched);
-                if (details.isConnected) renderInlineDetail(fetched);
-            } catch (error) {
-                if (generation !== view) return;
-                if (error.message === 'LINE_LOGIN_REQUIRED') {
-                    showError(error, () => loadList(tab));
-                } else if (details.isConnected) {
-                    body.replaceChildren(node('p', 'my-orders-muted', tx('error')), action('retry', loadInlineDetail));
-                }
-            } finally {
-                loadingInline = false;
-            }
-        }
-        details.addEventListener('toggle', () => {
-            if (details.open) {
-                openDetails.add(order.id);
-                if (!detailCache.has(order.id) && !detail) void loadInlineDetail();
-            } else {
-                openDetails.delete(order.id);
-            }
-        });
-        if (details.open && !cachedDetail) void loadInlineDetail();
-        details.append(summary, body);
-        card.append(details);
-
-        if (detail) {
-            if (terminal.has(order.status)) card.append(action('reorder', () => preview(order.id)));
-            else if (returnToMenuTop) card.append(action('menu', close));
-        }
+        const actions = node('div', 'my-orders-actions');
+        actions.append(action('details', () => loadDetail(order.id, { fromList: true }), false));
+        card.append(actions);
         return card;
+    }
+
+    function renderFooter(detail) {
+        if (!footer || !detail) return clearFooter();
+        const order = detail.order;
+        const pending = detail.addOn?.request?.state === 'PENDING' ? detail.addOn.request : null;
+        if (pending) {
+            const split = node('div', 'my-orders-footer-split');
+            const baseStat = node('div', 'my-orders-footer-stat');
+            baseStat.append(node('span', '', tx('base_total')), node('strong', 'my-orders-total', money(order.total)));
+            const pendingStat = node('div', 'my-orders-footer-stat');
+            pendingStat.append(node('span', '', tx('pending_addon_amount')), node('strong', 'my-orders-pending-amt', '+' + money(pending.roundTotal)));
+            const estimate = node('div', 'my-orders-footer-estimate');
+            const estimatedTotal = (Number(order.total) || 0) + (Number(pending.roundTotal) || 0);
+            estimate.append(node('span', '', tx('estimated_total')), node('strong', 'my-orders-estimate-total', money(estimatedTotal)));
+            split.append(baseStat, pendingStat, estimate);
+            footer.replaceChildren(split);
+            footer.hidden = false;
+            return;
+        }
+
+        const bar = node('div', 'my-orders-footer-bar');
+        const summary = node('div', 'my-orders-footer-summary');
+        summary.append(node('span', '', tx('total')), node('strong', 'my-orders-total', money(order.total)));
+        const actions = node('div', 'my-orders-footer-actions');
+        if (detail.addOn?.canAppend) {
+            const addBtn = action('addon_start', () => beginAddOn(detail), true);
+            addBtn.prepend(plusIcon());
+            actions.append(addBtn);
+        } else if (terminal.has(order.status)) {
+            actions.append(action('reorder', () => preview(order.id), true));
+        }
+        if (returnToMenuTop && !terminal.has(order.status)) {
+            const menuBtn = action('menu', close, false);
+            menuBtn.classList.add('my-orders-action--secondary');
+            actions.append(menuBtn);
+        }
+        bar.append(summary);
+        if (actions.childElementCount) bar.append(actions);
+        footer.replaceChildren(bar);
+        footer.hidden = false;
     }
 
     function orderChanged(current, previous) {
@@ -548,6 +602,7 @@
     }
 
     function renderList(data, append) {
+        clearFooter();
         if (!append) {
             content.replaceChildren();
             content.dataset.ordersSignature = JSON.stringify(data.orders);
@@ -567,11 +622,12 @@
 
     async function loadList(next, append = false) {
         exitPlacedMode();
+        clearFooter();
         const generation = ++view;
         setTab(next);
         selected = lastDetail = null;
-        backLabel.dataset.i18n = 'my_orders_menu';
-        backLabel.textContent = tx('menu');
+        fromList = false;
+        syncBackControl();
         if (!append) {
             cursor = null;
             message('loading');
@@ -585,6 +641,11 @@
             if (tab === 'current' && !append) {
                 discardStaleDetails(data.orders);
                 syncActive(data);
+                if (data.orders.length === 1 && !data.nextCursor) {
+                    navigating = false;
+                    await loadDetail(data.orders[0].id, { fromList: false });
+                    return;
+                }
             }
             renderList(data, append);
         } catch (error) {
@@ -595,17 +656,20 @@
     }
 
     function renderDetail(detail) {
+        syncBackControl();
         content.replaceChildren(trackingCard(detail.order, detail));
         if (!terminal.has(detail.order.status)) content.append(node('p', 'my-orders-refresh', tx('auto')));
+        renderFooter(detail);
     }
 
-    async function loadDetail(id) {
+    async function loadDetail(id, options = {}) {
         exitPlacedMode();
+        clearFooter();
         const generation = ++view;
         selected = id;
         lastDetail = null;
-        backLabel.dataset.i18n = 'my_orders_back';
-        backLabel.textContent = tx('back');
+        fromList = Boolean(options.fromList);
+        syncBackControl();
         message('loading');
         content.scrollTop = 0;
         navigating = true;
@@ -616,7 +680,7 @@
             lastDetail = detail;
             renderDetail(detail);
         } catch (error) {
-            if (generation === view) showError(error, () => loadDetail(id));
+            if (generation === view) showError(error, () => loadDetail(id, options));
         } finally {
             if (generation === view) navigating = false;
         }
@@ -683,19 +747,20 @@
         const total = node('p', 'my-orders-row');
         total.append(node('span', '', tx('reorder_total')), node('strong', '', money(quote.total)));
         const actions = node('div', 'my-orders-actions');
-        actions.append(action('reorder_cancel', () => loadDetail(id)), action('reorder_add', confirm, true));
+        actions.append(action('reorder_cancel', () => loadDetail(id, { fromList })), action('reorder_add', confirm, true));
         card.append(items, total, actions);
+        clearFooter();
         content.replaceChildren(card);
     }
 
     async function preview(id, expected = null, fingerprint = '') {
         exitPlacedMode();
+        clearFooter();
         const generation = ++view;
         selected = id;
         lastDetail = null;
         navigating = true;
-        backLabel.dataset.i18n = 'my_orders_back';
-        backLabel.textContent = tx('back');
+        syncBackControl();
         message('reorder_loading');
         try {
             if (reorderBlocked()) throw new Error('REORDER_LOCKED');
@@ -753,11 +818,14 @@
 
     function closed() {
         exitPlacedMode();
+        clearFooter();
         view++;
         selected = lastDetail = null;
+        fromList = false;
         navigating = false;
         detailCache.clear();
         openDetails.clear();
+        syncBackControl();
         content.replaceChildren();
         if (trigger?.offsetWidth) trigger.focus({ preventScroll: true });
         trigger = null;
@@ -772,9 +840,9 @@
             if (typeof dialog.showModal !== 'function') return false;
             trigger = opener;
             dialog.showModal();
-            back.focus();
+            ((back.hidden && closeButton) ? closeButton : back).focus();
         }
-        if (id) void loadDetail(id);
+        if (id) void loadDetail(id, { fromList: false });
         else if (accessToken()) void loadList(next);
         else {
             setTab(next);
@@ -810,23 +878,26 @@
                     const detail = await request('/detail', { id: selected });
                     if (generation !== view) return;
                     const wasTerminal = terminal.has(lastDetail.order.status);
-                    if (terminal.has(detail.order.status)) setTab('history');
+                    if (terminal.has(detail.order.status)) {
+                        setTab('history');
+                        fromList = true;
+                    }
                     if (!wasTerminal || detail.order.status !== lastDetail.order.status) announcement.textContent = tx(status(detail.order).key);
                     lastDetail = detail;
                     renderDetail(detail);
                 }
+            } else if (!selected && tab === 'current' && !cursor && !data.nextCursor && data.orders.length === 1) {
+                await loadDetail(data.orders[0].id, { fromList: false });
             } else if (!selected && content.querySelector('[data-orders-tail]') && !cursor && !data.nextCursor) {
                 const cards = content.querySelectorAll('article');
                 const signature = JSON.stringify(data.orders);
-                const focusedId = document.activeElement?.closest('article[data-order-id]')?.dataset?.orderId;
-                const focusedSummary = document.activeElement?.tagName === 'SUMMARY' && focusedId;
-                if (signature !== content.dataset.ordersSignature && (focusedSummary || !Array.from(cards).some(card => card.contains(document.activeElement)))) {
+                if (signature !== content.dataset.ordersSignature && !Array.from(cards).some(card => card.contains(document.activeElement))) {
                     discardStaleDetails(data.orders);
                     renderList(data, false);
-                    if (focusedSummary) content.querySelector(`article[data-order-id="${CSS.escape(focusedId)}"] summary`)?.focus({ preventScroll: true });
                 }
             } else if (!selected && !cursor && data.orders.length && content.querySelector('.my-orders-empty')) {
-                renderList(data, false);
+                if (data.orders.length === 1 && !data.nextCursor) await loadDetail(data.orders[0].id, { fromList: false });
+                else renderList(data, false);
             }
         } catch (error) {
             if (error.message === 'LINE_LOGIN_REQUIRED' && generation === view) {
@@ -851,13 +922,14 @@
         }
         returnToMenuTop = true;
         exitPlacedMode();
+        clearFooter();
         const generation = ++view;
         selected = id;
         lastDetail = null;
+        fromList = false;
         navigating = false;
         dialog.dataset.mode = 'placed';
-        backLabel.dataset.i18n = 'my_orders_menu';
-        backLabel.textContent = tx('menu');
+        syncBackControl();
         announcement.textContent = tx('placed_title');
 
         let prefetched = null;
@@ -895,14 +967,13 @@
                 view++;
                 selected = id;
                 lastDetail = prefetched;
-                backLabel.dataset.i18n = 'my_orders_back';
-                backLabel.textContent = tx('back');
+                fromList = false;
                 setTab(terminal.has(prefetched.order.status) ? 'history' : 'current');
                 renderDetail(prefetched);
                 content.scrollTop = 0;
                 return;
             }
-            void loadDetail(id);
+            void loadDetail(id, { fromList: false });
         };
 
         const viewNowBtn = action('placed_view_now', transitionToDetail, true);
@@ -940,7 +1011,8 @@
     }
 
     headerButton.addEventListener('click', () => open(headerButton));
-    back.addEventListener('click', () => (selected && dialog.dataset.mode !== 'placed') ? loadList(tab) : close());
+    back.addEventListener('click', () => (selected && fromList && dialog.dataset.mode !== 'placed') ? loadList(tab) : close());
+    closeButton?.addEventListener('click', close);
     tabs.forEach(button => button.addEventListener('click', () => loadList(button.dataset.ordersTab)));
     dialog.addEventListener('close', closed);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });
