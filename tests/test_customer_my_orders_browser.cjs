@@ -21,7 +21,7 @@ const historicalLine = {
   lineId: 'stored', itemId: 'meal', name: '餐點 A', quantity: 1, unitPrice: 100, subtotal: 100, note: '',
   portions: [{ portionIndex: 0, note: '不加蔥', groups: [] }],
 };
-const snapshot = { schemaVersion: 1, total: 100, rounds: [{ items: [historicalLine], groups: [], note: '' }] };
+const snapshot = { schemaVersion: 1, total: 100, rounds: [{ roundNumber: 1, items: [historicalLine], groups: [], note: '', total: 100 }] };
 
 test('customer storefront tracks status and reorders at the confirmed current price', async () => {
   const browser = await playwright[engine].launch();
@@ -92,9 +92,11 @@ test('customer storefront tracks status and reorders at the confirmed current pr
         const round = { items: [{ ...historicalLine, lineId: 'added', name: '加點餐點 B', subtotal: addOnPrice }],
           groups: [], note: '分開包裝', total: addOnPrice, roundNumber: mergedIntoOrder ? 2 : 0 };
         const revision = addOnContext.revision + 1;
-        addOnContext = { canAppend: mergedIntoOrder, revision, request: {
-          id: 'request-' + revision, state: mergedIntoOrder ? 'ACCEPTED' : 'PENDING', mergedIntoOrder, roundTotal: addOnPrice, round
-        } };
+        const submittedAt = Date.parse(mergedIntoOrder ? '2026-11-30T00:03:00+08:00' : '2026-11-29T18:13:00+08:00');
+        const submittedRequest = { id: 'request-' + revision, state: mergedIntoOrder ? 'ACCEPTED' : 'PENDING',
+          mergedIntoOrder, roundNumber: mergedIntoOrder ? 2 : null, submittedAt, roundTotal: addOnPrice, round };
+        const requests = [...(addOnContext.requests || []), mergedIntoOrder ? { ...submittedRequest, round: undefined } : submittedRequest];
+        addOnContext = { canAppend: mergedIntoOrder, revision, request: submittedRequest, requests };
         if (mergedIntoOrder) currentSnapshot = { ...snapshot, rounds: [...snapshot.rounds, round], total: snapshot.total + round.total };
         value = { request: addOnContext.request, revision };
         break;
@@ -241,9 +243,21 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     assert.match(await page.evaluate(() => window.__lastNotice), /NT\$150/);
     assert.deepEqual(await page.evaluate(() => window.cart), { 'food_餐點 A': 1 });
     await page.evaluate(() => submitOrder());
-    const addOnStatus = dialog.locator('.my-orders-addon-status');
+    const sections = dialog.locator('.my-orders-order-section');
+    const addOnStatus = sections.filter({ hasText: '第 1 次加點' });
+    await dialog.getByRole('heading', { name: '原訂單', exact: true }).waitFor();
+    assert.deepEqual(await sections.locator('time').evaluateAll(times => times.map(time => time.dateTime)),
+      ['2026-11-29T10:00:00.000Z', '2026-11-29T10:13:00.000Z']);
+    const sectionStyles = await sections.evaluateAll(elements => elements.map(element => {
+      const css = getComputedStyle(element);
+      return { background: css.backgroundColor, leftBorder: css.borderLeftWidth, topBorder: css.borderTopWidth };
+    }));
+    assert.deepEqual(sectionStyles, [
+      { background: 'rgba(0, 0, 0, 0)', leftBorder: '0px', topBorder: '0px' },
+      { background: 'rgba(0, 0, 0, 0)', leftBorder: '0px', topBorder: '1px' }
+    ]);
     await addOnStatus.getByText('加點待店家確認', { exact: true }).waitFor();
-    assert.equal(await addOnStatus.locator(':scope > .my-orders-row strong').textContent(), 'NT$150');
+    assert.equal(await addOnStatus.locator('header .my-orders-row strong').textContent(), 'NT$150');
     await addOnStatus.getByText('1 × 加點餐點 B', { exact: true }).waitFor();
     await addOnStatus.getByText('分開包裝', { exact: true }).waitFor();
     await addOnStatus.getByText('不加蔥', { exact: true }).waitFor();
@@ -255,15 +269,15 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     assert.notEqual(addOnSubmissions[0].operationId, addOnSubmissions[1].operationId);
 
     // A decline can change only the revision. The open detail must still refresh.
-    addOnContext = { ...addOnContext, canAppend: true, revision: 4,
-      request: { ...addOnContext.request, state: 'DECLINED', reason: 'UNAVAILABLE' } };
+    const declinedRequest = { ...addOnContext.request, state: 'DECLINED', reason: 'UNAVAILABLE' };
+    addOnContext = { ...addOnContext, canAppend: true, revision: 4, request: declinedRequest, requests: [declinedRequest] };
     await page.evaluate(() => window.__ordersRefresh.forEach(callback => callback()));
     await addOnStatus.getByText('店家未接受加點', { exact: true }).waitFor();
     assert.equal(await dialog.locator('.my-orders-total').textContent(), 'NT$100');
     await page.keyboard.press('Escape');
 
     status = 'NEW';
-    addOnContext = { canAppend: true, request: null, revision: 5 };
+    addOnContext = { canAppend: true, request: declinedRequest, requests: [declinedRequest], revision: 5 };
     addOnPrice = 135;
     await headerButton.click();
     await dialog.getByRole('heading', { name: '等待店家確認' }).waitFor();
@@ -275,9 +289,19 @@ test('customer storefront tracks status and reorders at the confirmed current pr
       window.updateFooterButtonState();
     });
     await page.getByRole('button', { name: '加入訂單', exact: true }).click();
-    await addOnStatus.getByText('已加入原訂單', { exact: true }).waitFor();
-    await dialog.getByText('1 × 加點餐點 B', { exact: true }).waitFor();
-    assert.equal(await addOnStatus.getByText('1 × 加點餐點 B', { exact: true }).count(), 0);
+    const addedSection = sections.filter({ hasText: '第 2 次加點' });
+    await addedSection.getByText('已加入原訂單', { exact: true }).waitFor();
+    await addedSection.getByText('1 × 加點餐點 B', { exact: true }).waitFor();
+    assert.equal(await addedSection.getByText('1 × 加點餐點 B', { exact: true }).count(), 1);
+    assert.deepEqual(await sections.locator('h3').allTextContents(), ['原訂單', '第 1 次加點', '第 2 次加點']);
+    assert.equal(await addedSection.locator('time').getAttribute('datetime'), '2026-11-29T16:03:00.000Z');
+    assert.match(await addedSection.locator('time').textContent(), /11\/30.*00:03/);
+    await page.setViewportSize({ width: 320, height: 740 });
+    const fits = await sections.evaluateAll(elements => elements.every(element => element.scrollWidth <= element.clientWidth));
+    assert.equal(fits, true);
+    if (process.env.TAKEAWAY_UI_ARTIFACTS) {
+      await dialog.screenshot({ path: path.join(process.env.TAKEAWAY_UI_ARTIFACTS, 'takeaway-liff-timeline-320.png') });
+    }
     assert.equal(await dialog.locator('.my-orders-total').textContent(), 'NT$235');
     assert.equal(addOnSubmissions[2].expectedRevision, 5);
     await page.keyboard.press('Escape');

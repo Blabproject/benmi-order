@@ -117,27 +117,34 @@ body:has(.my-orders[open]) { overflow: hidden; }
 .my-orders-placed-actions .my-orders-action--secondary { background: #f1f4f7; color: #3b4758; }
 .my-orders button:focus-visible, .my-orders summary:focus-visible, .my-orders-header-button:focus-visible { outline: 2px solid #1674cc; outline-offset: 2px; }
 
-.my-orders-addon-status {
-  flex: 1 0 100%;
-  margin: 8px 0 0;
+.my-orders-order-sections { margin-top: 8px; }
+.my-orders-order-section + .my-orders-order-section {
+  border-top: 1px solid var(--mo-border);
+  margin-top: 10px;
+  padding-top: 12px;
 }
-.my-orders-addon-status p { margin: 5px 0 0; }
-.my-orders-round-item {
-  padding: 7px 0;
+.my-orders-section-heading { margin-bottom: 5px; }
+.my-orders-section-heading h3 {
+  margin: 0;
+  font-size: .97rem;
+  font-weight: 800;
 }
+.my-orders-section-heading strong,
 .my-orders-round-item .my-orders-row > span {
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
 }
-.my-orders-addon-items {
-  margin-top: 8px;
-  padding: 4px 10px;
-  border: 1px solid #e7ecf2;
-  border-radius: 10px;
-  background: #f8fafc;
+.my-orders-section-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: 4px;
+  color: var(--mo-muted);
+  font-size: .8rem;
 }
-.my-orders-addon-items .my-orders-round-item + .my-orders-round-item { border-top: 1px solid #e7ecf2; }
-.my-orders-addon-status .my-orders-pill { white-space: normal; }
+.my-orders-section-meta .my-orders-pill { white-space: normal; }
+.my-orders-round-item { padding: 7px 0; }
 .my-orders-pill[data-tone="declined"] { background: #fdecec; color: #9b2727; }
 
 .takeaway-addon-banner.container { padding-block: 10px; }

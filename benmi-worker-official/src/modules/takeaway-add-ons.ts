@@ -44,12 +44,16 @@ interface AddOn {
   round_json: string;
   request_hash: string;
   decision_revision: number | null;
+  created_at: number;
 }
 
-function project(addOn: AddOn) {
+type AddOnDetail = Pick<AddOn, 'id' | 'state' | 'reason' | 'round_number' | 'round_json' | 'decision_revision' | 'created_at'>;
+type CustomerOrderDetail = Pick<ManagedOrder, 'status' | 'revision' | 'total_amount' | 'pickup_time' | 'payment'> & { snapshot_json: string };
+
+function project(addOn: AddOnDetail) {
   const round = JSON.parse(addOn.round_json) as DetailRound;
   return { id: addOn.id, state: addOn.state, reason: addOn.reason, roundNumber: addOn.round_number,
-    roundTotal: round.total, round, mergedIntoOrder: addOn.state === 'ACCEPTED' && addOn.decision_revision === null };
+    roundTotal: round.total, round, submittedAt: addOn.created_at, mergedIntoOrder: addOn.state === 'ACCEPTED' && addOn.decision_revision === null };
 }
 
 async function getOrder(env: Env, tenant: string, id: string, owner?: string) {
@@ -74,17 +78,23 @@ export async function verifiedTakeawayOwner(request: Request, env: Env, tenant?:
 
 export async function customerAddOnDetail(env: Env, tenant: TenantContext, id: string, user: string) {
   if (!await schemaReady(env)) return undefined;
-  const order = await env.DB.prepare(`SELECT o.status, o.revision, o.total_amount, o.pickup_time, s.snapshot_json,
-    EXISTS(SELECT 1 FROM payments p WHERE p.tenant_id=o.tenant_id AND p.order_key=o.key) AS payment,
-    a.id, a.state, a.reason, a.round_number, a.round_json, a.decision_revision
-    FROM orders o JOIN order_detail_snapshots s
-      ON s.tenant_id=o.tenant_id AND s.order_key=o.key AND s.revision=o.detail_revision
-    LEFT JOIN takeaway_add_ons a ON a.id=(SELECT x.id FROM takeaway_add_ons x
-      WHERE x.tenant_id=o.tenant_id AND x.order_key=o.key ORDER BY x.created_at DESC, x.rowid DESC LIMIT 1)
-    WHERE o.tenant_id=? AND o.order_id=? AND o.takeaway_add_on_owner=? AND o.dining_option='takeaway'`)
-    .bind(tenant.tenantId, id, user).first<ManagedOrder & AddOn & { snapshot_json: string }>();
+  const owner = [tenant.tenantId, id, user];
+  const [orderResult, requestsResult] = await env.DB.batch<CustomerOrderDetail | AddOnDetail>([
+    env.DB.prepare(`SELECT o.status, o.revision, o.total_amount, o.pickup_time, s.snapshot_json,
+      EXISTS(SELECT 1 FROM payments p WHERE p.tenant_id=o.tenant_id AND p.order_key=o.key) AS payment
+      FROM orders o JOIN order_detail_snapshots s
+        ON s.tenant_id=o.tenant_id AND s.order_key=o.key AND s.revision=o.detail_revision
+      WHERE o.tenant_id=? AND o.order_id=? AND o.takeaway_add_on_owner=? AND o.dining_option='takeaway'`).bind(...owner),
+    env.DB.prepare(`SELECT a.id, a.state, a.reason, a.round_number, a.round_json, a.decision_revision, a.created_at
+      FROM orders o JOIN takeaway_add_ons a ON a.tenant_id=o.tenant_id AND a.order_key=o.key
+      WHERE o.tenant_id=? AND o.order_id=? AND o.takeaway_add_on_owner=? AND o.dining_option='takeaway'
+      ORDER BY a.created_at, a.rowid`).bind(...owner),
+  ]);
+  const order = orderResult.results[0] as CustomerOrderDetail | undefined;
   if (!order) return undefined;
-  const reason = order.state === 'PENDING' ? 'ADD_ON_PENDING'
+  const requests = (requestsResult.results as AddOnDetail[]).map(project);
+  const request = requests.at(-1) ?? null;
+  const reason = request?.state === 'PENDING' ? 'ADD_ON_PENDING'
     : !available.includes(order.status) || order.payment ? 'ORDER_LOCKED'
       : !tenantHasFeature(tenant, takeawayAddOnFeature) ? 'FEATURE_DISABLED'
         : !storeOpen(tenant) ? 'STORE_PAUSED'
@@ -92,7 +102,9 @@ export async function customerAddOnDetail(env: Env, tenant: TenantContext, id: s
   return {
     snapshot: JSON.parse(order.snapshot_json) as OrderDetailSnapshot,
     status: order.status, total: order.total_amount, pickupTime: order.pickup_time, revision: order.revision,
-    addOn: { canAppend: reason === null, reason, revision: order.revision, request: order.id ? project(order) : null },
+    addOn: { canAppend: reason === null, reason, revision: order.revision, request,
+      // Confirmed rounds already live in the authoritative order snapshot.
+      requests: requests.map(addOn => addOn.state === 'ACCEPTED' ? { ...addOn, round: undefined } : addOn) },
   };
 }
 
@@ -178,7 +190,7 @@ export async function submitTakeawayAddOn(request: Request, env: Env, tenant: Te
   const now = Date.now();
   const addition: AddOn = {
     id: requestId, order_key: order.key, request_hash: hash, input_json: inputJson,
-    state: mergeIntoOrder ? 'ACCEPTED' : 'PENDING', reason: null, decision_revision: null,
+    state: mergeIntoOrder ? 'ACCEPTED' : 'PENDING', reason: null, decision_revision: null, created_at: now,
     round_number: mergeIntoOrder ? round.roundNumber : null,
     round_json: JSON.stringify(mergeIntoOrder ? round : { ...round, roundNumber: 0 }),
   };

@@ -115,14 +115,22 @@
     const money = value => 'NT$' + new Intl.NumberFormat(document.documentElement.lang).format(Number(value) || 0);
     const code = order => order.displayKey ? OrderCode.format(order.displayKey) : '';
 
-    function date(raw) {
-        if (!raw) return '';
-        const utc = raw.replace(' ', 'T');
-        const value = new Date(/Z$|[+-]\d\d:\d\d$/.test(utc) ? utc : utc + 'Z');
-        return Number.isFinite(value.valueOf()) ? new Intl.DateTimeFormat(document.documentElement.lang, {
+    function orderDate(raw) {
+        if (typeof raw === 'number') return new Date(raw);
+        const utc = raw?.replace(' ', 'T') || '';
+        return new Date(/Z$|[+-]\d\d:\d\d$/.test(utc) ? utc : utc + 'Z');
+    }
+
+    function formatOrderDate(value) {
+        return new Intl.DateTimeFormat(document.documentElement.lang, {
             timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit',
             hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-        }).format(value) : '';
+        }).format(value);
+    }
+
+    function date(raw) {
+        const value = orderDate(raw);
+        return Number.isFinite(value.valueOf()) ? formatOrderDate(value) : '';
     }
 
     function syncActive(data) {
@@ -230,29 +238,55 @@
         return rows;
     }
 
-    function showAddOnStatus(detail) {
-        const info = detail?.addOn;
-        if (!info) return null;
-        const panel = node('div', 'my-orders-actions');
-        const submitted = info.request;
-        if (submitted) {
-            const status = node('div', 'my-orders-addon-status');
-            const line = node('div', 'my-orders-row');
-            const state = submitted.mergedIntoOrder ? 'merged' : submitted.state.toLowerCase();
-            const pill = node('span', 'my-orders-pill', tx('addon_' + state));
-            pill.dataset.tone = { PENDING: 'waiting', ACCEPTED: 'done', DECLINED: 'declined' }[submitted.state];
-            line.append(pill, node('strong', '', money(submitted.roundTotal)));
-            status.append(line);
-            if (submitted.state !== 'ACCEPTED' && submitted.round) {
-                const items = node('div', 'my-orders-addon-items');
-                renderRound(items, submitted.round);
-                status.append(items);
-            }
-            if (submitted.reason) status.append(node('p', 'my-orders-muted', tx('addon_reason_' + submitted.reason)));
-            panel.append(status);
+    function addOnSection(title, time, round, request) {
+        const section = node('section', 'my-orders-order-section');
+        const header = node('header', 'my-orders-section-heading');
+        const line = node('div', 'my-orders-row');
+        line.append(node('h3', '', title), node('strong', '', money(round.total ?? request?.roundTotal)));
+        header.append(line);
+
+        const meta = node('div', 'my-orders-section-meta');
+        if (Number.isFinite(time.valueOf())) {
+            const timestamp = node('time', '', formatOrderDate(time));
+            timestamp.dateTime = time.toISOString();
+            meta.append(timestamp);
         }
-        if (info.canAppend) panel.append(action('addon_start', () => beginAddOn(detail), true));
-        return panel;
+        if (request) {
+            const state = request.mergedIntoOrder ? 'merged' : request.state.toLowerCase();
+            const pill = node('span', 'my-orders-pill', tx('addon_' + state));
+            pill.dataset.tone = { PENDING: 'waiting', ACCEPTED: 'done', DECLINED: 'declined' }[request.state];
+            meta.append(pill);
+        }
+        if (meta.childElementCount) header.append(meta);
+        section.append(header);
+        renderRound(section, round);
+        if (request?.reason) section.append(node('p', 'my-orders-muted', tx('addon_reason_' + request.reason)));
+        return section;
+    }
+
+    function orderSections(detail) {
+        const info = detail.addOn;
+        const [original, ...additions] = detail.snapshot?.rounds || [];
+        const requests = info?.requests ?? (info?.request ? [info.request] : []);
+        if (!info || !original || (!additions.length && !requests.length)) return detailItems(detail);
+
+        const rounds = new Map(additions.map(round => [round.roundNumber, round]));
+        const events = [];
+        for (const request of requests) {
+            const confirmed = request.state === 'ACCEPTED' ? rounds.get(request.roundNumber) : undefined;
+            if (confirmed) rounds.delete(request.roundNumber);
+            const round = confirmed || request.round;
+            if (round) events.push({ round, request, time: orderDate(request.submittedAt ?? round.createdAt) });
+        }
+        for (const round of rounds.values()) events.push({ round, time: orderDate(round.createdAt) });
+        events.sort((a, b) => (a.time.valueOf() || 0) - (b.time.valueOf() || 0));
+
+        const groups = node('div', 'my-orders-order-sections');
+        groups.append(addOnSection(tx('original_order_section'), orderDate(detail.order.createdAt), original));
+        events.forEach(({ round, request, time }, index) => {
+            groups.append(addOnSection(tx('addon_section', { n: index + 1 }), time, round, request));
+        });
+        return groups;
     }
 
     function checkoutDraft() {
@@ -413,8 +447,12 @@
         const summary = node('summary', '', tx('details'));
         const body = node('div', 'my-orders-details-body');
         function renderInlineDetail(fetched) {
-            const addOn = showAddOnStatus(fetched);
-            body.replaceChildren(detailItems(fetched), ...(addOn ? [addOn] : []));
+            body.replaceChildren(orderSections(fetched));
+            if (fetched.addOn?.canAppend) {
+                const actions = node('div', 'my-orders-actions');
+                actions.append(action('addon_start', () => beginAddOn(fetched), true));
+                body.append(actions);
+            }
         }
         if (cachedDetail) renderInlineDetail(cachedDetail);
         let loadingInline = false;

@@ -155,6 +155,9 @@ test('unaccepted orders absorb additions atomically and the first POS acceptance
   assert.equal(detail.order.revision, 2);
   assert.equal(detail.snapshot.rounds.length, 3);
   assert.equal(detail.addOn.canAppend, true);
+  assert.deepEqual(detail.addOn.requests.map(request => request.roundNumber), [2, 3]);
+  assert.ok(detail.addOn.requests.every(request => Number.isInteger(request.submittedAt) && request.round === undefined));
+  assert.ok(detail.addOn.requests[0].submittedAt <= detail.addOn.requests[1].submittedAt);
   assert.deepEqual((await f.pos('/api/pos/takeaway-add-ons', undefined, f.device.token)).requests, []);
   const beforeAccept = (await (await getOrders(request('/api/orders?tenant_id=a'), f.env)).json())
     .find(order => order.key === original.key);
@@ -167,6 +170,10 @@ test('unaccepted orders absorb additions atomically and the first POS acceptance
   assert.equal((await f.submit(original.orderId, f.cart(2))).code, 'ORDER_CONFLICT');
   const pending = await f.submit(original.orderId, f.cart(3));
   assert.equal(pending.request.state, 'PENDING');
+  const withPending = await f.detail(original.orderId);
+  assert.deepEqual(withPending.addOn.requests.map(request => request.state), ['ACCEPTED', 'ACCEPTED', 'PENDING']);
+  assert.equal(withPending.addOn.requests[2].round.items.length, 1);
+  assert.equal(withPending.addOn.request.id, pending.request.id);
   assert.equal(f.order(original.key).total_amount, 300);
 });
 
