@@ -11,20 +11,22 @@ interface AddOnRequest {
   id: string;
   state: 'PENDING' | 'ACCEPTED';
   orderStatus: string;
+  roundNumber?: number | null;
   round: DetailRound;
   roundTotal: number;
   printState?: 'QUEUED' | 'CLAIMED' | 'UNKNOWN';
 }
 
-declare function t(key: string): string;
+declare function t(key: string, params?: Record<string, string | number>): string;
 declare const TakeawayPOS: {
   reviewData(order: HistoryOrderDto): { rows: AddOnRequest[]; needsPairing: boolean };
   decide(row: AddOnRequest, state: 'ACCEPTED' | 'DECLINED', reason?: DeclineReason): Promise<void>;
   print(row: AddOnRequest, reprint: boolean): Promise<void>;
   tryPair(): void;
+  confirmReprint?: () => Promise<boolean>;
 };
 
-const message = (key: string) => t('takeawayAddOn' + key);
+const message = (key: string, params?: Record<string, string | number>) => t('takeawayAddOn' + key, params);
 
 function ReviewRequest({ row }: { row: AddOnRequest }) {
   const [choosingReason, setChoosingReason] = useState(false);
@@ -101,9 +103,15 @@ function PrintRequest({ row }: { row: AddOnRequest }) {
   const [busy, setBusy] = useState(false);
   const reprint = row.printState === 'UNKNOWN';
   const claimed = row.printState === 'CLAIMED';
+  const title = row.roundNumber ? message('PrintRoundTitle', { n: row.roundNumber }) : message('Title');
 
   async function print() {
-    if (reprint && !window.confirm(message('ReprintConfirm'))) return;
+    if (reprint) {
+      const confirmed = TakeawayPOS.confirmReprint
+        ? await TakeawayPOS.confirmReprint()
+        : window.confirm(message('ReprintConfirm'));
+      if (!confirmed) return;
+    }
     setBusy(true);
     try {
       await TakeawayPOS.print(row, reprint);
@@ -113,10 +121,21 @@ function PrintRequest({ row }: { row: AddOnRequest }) {
   }
 
   return <article className="takeaway-pos-print" aria-busy={busy}>
-    <strong>{message(reprint ? 'PrintUnknown' : claimed ? 'Printing' : 'PrintQueued')}</strong>
-    {!claimed && <Button className="btn-lifecycle-secondary" disabled={busy} onClick={() => void print()}>
-      {message(reprint ? 'Reprint' : 'Print')}
-    </Button>}
+    <div className="takeaway-pos-print-header">
+      <div className="takeaway-pos-print-meta">
+        <h3>{title}</h3>
+        <Badge variant={reprint ? 'destructive' : 'amber'} className="takeaway-pos-status">
+          {message(reprint ? 'PrintUnknown' : claimed ? 'Printing' : 'PrintQueued')}
+        </Badge>
+      </div>
+      {!claimed && <Button className="btn-lifecycle-secondary" disabled={busy} onClick={() => void print()}>
+        {message(reprint ? 'Reprint' : 'Print')}
+      </Button>}
+    </div>
+    {row.round && <OrderRoundPreview round={row.round} />}
+    <div className="takeaway-pos-subtotal">
+      <span>{message('Total')}</span><strong>${row.roundTotal.toLocaleString()}</strong>
+    </div>
   </article>;
 }
 
@@ -125,7 +144,10 @@ export function TakeawayAddOnReview({ order }: { order: HistoryOrderDto }) {
   if (!review || (!review.needsPairing && !review.rows.length)) return null;
   return <section id="review-takeaway-add-ons" aria-label={message('Title')}>
     {review.needsPairing
-      ? <Button className="btn-lifecycle-secondary" onClick={TakeawayPOS.tryPair}>{message('Pair')}</Button>
+      ? <div className="takeaway-pos-pair-notice">
+        <p>{message('PairHint')}</p>
+        <Button className="btn-lifecycle-secondary" onClick={TakeawayPOS.tryPair}>{message('Pair')}</Button>
+      </div>
       : review.rows.map(row => row.state === 'PENDING'
         ? <ReviewRequest key={row.id} row={row} />
         : <PrintRequest key={row.id} row={row} />)}

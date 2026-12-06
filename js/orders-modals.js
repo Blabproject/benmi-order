@@ -19,6 +19,7 @@ if (typeof window !== "undefined" && !window.__orderModalEscRegistered) {
   window.__orderModalEscRegistered = true;
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" || e.key === "Esc") {
+      if (document.querySelector("dialog[open]")) return;
       const alertEl = document.getElementById("new-alert");
       if (alertEl && alertEl.style.display === "flex") {
         dismissNewAlert();
@@ -136,7 +137,7 @@ function refreshOrderDetail(refreshItems = true) {
   const modal = document.getElementById("reviewModal");
   if (!reviewingOrder || modal?.style.display !== "flex") return;
   const etaOrder = latestOrders.find(order => order?.key === reviewingOrder.key) || reviewingOrder;
-  if (etaOrder.takeawayAddOnManaged && etaOrder.revision !== reviewingOrder.revision) {
+  if (etaOrder.takeawayAddOnManaged && (etaOrder.revision !== reviewingOrder.revision || etaOrder.status !== reviewingOrder.status)) {
     refreshItems ||= etaOrder.detailRevision !== reviewingOrder.detailRevision;
     reviewingOrder = etaOrder;
   }

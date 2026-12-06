@@ -4,6 +4,7 @@ import type { DetailLine } from '../types/order-detail';
 import { json } from '../utils/http';
 import { buildDetailRound, DetailError, readDetail, DetailView } from './order-detail';
 import { loadOptionCatalog } from './option-groups';
+import { hasDbTable } from './operating-shifts';
 import { customerAddOnDetail, submitTakeawayAddOn } from './takeaway-add-ons';
 import { verifyLineCustomer } from './line-customer-identity';
 
@@ -64,15 +65,35 @@ async function listOrders(env: Env, tenant: string, user: string, params: URLSea
   const orders = (rows.results as CustomerOrderRow[]).slice(0, pageSize);
   const keys = orders.map(row => row.key);
   const summaries = new Map<string, { count: number; names: string[] }>();
+  const addOnSummaries = new Map<string, { state: string; roundTotal: number }>();
   if (keys.length) {
+    const placeholders = keys.map(() => '?').join(',');
     const { results } = await env.DB.prepare(`SELECT order_key,SUM(quantity) AS count,MIN(item_name) AS first_name,
-      MAX(item_name) AS last_name FROM order_items WHERE tenant_id=? AND order_key IN (${keys.map(() => '?').join(',')})
+      MAX(item_name) AS last_name FROM order_items WHERE tenant_id=? AND order_key IN (${placeholders})
       GROUP BY order_key`).bind(tenant, ...keys).all<{ order_key: string; count: number; first_name: string; last_name: string }>();
     for (const row of results) summaries.set(row.order_key, { count: row.count, names: [...new Set([row.first_name, row.last_name])] });
+    if (current && await hasDbTable(env.DB, 'takeaway_add_ons')) {
+      const addOnRows = await env.DB.prepare(`SELECT order_key, state, round_json FROM takeaway_add_ons
+        WHERE tenant_id=? AND order_key IN (${placeholders}) ORDER BY created_at, rowid`)
+        .bind(tenant, ...keys).all<{ order_key: string; state: string; round_json: string }>();
+      for (const row of addOnRows.results) {
+        if (row.state === 'PENDING' || row.state === 'DECLINED') {
+          let roundTotal = 0;
+          try { roundTotal = Number(JSON.parse(row.round_json)?.total) || 0; } catch {}
+          addOnSummaries.set(row.order_key, { state: row.state, roundTotal });
+        } else {
+          addOnSummaries.delete(row.order_key);
+        }
+      }
+    }
   }
   const last = orders.at(-1);
   return privateJson({
-    orders: orders.map(row => ({ ...projectOrder(row), ...summaries.get(row.key) })),
+    orders: orders.map(row => ({
+      ...projectOrder(row),
+      ...summaries.get(row.key),
+      ...(addOnSummaries.has(row.key) ? { addOnSummary: addOnSummaries.get(row.key) } : {}),
+    })),
     activeCount: (totals.results[0] as { count: number }).count,
     nextCursor: rows.results.length > pageSize && last ? { before: last.created_at, beforeKey: last.key } : null,
   });

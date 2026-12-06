@@ -87,10 +87,17 @@ test('paired POS resolves a pending takeaway request and prints only its kitchen
     dismissNewAlert();
   });
   const banner = page.locator('#takeaway-pos-toolbar');
-  await banner.getByRole('button', { name: /加點待確認/ }).click();
+  const pendingBtn = banner.getByRole('button', { name: /加點待確認/ });
+  const btnBox = await pendingBtn.boundingBox();
+  const btnBg = await pendingBtn.evaluate(el => getComputedStyle(el).backgroundColor);
+  assert.ok(btnBox.x >= 16);
+  assert.notEqual(btnBg, 'rgba(0, 0, 0, 0)');
+  await pendingBtn.click();
   const panel = page.locator('#review-takeaway-add-ons');
   await panel.getByText('加點奶茶', { exact: true }).waitFor();
   await panel.getByText('去冰', { exact: true }).waitFor();
+  const [panelPos, itemsPos] = await Promise.all([panel.boundingBox(), page.locator('#review-content').boundingBox()]);
+  assert.ok(panelPos.y < itemsPos.y);
   assert.equal(await panel.locator('.review-item-price').textContent(), '$30');
   assert.equal(await panel.locator('.takeaway-pos-subtotal strong').textContent(), '$30');
   assert.equal(await panel.locator('.review-item-print-btn').count(), 0);
@@ -98,6 +105,7 @@ test('paired POS resolves a pending takeaway request and prints only its kitchen
   assert.equal(await accept.isDisabled(), true);
   await page.setViewportSize({ width: 360, height: 780 });
   await page.evaluate(() => setLanguage('vi'));
+  await banner.getByRole('button', { name: /Món thêm chờ duyệt/ }).waitFor();
   await panel.getByRole('heading', { name: 'Món gọi thêm' }).waitFor();
   assert.equal(await panel.getByRole('button', { name: 'Nhận món thêm' }).isDisabled(), true);
   if (process.env.TAKEAWAY_UI_ARTIFACTS) {
@@ -125,6 +133,7 @@ test('paired POS resolves a pending takeaway request and prints only its kitchen
     await fetchOrders();
     await window.TakeawayPOS.refresh();
   });
+  await page.locator('.takeaway-lifecycle-hint').getByText('確認或拒絕加點後，即可標記餐點已備妥。', { exact: true }).waitFor();
   assert.equal(await page.evaluate(() => updateStatus('order-1', 'DONE')), false);
   assert.equal(await page.evaluate(() => window.posRequests.some(call => call.pathname === '/api/update')), false);
   await accept.click();
@@ -139,5 +148,94 @@ test('paired POS resolves a pending takeaway request and prints only its kitchen
   const decision = evidence.requests.find(call => call.pathname === '/api/pos/orders/uuid-1/add-ons/addon-1');
   assert.equal(decision.credential, 'b'.repeat(64));
   assert.deepEqual(decision.body, { expectedRevision: 1, state: 'ACCEPTED' });
+  assert.deepEqual(errors, []);
+});
+
+test('unpaired POS uses native dialogs for pairing and unknown-print confirmation with round preview', async t => {
+  const dist = getPosDistDir();
+  const browser = await browsers[process.env.TAKEAWAY_POS_BROWSER || 'chromium'].launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 990, height: 820 }, hasTouch: true });
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route('**/*', route => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname === '/orders.html') {
+      const body = fs.readFileSync(path.join(dist, 'orders.html'), 'utf8')
+        .replace(/<script\b(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script>/gi, '');
+      return route.fulfill({ body, contentType: 'text/html' });
+    }
+    if (/^\/(js|css|assets)\/[\w.-]+$/.test(pathname)) return route.fulfill({ path: path.join(dist, pathname.slice(1)) });
+    return route.fulfill({ body: '', contentType: 'application/javascript' });
+  });
+  await page.addInitScript(() => {
+    window.nativePromptUsed = false;
+    window.nativeConfirmUsed = false;
+    window.prompt = () => { window.nativePromptUsed = true; return null; };
+    window.confirm = () => { window.nativeConfirmUsed = true; return false; };
+    window.kitchenTickets = [];
+    const round = { roundNumber: 2, groups: [], note: '', total: 45, items: [{ lineId: 'add', itemId: 'tea',
+      name: '加點烏龍', quantity: 1, unitPrice: 45, subtotal: 45, note: '', portions: [{ groups: [] }] }] };
+    const order = { key: 'order-2', orderId: 'uuid-2', displayKey: 'K1206-T124', status: 'ACCEPTED', diningOption: 'takeaway',
+      time: '2026-12-06 13:00', createdAt: Date.now(), total: 145, content: '原訂餐點', revision: 2, detailRevision: 2, roundCount: 2,
+      takeawayAddOnManaged: true, detailSnapshot: { schemaVersion: 1, total: 145, rounds: [{ roundNumber: 1, groups: [], note: '', total: 100, items: [] }, round] } };
+    const addOn = { id: 'addon-2', orderKey: 'order-2', orderId: 'uuid-2', displayKey: 'K1206-T124',
+      pickupTime: '2026-12-06 13:00', state: 'ACCEPTED', printState: 'UNKNOWN', roundNumber: 2, roundTotal: 45, round, orderStatus: 'ACCEPTED', revision: 2 };
+    window.fetch = async (url, options = {}) => {
+      const pathname = new URL(url).pathname;
+      const body = options.body ? JSON.parse(options.body) : null;
+      const res = data => new Response(JSON.stringify(data));
+      if (pathname === '/api/tenant/bootstrap' || pathname === '/api/config') return res({ tenant: { features: ['takeaway_add_ons'] }, features: ['takeaway_add_ons'] });
+      if (pathname === '/api/orders') return res([order]);
+      if (pathname === '/api/pos/takeaway-pair') return res({ token: 'c'.repeat(64) });
+      if (pathname === '/api/pos/takeaway-add-ons') return res({ requests: addOn.printState === 'SENT' ? [] : [addOn] });
+      if (pathname === '/api/pos/takeaway-add-ons/addon-2/print') {
+        addOn.printState = body.action === 'reprint' ? 'CLAIMED' : 'SENT';
+        return res(body.action === 'reprint' ? { claim: 'reprint-lease' } : { success: true });
+      }
+      return res({});
+    };
+  });
+  await page.goto('http://pos.test/orders.html?tenant_id=fixture');
+  await page.waitForFunction(() => Boolean(window.PosOrderDetail && window.PrinterService));
+  await page.evaluate(async () => {
+    window.PrinterService.getSettings = () => ({ kitchen: {}, autoPrintNewOrders: false });
+    window.PrinterService.isStationConfigured = station => station === 'kitchen';
+    window.PrinterService.printKitchenTicket = async order => {
+      window.kitchenTickets.push(order);
+      return { success: true };
+    };
+    await fetchOrders();
+    await window.TakeawayPOS.refresh();
+  });
+  await page.locator('.tile[data-order-key="order-2"]').click();
+  const pairNotice = page.locator('.takeaway-pos-pair-notice');
+  await pairNotice.getByText('此裝置尚未配對外帶加點權限', { exact: false }).waitFor();
+  await pairNotice.getByRole('button', { name: '配對加點收銀裝置' }).click();
+  const pairDialog = page.locator('#takeaway-pair-dialog');
+  await pairDialog.waitFor({ state: 'visible' });
+  await pairDialog.locator('#takeaway-pair-input').fill('invalid-token');
+  await pairDialog.getByRole('button', { name: '完成配對' }).click();
+  await pairDialog.locator('#takeaway-pair-error').getByText('無法完成配對', { exact: false }).waitFor();
+  await pairDialog.locator('#takeaway-pair-input').fill('d'.repeat(64));
+  await pairDialog.getByRole('button', { name: '完成配對' }).click();
+  await pairDialog.waitFor({ state: 'hidden' });
+
+  const printCard = page.locator('.takeaway-pos-print');
+  await printCard.getByRole('heading', { name: '加點 · 第 2 輪' }).waitFor();
+  await printCard.getByText('加點烏龍', { exact: true }).waitFor();
+  await printCard.getByText('請確認加點列印結果', { exact: true }).waitFor();
+  await printCard.getByRole('button', { name: '重印加點' }).click();
+  const confirmDialog = page.locator('#takeaway-confirm-dialog');
+  await confirmDialog.waitFor({ state: 'visible' });
+  await confirmDialog.getByRole('button', { name: '取消' }).click();
+  await confirmDialog.waitFor({ state: 'hidden' });
+  assert.equal(await page.evaluate(() => window.kitchenTickets.length), 0);
+
+  await printCard.getByRole('button', { name: '重印加點' }).click();
+  await confirmDialog.getByRole('button', { name: '重印加點' }).click();
+  await page.waitForFunction(() => window.kitchenTickets.length === 1);
+  assert.equal(await page.evaluate(() => window.nativePromptUsed || window.nativeConfirmUsed), false);
   assert.deepEqual(errors, []);
 });

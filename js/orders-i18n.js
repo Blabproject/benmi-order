@@ -6,6 +6,10 @@ const I18N = {
   "zh-TW": {
     takeawayAddOnPair: "配對加點收銀裝置",
     takeawayAddOnPairPrompt: "貼上管理員提供的裝置配對連結",
+    takeawayAddOnPairDesc: "請貼上管理員提供的裝置配對連結或配對碼，完成後即可接收與處理外帶加點。",
+    takeawayAddOnPairPlaceholder: "貼上 #takeaway-pair=... 連結或 64 位配對碼",
+    takeawayAddOnPairSubmit: "完成配對",
+    takeawayAddOnPairHint: "此裝置尚未配對外帶加點權限，請先完成配對才能檢視並審核顧客加點。",
     takeawayAddOnPairFailed: "無法完成配對，請確認連結仍然有效。",
     takeawayAddOnPaired: "已完成裝置配對",
     takeawayAddOnPending: "加點待確認",
@@ -14,6 +18,8 @@ const I18N = {
     takeawayAddOnDeclineConfirm: "確認拒絕",
     takeawayAddOnPrintUnknown: "請確認加點列印結果",
     takeawayAddOnPrintQueued: "加點待列印",
+    takeawayAddOnPrintRoundTitle: "加點 · 第 {n} 輪",
+    takeawayAddOnReprintTitle: "確認重印加點單",
     takeawayAddOnRefresh: "訂單已更新，請重新確認。",
     takeawayAddOnResolveBeforeReady: "確認或拒絕加點後，即可標記餐點已備妥。",
     takeawayAddOnUnavailable: "加點品項目前無法供應",
@@ -1573,6 +1579,10 @@ const I18N = {
   "vi": {
     takeawayAddOnPair: "Ghép thiết bị xử lý gọi thêm",
     takeawayAddOnPairPrompt: "Dán liên kết ghép thiết bị do quản trị viên cấp",
+    takeawayAddOnPairDesc: "Dán liên kết hoặc mã ghép thiết bị do quản trị viên cấp để xem, duyệt và in món gọi thêm mang đi.",
+    takeawayAddOnPairPlaceholder: "Dán liên kết #takeaway-pair=... hoặc mã 64 ký tự",
+    takeawayAddOnPairSubmit: "Xác nhận ghép",
+    takeawayAddOnPairHint: "Thiết bị này chưa được ghép quyền xử lý món thêm mang đi. Hãy ghép thiết bị để xem và duyệt yêu cầu.",
     takeawayAddOnPairFailed: "Chưa ghép được thiết bị. Hãy kiểm tra liên kết còn hiệu lực.",
     takeawayAddOnPaired: "Đã ghép thiết bị",
     takeawayAddOnPending: "Món thêm chờ duyệt",
@@ -1581,6 +1591,8 @@ const I18N = {
     takeawayAddOnDeclineConfirm: "Xác nhận từ chối",
     takeawayAddOnPrintUnknown: "Cần kiểm tra phiếu bếp",
     takeawayAddOnPrintQueued: "Món thêm chờ in",
+    takeawayAddOnPrintRoundTitle: "Món thêm · Lượt {n}",
+    takeawayAddOnReprintTitle: "Xác nhận in lại phiếu món thêm",
     takeawayAddOnRefresh: "Đơn đã cập nhật. Hãy kiểm tra lại.",
     takeawayAddOnResolveBeforeReady: "Hãy duyệt hoặc từ chối món thêm trước khi đánh dấu sẵn sàng.",
     takeawayAddOnUnavailable: "Món gọi thêm hiện không còn phục vụ",
@@ -3173,6 +3185,7 @@ function setLanguage(lang) {
   applyLanguageToDOM();
   if (typeof updatePrintActionAvailability === "function") updatePrintActionAvailability();
   if (typeof renderAll === "function") renderAll();
+  if (window.TakeawayPOS?.renderToolbar) window.TakeawayPOS.renderToolbar();
   if (typeof activeTab !== "undefined") {
     if (activeTab === "settings") {
       if (typeof renderOperatingHours === "function") {

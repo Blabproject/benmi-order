@@ -70,7 +70,7 @@ async function setup(t) {
   const decide = (id, addition, revision, state, token = device.token) => pos(`/api/pos/orders/${id}/add-ons/${addition}`,
     { state, expectedRevision: revision, ...(state === 'DECLINED' ? { reason: 'PICKUP_TOO_SOON' } : {}) }, token, 'PATCH');
   const order = key => f.db.prepare('SELECT * FROM orders WHERE key=?').get(key);
-  return { ...f, admin, pos, pair, device, make, cart, submit, detail, status, decide, order };
+  return { ...f, admin, pos, pair, device, customer, make, cart, submit, detail, status, decide, order };
 }
 
 test('verified checkout, approval, immutable history and one recoverable kitchen claim', async t => {
@@ -93,6 +93,8 @@ test('verified checkout, approval, immutable history and one recoverable kitchen
   assert.equal((await f.submit(original.orderId, { ...body, note: 'different draft' })).code, 'OPERATION_ID_REUSED');
   assert.equal((await f.submit(original.orderId, body, 'other-token')).http, 404);
   assert.equal((await f.submit(original.orderId, f.cart(2))).code, 'ADD_ON_PENDING');
+  const listedPending = await f.customer('/api/customer/orders?tab=current');
+  assert.deepEqual(listedPending.orders[0].addOnSummary, { state: 'PENDING', roundTotal: 100 });
   assert.equal((await f.status(original.key, 'DONE', 2)).code, 'ADD_ON_PENDING');
   f.db.prepare("UPDATE menu_items SET price=150 WHERE id='a_main'").run();
   const decisions = await Promise.all([
@@ -101,6 +103,8 @@ test('verified checkout, approval, immutable history and one recoverable kitchen
   ]);
   assert.ok(decisions.some(result => result.http === 200), JSON.stringify(decisions));
   const stored = f.order(original.key);
+  const listedAccepted = await f.customer('/api/customer/orders?tab=current');
+  assert.equal(listedAccepted.orders[0].addOnSummary, undefined);
   assert.equal(stored.status, 'ACCEPTED');
   assert.equal(stored.total_amount, 200);
   assert.equal(stored.pickup_time, f.payload.time);
@@ -145,6 +149,8 @@ test('unaccepted orders absorb additions atomically and the first POS acceptance
   assert.equal((await f.status(original.key, 'ACCEPTED', 0)).code, 'ORDER_CONFLICT');
   assert.equal((await f.submit(original.orderId, f.cart(1))).request.roundNumber, 3);
   const stored = f.order(original.key);
+  const listedAccepted = await f.customer('/api/customer/orders?tab=current');
+  assert.equal(listedAccepted.orders[0].addOnSummary, undefined);
   assert.equal(stored.status, 'NEW');
   assert.equal(stored.total_amount, 300);
   assert.equal(stored.round_count, 3);
@@ -185,6 +191,8 @@ test('a racing POS acceptance cannot print a stale pre-merge revision', async t 
   ]);
   assert.deepEqual([addition.http, acceptance.http].sort(), addition.http === 201 ? [201, 409] : [200, 409]);
   const stored = f.order(original.key);
+  const listedAccepted = await f.customer('/api/customer/orders?tab=current');
+  assert.equal(listedAccepted.orders[0].addOnSummary, undefined);
   assert.equal(stored.revision, 1);
   assert.equal(stored.total_amount, addition.http === 201 ? 200 : 100);
   assert.equal(stored.status, acceptance.http === 200 ? 'ACCEPTED' : 'NEW');
@@ -217,6 +225,8 @@ test('deny cross-tenant device and legacy append, drain decline after flag is of
   assert.equal((await f.submit(original.orderId, f.cart(1))).code, 'ADD_ON_PENDING');
   assert.equal((await f.decide(original.orderId, pendingId, 1, 'ACCEPTED')).code, 'ACCEPT_ORDER_FIRST');
   assert.equal((await f.decide(original.orderId, pendingId, 1, 'DECLINED')).http, 200);
+  const listedDeclined = await f.customer('/api/customer/orders?tab=current');
+  assert.deepEqual(listedDeclined.orders[0].addOnSummary, { state: 'DECLINED', roundTotal: 100 });
   assert.equal(f.order(original.key).status, 'NEW');
   assert.equal(f.order(original.key).total_amount, 100);
   assert.equal((await f.submit(original.orderId, f.cart(2), 'owner-token', tenantOff)).code, 'FEATURE_UNAVAILABLE');

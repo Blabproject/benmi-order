@@ -36,7 +36,12 @@ test('customer storefront tracks status and reorders at the confirmed current pr
   let submitted;
   let status = 'ACCEPTED';
   let currentSnapshot = snapshot;
-  const currentOrder = () => ({ ...order, status, total: currentSnapshot.total, revision: addOnContext?.revision });
+  const currentOrder = () => {
+    const req = addOnContext?.request;
+    const addOnSummary = req && ['PENDING', 'DECLINED'].includes(req.state)
+      ? { state: req.state, roundTotal: req.roundTotal } : undefined;
+    return { ...order, status, total: currentSnapshot.total, revision: addOnContext?.revision, ...(addOnSummary ? { addOnSummary } : {}) };
+  };
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => {
     const external = new URLSearchParams(location.search).has('external');
@@ -224,15 +229,32 @@ test('customer storefront tracks status and reorders at the confirmed current pr
       await page.evaluate(() => {
         window.cart = { 'food_餐點 A': 1 };
         window.updateTotal();
+        window.updateFooterButtonState();
       });
       assert.equal(await page.locator('.cart-summary-total').isHidden(), true);
       const subtotal = page.locator(width === 320 ? '.checkout-footer-amount' : '.desktop-sidebar-total-row');
       await subtotal.getByText('加點小計', { exact: true }).waitFor();
       assert.match(await subtotal.textContent(), /135/);
+      if (width === 320) {
+        assert.equal(await page.locator('#takeaway-addon-footer-code').textContent(), ' · A028');
+        await page.setViewportSize({ width: 320, height: 320 });
+        await page.evaluate(() => { window.scrollTo(0, 0); window.updateFooterButtonState(); });
+        assert.equal(await page.locator('#btn-submit').textContent(), '查看加點明細');
+        await page.setViewportSize({ width: 320, height: 800 });
+        await page.evaluate(() => window.updateFooterButtonState());
+        assert.equal(await page.locator('#btn-submit').textContent(), '送出加點申請');
+      }
       if (process.env.TAKEAWAY_UI_ARTIFACTS) {
         await page.screenshot({ path: path.join(process.env.TAKEAWAY_UI_ARTIFACTS, `takeaway-liff-${width}.png`) });
       }
     }
+    // Verify cancel guard dialog when add-on cart is non-empty
+    await addOnBanner.getByRole('button', { name: '取消加點' }).click();
+    const cancelDialog = page.locator('#takeaway-cancel-dialog');
+    await cancelDialog.getByText('確定要取消這次加點並清除已選餐點嗎？', { exact: true }).waitFor();
+    await cancelDialog.getByRole('button', { name: '繼續加點' }).click();
+    await cancelDialog.waitFor({ state: 'hidden' });
+    assert.deepEqual(await page.evaluate(() => window.cart), { 'food_餐點 A': 1 });
     assert.equal(await page.locator('#pickup-time-section').isHidden(), true);
     await page.evaluate(() => {
       window.cart = { 'food_餐點 A': 1 };
@@ -261,6 +283,8 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     await addOnStatus.getByText('1 × 加點餐點 B', { exact: true }).waitFor();
     await addOnStatus.getByText('分開包裝', { exact: true }).waitFor();
     await addOnStatus.getByText('不加蔥', { exact: true }).waitFor();
+    await dialog.locator('.my-orders-pending-note').getByText('加點金額待店家確認後才會計入訂單總計。', { exact: true }).waitFor();
+    await dialog.locator('.my-orders-addon-status-row').getByText('加點待確認 · +NT$150', { exact: true }).waitFor();
     assert.equal(await dialog.locator('.my-orders-total').textContent(), 'NT$100');
     assert.deepEqual(await page.evaluate(() => window.cart), { 'food_餐點 A': 2 });
     assert.equal(addOnSubmissions.length, 2);
@@ -273,6 +297,8 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     addOnContext = { ...addOnContext, canAppend: true, revision: 4, request: declinedRequest, requests: [declinedRequest] };
     await page.evaluate(() => window.__ordersRefresh.forEach(callback => callback()));
     await addOnStatus.getByText('店家未接受加點', { exact: true }).waitFor();
+    await addOnStatus.locator('.my-orders-addon-reason').getByText('加點品項目前無法供應', { exact: true }).waitFor();
+    await dialog.locator('.my-orders-addon-status-row').getByText('上次加點未接受', { exact: true }).waitFor();
     assert.equal(await dialog.locator('.my-orders-total').textContent(), 'NT$100');
     await page.keyboard.press('Escape');
 

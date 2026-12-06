@@ -99,7 +99,7 @@ function PrintIcon({ size = 16 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><path d="M6 14h12v8H6z" /></svg>;
 }
 
-function DetailActions({ status, dineIn }: { status: string; dineIn: boolean }) {
+function DetailActions({ status, dineIn, hasPendingAddOn }: { status: string; dineIn: boolean; hasPendingAddOn?: boolean }) {
   const [active, setActive] = useState('');
   const pending = useRef(false);
 
@@ -146,13 +146,21 @@ function DetailActions({ status, dineIn }: { status: string; dineIn: boolean }) 
       </div>;
       break;
   }
-  return <div className="modal-lifecycle-footer">{controls}</div>;
+  return <div className="modal-lifecycle-footer">
+    {controls}
+    {status === 'ACCEPTED' && hasPendingAddOn && (
+      <p className="takeaway-lifecycle-hint"><ClockIcon size={15} aria-hidden="true" /><span>{t('takeawayAddOnResolveBeforeReady')}</span></p>
+    )}
+  </div>;
 }
 
 function OrderDetail({ order, etaOrder, detail }: { order: HistoryOrderDto; etaOrder: HistoryOrderDto; detail: ReturnType<typeof readDetail> }) {
   const dineIn = isOrderDineIn(order);
   const table = getOrderTableNumber(order);
   const channelLabel = extractOrderChannelLabel(order);
+  const hasPendingAddOn = Boolean(etaOrder.takeawayAddOnManaged && (window as Window & {
+    TakeawayPOS?: { pending: (key: string) => unknown };
+  }).TakeawayPOS?.pending(order.key));
   const appended = (Number(order.round_count || order.roundCount) || 1) > 1 || Boolean(order.lastAppendedAt || order.last_appended_at);
   const customer = order.customer?.trim();
   const name = customer || t('defaultCustomer');
@@ -180,8 +188,8 @@ function OrderDetail({ order, etaOrder, detail }: { order: HistoryOrderDto; etaO
     <div className="order-detail-grid">
       <div className="order-detail-main-col">
         <div className="order-detail-meta-bar"><span className="order-detail-items-count" id="review-items-count">{t('tileItemCount', { count: detail.itemCount })}</span></div>
-        <OrderDetailItems orderKey={order.key} data={detail.items} showDelivery={delivery} />
         <TakeawayAddOnReview key={order.key} order={etaOrder} />
+        <OrderDetailItems orderKey={order.key} data={detail.items} showDelivery={delivery} />
         <div className="order-detail-totals-block">
           {detail.discount > 0 && <>
             <div className="order-detail-total-row subtotal-row" id="review-subtotal-row">
@@ -224,7 +232,7 @@ function OrderDetail({ order, etaOrder, detail }: { order: HistoryOrderDto; etaO
               )}
             </div>
           </div>
-          <DetailActions key={order.key} status={order.status} dineIn={dineIn} />
+          <DetailActions key={order.key} status={order.status} dineIn={dineIn} hasPendingAddOn={hasPendingAddOn} />
         </div>
         <div className="modal-print-toolbar">
           <div className="printer-reports" data-printer-reports="current" role="status" aria-live="polite" />

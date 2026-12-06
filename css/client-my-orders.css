@@ -146,12 +146,42 @@ body:has(.my-orders[open]) { overflow: hidden; }
 .my-orders-section-meta .my-orders-pill { white-space: normal; }
 .my-orders-round-item { padding: 7px 0; }
 .my-orders-pill[data-tone="declined"] { background: #fdecec; color: #9b2727; }
+.my-orders-addon-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.my-orders-addon-reason {
+  margin: 8px 0 2px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border-inline-start: 3px solid #dc2626;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: .82rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.my-orders-pending-note {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fffbeb;
+  color: #854d0e;
+  font-size: .8rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
 
 .takeaway-addon-banner.container { padding-block: 10px; }
 .takeaway-addon-context {
+  --addon-accent: #184a36;
   --addon-accent: color-mix(in srgb, var(--primary, #12763d) 43%, #15253a);
   color: #172133;
+  background: #f3f9f5;
   background: color-mix(in srgb, var(--primary, #12763d) 5%, white);
+  border: 1px solid #cce3d5;
   border: 1px solid color-mix(in srgb, var(--primary, #12763d) 20%, #dce4ed);
   border-radius: 14px;
   display: grid;
@@ -168,6 +198,7 @@ body:has(.my-orders[open]) { overflow: hidden; }
   height: 36px;
   place-items: center;
   color: var(--addon-accent);
+  background: #e3f3e9;
   background: color-mix(in srgb, var(--primary, #12763d) 13%, white);
   border-radius: 10px;
 }
@@ -227,11 +258,48 @@ body[data-takeaway-addon] .footer-inner { gap: 8px; }
 body[data-takeaway-addon] .footer .total-wrap { gap: 8px; }
 body[data-takeaway-addon] .footer .btn-send {
   min-width: 0;
-  padding-inline: clamp(10px, 4vw, 22px);
-  font-size: 1rem;
+  padding-inline: clamp(10px, 3.5vw, 22px);
+  font-size: .95rem;
+  line-height: 1.2;
+  white-space: normal;
+  text-align: center;
 }
 body[data-takeaway-addon] .checkout-footer-amount { display: grid; gap: 2px; }
 body[data-takeaway-addon] .checkout-footer-amount .total-price { line-height: 1; }
+#takeaway-addon-footer-code { font-variant-numeric: tabular-nums; }
+dialog.my-orders-confirm-dialog {
+  width: min(360px, calc(100vw - 28px));
+  max-width: 100%;
+  margin: auto;
+  padding: 0;
+  border: 1px solid #dce4ed;
+  border-radius: 18px;
+  background: #fff;
+  color: #172133;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.25);
+}
+dialog.my-orders-confirm-dialog:modal { overscroll-behavior: contain; }
+dialog.my-orders-confirm-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(17, 24, 39, 0.65);
+}
+.my-orders-confirm-form { display: grid; gap: 10px; padding: 20px; }
+.my-orders-confirm-form h2 { margin: 0; font-size: 1.05rem; font-weight: 800; color: #172133; }
+.my-orders-confirm-form p { margin: 0; font-size: .9rem; line-height: 1.5; color: #475569; }
+.my-orders-confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.my-orders-confirm-actions button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+.my-orders-confirm-keep { border: 1px solid #dce4ed; background: #fff; color: #344257; }
+.my-orders-confirm-discard { border: 0; background: #dc2626; color: #fff; }
+.my-orders-confirm-actions button:focus-visible { outline: 2px solid #1674cc; outline-offset: 2px; }
 @media (min-width: 1024px) {
   .takeaway-addon-banner.container { max-width: 1180px; padding: 14px 20px; }
   .takeaway-addon-context {
@@ -239,6 +307,7 @@ body[data-takeaway-addon] .checkout-footer-amount .total-price { line-height: 1;
     gap: 18px;
     padding: 12px 16px;
   }
+  .takeaway-addon-heading h2 { white-space: nowrap; }
   .takeaway-addon-meta {
     grid-area: 1 / 2;
     padding-inline-start: 18px;

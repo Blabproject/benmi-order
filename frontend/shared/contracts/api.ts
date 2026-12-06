@@ -143,6 +143,7 @@ export interface HistoryOrderDto {
   items?: OrderPrintItemDto[];
   detailSnapshot?: OrderDetailSnapshot;
   detailRevision?: number;
+  takeawayAddOnManaged?: boolean;
   payment?: OrderPaymentSummary;
 }
 

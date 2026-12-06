@@ -15,6 +15,24 @@ window.TakeawayPOS = (function () {
     if (className) node.className = className;
     return node;
   };
+  const svgIcon = (paths) => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', '16');
+    svg.setAttribute('height', '16');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2.2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    for (const d of paths) {
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', d);
+      svg.append(path);
+    }
+    return svg;
+  };
 
   function token() {
     try { return localStorage.getItem(tokenKey()); }
@@ -43,9 +61,16 @@ window.TakeawayPOS = (function () {
     return [...requests.values()].find(row => row.orderKey === orderKey && row.state === 'PENDING');
   }
 
-  function button(label, handler, primary = false) {
-    const node = ui('button', message(label), 'btn ' + (primary ? 'btn-primary' : 'btn-secondary'));
+  const toolbarIcons = {
+    pending: ['M12 5v14', 'M5 12h14'],
+    print: ['M6 9V2h12v7', 'M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2', 'M6 14h12v8H6z'],
+    pair: ['M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71', 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'],
+  };
+
+  function button(label, handler, tone = 'pending', suffix = '') {
+    const node = ui('button', '', `btn takeaway-toolbar-btn takeaway-toolbar-btn--${tone}`);
     node.type = 'button';
+    node.append(svgIcon(toolbarIcons[tone] || toolbarIcons.pending), ui('span', message(label) + suffix));
     node.addEventListener('click', handler);
     return node;
   }
@@ -54,22 +79,108 @@ window.TakeawayPOS = (function () {
     showToast(message(key), 'warning');
   }
 
+  let pairDialogWired = false;
   function tryPair() {
-    const entered = window.prompt(message('PairPrompt'));
-    if (entered) void pair(entered.trim());
+    const dialog = document.getElementById('takeaway-pair-dialog');
+    if (!dialog || typeof dialog.showModal !== 'function') {
+      const entered = window.prompt(message('PairPrompt'));
+      if (entered) void pair(entered.trim());
+      return;
+    }
+    const form = document.getElementById('takeaway-pair-form');
+    const input = document.getElementById('takeaway-pair-input');
+    const errorEl = document.getElementById('takeaway-pair-error');
+    const submitBtn = document.getElementById('takeaway-pair-submit');
+    const cancelBtn = document.getElementById('takeaway-pair-cancel');
+    document.getElementById('takeaway-pair-title').textContent = message('Pair');
+    document.getElementById('takeaway-pair-desc').textContent = message('PairDesc');
+    document.getElementById('takeaway-pair-label').textContent = message('PairPrompt');
+    if (input) {
+      input.placeholder = message('PairPlaceholder');
+      input.value = '';
+    }
+    if (cancelBtn) cancelBtn.textContent = t('btnCancel');
+    if (submitBtn) {
+      submitBtn.textContent = message('PairSubmit');
+      submitBtn.disabled = false;
+    }
+    if (errorEl) {
+      errorEl.hidden = true;
+      errorEl.textContent = '';
+    }
+    dialog.querySelector('.takeaway-pos-dialog-close')?.setAttribute('aria-label', t('btnClose'));
+    if (!pairDialogWired) {
+      pairDialogWired = true;
+      dialog.querySelectorAll('[data-dialog-close]').forEach(btn => {
+        btn.addEventListener('click', () => dialog.close());
+      });
+      form?.addEventListener('submit', async event => {
+        event.preventDefault();
+        const raw = input?.value?.trim() || '';
+        const err = document.getElementById('takeaway-pair-error');
+        const btn = document.getElementById('takeaway-pair-submit');
+        if (!raw) {
+          if (err) {
+            err.textContent = message('PairFailed');
+            err.hidden = false;
+          }
+          input?.focus();
+          return;
+        }
+        if (btn) btn.disabled = true;
+        const ok = await pair(raw, { silentError: true });
+        if (btn) btn.disabled = false;
+        if (ok) {
+          dialog.close();
+        } else if (err) {
+          err.textContent = message('PairFailed');
+          err.hidden = false;
+          input?.focus();
+        }
+      });
+    }
+    if (!dialog.open) dialog.showModal();
+    input?.focus();
   }
 
-  async function pair(value) {
+  function confirmReprint() {
+    const dialog = document.getElementById('takeaway-confirm-dialog');
+    if (!dialog || typeof dialog.showModal !== 'function') {
+      return Promise.resolve(window.confirm(message('ReprintConfirm')));
+    }
+    document.getElementById('takeaway-confirm-title').textContent = message('ReprintTitle');
+    document.getElementById('takeaway-confirm-desc').textContent = message('ReprintConfirm');
+    document.getElementById('takeaway-confirm-cancel').textContent = t('btnCancel');
+    document.getElementById('takeaway-confirm-ok').textContent = message('Reprint');
+    dialog.querySelector('.takeaway-pos-dialog-close')?.setAttribute('aria-label', t('btnClose'));
+    dialog.returnValue = '';
+    return new Promise(resolve => {
+      const onClose = () => {
+        const confirmed = dialog.returnValue === 'confirm';
+        dialog.returnValue = '';
+        resolve(confirmed);
+      };
+      dialog.addEventListener('close', onClose, { once: true });
+      dialog.showModal();
+    });
+  }
+
+  async function pair(value, { silentError = false } = {}) {
     const pairing = /^(?:[^\s]*#)?(?:takeaway-pair=)?([a-f0-9]{64})$/.exec(value);
-    if (!pairing) return notify('PairFailed');
+    if (!pairing) {
+      if (!silentError) notify('PairFailed');
+      return false;
+    }
     try {
       const result = await call('/api/pos/takeaway-pair', 'POST', { token: pairing[1] });
       localStorage.setItem(tokenKey(), result.token);
       showToast(message('Paired'), 'success');
       await refresh();
       refreshOrders();
+      return true;
     } catch {
-      notify('PairFailed');
+      if (!silentError) notify('PairFailed');
+      return false;
     }
   }
 
@@ -93,11 +204,11 @@ window.TakeawayPOS = (function () {
     const signature = JSON.stringify([needsPairing, rows.map(row => [row.id, row.state, row.printState]), t('btnClose')]);
     if (slot.dataset.signature === signature && slot.childNodes.length) return;
     slot.dataset.signature = signature;
-    if (needsPairing) return slot.replaceChildren(button('Pair', tryPair));
+    if (needsPairing) return slot.replaceChildren(button('Pair', tryPair, 'pair'));
     slot.replaceChildren(...rows.map(row => {
-      const control = button(row.state === 'PENDING' ? 'Pending' : 'PrintUnknown', () => openReview(row.orderKey));
-      control.append(' · ' + OrderCode.format(row.displayKey || row.orderKey));
-      return control;
+      const isPending = row.state === 'PENDING';
+      return button(isPending ? 'Pending' : 'PrintUnknown', () => openReview(row.orderKey),
+        isPending ? 'pending' : 'print', ' · ' + OrderCode.format(row.displayKey || row.orderKey));
     }));
   }
 
@@ -200,5 +311,5 @@ window.TakeawayPOS = (function () {
     }
     window.setInterval(() => { if (!document.hidden) void refresh(); }, 5000);
   });
-  return { refresh, reviewData, decide, print, pending, token, tryPair };
+  return { refresh, reviewData, decide, print, pending, token, tryPair, confirmReprint, renderToolbar: toolbar };
 })();

@@ -1930,7 +1930,8 @@ function updateFooterButtonState() {
         emptyHint.hidden = hasItems;
         emptyHint.textContent = _coT('empty_cart_hint', null, '請先將餐點加入購物車。');
     }
-    const checkoutLabel = window.CustomerMyOrders?.addOnActive?.() ? ct(window.CustomerMyOrders.addOnDirect() ? 'my_orders_addon_add_now' : 'my_orders_addon_send')
+    const isAddOn = Boolean(window.CustomerMyOrders?.addOnActive?.());
+    const checkoutLabel = isAddOn ? ct(window.CustomerMyOrders.addOnDirect() ? 'my_orders_addon_add_now' : 'my_orders_addon_send')
         : window.LinePayCheckout?.buttonLabel?.() || _coT('btn_submit_order', null, '確認下單');
     for (const button of getAllSubmitButtons()) {
         if (!hasItems) {
@@ -1945,7 +1946,7 @@ function updateFooterButtonState() {
                 button.removeAttribute('aria-describedby');
             }
             if (!button.disabled) button.textContent = button.id === 'btn-submit' && !isCheckoutSectionVisible()
-                ? _coT('btn_go_checkout', null, '前往結帳') : checkoutLabel;
+                ? (isAddOn ? ct('my_orders_addon_review') : _coT('btn_go_checkout', null, '前往結帳')) : checkoutLabel;
         }
     }
 }

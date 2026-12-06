@@ -260,7 +260,7 @@
         if (meta.childElementCount) header.append(meta);
         section.append(header);
         renderRound(section, round);
-        if (request?.reason) section.append(node('p', 'my-orders-muted', tx('addon_reason_' + request.reason)));
+        if (request?.reason) section.append(node('p', 'my-orders-addon-reason', tx('addon_reason_' + request.reason)));
         return section;
     }
 
@@ -286,7 +286,10 @@
         events.forEach(({ round, request, time }, index) => {
             groups.append(addOnSection(tx('addon_section', { n: index + 1 }), time, round, request));
         });
-        return groups;
+        if (!events.some(event => event.request?.state === 'PENDING')) return groups;
+        const wrapper = node('div');
+        wrapper.append(groups, node('p', 'my-orders-pending-note', tx('addon_total_pending_note')));
+        return wrapper;
     }
 
     function checkoutDraft() {
@@ -324,7 +327,10 @@
         const note = document.getElementById('note');
         if (note) note.value = '';
         for (const input of document.querySelectorAll('input[name^="opt-"], input.sub-opt-chk')) input.checked = input.defaultChecked;
-        document.getElementById('takeaway-addon-code').textContent = code(detail.order);
+        const orderCode = code(detail.order);
+        document.getElementById('takeaway-addon-code').textContent = orderCode;
+        const footerCode = document.getElementById('takeaway-addon-footer-code');
+        if (footerCode) footerCode.textContent = orderCode ? ' · ' + orderCode : '';
         document.getElementById('takeaway-addon-time').textContent = detail.order.pickupTime || '';
         document.getElementById('takeaway-addon-pickup').hidden = !detail.order.pickupTime;
         banner.hidden = false;
@@ -350,12 +356,34 @@
         }
         const banner = document.getElementById('takeaway-addon-banner');
         banner.hidden = true;
+        const footerCode = document.getElementById('takeaway-addon-footer-code');
+        if (footerCode) footerCode.textContent = '';
         delete document.body.dataset.takeawayAddon;
         redrawDraft();
         open(headerButton, detail.order.id);
     }
 
-    document.getElementById('takeaway-addon-cancel')?.addEventListener('click', finishAddOn);
+    function requestCancelAddOn() {
+        if (!addOnDraft || addOnDraft.submitting) return;
+        const hasDraftItems = Object.values(window.cart || {}).some(qty => Number(qty) > 0);
+        const cancelDialog = document.getElementById('takeaway-cancel-dialog');
+        if (!hasDraftItems || !cancelDialog || typeof cancelDialog.showModal !== 'function') {
+            return finishAddOn();
+        }
+        document.getElementById('takeaway-cancel-title').textContent = tx('addon_cancel');
+        document.getElementById('takeaway-cancel-desc').textContent = tx('addon_cancel_confirm');
+        document.getElementById('takeaway-cancel-keep').textContent = tx('addon_cancel_keep');
+        document.getElementById('takeaway-cancel-discard').textContent = tx('addon_cancel');
+        cancelDialog.returnValue = '';
+        cancelDialog.addEventListener('close', () => {
+            const shouldDiscard = cancelDialog.returnValue === 'discard';
+            cancelDialog.returnValue = '';
+            if (shouldDiscard) finishAddOn();
+        }, { once: true });
+        cancelDialog.showModal();
+    }
+
+    document.getElementById('takeaway-addon-cancel')?.addEventListener('click', requestCancelAddOn);
 
     async function submitAddOn() {
         const draft = addOnDraft;
@@ -421,6 +449,17 @@
                 steps.append(step);
             });
             card.append(panel, steps);
+            const summary = order.addOnSummary || (detail?.addOn?.request && ['PENDING', 'DECLINED'].includes(detail.addOn.request.state)
+                ? { state: detail.addOn.request.state, roundTotal: detail.addOn.request.roundTotal } : null);
+            if (summary && ['PENDING', 'DECLINED'].includes(summary.state)) {
+                const statusRow = node('div', 'my-orders-addon-status-row');
+                const pill = node('span', 'my-orders-pill', summary.state === 'PENDING'
+                    ? tx('addon_list_pending', { amount: money(summary.roundTotal) })
+                    : tx('addon_list_declined'));
+                pill.dataset.tone = summary.state === 'PENDING' ? 'waiting' : 'declined';
+                statusRow.append(pill);
+                card.append(statusRow);
+            }
         } else {
             const row = node('div', 'my-orders-row');
             row.append(node('strong', '', document.getElementById('store-name')?.textContent || tx('title')), badge(order));
