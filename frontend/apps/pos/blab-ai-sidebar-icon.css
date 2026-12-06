@@ -1,0 +1,35 @@
+.blab-ai-eyes-pose {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar-nav-item:is(:hover, :focus-visible, .active) .blab-ai-eyes-idle {
+    animation: blab-ai-idle-eyes 3.4s step-end;
+  }
+
+  .sidebar-nav-item:is(:hover, :focus-visible, .active) .blab-ai-eyes-pose {
+    animation: blab-ai-eye-pose 0.85s step-end var(--blab-ai-eye-delay, 0s);
+  }
+
+  .blab-ai-eyes-side {
+    --blab-ai-eye-delay: 0.85s;
+  }
+
+  .blab-ai-eyes-happy {
+    --blab-ai-eye-delay: 1.7s;
+  }
+
+  .blab-ai-eyes-up {
+    --blab-ai-eye-delay: 2.55s;
+  }
+
+  @keyframes blab-ai-idle-eyes {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes blab-ai-eye-pose {
+    from { opacity: 1; }
+    to { opacity: 0; }
+  }
+}
