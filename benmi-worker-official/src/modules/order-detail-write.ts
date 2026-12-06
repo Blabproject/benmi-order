@@ -29,7 +29,7 @@ export async function detailRequestHash(kind: Kind, input: any, key: string) {
 }
 
 export async function writeDetailedOrder(env: Env, tenant: string, input: any, kind: Kind,
-  ctx?: ExecutionContext, tenantCtx?: TenantContext | null): Promise<Response> {
+  ctx?: ExecutionContext, tenantCtx?: TenantContext | null, verifiedOwner?: string): Promise<Response> {
   if (!detailWrites(env)) return json({ code: 'ORDER_DETAILS_NOT_READY', error: '請重新整理 / Vui lòng tải lại trang' }, 503);
   try {
     if (tenantCtx?.storeStatus === 'paused' || tenantCtx?.storeStatus === 'closed') throw new DetailError('STORE_PAUSED');
@@ -37,6 +37,7 @@ export async function writeDetailedOrder(env: Env, tenant: string, input: any, k
     const operation = input.operationId || (kind === 'create' ? input.uuid : undefined);
     if (typeof operation !== 'string' || operation.length < 16 || operation.length > 128) throw new DetailError('INVALID_OPERATION_ID');
     const requestedKey = String(input.parent_order_key || input.order_key || input.key || '');
+    if (verifiedOwner) input = { ...input, userId: verifiedOwner };
     const hash = await detailRequestHash(kind, input, requestedKey);
     const replay = async () => {
       const existing = await env.DB.prepare(`SELECT s.order_key,s.revision,s.request_hash,s.snapshot_json,o.order_id,o.display_key
@@ -92,6 +93,7 @@ export async function writeDetailedOrder(env: Env, tenant: string, input: any, k
       key = found;
       row = await env.DB.prepare('SELECT * FROM orders WHERE tenant_id=? AND key=?').bind(tenant, key).first<any>();
       if (!row) throw new DetailError('ORDER_NOT_FOUND', 404);
+      if (kind === 'append' && row.takeaway_add_on_owner) throw new DetailError('TAKEAWAY_USE_ADD_ON', 409);
       if (row.source === 'staff') throw new DetailError('STAFF_ORDER_RESTRICTED',403);
       if ((kind === 'modify' && row.status !== 'WAITING_CUSTOMER_CHANGE') ||
         (kind === 'append' && ['PICKED_UP','REJECTED','PAID','EXPIRED','FORCE_REJECT'].includes(row.status))) throw new DetailError('ORDER_LOCKED', 409);
@@ -139,9 +141,11 @@ export async function writeDetailedOrder(env: Env, tenant: string, input: any, k
     }
     if (kind === 'create') {
       const hasAttrCols = env.DB ? await hasDbColumn(env.DB, 'orders', 'channel_id') : false;
-      const attrCols = hasAttrCols ? ',channel_id,channel_label,shift_id' : '';
-      const attrPlaceholders = hasAttrCols ? ',?,?,?' : '';
-      const attrBindings = hasAttrCols ? [attribution.channelId || null, attribution.channelLabel || null, attribution.shiftId || null] : [];
+      const owner = dining === 'takeaway' ? verifiedOwner : undefined;
+      const attrCols = (hasAttrCols ? ',channel_id,channel_label,shift_id' : '') + (owner ? ',takeaway_add_on_owner' : '');
+      const attrPlaceholders = (hasAttrCols ? ',?,?,?' : '') + (owner ? ',?' : '');
+      const attrBindings = [...(hasAttrCols ? [attribution.channelId || null, attribution.channelLabel || null, attribution.shiftId || null] : []),
+        ...(owner ? [owner] : [])];
       statements.push(env.DB.prepare(`INSERT INTO orders
         (key,order_id,display_key,business_date,uuid,tenant_id,user_id,customer_name,pickup_time,status,total_amount,
          order_content,note,dining_option,table_number,table_id${attrCols},round_count,created_at,updated_at)
@@ -174,6 +178,7 @@ export async function writeDetailedOrder(env: Env, tenant: string, input: any, k
   } catch (error) {
     const validationCodes = /^(OPTION_|PRODUCT_UNAVAILABLE|MIN_ORDER_SUBTOTAL_NOT_MET)/;
     if (error instanceof Error && validationCodes.test(error.message)) error = new DetailError(error.message);
+    if (String(error).includes('TAKEAWAY_USE_ADD_ON')) error = new DetailError('TAKEAWAY_USE_ADD_ON', 409);
     if (String(error).includes('TENANT_DELETED')) error = new DetailError('TENANT_DELETED', 410);
     const code = error instanceof DetailError ? error.code : 'ORDER_DETAIL_WRITE_FAILED';
     console.warn('[OrderDetail]', { tenantId: tenant, kind, code });

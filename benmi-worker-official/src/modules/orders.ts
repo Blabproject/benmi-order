@@ -1,6 +1,7 @@
 import { deliveryDetailsStatement, parseDeliveryDetails, type DeliveryDetails } from './order-delivery';
 import OrderCode from '../../../js/order-code.js';
 import { attachPayments } from './payments';
+import { verifiedTakeawayOwner, verifyTakeawayDevice } from './takeaway-add-ons';
 import { writeDetailedOrder } from './order-detail-write';
 import { attachOrderDetails, detailReads } from './order-detail';
 import { unifiedMenuEnabled, validateUnifiedOrderItems, loadOptionCatalog } from './option-groups';
@@ -434,7 +435,12 @@ export async function createOrder(
 ): Promise<Response> {
   const data: any = await request.json();
   const tenantId = tenantCtx?.tenantId || getTenantId(request);
-  if (data.detailVersion !== undefined) return writeDetailedOrder(env, tenantId, data, data.parent_order_key ? 'append' : 'create', ctx, tenantCtx);
+  if (data.detailVersion !== undefined) {
+    const kind = data.parent_order_key ? 'append' : 'create';
+    const owner = kind === 'create' && (data.dining_option || data.diningOption) !== 'dine_in'
+      && (data.dining_option || data.diningOption) !== 'delivery' ? await verifiedTakeawayOwner(request, env, tenantCtx) : undefined;
+    return writeDetailedOrder(env, tenantId, data, kind, ctx, tenantCtx, owner);
+  }
 
   if (tenantCtx?.storeStatus === 'paused' || tenantCtx?.storeStatus === 'closed') {
     return json({ error: "店家目前暫停接單中，暫無法接收新訂單", code: "STORE_PAUSED" }, 400);
@@ -888,6 +894,7 @@ export async function executeAppendOrderInternal(
       code: "STAFF_ORDER_RESTRICTED"
     }, 403);
   }
+  if (row.takeaway_add_on_owner) return json({ code: 'TAKEAWAY_USE_ADD_ON' }, 409);
   if (Number(row.detail_revision || 0) > 0) return json({ code: 'ORDER_CLIENT_UPGRADE_REQUIRED' }, 409);
 
   // 2. Lock boundary: Cannot append if order is PICKED_UP, REJECTED, or PAID
@@ -1120,6 +1127,22 @@ export async function updateOrder(
   tenantCtx?: TenantContext | null,
   autoAccept = false
 ): Promise<Response> {
+  try {
+    return await updateOrderInternal(request, env, ctx, tenantCtx, autoAccept);
+  } catch (error) {
+    if (String(error).includes('TAKEAWAY_PENDING')) return json({ code: 'ADD_ON_PENDING' }, 409);
+    if (String(error).includes('TAKEAWAY_CONFLICT')) return json({ code: 'ORDER_CONFLICT' }, 409);
+    throw error;
+  }
+}
+
+async function updateOrderInternal(
+  request: Request,
+  env: Env,
+  ctx?: ExecutionContext,
+  tenantCtx?: TenantContext | null,
+  autoAccept = false
+): Promise<Response> {
   const data: any = await request.json();
   if (autoAccept && (data.status !== "ACCEPTED" ||
       (typeof data.expectedUpdatedAt !== "string" && data.expectedUpdatedAt !== null))) {
@@ -1140,6 +1163,26 @@ export async function updateOrder(
     tenantCtx = await resolveTenantContext(effectiveTenantId, env);
   }
   const tenantId = effectiveTenantId;
+  const managed = Boolean(orderRow.takeaway_add_on_owner);
+  const expectedRevision = managed ? data.expectedRevision : undefined;
+  if (managed && !await verifyTakeawayDevice(request, env, tenantId)) return json({ code: 'DEVICE_REQUIRED' }, 401);
+  if (managed && (!Number.isInteger(expectedRevision) || expectedRevision !== orderRow.revision)) {
+    return json({ code: 'ORDER_CONFLICT' }, 409);
+  }
+  if (managed && autoAccept && orderRow.status !== 'NEW') return json({ code: 'ORDER_STATUS_CONFLICT' }, 409);
+  if (managed) {
+    const allowed = data.status === 'PICKED_UP' ? ['DONE']
+      : data.status === 'DONE' ? ['ACCEPTED']
+        : ['ACCEPTED','CHANGED','REJECTED','FORCE_REJECT'].includes(data.status)
+          ? ['NEW','ACCEPTED','WAITING_CUSTOMER_CHANGE','WAITING_CUSTOMER_REJECT'] : [];
+    if (data.status === orderRow.status && ['ACCEPTED','DONE','PICKED_UP','REJECTED'].includes(data.status)) {
+      return json({ success: true, acceptedNow: false });
+    }
+    if (!allowed.includes(orderRow.status)) return json({ code: 'ORDER_CONFLICT' }, 409);
+  }
+  if (managed && ['DONE','PICKED_UP','PAID'].includes(data.status)
+    && await env.DB.prepare("SELECT 1 FROM takeaway_add_ons WHERE tenant_id=? AND order_key=? AND state='PENDING'")
+      .bind(tenantId, orderRow.key).first()) return json({ code: 'ADD_ON_PENDING' }, 409);
   const brandName = tenantCtx?.brandName || "Store";
 
   const order: Order = {
@@ -1165,6 +1208,13 @@ export async function updateOrder(
     last_appended_at: orderRow.last_appended_at || null
   };
   const incoming = data.status;
+  const saveStatus = async () => {
+    if (!managed) return saveOrder(env, order, tenantId);
+    const result = await env.DB.prepare(`UPDATE orders SET status=?, pickup_time=?, reason=?, note=?,
+      updated_at=strftime('%Y-%m-%d %H:%M:%f','now') WHERE tenant_id=? AND key=? AND revision=?`)
+      .bind(order.status, order.time, order.reason || '', order.note || '', tenantId, order.key, expectedRevision).run();
+    if (!result.meta.changes) throw new Error('TAKEAWAY_CONFLICT');
+  };
 
   if (data.reason !== undefined) order.reason = data.reason;
   if (data.note !== undefined && !(incoming === "CHANGED" && data.reason === "口味售完")) {
@@ -1185,10 +1235,10 @@ export async function updateOrder(
     const updated = await env.DB.prepare(
       `UPDATE orders SET status = 'ACCEPTED', reason = COALESCE(?, reason), note = COALESCE(?, note),
          updated_at = strftime('%Y-%m-%d %H:%M:%f', 'now')
-       WHERE tenant_id = ? AND key = ? AND status IS ? ${initialOrder}`
+       WHERE tenant_id = ? AND key = ? AND status IS ? ${initialOrder} ${managed ? 'AND revision=?' : ''}`
     ).bind(autoAccept || data.reason === undefined ? null : order.reason || "",
       autoAccept || data.note === undefined ? null : order.note || "", tenantId, order.key, orderRow.status,
-      ...(autoAccept ? [data.expectedUpdatedAt] : [])).run();
+      ...(autoAccept ? [data.expectedUpdatedAt] : []), ...(managed ? [expectedRevision] : [])).run();
     if (!updated.meta.changes) return json({ code: "ORDER_STATUS_CONFLICT" }, 409);
 
     if (order.userId) {
@@ -1204,11 +1254,11 @@ export async function updateOrder(
   // Employee 準備好了
   if (incoming === "DONE") {
     if (order.status === "DONE" || order.status === "PICKED_UP") {
-      await saveOrder(env, order, tenantId);
+      await saveStatus();
       return json({ success: true });
     }
     order.status = "DONE";
-    await saveOrder(env, order, tenantId);
+    await saveStatus();
 
     return json({ success: true });
   }
@@ -1216,7 +1266,7 @@ export async function updateOrder(
   // Employee 需要更改 -> 等客戶「同意/取消」
   if (incoming === "CHANGED") {
     order.status = "WAITING_CUSTOMER_CHANGE";
-    await saveOrder(env, order, tenantId);
+    await saveStatus();
 
     const reason = data.reason || order.reason || "未提供原因";
     const changeNote = data.note !== undefined ? data.note : (order.note || "");
@@ -1322,13 +1372,13 @@ export async function updateOrder(
   if (incoming === "REJECTED") {
     if (order.reason === "取消並不回復客戶") {
       order.status = "REJECTED";
-      await saveOrder(env, order, tenantId);
+      await saveStatus();
       if (ctx && ctx.waitUntil) ctx.waitUntil(syncToGoogleSheets(order, env, tenantCtx));
       return json({ success: true });
     }
 
     order.status = "WAITING_CUSTOMER_REJECT";
-    await saveOrder(env, order, tenantId);
+    await saveStatus();
 
     if (order.userId) {
       const reason = order.reason || "商品已售完 / 目前無法接單";
@@ -1361,7 +1411,7 @@ export async function updateOrder(
   // Employee 強制取消
   if (incoming === "FORCE_REJECT") {
     order.status = "REJECTED";
-    await saveOrder(env, order, tenantId);
+    await saveStatus();
 
     if (order.userId) {
       try {
@@ -1379,11 +1429,11 @@ export async function updateOrder(
   // Employee 已取餐 (PICKED_UP - Dành cho đơn mang đi)
   if (incoming === "PICKED_UP") {
     if (order.status === "PICKED_UP") {
-      await saveOrder(env, order, tenantId);
+      await saveStatus();
       return json({ success: true });
     }
     order.status = "PICKED_UP";
-    await saveOrder(env, order, tenantId);
+    await saveStatus();
 
     if (ctx && ctx.waitUntil) ctx.waitUntil(syncToGoogleSheets(order, env, tenantCtx));
     return json({ success: true });
@@ -1392,18 +1442,18 @@ export async function updateOrder(
   // Employee 已結帳 (PAID - Dành cho đơn ăn tại bàn)
   if (incoming === "PAID") {
     if (order.status === "PAID") {
-      await saveOrder(env, order, tenantId);
+      await saveStatus();
       return json({ success: true });
     }
     order.status = "PAID";
-    await saveOrder(env, order, tenantId);
+    await saveStatus();
 
     if (ctx && ctx.waitUntil) ctx.waitUntil(syncToGoogleSheets(order, env, tenantCtx));
     return json({ success: true });
   }
 
   order.status = incoming;
-  await saveOrder(env, order, tenantId);
+  await saveStatus();
 
   return json({ success: true });
 }
@@ -1509,7 +1559,8 @@ function mapOrderRows(results: any[]): Order[] {
       lastAppendedAt: parsedLastAppendedAt || row.last_appended_at || null,
       last_appended_at: parsedLastAppendedAt || row.last_appended_at || null,
       is_modified: Number(row.is_modified) || 0,
-      isModified: Number(row.is_modified) === 1
+      isModified: Number(row.is_modified) === 1,
+      ...(row.takeaway_managed ? { takeawayAddOnManaged: true } : {})
     };
   });
 }
@@ -1527,14 +1578,14 @@ export async function getOrders(request: Request, env: Env): Promise<Response> {
   try {
     // 1. Tính toán ETag version tức thì dựa trên Index D1 (Tối ưu O(1) - Chỉ đọc đúng 1 dòng)
     const verRow = await env.DB.prepare(
-      `SELECT updated_at, key, status, round_count${detailReads(env) ? ', detail_revision' : ''} FROM orders WHERE tenant_id = ? ORDER BY updated_at DESC, key DESC LIMIT 1`
-    ).bind(tenantId).first<{ updated_at: string | null; key: string | null; status: string | null; round_count: number | null; detail_revision?: number }>();
+      `SELECT updated_at, key, status, round_count, revision${detailReads(env) ? ', detail_revision' : ''} FROM orders WHERE tenant_id = ? ORDER BY updated_at DESC, key DESC LIMIT 1`
+    ).bind(tenantId).first<{ updated_at: string | null; key: string | null; status: string | null; round_count: number | null; detail_revision?: number; revision?: number }>();
 
     const lastUpdated = verRow?.updated_at || "0";
     const lastKey = verRow?.key || "empty";
     const lastStatus = verRow?.status || "none";
     const lastRound = verRow?.round_count || 1;
-    const currentVersion = `detail2_ch_items_${lastUpdated}_${lastKey}_${lastStatus}_${lastRound}_${verRow?.detail_revision || 0}`;
+    const currentVersion = `detail2_ch_items_${lastUpdated}_${lastKey}_${lastStatus}_${lastRound}_${verRow?.detail_revision || 0}_${verRow?.revision || 0}`;
 
     // 2. Client gửi Header "If-None-Match" -> So sánh với D1 version
     const clientETag = request.headers.get("if-none-match")?.replace(/^W\//, '').replace(/"/g, '');
@@ -1554,9 +1605,12 @@ export async function getOrders(request: Request, env: Env): Promise<Response> {
     const todayTwStr = `${nowTw.getUTCFullYear()}-${String(nowTw.getUTCMonth() + 1).padStart(2, "0")}-${String(nowTw.getUTCDate()).padStart(2, "0")}`;
     const startOfTodayUTC = new Date(new Date(`${todayTwStr}T00:00:00+08:00`).getTime()).toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 
-    const attrColsSql = await getOrderAttributionColumnsSql(env.DB);
+    const [attrColsSql, addOnSchema] = await Promise.all([
+      getOrderAttributionColumnsSql(env.DB), hasDbColumn(env.DB, 'orders', 'takeaway_add_on_owner'),
+    ]);
     const { results } = await env.DB.prepare(
       `SELECT key, order_id, display_key, business_date, legacy_key, customer_name, pickup_time, status, total_amount, order_content, reason, note, dining_option, table_number, table_id${attrColsSql}, source, revision, round_count, last_appended_at, created_at, updated_at, is_modified
+         ${addOnSchema ? ', takeaway_add_on_owner IS NOT NULL AS takeaway_managed' : ''}
        FROM orders 
        WHERE tenant_id = ? AND status <> 'PENDING_PAYMENT'
          AND (status IN ('NEW', 'ACCEPTED', 'WAITING_CUSTOMER_CHANGE', 'WAITING_CUSTOMER_REJECT', 'DONE') 

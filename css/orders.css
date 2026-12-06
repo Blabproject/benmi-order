@@ -13189,3 +13189,42 @@ html.no-flex-gap .printer-report-row > * + * { margin-left: 8px; }
 .order-delivery-card [role="alert"] {
   color: #991b1b;
 }
+
+.takeaway-pos-toolbar:not([hidden]),
+.takeaway-pos-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.takeaway-pos-toolbar:not([hidden]) {
+  flex: 0 0 auto;
+  margin: 0 0 8px;
+}
+.takeaway-pos-toolbar .btn,
+#review-takeaway-add-ons :is(button, select) {
+  min-height: 48px;
+}
+#review-takeaway-add-ons:not([hidden]) {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  margin: 12px 0;
+  border: 1px solid var(--border, #d9dde5);
+  border-radius: 12px;
+}
+.takeaway-pos-request {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.takeaway-pos-request ul {
+  padding-inline-start: 20px;
+  margin: 0;
+}
+.takeaway-pos-request small {
+  display: block;
+}
+.takeaway-pos-actions select {
+  max-width: 100%;
+  padding-inline: 8px;
+}

@@ -1,3 +1,4 @@
+import { handleTakeawayPos } from './modules/takeaway-add-ons';
 import { handleCustomerOrders } from './modules/customer-orders';
 import { handlePaymentRoute, processPayments } from './modules/payments';
 import { tenantIsDeleted } from './utils/tenant-lifecycle';
@@ -91,6 +92,10 @@ export default {
 
       if (path === '/api/customer/orders' || path.startsWith('/api/customer/orders/')) return handleCustomerOrders(request, env, tenantCtx);
 
+      if (path === '/api/pos/takeaway-pair' || path.startsWith('/api/pos/takeaway-add-ons')
+        || /^\/api\/pos\/orders\/[\w-]+\/add-ons\/[\w-]+$/.test(path)) {
+        return handleTakeawayPos(request, env, tenantCtx, path, ctx);
+      }
       if (path.startsWith('/api/payments/')) return handlePaymentRoute(request, env, tenantCtx, path);
 
       // 3b. POS Web Login Session Routes

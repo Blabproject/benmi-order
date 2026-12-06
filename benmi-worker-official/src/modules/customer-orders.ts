@@ -4,6 +4,7 @@ import type { DetailLine } from '../types/order-detail';
 import { json } from '../utils/http';
 import { buildDetailRound, DetailError, readDetail, DetailView } from './order-detail';
 import { loadOptionCatalog } from './option-groups';
+import { customerAddOnDetail, submitTakeawayAddOn } from './takeaway-add-ons';
 import { verifyLineCustomer } from './line-customer-identity';
 
 const active = "('NEW','ACCEPTED','WAITING_CUSTOMER_CHANGE','WAITING_CUSTOMER_REJECT','DONE')";
@@ -82,7 +83,13 @@ async function getOwnedOrder(env: Env, tenant: string, user: string, id: string)
     AND (order_id=? OR (order_id IS NULL AND key=?))`).bind(tenant, user, id, id).first<CustomerOrderRow>();
 }
 
-async function orderDetail(env: Env, tenant: string, row: CustomerOrderRow) {
+async function orderDetail(env: Env, context: TenantContext, row: CustomerOrderRow, user: string) {
+  const tenant = context.tenantId;
+  const managed = row.order_id ? await customerAddOnDetail(env, context, row.order_id, user) : undefined;
+  if (managed) return privateJson({
+    order: { ...projectOrder(row), status: managed.status, total: managed.total, pickupTime: managed.pickupTime },
+    snapshot: managed.snapshot, addOn: managed.addOn,
+  });
   const detail = await readDetail(env, tenant, row.key);
   if (detail) return privateJson({ order: projectOrder(row), snapshot: detail.snapshot });
 
@@ -139,7 +146,8 @@ export async function handleCustomerOrders(request: Request, env: Env, tenant: T
   const list = request.method === 'GET' && path === '/api/customer/orders';
   const detail = request.method === 'GET' && path === '/api/customer/orders/detail';
   const reorder = request.method === 'POST' && path === '/api/customer/orders/reorder';
-  if (!list && !detail && !reorder) return privateJson({ code: 'NOT_FOUND' }, 404);
+  const append = request.method === 'POST' && /^\/api\/customer\/orders\/([\w-]+)\/add-ons$/.exec(path);
+  if (!list && !detail && !reorder && !append) return privateJson({ code: 'NOT_FOUND' }, 404);
   const token = request.headers.get('Authorization')?.match(/^Bearer ([^\s]+)$/i)?.[1];
   if (!token) return privateJson({ code: 'LINE_LOGIN_REQUIRED' }, 401);
 
@@ -151,10 +159,11 @@ export async function handleCustomerOrders(request: Request, env: Env, tenant: T
   }
   if (!user) return privateJson({ code: 'LINE_LOGIN_REQUIRED' }, 401);
   try {
+    if (append) return await submitTakeawayAddOn(request, env, tenant, user, append[1]);
     if (list) return await listOrders(env, tenant.tenantId, user, url.searchParams);
     const order = await getOwnedOrder(env, tenant.tenantId, user, url.searchParams.get('id') || '');
     if (!order) return privateJson({ code: 'ORDER_NOT_FOUND' }, 404);
-    return detail ? await orderDetail(env, tenant.tenantId, order) : await quoteReorder(request, env, tenant, order);
+    return detail ? await orderDetail(env, tenant, order, user) : await quoteReorder(request, env, tenant, order);
   } catch (error) {
     if (error instanceof DetailError) return privateJson({ code: error.code }, error.status);
     console.error('[Customer orders] Request failed', { route: path, tenant: tenant.tenantId });
