@@ -1085,7 +1085,7 @@
       const divider = () => { y += 8; operations.push({ line: true, y }); y += 16; };
       const brand = window.currentTenantBrandName || order.storeName || order.tenantName || '';
       if (brand) row(brand, 51, '', 'normal', true);
-      if (isKitchen) row('廚房出餐聯', 45, '', 'normal', true);
+      if (isKitchen) row(order.takeawayAddOnRound ? `加點 · 第 ${order.takeawayAddOnRound} 輪` : '廚房出餐聯', 45, '', 'normal', true);
       divider();
       const tableLabel = order.tableNumber ? ` ${isNarrow ? '' : '桌號：'}${order.tableNumber}` : '';
       const diningText = order.diningOption === 'dine_in' ? '內用' + tableLabel : order.diningOption === 'delivery' ? '外送' : '外帶自取';
@@ -1302,7 +1302,8 @@
         [item.quantity + ' x ' + item.name, item.options, item.note].filter(Boolean).join('\n')).join('\n');
       const dateTime = this.formatShortDateTime(order.time, order.createdAt);
       return this.drawStickerLayout(
-        [window.currentTenantBrandName, OrderCode.format(order.displayKey || order.key), dining].filter(Boolean).join(' '),
+        [window.currentTenantBrandName, OrderCode.format(order.displayKey || order.key), dining,
+          order.takeawayAddOnRound ? `加點 ${order.takeawayAddOnRound}` : ''].filter(Boolean).join(' '),
         [body, order.note].filter(Boolean).join('\n'),
         isKitchen ? dateTime : '應收總計：$' + (order.total ?? 0),
         widthMm, heightMm, dpi, [60, 36, 52]);
@@ -1348,7 +1349,8 @@
     drawItemStickerToCanvas(item, orderContext, itemIdx, totalItems, widthMm = 40, heightMm = 30, dpi = 203) {
       const compact = widthMm <= 42;
       const dining = orderContext.diningOption === 'dine_in' ? '桌:' + (orderContext.tableNumber || '-') : orderContext.diningOption === 'delivery' ? '外送' : '外帶';
-      const header = OrderCode.format(orderContext.displayKey || orderContext.key) + ' ' + dining + ' [' + itemIdx + '/' + totalItems + ']';
+      const round = orderContext.takeawayAddOnRound ? ` 加點 ${orderContext.takeawayAddOnRound}` : '';
+      const header = OrderCode.format(orderContext.displayKey || orderContext.key) + ' ' + dining + round + ' [' + itemIdx + '/' + totalItems + ']';
       const body = [item.name + ' x' + item.quantity, item.options, item.note].filter(Boolean).join('\n');
       const dateTime = this.formatShortDateTime(orderContext.time, orderContext.createdAt);
       return this.drawStickerLayout(header, body, dateTime,

@@ -1446,7 +1446,7 @@ const attemptedAutoAcceptKeys = new Set();
 async function autoAcceptPendingOrders() {
   if (autoAcceptingOrders || typeof PrinterService === "undefined" || !PrinterService.canAutoAcceptOrders()) return;
   const candidates = pendingNewOrders.filter(order =>
-    order.source !== "staff" && !(order.is_modified || order.isModified) &&
+    order.source !== "staff" && (!order.takeawayAddOnManaged || window.TakeawayPOS?.token()) && !(order.is_modified || order.isModified) &&
     (Number(order.round_count || order.roundCount) || 1) === 1);
   let attempted = false;
   autoAcceptingOrders = true;
@@ -1482,6 +1482,17 @@ async function updateStatus(key, status, extra = {}, btn = null, autoAccept = fa
   try {
     const order = latestOrders.find(o=>o.key===key);
     if (autoAccept && (order?.status !== "NEW" || (order.updatedAt ?? null) !== extra.expectedUpdatedAt)) return false;
+    const managed = order?.takeawayAddOnManaged;
+    const takeawayToken = managed ? window.TakeawayPOS?.token() : null;
+    if (managed && !takeawayToken) {
+      if (!autoAccept) window.TakeawayPOS?.tryPair();
+      return false;
+    }
+    if (managed && status === 'DONE' && window.TakeawayPOS?.pending(key)) {
+      openReview(key);
+      showToast(t('takeawayAddOnResolveBeforeReady'), 'warning');
+      return false;
+    }
     const staff = order?.source === 'staff';
     const savedToken = (typeof sessionStorage !== 'undefined') ? sessionStorage.getItem('staff_session_token_' + getTenantIdFromUrl()) : null;
     const posToken = (typeof getPosSessionToken === 'function') ? getPosSessionToken() : null;
@@ -1492,9 +1503,25 @@ async function updateStatus(key, status, extra = {}, btn = null, autoAccept = fa
     const response = await fetchFn(`${WORKER_BASE}${endpoint}?tenant_id=${getTenantIdFromUrl()}`, {
       signal: controller.signal,
       method: staff ? 'PATCH' : 'POST',
-      headers: { 'Content-Type':'application/json', ...(token ? {Authorization:`Bearer ${token}`} : {}) },
-      body: JSON.stringify({key,status,...extra,...(staff ? {expectedRevision:order.revision} : {})})
+      headers: { 'Content-Type':'application/json', ...(token ? {Authorization:`Bearer ${token}`} : {}),
+        ...(takeawayToken ? { 'X-Takeaway-Device': takeawayToken } : {}) },
+      body: JSON.stringify({key,status,...extra,...(staff || managed ? {expectedRevision:order.revision} : {})})
     });
+    if (managed && !response.ok) {
+      const result = await response.json().catch(() => ({}));
+      lastOrdersETag = '';
+      void fetchOrders().catch(console.error);
+      void window.TakeawayPOS?.refresh();
+      if (!autoAccept && result.code === 'ADD_ON_PENDING') {
+        openReview(key);
+        showToast(t('takeawayAddOnResolveBeforeReady'), 'warning');
+      } else if (!autoAccept && result.code === 'DEVICE_REQUIRED') {
+        window.TakeawayPOS?.tryPair();
+      } else if (!autoAccept) {
+        showToast(t('takeawayAddOnRefresh'), 'warning');
+      }
+      return false;
+    }
     if (response.status === 409 && staff) {
       delete localOverrides[key];
       void fetchOrders().catch(console.error);
@@ -1536,6 +1563,7 @@ async function updateStatus(key, status, extra = {}, btn = null, autoAccept = fa
     }
 
     // Keep in sync with server
+    if (managed) void window.TakeawayPOS?.refresh();
     if (!autoAccept) void fetchOrders().catch(console.error);
     return true;
   } catch (e) {

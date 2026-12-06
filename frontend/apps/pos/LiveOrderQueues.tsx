@@ -126,6 +126,9 @@ function OrderTile({ order, station, dineIn }: { order: HistoryOrderDto; station
   const pending = station === 'pending';
   const isNew = pending && order.status === 'NEW';
   const isUnreadAppend = pending && unacknowledgedAppends.has(order.key);
+  const hasTakeawayAddOn = pending && Boolean((window as Window & {
+    TakeawayPOS?: { pending: (key: string) => unknown };
+  }).TakeawayPOS?.pending(order.key));
   const locale = pos.currentLang === 'vi' ? 'vi' : 'zh-TW';
   const table = getOrderTableNumber(order);
   const tableLabel = table ? ` · ${locale === 'vi' ? 'Bàn' : '桌號'} ${table}` : '';
@@ -174,6 +177,7 @@ function OrderTile({ order, station, dineIn }: { order: HistoryOrderDto; station
             <TagIcon size={12} /><span className="tile-badge-label">{channelLabel}</span>
           </Badge>
         )}
+        {hasTakeawayAddOn && <Badge variant="amber" shape="rounded" className="tile-badge badge-append">{t('takeawayAddOnPending')}</Badge>}
         {dineIn && rounds > 1 && <Badge variant="amber" shape="rounded" className="tile-badge badge-append">{t('badgeAppendRound', { n: rounds })}</Badge>}
       </div>
       <div className="tile-meta-row">

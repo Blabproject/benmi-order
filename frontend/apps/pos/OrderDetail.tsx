@@ -180,6 +180,7 @@ function OrderDetail({ order, etaOrder, detail }: { order: HistoryOrderDto; etaO
       <div className="order-detail-main-col">
         <div className="order-detail-meta-bar"><span className="order-detail-items-count" id="review-items-count">{t('tileItemCount', { count: detail.itemCount })}</span></div>
         <OrderDetailItems orderKey={order.key} data={detail.items} showDelivery={delivery} />
+        <section id="review-takeaway-add-ons" hidden />
         <div className="order-detail-totals-block">
           {detail.discount > 0 && <>
             <div className="order-detail-total-row subtotal-row" id="review-subtotal-row">

@@ -30,6 +30,9 @@ test('customer storefront tracks status and reorders at the confirmed current pr
   const errors = [];
   let currentReads = 0;
   let quotePrice = 135;
+  let addOnContext;
+  let addOnPrice = 135;
+  const addOnSubmissions = [];
   let submitted;
   let status = 'ACCEPTED';
   page.on('pageerror', error => errors.push(error.message));
@@ -74,8 +77,19 @@ test('customer storefront tracks status and reorders at the confirmed current pr
           activeCount: status === 'PICKED_UP' ? 0 : 1, nextCursor: null };
         break;
       case '/api/customer/orders/detail':
-        value = { order: { ...order, status }, snapshot };
+        value = { order: { ...order, status }, snapshot, ...(addOnContext ? { addOn: addOnContext } : {}) };
         break;
+      case '/api/customer/orders/owned-order/add-ons': {
+        assert.equal(route.request().headers().authorization, 'Bearer synthetic-token');
+        const submission = route.request().postDataJSON();
+        addOnSubmissions.push(submission);
+        if (submission.total !== addOnPrice) {
+          return route.fulfill({ status: 409, json: { code: 'ORDER_PRICE_CHANGED', total: addOnPrice }, headers });
+        }
+        addOnContext = { canAppend: false, revision: 3, request: { id: 'request-1', state: 'PENDING', roundTotal: addOnPrice } };
+        value = { request: addOnContext.request, revision: 3 };
+        break;
+      }
       case '/api/customer/orders/reorder':
         value = { items: [{ ...historicalLine, unitPrice: quotePrice, subtotal: quotePrice }],
           existingLines: 0, total: quotePrice, previousSubtotals: [100], catalogRevision: 4 };
@@ -170,6 +184,40 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     await dialog.locator('.my-orders-card').getByRole('button', { name: '返回菜單' }).click();
     await dialog.waitFor({ state: 'hidden' });
     assert.ok(currentReads >= 4);
+
+    // Use the active-order detail, an isolated add-on cart, and a changed server quote.
+    status = 'ACCEPTED';
+    addOnContext = { canAppend: true, request: null, revision: 2 };
+    addOnPrice = 150;
+    await page.evaluate(() => {
+      window.cart = { 'food_餐點 A': 2 };
+      window.customizeData = {};
+      window.updateTotal();
+    });
+    await headerButton.click();
+    await dialog.getByRole('heading', { name: '餐點製作中' }).waitFor();
+    await dialog.getByText('查看訂單明細', { exact: true }).click();
+    await dialog.getByRole('button', { name: '加點', exact: true }).click();
+    await dialog.waitFor({ state: 'hidden' });
+    assert.deepEqual(await page.evaluate(() => window.cart), {});
+    await page.locator('#takeaway-addon-banner').getByText('A028', { exact: false }).waitFor();
+    assert.equal(await page.locator('#pickup-time-section').isHidden(), true);
+    await page.evaluate(() => {
+      window.cart = { 'food_餐點 A': 1 };
+      window.updateTotal();
+      window.customAlert = text => { window.__lastNotice = text; };
+      return submitOrder();
+    });
+    assert.match(await page.evaluate(() => window.__lastNotice), /NT\$150/);
+    assert.deepEqual(await page.evaluate(() => window.cart), { 'food_餐點 A': 1 });
+    await page.evaluate(() => submitOrder());
+    await dialog.getByText('等待店家確認 · NT$150', { exact: true }).waitFor();
+    assert.deepEqual(await page.evaluate(() => window.cart), { 'food_餐點 A': 2 });
+    assert.equal(addOnSubmissions.length, 2);
+    assert.equal(addOnSubmissions[1].items[0].quantity, 1);
+    assert.equal(addOnSubmissions[1].expectedRevision, 2);
+    assert.notEqual(addOnSubmissions[0].operationId, addOnSubmissions[1].operationId);
+    await page.keyboard.press('Escape');
 
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto(origin + '/?tenant_id=fixture&external=1');

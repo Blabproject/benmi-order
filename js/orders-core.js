@@ -1544,6 +1544,7 @@ async function fetchOrders() {
   const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
 
   try {
+    void window.TakeawayPOS?.refresh();
     const tenantId = getTenantIdFromUrl();
     if (!tenantId) return;
     const sessionVersion = posSessionVersion;

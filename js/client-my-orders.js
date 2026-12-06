@@ -26,6 +26,7 @@
     let refreshing = false;
     let returnToMenuTop = false;
     let placedTimer = null;
+    let addOnDraft = null;
     const detailCache = new Map();
     const openDetails = new Set();
 
@@ -93,7 +94,7 @@
         }).finally(timeout.clear);
         const result = await response.json().catch(() => ({}));
         if (token !== accessToken() || tenant !== getTenantIdFromUrl()) throw new Error('LINE_LOGIN_REQUIRED');
-        if (!response.ok) throw new Error(result.code || 'ORDERS_UNAVAILABLE');
+        if (!response.ok) throw Object.assign(new Error(result.code || 'ORDERS_UNAVAILABLE'), { result });
         return result;
     }
 
@@ -226,6 +227,121 @@
         return rows;
     }
 
+    function showAddOnStatus(detail) {
+        const info = detail?.addOn;
+        if (!info) return null;
+        const panel = node('div', 'my-orders-actions');
+        const submitted = info.request;
+        if (submitted) {
+            const status = node('p', 'my-orders-muted', tx('addon_' + submitted.state.toLowerCase()) + ' · ' + money(submitted.roundTotal));
+            if (submitted.reason) status.append(' · ' + tx('addon_reason_' + submitted.reason));
+            panel.append(status);
+        }
+        if (info.canAppend) panel.append(action('addon_start', () => beginAddOn(detail), true));
+        return panel;
+    }
+
+    function checkoutDraft() {
+        return {
+            cart: window.cart, customizeData: window.customizeData,
+            comboDrinkData: window.comboDrinkData, bundleCartData: window.bundleCartData,
+            note: document.getElementById('note')?.value || '',
+            checks: [...document.querySelectorAll('input[name^="opt-"], input.sub-opt-chk')]
+                .map(input => ({ name: input.name, value: input.value, checked: input.checked })),
+        };
+    }
+
+    function redrawDraft() {
+        if (typeof renderDynamicCatalog === 'function') renderDynamicCatalog();
+        updateTotal();
+        updateFooterButtonState();
+    }
+
+    function beginAddOn(detail) {
+        if (window.isAppendMode || window.isEditOrderMode || window.LinePayCheckout?.blocked() || addOnDraft) {
+            return customAlert(tx('addon_busy'));
+        }
+        const banner = document.getElementById('takeaway-addon-banner');
+        if (!banner) return;
+        addOnDraft = { detail, regular: checkoutDraft(), token: accessToken(), tenant: getTenantIdFromUrl() };
+        Object.assign(window, { cart: {}, customizeData: {}, comboDrinkData: {}, bundleCartData: {} });
+        const note = document.getElementById('note');
+        if (note) note.value = '';
+        for (const input of document.querySelectorAll('input[name^="opt-"], input.sub-opt-chk')) input.checked = input.defaultChecked;
+        const summary = node('span', '', tx('addon_start') + ' · ' + code(detail.order) + ' · ' + (detail.order.pickupTime || ''));
+        const cancel = action('addon_cancel', () => finishAddOn());
+        banner.replaceChildren(summary, cancel);
+        banner.hidden = false;
+        document.body.dataset.takeawayAddon = 'true';
+        close();
+        redrawDraft();
+        banner.scrollIntoView({ block: 'nearest' });
+        cancel.focus({ preventScroll: true });
+    }
+
+    function finishAddOn() {
+        const draft = addOnDraft;
+        if (!draft || draft.submitting) return;
+        const { regular, detail } = draft;
+        addOnDraft = null;
+        Object.assign(window, { cart: regular.cart, customizeData: regular.customizeData,
+            comboDrinkData: regular.comboDrinkData, bundleCartData: regular.bundleCartData });
+        const note = document.getElementById('note');
+        if (note) note.value = regular.note;
+        const saved = new Map(regular.checks.map(input => [JSON.stringify([input.name, input.value]), input.checked]));
+        for (const input of document.querySelectorAll('input[name^="opt-"], input.sub-opt-chk')) {
+            input.checked = saved.get(JSON.stringify([input.name, input.value])) ?? input.defaultChecked;
+        }
+        const banner = document.getElementById('takeaway-addon-banner');
+        banner.hidden = true;
+        delete document.body.dataset.takeawayAddon;
+        redrawDraft();
+        open(headerButton, detail.order.id);
+    }
+
+    async function submitAddOn() {
+        const draft = addOnDraft;
+        if (!draft || draft.submitting) return;
+        if (draft.token !== accessToken() || draft.tenant !== getTenantIdFromUrl()) {
+            finishAddOn();
+            return customAlert(tx('login'));
+        }
+        const items = DetailCheckout.items();
+        if (!items.length) return customAlert(tx('addon_empty'));
+        const body = { items, orderSelections: DetailCheckout.selections(), note: document.getElementById('note')?.value || '' };
+        const fingerprint = JSON.stringify(body);
+        const total = draft.quote?.fingerprint === fingerprint ? draft.quote.total : updateTotal();
+        const identity = JSON.stringify({ fingerprint, total });
+        if (draft.pending?.identity !== identity) draft.pending = { identity, operationId: crypto.randomUUID() };
+        draft.submitting = true;
+        const buttons = getAllSubmitButtons();
+        buttons.forEach(button => { button.disabled = true; });
+        let submitted = false;
+        try {
+            await request('/' + encodeURIComponent(draft.detail.order.id) + '/add-ons', {}, {
+                ...body, total, expectedRevision: draft.detail.addOn.revision, operationId: draft.pending.operationId,
+            });
+            submitted = true;
+        } catch (error) {
+            if (error.message === 'ORDER_PRICE_CHANGED' && Number.isFinite(error.result?.total)) {
+                draft.quote = { fingerprint, total: error.result.total };
+                customAlert(tx('addon_repriced', { amount: money(error.result.total) }));
+            } else if (['ORDER_CONFLICT', 'ORDER_LOCKED', 'ADD_ON_PENDING'].includes(error.message)) {
+                const detail = await request('/detail', { id: draft.detail.order.id }).catch(() => null);
+                if (detail?.addOn) draft.detail = detail;
+                customAlert(tx(detail?.addOn?.canAppend ? 'addon_conflict' : 'addon_locked'));
+            } else {
+                const menuIssue = /^(OPTION_|PRODUCT_|ITEM_LIMIT_|INVALID_|MIN_ORDER_)/.test(error.message);
+                customAlert(tx(menuIssue ? 'addon_invalid' : 'addon_retry'));
+            }
+        } finally {
+            draft.submitting = false;
+            buttons.forEach(button => { button.disabled = false; });
+            updateFooterButtonState();
+        }
+        if (submitted) finishAddOn();
+    }
+
     function trackingCard(order, detail) {
         const card = node('article', 'my-orders-card');
         card.dataset.orderId = order.id;
@@ -269,7 +385,11 @@
         details.open = Boolean(detail) || openDetails.has(order.id);
         const summary = node('summary', '', tx('details'));
         const body = node('div', 'my-orders-details-body');
-        if (cachedDetail) body.append(detailItems(cachedDetail));
+        function renderInlineDetail(fetched) {
+            const addOn = showAddOnStatus(fetched);
+            body.replaceChildren(detailItems(fetched), ...(addOn ? [addOn] : []));
+        }
+        if (cachedDetail) renderInlineDetail(cachedDetail);
         let loadingInline = false;
         async function loadInlineDetail() {
             if (loadingInline) return;
@@ -280,7 +400,7 @@
                 const fetched = await request('/detail', { id: order.id });
                 if (generation !== view) return;
                 detailCache.set(order.id, fetched);
-                if (details.isConnected) body.replaceChildren(detailItems(fetched));
+                if (details.isConnected) renderInlineDetail(fetched);
             } catch (error) {
                 if (generation !== view) return;
                 if (error.message === 'LINE_LOGIN_REQUIRED') {
@@ -575,7 +695,7 @@
             if (!dialog.open || tab !== 'current' || navigating) return;
             if (selected && lastDetail) {
                 const current = data.orders.find(order => order.id === selected);
-                if (!current || current.status !== lastDetail.order.status || current.total !== lastDetail.order.total) {
+                if (lastDetail.addOn?.request?.state === 'PENDING' || !current || current.status !== lastDetail.order.status || current.total !== lastDetail.order.total) {
                     const detail = await request('/detail', { id: selected });
                     if (generation !== view) return;
                     const wasTerminal = terminal.has(lastDetail.order.status);
@@ -723,6 +843,9 @@
 
     window.CustomerMyOrders = {
         setBrowserMode,
+        addOnActive: () => Boolean(addOnDraft),
+        addOnPickup: () => addOnDraft?.detail.order.pickupTime,
+        submitAddOn,
         track(result) {
             const id = result?.orderId || result?.key;
             if (!id || !accessToken()) return false;

@@ -1,17 +1,17 @@
-# Graph Report - docs-main-release  (2026-12-06)
+# Graph Report - benmi-order-staging-takeaway-release  (2026-12-06)
 
 ## Corpus Check
-- 841 files · ~865,189 words
+- 847 files · ~873,175 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 98 file(s) not represented in the graph (top: .apk 27, .css 26, (none) 18)
 
 ## Summary
-- 7726 nodes · 15237 edges · 462 communities (312 shown, 150 thin omitted)
-- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 698 edges (avg confidence: 0.88)
+- 7811 nodes · 15506 edges · 463 communities (314 shown, 149 thin omitted)
+- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 703 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `72fe28ae`
+- Built from commit: `6e18c4ed`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -19,7 +19,7 @@
 - pricing_wasm.js
 - PDP: LINE Order Receipt Portion Layout — Fix
 - invokeHook
-- line.ts
+- orders.ts
 - orders-settings.js
 - staff-order.js
 - SettingsActions
@@ -30,7 +30,7 @@
 - staff-single-dining-release-20261107/baseline-summary.json
 - printer_windows.rs
 - OrderDetailDialogs.tsx
-- tenant.repository.ts
+- ref_node_test
 - PrinterService
 - ThermalPrinterPlugin
 - test_customer_option_images_browser.cjs
@@ -40,14 +40,14 @@
 - mock_printer_server.py
 - bridge.tsx
 - staff-liff-release-6936d977/release-summary.json
-- set-order-domain.mjs
+- test_menu_shifts_editor_browser.cjs
 - .convertBitmapToEscPosRaster
 - staff-order-view.tsx
-- ref_shared_contracts
-- test_payment_pin_onboarding_browser.cjs
+- reports-bridge.tsx
+- ref_benmi_worker_official_node_modules_typescript
 - PosIcons.tsx
 - test_bill_and_ui_optimizations.js
-- PDP: Kiến Trúc Đa Ngôn Ngữ LIFF & Thực Đơn Đa Ngôn Ngữ (AI Seeding + POS Editor) [New]
+- client-i18n.js
 - history-model.ts
 - types.rs
 - check-release-baseline.mjs
@@ -59,12 +59,12 @@
 - benmi-worker-official/package.json
 - orders-core.js
 - line-order-presentation.ts
-- modules/order-detail.ts
+- ref_node_fs
 - api.ts
 - menu/types.ts
 - test_menu_bundle_editor.cjs
 - scripts
-- orders.ts
+- staff.ts
 - test_bundle_display_all_touchpoints.cjs
 - analytics-chat-bridge.tsx
 - Blab Brand Guidelines v1.0
@@ -79,7 +79,7 @@
 - test_item_customization_note.cjs
 - item-detail.ts
 - PDP: AI Order-Intent Classifier → Clef-flash [Replace]
-- bootstrap.ts
+- config.ts
 - orders
 - with
 - with
@@ -97,16 +97,16 @@
 - ref_path
 - getTaiwanDate
 - test_printer_system.js
-- client-i18n.js
+- ref_node_assert
 - LiveOrderQueues.tsx
 - menu-bridge.tsx
 - client-option-groups.js
-- switchTab
+- takeaway-add-ons.ts
 - PosShell.tsx
-- handleAnalyticsChat
+- readCurrentQuotaSnapshot
 - pr_agent_job
 - test_customization_editor.js
-- test_flavor_labels.cjs
+- resolveTenantContext
 - payment-workspace-bridge.tsx
 - ref_shared_ui
 - pricing-core/src/lib.rs
@@ -119,29 +119,29 @@
 - verify_review_modal.js
 - test-frontend-scope.cjs
 - ScheduleWorkspace.tsx
-- test_customer_my_orders_browser.cjs
+- test_menu_schedule.cjs
 - test_order_detail_groups_browser.cjs
 - MarketplaceApp.tsx
-- check-frontend.js
+- switchTab
 - pricing-wasm.ts
 - hotfix-liff-dafobenwan-20261106/release-baseline-summary.json
 - option-groups-bridge.tsx
 - test_pos_flex_gap_compat.cjs
 - inline-nested-options-production-20261106/release-baseline-summary.json
 - 0067_tenant_lifecycle.sql
-- verify_menu_and_settings.js
+- menu_items
 - PaymentResultApp.tsx
-- option-groups.ts
+- bootstrap.ts
 - pages-redeploy-20261107-hwhZJJ/release-baseline-summary.json
 - Quy Chuẩn Kiểm Thử Tinh Gọn Khi Phát Triển (Tiered Testing Workflow)
 - category_bundle.rs
 - react
 - PDP: Frontend Modernization — Migrate
-- ref_node_fs
-- ai-orbit.ts
+- ref_node_vm
+- 0057_create_staff_ordering_and_tables.sql
 - PDP: Mở rộng Benmi cho chuỗi suất ăn ký túc xá và bếp trung tâm [New]
 - line-order-presentation.js
-- ensureLiffReady
+- test_pos_web_login_browser.cjs
 - pos-branding-production-20261105/release-baseline-summary.json
 - view.rs
 - test_customization_price_e2e.cjs
@@ -149,13 +149,13 @@
 - stock-drawer-restore-production-20261107/release-baseline-summary.json
 - unified-cart-actions-production-20261106/release-baseline-summary.json
 - Hướng Dẫn Cài Đặt & Cấu Hình Máy In Bill Nhiệt (ESC/POS) Cho Tablet POS Benmi
-- test_pos_menu_mobile.cjs
+- test_pos_history_slice_baseline.cjs
 - Kiểm tra phạm vi commit 65a94af0
 - test_yanxiansuji_option_display_hotfix.cjs
 - tauri.conf.json
-- ref_node_assert
+- option-groups.cjs
 - QrChannelsPanel.tsx
-- ref_shared_i18n
+- ref_shared_contracts
 - test-line-order-receipts.cjs
 - order-detail-view.ts
 - org.junit.Test
@@ -167,18 +167,20 @@
 - client-customizations.js
 - PDP: Chuyển định danh đơn hàng sang UUID — Migrate
 - test_item_selection_modal_flow.cjs
-- test_staff_capability_schema.cjs
+- test_pos_web_login_api.cjs
 - test_store_pin_browser.cjs
 - pricing-wasm/src/lib.rs
 - resetStorePinChangeForm
-- isStoreOpen
+- checkStoreStatus
 - _settingsApiFetch
 - 1. So sánh Cấu trúc Bảng Hiện tại vs Đích
 - clearTimeout
-- operating-shifts.ts
-- doc
+- menu.ts
+- test_pos_reports_slice_browser.cjs
 - client-core.js
 - Điều tra nút điều chỉnh xuất hiện trên production
+- test_staff_pickup_and_webview_compat.cjs
+- reports-model.ts
 - payment-session.js
 - verify_history_and_menu_ui.js
 - pricing-worker/src/lib.rs
@@ -197,23 +199,31 @@
 - stock-drawer-production-20261107/README.md
 - Blab POS - Universal Multi-Tenant Android POS Tablet App
 - stock-drawer-restore-production-20261107/README.md
+- browser.mjs
+- test_linepay_browser.cjs
+- vite.config.mts
 - unified-cart-actions-main-20261106/README.md
 - dependencies
-- test_pos_polling_timeout.cjs
+- formatMenuForPrompt
+- 6. Kế hoạch chuyển đổi hoàn toàn
 - printer-core/src/lib.rs
 - createShiftEditor
 - ai-assistant.ts
+- badge.tsx
 - PrinterError
+- maybeShowStoreNotice
 - LegacyOrderItems.tsx
 - ai-settings.cjs
-- Đánh giá kỹ thuật và kế hoạch phát triển (Bản dành cho CTO)
+- line-order-layout.cjs
 - OrderDetail.tsx
+- Context đầy đủ cho session tiếp theo
 - test_stock_drawer_browser.cjs
 - LegacyMockElement
 - PDP: Chuyển trang đặt món thực khách sang domain Blabfood [Migrate]
 - Kế hoạch copy dữ liệu menu cũ sang schema mới
 - ref_node_child_process
 - 2. Kiến Trúc End-to-End
+- store-notice-format.js
 - orders-live.js
 - bundle-rules.test.cjs
 - history-entry.tsx
@@ -226,9 +236,7 @@
 - verify_totals.js
 - TenantRepository
 - transport.rs
-- cloudflare-d1.cjs
 - pricing-core
-- initApp
 - compilerOptions
 - Bản đồ phụ thuộc lát cắt đầu tiên: POS Order History & Read-Only Detail
 - client-checkout.js
@@ -241,19 +249,17 @@
 - contracts/marketplace.ts
 - 0084_create_tenant_images.sql
 - _this
-- test_payment_result_browser.cjs
 - src/index.ts
 - pricing-engine/package.json
 - Prompt: Rà soát và sửa toàn bộ luồng menu, thống nhất UI cho dữ liệu cũ và mới
 - client-bundle.js
 - client-pricing-wasm.js
 - calcAsapPickupTime
-- test_pos_display.cjs
 - PDP: Giờ mở cửa và quản lý ca bán món — Refactor
 - POS Bluetooth print recovery
 - OrderDetailItems.tsx
 - applyLanguageToDOM
-- verify_dual_printer_cards_status.js
+- ref_vm
 - order-formatters.ts
 - wuqiji-menu-correction-20261110/README.md
 - pricing_wasm.d.ts
@@ -275,7 +281,7 @@
 - ref_fs
 - ref_playwright
 - order-code-display-release-20261109/README.md
-- ref_benmi_worker_official_node_modules_typescript
+- ref_node_sqlite
 - PDP: LINE Pay Online API v4 — New
 - test-line-runtime.mjs
 - A. Trang Thực Đơn Khách Hàng (`index.html` — Mobile / LINE LIFF First)
@@ -295,13 +301,11 @@
 - RfcommSocket
 - deploy-pages-production.mjs
 - test_customer_option_presentations.cjs
-- test_pos_confirmed_print.cjs
 - test_pos_orientation.cjs
 - tenant_config
 - MenuCatalogLists.tsx
 - Tiến độ chuyển đổi từng Cụm Menu sang Schema Mới
 - runtime.mjs
-- copy_tenant_prod_to_dev.mjs
 - test_line_order_layout.cjs
 - test_staff_display.cjs
 - Cloudflare Worker Backend (`benmi-worker-official`) - AI Agent Instructions
@@ -332,22 +336,21 @@
 - desktop-pos/build.sh
 - package-dmg.sh
 - vitest
-- test_payment_redirect.cjs
 - menu-drawer-dom.cjs
 - app_env
 - Bảng Quy chiếu Mapping Dữ liệu (Field Mapping Specification)
 - Checklist cho một release staff ordering
 - build-macos
 - on
-- getTenantSupportedLocales
 - doc
 - Đơn hàng của tôi trên thực đơn khách
 - 0103_ai_guarded_actions.sql
-- line-order-layout.cjs
+- Customer order domain rollout
 - Deleted options still visible in LIFF — 2026-10-29
 - Blab Explore store search rollout
 - setupFrontendSandbox
 - 0104_ai_token_usage_limits.sql
+- Pilot gọi thêm món mang đi
 - test_customer_option_steps_browser.cjs
 - Bản dịch yêu cầu: Hệ thống đặt trước cơm hộp tại nhiều ký túc xá lao động nước ngoài
 - 0065_unified_option_groups.sql
@@ -357,13 +360,11 @@
 - Benmi_danh_gia_va_ke_hoach_1_dev_44c8e931.md
 - Multi-Tenant Scalability & Architecture Rules (Quy Tắc Thiết Kế Mở Rộng 1,000+ Tenants)
 - 6. Lịch Sử Các Phiên Bản (Changelog)
-- tenants
-- menu_bundle_rules
 - runtime-bindings.d.ts
 - smoke-test-live-worker.mjs
 - Bắt Buộc Cập Nhật Version Cache-Buster Khi Sửa CSS / JS (Frontend Cache Busting Rule)
 - line-pay-brand-asset.md
-- order_detail_snapshots
+- 0105_takeaway_add_ons.sql
 - Tenant lifecycle release
 - test-staging-orders.ts
 - 0065_line_order_receipts.sql
@@ -385,11 +386,11 @@
 
 ## God Nodes (most connected - your core abstractions)
 1. `invokeHook()` - 94 edges
-2. `json()` - 85 edges
+2. `json()` - 88 edges
 3. `tr()` - 73 edges
 4. `SettingsActions` - 65 edges
 5. `PrinterService` - 65 edges
-6. `fetch()` - 60 edges
+6. `fetch()` - 61 edges
 7. `createOptionGroupsStore()` - 58 edges
 8. `getTenantId()` - 55 edges
 9. `scripts` - 52 edges
@@ -418,6 +419,7 @@
 - 2-file cycle: `benmi-worker-official/src/modules/order-detail.ts -> benmi-worker-official/src/modules/pricing-engine-client.ts -> benmi-worker-official/src/modules/order-detail.ts`
 - 3-file cycle: `benmi-worker-official/src/modules/line-order-receipts.ts -> benmi-worker-official/src/modules/line.ts -> benmi-worker-official/src/modules/orders.ts -> benmi-worker-official/src/modules/line-order-receipts.ts`
 - 3-file cycle: `benmi-worker-official/src/modules/orders.ts -> benmi-worker-official/src/modules/payments.ts -> benmi-worker-official/src/modules/staff.ts -> benmi-worker-official/src/modules/orders.ts`
+- 3-file cycle: `benmi-worker-official/src/modules/orders.ts -> benmi-worker-official/src/modules/takeaway-add-ons.ts -> benmi-worker-official/src/modules/staff.ts -> benmi-worker-official/src/modules/orders.ts`
 - 3-file cycle: `benmi-worker-official/src/modules/bootstrap.ts -> benmi-worker-official/src/modules/menu.ts -> benmi-worker-official/src/modules/option-groups.ts -> benmi-worker-official/src/modules/bootstrap.ts`
 - 3-file cycle: `benmi-worker-official/src/modules/bootstrap.ts -> benmi-worker-official/src/modules/order-detail.ts -> benmi-worker-official/src/modules/option-groups.ts -> benmi-worker-official/src/modules/bootstrap.ts`
 - 3-file cycle: `benmi-worker-official/src/modules/bootstrap.ts -> benmi-worker-official/src/modules/option-groups.ts -> benmi-worker-official/src/modules/image.ts -> benmi-worker-official/src/modules/bootstrap.ts`
@@ -426,10 +428,9 @@
 - 3-file cycle: `benmi-worker-official/src/modules/option-groups.ts -> benmi-worker-official/src/modules/pricing-engine-client.ts -> benmi-worker-official/src/modules/order-detail.ts -> benmi-worker-official/src/modules/option-groups.ts`
 - 4-file cycle: `benmi-worker-official/src/modules/line-order-receipts.ts -> benmi-worker-official/src/modules/line.ts -> benmi-worker-official/src/modules/orders.ts -> benmi-worker-official/src/modules/order-detail-write.ts -> benmi-worker-official/src/modules/line-order-receipts.ts`
 - 4-file cycle: `benmi-worker-official/src/modules/line-order-receipts.ts -> benmi-worker-official/src/modules/line.ts -> benmi-worker-official/src/modules/orders.ts -> benmi-worker-official/src/modules/payments.ts -> benmi-worker-official/src/modules/line-order-receipts.ts`
-- 4-file cycle: `benmi-worker-official/src/modules/bootstrap.ts -> benmi-worker-official/src/modules/menu.ts -> benmi-worker-official/src/modules/option-groups.ts -> benmi-worker-official/src/modules/image.ts -> benmi-worker-official/src/modules/bootstrap.ts`
-- 4-file cycle: `benmi-worker-official/src/modules/bootstrap.ts -> benmi-worker-official/src/modules/order-detail.ts -> benmi-worker-official/src/modules/option-groups.ts -> benmi-worker-official/src/modules/image.ts -> benmi-worker-official/src/modules/bootstrap.ts`
+- 4-file cycle: `benmi-worker-official/src/modules/line-order-receipts.ts -> benmi-worker-official/src/modules/line.ts -> benmi-worker-official/src/modules/orders.ts -> benmi-worker-official/src/modules/takeaway-add-ons.ts -> benmi-worker-official/src/modules/line-order-receipts.ts`
 
-## Communities (462 total, 150 thin omitted)
+## Communities (463 total, 149 thin omitted)
 
 ### Community 0 - "pricing_wasm.js"
 Cohesion: 0.12
@@ -443,9 +444,9 @@ Nodes (20): Kiểm chứng tự động, Kết quả triển khai LINE receipt t
 Cohesion: 0.13
 Nodes (62): applyMenuItemFilters(), deleteItemImage(), duplicateMenuItemAt(), getStoreModifiersList(), handleCreateComboFromSidebar(), handleCreateCustomFromSidebar(), handleMenuItemsSearch(), isComboCategory() (+54 more)
 
-### Community 3 - "line.ts"
-Cohesion: 0.07
-Nodes (57): 1. Architecture & Multi-Tenant Routing, scheduled(), syncToGoogleSheets(), buildMessages(), callAI(), callGroq(), callOpenRouterFallback(), FewShotExample (+49 more)
+### Community 3 - "orders.ts"
+Cohesion: 0.05
+Nodes (87): 1. Architecture & Multi-Tenant Routing, scheduled(), syncToGoogleSheets(), buildMessages(), callAI(), callGroq(), callOpenRouterFallback(), FewShotExample (+79 more)
 
 ### Community 4 - "orders-settings.js"
 Cohesion: 0.08
@@ -460,8 +461,8 @@ Cohesion: 0.02
 Nodes (73): assert, backend, { DatabaseSync }, editor(), fs, migration0061Sql, migration0063Sql, migration0064Sql (+65 more)
 
 ### Community 9 - "menu-ai-translate.ts"
-Cohesion: 0.09
-Nodes (41): ALLOWED_STRING_FIELDS, buildEntryFields(), CLOUDFLARE_TRANSLATION_MODELS, computeTranslationMaxTokens(), entryKey(), extractAiText(), groupTargetLocalesByModelProfile(), handleMenuAiTranslate() (+33 more)
+Cohesion: 0.10
+Nodes (39): ALLOWED_STRING_FIELDS, buildEntryFields(), CLOUDFLARE_TRANSLATION_MODELS, computeTranslationMaxTokens(), entryKey(), extractAiText(), groupTargetLocalesByModelProfile(), handleMenuAiTranslate() (+31 more)
 
 ### Community 10 - "payment-availability-release-20261107/baseline-summary.json"
 Cohesion: 0.10
@@ -479,9 +480,9 @@ Nodes (13): enum_spooler_printers(), format_mac_from_rg_bytes(), get_paired_blue
 Cohesion: 0.13
 Nodes (18): ChangeOrder(), DialogContent(), DialogKind, ids, MenuItem, openChange(), openReject(), openSticker() (+10 more)
 
-### Community 14 - "tenant.repository.ts"
-Cohesion: 0.07
-Nodes (36): PublicStoreRow, HourlyTrafficResult, HourlyTrafficRow, MarketplaceCategoryRow, MarketplaceTenantConfigRow, PaymentBreakdownResult, PaymentBreakdownRow, RawChannelAnalyticsRow (+28 more)
+### Community 14 - "ref_node_test"
+Cohesion: 0.05
+Nodes (29): ROOT, assert, test, assert, fs, path, root, { test, before, after } (+21 more)
 
 ### Community 18 - "test_customer_option_images_browser.cjs"
 Cohesion: 0.18
@@ -497,7 +498,7 @@ Nodes (16): assert, bundle, count(), flexText(), fs, sandbox, { test }, vm (+8 m
 
 ### Community 21 - "analytics-chat.ts"
 Cohesion: 0.07
-Nodes (43): ANALYTICS_CHAT_FEATURE_KEY, ANALYTICS_CHAT_MODELS, ANALYTICS_TOOL_DEFINITIONS, AnalyticsChatHighlight, AnalyticsChatLocale, buildDeterministicHighlights(), buildVoiceInitialPrompt(), bytesToBase64() (+35 more)
+Nodes (50): ANALYTICS_CHAT_FEATURE_KEY, ANALYTICS_CHAT_MODELS, ANALYTICS_TOOL_DEFINITIONS, AnalyticsChatHighlight, AnalyticsChatLocale, buildDeterministicHighlights(), buildSystemPrompt(), buildVoiceInitialPrompt() (+42 more)
 
 ### Community 22 - "mock_printer_server.py"
 Cohesion: 0.24
@@ -511,9 +512,9 @@ Nodes (18): apiFetch(), deleteChannel(), discardMenuScheduleChanges(), edit(), e
 Cohesion: 0.10
 Nodes (20): application, changedFromHead, fileCount, sha256, branch, commit, dependencies, lockfiles (+12 more)
 
-### Community 25 - "set-order-domain.mjs"
-Cohesion: 0.20
-Nodes (7): args, domain, expectedDomain, expectedLiffId, legacyEndpoint, payload, tenantId
+### Community 25 - "test_menu_shifts_editor_browser.cjs"
+Cohesion: 0.12
+Nodes (13): args, domain, expectedDomain, expectedLiffId, legacyEndpoint, payload, tenantId, artifacts (+5 more)
 
 ### Community 26 - ".convertBitmapToEscPosRaster"
 Cohesion: 0.19
@@ -523,13 +524,13 @@ Nodes (3): ReceiptRasterTest, EscPosBitmapConverter, TsplBitmapConverter
 Cohesion: 0.11
 Nodes (25): Cashier(), enterKey(), handleKey(), CashierIcon(), keys, quickAmounts(), money(), roundMoney() (+17 more)
 
-### Community 28 - "ref_shared_contracts"
+### Community 28 - "reports-bridge.tsx"
 Cohesion: 0.15
 Nodes (20): PosReportsPanel(), PosReportsPanelProps, RANGE_OPTIONS, rankBadgeClass(), SAMPLE_REPORT, buildFetchDeps(), flushBridgeUpdate(), getPosWindow() (+12 more)
 
-### Community 29 - "test_payment_pin_onboarding_browser.cjs"
-Cohesion: 0.08
-Nodes (30): linePayCall(), linePaySignature(), parseLinePay(), fixture(), fs, provider(), tenant, assert (+22 more)
+### Community 29 - "ref_benmi_worker_official_node_modules_typescript"
+Cohesion: 0.03
+Nodes (57): linePayCall(), linePaySignature(), parseLinePay(), assert, client(), context, fs, messages (+49 more)
 
 ### Community 30 - "PosIcons.tsx"
 Cohesion: 0.10
@@ -539,25 +540,25 @@ Nodes (37): AlertTriangleIcon(), ArchiveIcon(), ArrowLeftIcon(), BanIcon(), BarC
 Cohesion: 0.07
 Nodes (28): assert, diningOp, document, domElements, drawnOperations, extractedFlavors, flavorHeaderOp, flavorItemOp (+20 more)
 
-### Community 32 - "PDP: Kiến Trúc Đa Ngôn Ngữ LIFF & Thực Đơn Đa Ngôn Ngữ (AI Seeding + POS Editor) [New]"
-Cohesion: 0.13
-Nodes (15): 1. Executive Summary & Objectives, 2. Context & Current Architecture, 4. Migration & Rollout Strategy, 6. Cross-Cutting Concerns, 7. Step-by-Step Execution Plan (Lộ Trình Các PR), 8. Verification & Test Plan, Goals (In-Scope), Non-Goals (Out-of-Scope) (+7 more)
+### Community 32 - "client-i18n.js"
+Cohesion: 0.12
+Nodes (30): 1. Executive Summary & Objectives, 2. Context & Current Architecture, 4. Migration & Rollout Strategy, 6. Cross-Cutting Concerns, 7. Step-by-Step Execution Plan (Lộ Trình Các PR), 8. Verification & Test Plan, Goals (In-Scope), Non-Goals (Out-of-Scope) (+22 more)
 
 ### Community 33 - "history-model.ts"
 Cohesion: 0.16
-Nodes (19): HistoryOrderDto, areAllDatesExpanded(), buildHistoryGroups(), buildOrderItemsSummary(), CANCELLED_HISTORY_STATUSES, DefaultHistoryExpandMode, extractOrderChannelLabel(), formatOrderTotal() (+11 more)
+Nodes (21): HistoryOrderDto, areAllDatesExpanded(), buildHistoryGroups(), buildOrderItemsSummary(), CANCELLED_HISTORY_STATUSES, DefaultHistoryExpandMode, extractOrderChannelLabel(), formatOrderSubmissionTime() (+13 more)
 
 ### Community 34 - "types.rs"
 Cohesion: 0.09
 Nodes (26): CategoryModifierLink, CategoryRow, DetailChoice, DetailError, General, DetailGroup, DetailLine, DetailModifier (+18 more)
 
 ### Community 35 - "check-release-baseline.mjs"
-Cohesion: 0.06
-Nodes (36): assetReferences(), cacheBusterErrors(), checkCacheBusters(), aggregator, buildShardsForSuite(), buildSuiteEnv(), changedSourceFiles, concurrency (+28 more)
+Cohesion: 0.07
+Nodes (30): aggregator, buildShardsForSuite(), buildSuiteEnv(), changedSourceFiles, concurrency, createSuiteAggregator(), directory, HEAVY_SUITE_PRIORITY (+22 more)
 
 ### Community 36 - "createOptionGroupsStore"
 Cohesion: 0.07
-Nodes (67): createOptionGroupsStore(), addCustomSubOption(), applyOpenGroup(), applyOpenOption(), applyOpenProduct(), applyRoute(), confirmDelete(), confirmDiscard() (+59 more)
+Nodes (66): createOptionGroupsStore(), addCustomSubOption(), applyOpenGroup(), applyOpenOption(), applyOpenProduct(), applyRoute(), confirmDelete(), confirmDiscard() (+58 more)
 
 ### Community 37 - "option-groups-model.ts"
 Cohesion: 0.08
@@ -569,31 +570,31 @@ Nodes (33): assert, canvases, contentFallback, coreCode, document, drawnText, fs
 
 ### Community 39 - "payments.ts"
 Cohesion: 0.12
-Nodes (40): paymentHash(), activeStatuses, paymentAttentionCount(), paymentAttentionRows(), paymentDateRange(), parse(), paymentStatuses, paymentSummary() (+32 more)
+Nodes (39): paymentHash(), activeStatuses, paymentAttentionCount(), paymentAttentionRows(), paymentDateRange(), parse(), paymentStatuses, paymentSummary() (+31 more)
 
 ### Community 40 - "table-management-release-20261107/release-summary.json"
 Cohesion: 0.10
 Nodes (20): application, changedFromHead, fileCount, sha256, branch, commit, dependencies, lockfiles (+12 more)
 
 ### Community 41 - "benmi-worker-official/package.json"
-Cohesion: 0.13
-Nodes (18): devDependencies, cf@1.0.0-beta.12, @cloudflare/workers-types@5.20261007.1, esbuild@0.28.1, miniflare@5.20261006.0-alpha, typescript@^6.0.3, wrangler@4.148.0, engines (+10 more)
+Cohesion: 0.12
+Nodes (19): devDependencies, cf@1.0.0-beta.12, @cloudflare/workers-types@5.20261007.1, esbuild@0.28.1, miniflare@5.20261006.0-alpha, typescript@^6.0.3, wrangler@4.148.0, engines (+11 more)
 
 ### Community 42 - "orders-core.js"
 Cohesion: 0.09
-Nodes (20): closeModal(), _coreParams, formatDineInElapsedTime(), formatDineInTimeDisplay(), formatEta(), formatOrderSubmissionTime(), formatSubmissionElapsedTime(), getOrderEffectiveDineInTimeMs() (+12 more)
+Nodes (22): _coreParams, formatDineInElapsedTime(), formatDineInTimeDisplay(), formatEta(), formatOrderSubmissionTime(), formatSubmissionElapsedTime(), getOrderEffectiveDineInTimeMs(), getTenantAiTargetLocales() (+14 more)
 
 ### Community 43 - "line-order-presentation.ts"
 Cohesion: 0.11
 Nodes (37): asList(), asNum(), asQty(), asStr(), buildPortionRuns(), choiceExtra(), choiceText(), formatLineOrderFlex() (+29 more)
 
-### Community 44 - "modules/order-detail.ts"
-Cohesion: 0.13
-Nodes (30): CustomerOrderRow, getOwnedOrder(), handleCustomerOrders(), ItemSummary, listOrders(), orderDetail(), privateJson(), projectOrder() (+22 more)
+### Community 44 - "ref_node_fs"
+Cohesion: 0.06
+Nodes (21): fs, assert, fs, test, vm, assert, { before, test }, { JSDOM } (+13 more)
 
 ### Community 45 - "api.ts"
-Cohesion: 0.08
-Nodes (31): AiSettingKey, AiSettingsDto, AnalyticsChatActionResponseDto, AnalyticsChatHighlightDto, AnalyticsChatQuotaResponseDto, AnalyticsChatResponseDto, AnalyticsChatTranscribeResponseDto, ChannelAnalyticsRowDto (+23 more)
+Cohesion: 0.09
+Nodes (21): AiSettingKey, AiSettingsDto, AnalyticsChatActionResponseDto, AnalyticsChatHighlightDto, AnalyticsChatQuotaResponseDto, AnalyticsChatResponseDto, AnalyticsChatTranscribeResponseDto, ChannelAnalyticsRowDto (+13 more)
 
 ### Community 46 - "menu/types.ts"
 Cohesion: 0.07
@@ -607,9 +608,9 @@ Nodes (30): assert, context, coreCode, cssContent, draftRule, editingTarget, eli
 Cohesion: 0.04
 Nodes (52): scripts, build, build:frontend, build:wasm, check, check:cache-busters, check:frontend, check:pos (+44 more)
 
-### Community 49 - "orders.ts"
-Cohesion: 0.10
-Nodes (50): 2. Backend Cloudflare Worker (`benmi-worker-official/src/`), prepareOrderReceipt(), pushOrderReceiptInBackground(), buildOrderFlexMessage(), hasDbColumn(), resolveEffectiveOrderDiningOption(), resolveOrderQrChannelAndShiftPolicy(), unifiedMenuEnabled() (+42 more)
+### Community 49 - "staff.ts"
+Cohesion: 0.07
+Nodes (56): buildOrderFlexMessage(), resolveEffectiveOrderDiningOption(), validateCatalogScheduleForItems(), OptionCatalog, DeliveryDetails, deliveryDetailsStatement(), getOrderDeliveryDetails(), parseDeliveryDetails() (+48 more)
 
 ### Community 50 - "test_bundle_display_all_touchpoints.cjs"
 Cohesion: 0.05
@@ -640,8 +641,8 @@ Cohesion: 0.12
 Nodes (22): applyActivationModalTexts(), closeBlabContactModal(), closeStoreActivationModal(), confirmAction(), getActivationPinToggleSvg(), getOrderBaseTime(), initOrderDetailHeaderScroll(), openBlabContactModal() (+14 more)
 
 ### Community 57 - "schedule/contracts.ts"
-Cohesion: 0.16
-Nodes (25): AssignmentPatch, ScheduleHost, Availability, CoverageConflict, DineInTableMode, MenuCategory, MenuItem, orderedDays (+17 more)
+Cohesion: 0.17
+Nodes (24): AssignmentPatch, ScheduleHost, Availability, CoverageConflict, DineInTableMode, MenuCategory, MenuItem, orderedDays (+16 more)
 
 ### Community 58 - "compilerOptions"
 Cohesion: 0.10
@@ -664,16 +665,16 @@ Cohesion: 0.14
 Nodes (43): getItemImageUrl(), openImageModal(), readMenuImageAsWebp(), uploadDirectItemImage(), uploadImage(), autoCommitItemDetailFields(), checkItemDetailImage(), deleteItemDetailPhoto() (+35 more)
 
 ### Community 63 - "PDP: AI Order-Intent Classifier → Clef-flash [Replace]"
-Cohesion: 0.11
-Nodes (17): 1. Executive Summary & Objectives, 2. Context & Current Architecture, 4. Migration & Rollout Strategy, 5. Alternatives Considered & Trade-offs, 6. Cross-Cutting Concerns, 7. Step-by-Step Execution Plan, 8. Verification & Test Plan, Automated (+9 more)
+Cohesion: 0.15
+Nodes (12): 2. Context & Current Architecture, 5. Alternatives Considered & Trade-offs, 6. Cross-Cutting Concerns, 7. Step-by-Step Execution Plan, 8. Verification & Test Plan, Automated, Eval offline (gate trước staging), Manual (+4 more)
 
-### Community 64 - "bootstrap.ts"
+### Community 64 - "config.ts"
 Cohesion: 0.05
-Nodes (82): handleAdminRoute(), verifyAdminAuth(), validAISettingsPatch(), handleAnalyticsChatAction(), appendModifierGroupOptionRow(), BENMI_TRANSLATIONS, BOOTSTRAP_VERSION, BootstrapBundleGroup (+74 more)
+Nodes (76): AI_SETTING_KEYS, AISettings, parseAISettings(), validAISettingsPatch(), parseOperatingHours(), getConfig(), HttpError, resolveConfigFeatures() (+68 more)
 
 ### Community 65 - "orders"
-Cohesion: 0.09
-Nodes (24): idx_orders_tenant_created, idx_orders_tenant_status, idx_orders_user, orders, idx_menu_categories_tenant_sort, idx_menu_items_tenant_cat_name, idx_menu_items_tenant_sort, idx_orders_tenant_created (+16 more)
+Cohesion: 0.08
+Nodes (26): idx_orders_tenant_created, idx_orders_tenant_status, idx_orders_user, orders, idx_menu_categories_tenant_sort, idx_menu_items_tenant_cat_name, idx_menu_items_tenant_sort, idx_orders_tenant_created (+18 more)
 
 ### Community 66 - "with"
 Cohesion: 0.22
@@ -684,8 +685,8 @@ Cohesion: 0.06
 Nodes (32): concurrency, cancel-in-progress, group, jobs, regression, name, on, pull_request (+24 more)
 
 ### Community 68 - "client-my-orders.js"
-Cohesion: 0.07
-Nodes (75): 1. System Architecture Overview, 2. Non-Negotiable Architectural Rules, 3. Database & Caching Architecture, 4. Development & Deployment Workflow, A. 1,000+ Multi-Tenant Scalability (Zero Hardcoding), B. UI/UX Design Principles, Benmi Multi-Tenant Order Platform - AI Agent Instructions, C. Bắt Buộc Cache-Busting Khi Chỉnh Sửa Frontend (CSS / JS) (+67 more)
+Cohesion: 0.06
+Nodes (83): 1. System Architecture Overview, 2. Non-Negotiable Architectural Rules, 3. Database & Caching Architecture, 4. Development & Deployment Workflow, A. 1,000+ Multi-Tenant Scalability (Zero Hardcoding), B. UI/UX Design Principles, Benmi Multi-Tenant Order Platform - AI Agent Instructions, C. Bắt Buộc Cache-Busting Khi Chỉnh Sửa Frontend (CSS / JS) (+75 more)
 
 ### Community 69 - "scripts"
 Cohesion: 0.11
@@ -700,16 +701,16 @@ Cohesion: 0.07
 Nodes (28): config, remoteUrl, dependencies, @capacitor/android@^6.2.0, @capacitor/cli@^6.2.0, @capacitor/core@^6.2.0, description, devDependencies (+20 more)
 
 ### Community 72 - "getTenantIdFromUrl"
-Cohesion: 0.21
-Nodes (19): bootstrapPosApp(), buildPosAuthHeaders(), clearPosSessionToken(), ensureTenantCustomizations(), fetchOrders(), getCachedTenantFeatures(), getPosSessionToken(), getTenantIdFromUrl() (+11 more)
+Cohesion: 0.22
+Nodes (18): bootstrapPosApp(), buildPosAuthHeaders(), clearPosSessionToken(), closeModal(), ensureTenantCustomizations(), fetchOrders(), getCachedTenantFeatures(), getPosSessionToken() (+10 more)
 
 ### Community 73 - "menu-model.ts"
 Cohesion: 0.07
 Nodes (33): BootstrapCategoryModifierLinkDto, BootstrapCustomizationGroupDto, BootstrapMenuCategoryDto, BootstrapMenuItemDto, BootstrapModifierDto, BundleGroupRuleDto, BundleRuleDto, canonicalMenuSnapshot() (+25 more)
 
 ### Community 74 - "PDP: Chuyển hoàn toàn dữ liệu tuỳ chọn menu sang canonical schema"
-Cohesion: 0.10
-Nodes (19): 10. Các lựa chọn và đánh đổi, 11. Kế hoạch PR/milestone và tiêu chí nghiệm thu, 12. Verification plan, 13. Ranh giới giữa đề xuất và thực thi, 1. Tóm tắt và mục tiêu, 3. Bối cảnh và bằng chứng hiện tại, 4. Kiến trúc đích và nguyên tắc chuyển, 5. Các rủi ro cần giải quyết trước khi migrate (+11 more)
+Cohesion: 0.15
+Nodes (12): 10. Các lựa chọn và đánh đổi, 11. Kế hoạch PR/milestone và tiêu chí nghiệm thu, 12. Verification plan, 13. Ranh giới giữa đề xuất và thực thi, 1. Tóm tắt và mục tiêu, 3. Bối cảnh và bằng chứng hiện tại, 4. Kiến trúc đích và nguyên tắc chuyển, 5. Các rủi ro cần giải quyết trước khi migrate (+4 more)
 
 ### Community 75 - "loadOperatingHours"
 Cohesion: 0.33
@@ -728,8 +729,8 @@ Cohesion: 0.14
 Nodes (27): idx_menu_category_shifts_shift, idx_menu_item_shifts_shift, idx_tenant_operating_hours_lookup, idx_tenant_operating_hours_shift, idx_tenant_operating_shifts_tenant, lifecycle_menu_category_shifts_insert, lifecycle_menu_category_shifts_update, lifecycle_menu_item_shifts_insert (+19 more)
 
 ### Community 79 - "ref_path"
-Cohesion: 0.05
-Nodes (53): filePath, fs, path, applyCopy(), applyToDev(), __dirname, __filename, REPO_ROOT (+45 more)
+Cohesion: 0.04
+Nodes (60): filePath, fs, path, __dirname, __filename, sqlStatements, tableData, tables (+52 more)
 
 ### Community 80 - "getTaiwanDate"
 Cohesion: 0.23
@@ -739,9 +740,9 @@ Nodes (16): escapeHtml(), findNextCollectionSlot(), formatCollectionWindowSummar
 Cohesion: 0.05
 Nodes (35): anonOrder, assert, cashierPng, customSettings, datedOrder, defaultSettings, dims100x150, dims40x30 (+27 more)
 
-### Community 82 - "client-i18n.js"
-Cohesion: 0.33
-Nodes (15): applyClientStaticI18n(), ct(), detectNavigatorLocale(), formatLocalizedHours(), initClientLocale(), isI18nActiveForTenant(), locSubOptionText(), normalizeLocale() (+7 more)
+### Community 82 - "ref_node_assert"
+Cohesion: 0.08
+Nodes (21): assetReferences(), cacheBusterErrors(), checkCacheBusters(), guardWrite(), target, verifyIdentity(), assert, fs (+13 more)
 
 ### Community 83 - "LiveOrderQueues.tsx"
 Cohesion: 0.14
@@ -752,20 +753,20 @@ Cohesion: 0.12
 Nodes (26): buildLoadDeps(), buildSaveDeps(), getPosWindow(), installPosMenuBridge(), menuStore, PosMenuBridgeWindow, readLocale(), readTenantId() (+18 more)
 
 ### Community 85 - "client-option-groups.js"
-Cohesion: 0.07
-Nodes (52): 1. Executive Summary & Objectives, 3.1. End-to-End System Diagram (Two-Tier AI + Two-Phase Commit), 3.2. Phần 1 — Thiết kế Tầng Clef Decision Layer (`src/modules/clef-decision.ts`), 3.3. Phần 2 — Kiến trúc Guardrails 5 Tầng cho Chức năng Hết món (1 món & Hàng loạt), 3.4. Giao diện Thẻ Xác nhận trên POS (`PosAnalyticsChatDrawer.tsx`), 3. Proposed Architecture, 4. Migration & Rollout Strategy, 5. Alternatives Considered & Trade-offs (+44 more)
+Cohesion: 0.06
+Nodes (66): 1. Executive Summary & Objectives, 3.1. End-to-End System Diagram (Two-Tier AI + Two-Phase Commit), 3.2. Phần 1 — Thiết kế Tầng Clef Decision Layer (`src/modules/clef-decision.ts`), 3.3. Phần 2 — Kiến trúc Guardrails 5 Tầng cho Chức năng Hết món (1 món & Hàng loạt), 3.4. Giao diện Thẻ Xác nhận trên POS (`PosAnalyticsChatDrawer.tsx`), 3. Proposed Architecture, 4. Migration & Rollout Strategy, 5. Alternatives Considered & Trade-offs (+58 more)
 
-### Community 86 - "switchTab"
-Cohesion: 0.22
-Nodes (13): Cấp 2: Kiểm thử Mục tiêu theo Module (Targeted Tests - 0.5s đến 3s), applyTenantBranding(), canOpenMenuScheduleWorkspace(), getInitialTab(), initTenantBranding(), isNativeAppPlatform(), renderAll(), shouldHideWebPrinter() (+5 more)
+### Community 86 - "takeaway-add-ons.ts"
+Cohesion: 0.09
+Nodes (47): CustomerOrderRow, getOwnedOrder(), handleCustomerOrders(), ItemSummary, listOrders(), orderDetail(), privateJson(), projectOrder() (+39 more)
 
 ### Community 87 - "PosShell.tsx"
 Cohesion: 0.14
 Nodes (16): alertHost, Bell(), entries, MenuIcon(), NewOrderAlert(), { posShellBranding }, regions, show() (+8 more)
 
-### Community 88 - "handleAnalyticsChat"
-Cohesion: 0.24
-Nodes (13): buildSystemPrompt(), checkAndConsumeGuards(), detectReplyLocale(), getTodayTwDateStr(), handleAnalyticsChat(), handleAnalyticsChatQuota(), readCurrentQuotaSnapshot(), readUsageTokensFromDb() (+5 more)
+### Community 88 - "readCurrentQuotaSnapshot"
+Cohesion: 0.60
+Nodes (5): checkAndConsumeGuards(), readCurrentQuotaSnapshot(), readUsageTokensFromDb(), recordAiUsageDaily(), toSafeNonNegInt()
 
 ### Community 89 - "pr_agent_job"
 Cohesion: 0.08
@@ -775,9 +776,9 @@ Nodes (25): GEMINI_API_KEY, GEMINI_KEY, GITHUB_TOKEN, GOOGLE_API_KEY, PR_AGENT.M
 Cohesion: 0.10
 Nodes (20): assert, bscCustomGroups, clientMenuJs, fs, I18N, i18nContent, i18nSandbox, mockSandbox (+12 more)
 
-### Community 91 - "test_flavor_labels.cjs"
-Cohesion: 0.17
-Nodes (11): assert, expected, extraIngredientLabel, fs, i18nCode, liveCode, path, res1 (+3 more)
+### Community 91 - "resolveTenantContext"
+Cohesion: 0.16
+Nodes (24): getStoredPassword(), applyLineProjection(), decode(), decryptRuntimeSecret(), handleLineWebhookProbe(), LineProjection, lineRuntimeEnabled(), LineRuntimeError (+16 more)
 
 ### Community 92 - "payment-workspace-bridge.tsx"
 Cohesion: 0.14
@@ -788,15 +789,15 @@ Cohesion: 0.21
 Nodes (18): DeviceSettings(), DineInSettings(), HoursSettings(), LanguageSettings(), PaymentSettings(), PickupSettings(), PosSettingsPanels(), labelModes (+10 more)
 
 ### Community 94 - "pricing-core/src/lib.rs"
-Cohesion: 0.16
+Cohesion: 0.17
 Nodes (6): effective_groups(), group_options(), project_option_rule(), validate_option_graph(), test_pricing_and_discount(), main()
 
 ### Community 95 - "round_builder.rs"
-Cohesion: 0.19
+Cohesion: 0.17
 Nodes (12): build_detail_round(), BuildRoundInput, detail_group_to_selected_input(), normalize_group_identity(), NormalizedChoiceIdentity, NormalizedGroupIdentity, RoundBundleSelectionsInput, RoundItemInput (+4 more)
 
 ### Community 96 - "validator.rs"
-Cohesion: 0.24
+Cohesion: 0.22
 Nodes (10): BundleSelectionsInput, is_valid_qty(), RawPortionInput, SelectionItemInput, sub_value_key(), validate_option_selection(), validate_unified_order_items(), ValidatedOptionResult (+2 more)
 
 ### Community 97 - "0075_line_pay_v4.sql"
@@ -820,16 +821,16 @@ Cohesion: 0.08
 Nodes (22): assert, changes, coreContent, cssContent, flavors, fs, html1, html2 (+14 more)
 
 ### Community 102 - "test-frontend-scope.cjs"
-Cohesion: 0.18
-Nodes (14): bindingIdentifiers(), { createHash }, declarationFingerprint(), extractClassicScripts(), findScopeCollisions(), findTopLevelDeclarations(), isKnownCollision(), { parse } (+6 more)
+Cohesion: 0.11
+Nodes (22): COLORS, { execSync }, fs, HTML_FILES, jsDir, path, ROOT_DIR, vm (+14 more)
 
 ### Community 103 - "ScheduleWorkspace.tsx"
 Cohesion: 0.19
 Nodes (22): categoryOn(), CategorySchedule, CategorySnapshot, createAssignments(), setCategoryColumn(), setItemSelection(), setSelection(), equal() (+14 more)
 
-### Community 104 - "test_customer_my_orders_browser.cjs"
-Cohesion: 0.18
-Nodes (10): assert, fs, historicalLine, menu, order, path, playwright, root (+2 more)
+### Community 104 - "test_menu_schedule.cjs"
+Cohesion: 0.11
+Nodes (24): CategoryRow, identifier(), ItemRow, LinkRow, linksFor(), Mode, parsePatches(), parseSchedule() (+16 more)
 
 ### Community 105 - "test_order_detail_groups_browser.cjs"
 Cohesion: 0.22
@@ -839,9 +840,9 @@ Nodes (10): assert, distRoot, ensureDistBuilt(), { execFileSync }, fixture(), fs
 Cohesion: 0.09
 Nodes (46): CUISINE_FILTERS, formatDistanceLabel(), formatMarketplaceText(), MARKETPLACE_DICTIONARY, MarketplaceTranslation, REGION_FILTERS, resolveCuisineLabel(), FetchStatus (+38 more)
 
-### Community 107 - "check-frontend.js"
-Cohesion: 0.20
-Nodes (8): COLORS, { execSync }, fs, HTML_FILES, jsDir, path, ROOT_DIR, vm
+### Community 107 - "switchTab"
+Cohesion: 0.15
+Nodes (16): 1. Kiến Trúc Tải File & Phạm Vi Biến (Global Scope Architecture), 3. Bảng Tra Cứu Nhanh Khi Debug (Quick Symptom-to-File Lookup), Bản Đồ Chỉ Mục Codebase (Codebase Architecture & Symbol Map), Cấp 2: Kiểm thử Mục tiêu theo Module (Targeted Tests - 0.5s đến 3s), applyTenantBranding(), canOpenMenuScheduleWorkspace(), getInitialTab(), initMobileBrandInfo() (+8 more)
 
 ### Community 108 - "pricing-wasm.ts"
 Cohesion: 0.09
@@ -864,20 +865,20 @@ Cohesion: 0.10
 Nodes (20): application, changedFromHead, fileCount, sha256, branch, commit, dependencies, lockfiles (+12 more)
 
 ### Community 113 - "0067_tenant_lifecycle.sql"
-Cohesion: 0.09
-Nodes (30): idx_pending_actions_tenant_user, daily_order_counters, idx_orders_active_staff_table, idx_restaurant_tables_tenant_active, idx_restaurant_tables_tenant_label, idx_staff_order_requests_order, idx_staff_sessions_tenant, restaurant_tables (+22 more)
+Cohesion: 0.08
+Nodes (33): tenants, idx_pending_actions_tenant_user, pending_actions, idx_pending_actions_tenant_user, daily_order_counters, idx_customization_option_rules_lookup, idx_menu_bundle_rules_lookup, menu_bundle_rules (+25 more)
 
-### Community 114 - "verify_menu_and_settings.js"
-Cohesion: 0.20
-Nodes (9): assert, coreJs, css, fs, html, selfClosing, settingsJs, stack (+1 more)
+### Community 114 - "menu_items"
+Cohesion: 0.15
+Nodes (16): idx_menu_categories_tenant, idx_menu_items_out_of_stock, idx_menu_items_tenant, menu_categories, menu_items, unified_legacy_item_revision, unified_menu_categories_delete, unified_menu_categories_insert (+8 more)
 
 ### Community 115 - "PaymentResultApp.tsx"
 Cohesion: 0.15
 Nodes (20): bootstrapPaymentResult(), PaymentHostWindow, buildPaymentMenuUrl(), createPaymentSessionClient(), CreatePaymentSessionOptions, formatPaymentCancelMessage(), PaymentApiError, PaymentSessionClient (+12 more)
 
-### Community 116 - "option-groups.ts"
-Cohesion: 0.07
-Nodes (54): DEFAULT_MENU, generateUniqueModifierId(), getMenu(), hasTableColumn(), serializeI18nJson(), syncMenuToD1(), updateMenu(), validateMenuUpdate() (+46 more)
+### Community 116 - "bootstrap.ts"
+Cohesion: 0.06
+Nodes (65): 2. Backend Cloudflare Worker (`benmi-worker-official/src/`), appendModifierGroupOptionRow(), BENMI_TRANSLATIONS, BOOTSTRAP_VERSION, BootstrapBundleGroup, BootstrapBundleRule, BootstrapResponse, EntityI18nEntry (+57 more)
 
 ### Community 117 - "pages-redeploy-20261107-hwhZJJ/release-baseline-summary.json"
 Cohesion: 0.10
@@ -893,19 +894,19 @@ Nodes (4): calculate_category_bundle(), category_bundle_discount(), CategoryBund
 
 ### Community 120 - "react"
 Cohesion: 0.06
-Nodes (25): mountEl, FormView, ItemDetailForm(), quickTags, render(), setQuickTag(), show(), getFocusableElements() (+17 more)
+Nodes (22): mountEl, FormView, ItemDetailForm(), quickTags, render(), setQuickTag(), show(), rootEl (+14 more)
 
 ### Community 121 - "PDP: Frontend Modernization — Migrate"
 Cohesion: 0.12
 Nodes (16): 1. Tóm tắt và mục tiêu, 2. Hiện trạng và bằng chứng, 3. Kiến trúc đề xuất, 4. Chuyển đổi và rollback, 5. Lựa chọn và đánh đổi, 6. Các yêu cầu xuyên suốt, 7. Kế hoạch thực hiện, 8. Kế hoạch xác minh (+8 more)
 
-### Community 122 - "ref_node_fs"
-Cohesion: 0.02
-Nodes (69): fs, createClientEnvironment(), __dirname, ROOT_DIR, assert, fs, path, { test } (+61 more)
+### Community 122 - "ref_node_vm"
+Cohesion: 0.03
+Nodes (47): createClientEnvironment(), __dirname, ROOT_DIR, assert, fs, path, { test }, vm (+39 more)
 
-### Community 123 - "ai-orbit.ts"
-Cohesion: 0.28
-Nodes (8): clamp(), createParticles(), initAiOrbit(), ORBIT_STAGES, OrbitParticle, OrbitRipple, PointerState, ProjectedPoint
+### Community 123 - "0057_create_staff_ordering_and_tables.sql"
+Cohesion: 0.17
+Nodes (14): idx_orders_active_staff_table, idx_restaurant_tables_tenant_active, idx_restaurant_tables_tenant_label, idx_staff_order_requests_order, idx_staff_sessions_tenant, restaurant_tables, staff_order_requests, staff_sessions (+6 more)
 
 ### Community 124 - "PDP: Mở rộng Benmi cho chuỗi suất ăn ký túc xá và bếp trung tâm [New]"
 Cohesion: 0.09
@@ -915,9 +916,9 @@ Nodes (22): 10. Bằng chứng mã nguồn, 1. Kết luận và mục tiêu, 2. 
 Cohesion: 0.19
 Nodes (19): Mapping field cần hiện thực, 2. So sánh schema hiện tại và schema đích, Phần schema cần bổ sung tối thiểu, bundlePortions(), choice(), choiceText(), extra(), flex() (+11 more)
 
-### Community 126 - "ensureLiffReady"
-Cohesion: 0.48
-Nodes (7): customAlert(), ensureLiffReady(), getCleanLiffRedirectUri(), getLiffLoginRedirectUri(), getTenantIdFromUrl(), isCurrentLiffEndpoint(), triggerDesktopLineLogin()
+### Community 126 - "test_pos_web_login_browser.cjs"
+Cohesion: 0.14
+Nodes (13): assert, { chromium, webkit }, createApiRouterMock(), distRoot, ensureDistBuilt(), { execFileSync }, fs, http (+5 more)
 
 ### Community 127 - "pos-branding-production-20261105/release-baseline-summary.json"
 Cohesion: 0.10
@@ -947,9 +948,9 @@ Nodes (20): application, changedFromHead, fileCount, sha256, branch, commit, dep
 Cohesion: 0.10
 Nodes (20): 1. Cài Đặt Ứng Dụng Benmi POS Lên Tablet Android, 2. Chuẩn Bị & Xác Định Địa Chỉ IP Của Máy In Nhiệt, 3. Cấu Hình Máy In Trên Ứng Dụng POS, 4. Kiểm Thử (Test Print) & Vận Hành, 5. Phân Biệt Nội Dung 2 Trạm In, 6. Xử Lý Sự Cố Thường Gặp (Troubleshooting), A. Cấu hình Máy In Quầy Thu Ngân (Cashier Printer):, B. Cấu hình Máy In Bếp / Pha Chế (Kitchen Printer): (+12 more)
 
-### Community 134 - "test_pos_menu_mobile.cjs"
-Cohesion: 0.28
-Nodes (8): assert, { execFileSync }, fs, path, read(), root, run(), sampleMenu
+### Community 134 - "test_pos_history_slice_baseline.cjs"
+Cohesion: 0.15
+Nodes (12): assert, { chromium, webkit }, distRoot, ensureDistBuilt(), { execFileSync }, fs, http, MIME_TYPES (+4 more)
 
 ### Community 135 - "Kiểm tra phạm vi commit 65a94af0"
 Cohesion: 0.33
@@ -963,17 +964,17 @@ Nodes (16): assert, clientCartCode, clientCheckoutCode, clientCoreCode, clientCu
 Cohesion: 0.11
 Nodes (17): app, security, windows, withGlobalTauri, build, frontendDist, bundle, active (+9 more)
 
-### Community 138 - "ref_node_assert"
+### Community 138 - "option-groups.cjs"
 Cohesion: 0.03
-Nodes (74): STAFF_CAPABILITIES, assert, fs, assert, fixture(), fs, { JSDOM }, pagesClient() (+66 more)
+Nodes (63): assert, fs, assert, fixture(), fs, { JSDOM }, pagesClient(), { test } (+55 more)
 
 ### Community 139 - "QrChannelsPanel.tsx"
-Cohesion: 0.15
-Nodes (12): QrChannelDiningPolicy, EditSvg(), emptyDraft(), ORDER_TYPE_OPTIONS, PrinterSvg(), QrChannelDraft, QrChannelsPanel(), openNewForm() (+4 more)
+Cohesion: 0.14
+Nodes (13): QrChannelDiningPolicy, EditSvg(), emptyDraft(), ORDER_TYPE_OPTIONS, PrinterSvg(), QrChannelDraft, QrChannelsPanel(), openNewForm() (+5 more)
 
-### Community 140 - "ref_shared_i18n"
+### Community 140 - "ref_shared_contracts"
 Cohesion: 0.11
-Nodes (23): buildFetchDeps(), flushBridgeUpdate(), getPosWindow(), mountPosAiSettingsBridge(), PosAiSettingsBridgeWindow, PosAiSettingsWorkspace(), readLocale(), readTenantId() (+15 more)
+Nodes (24): buildFetchDeps(), flushBridgeUpdate(), getPosWindow(), mountPosAiSettingsBridge(), PosAiSettingsBridgeWindow, PosAiSettingsWorkspace(), readLocale(), readTenantId() (+16 more)
 
 ### Community 141 - "test-line-order-receipts.cjs"
 Cohesion: 0.16
@@ -984,8 +985,8 @@ Cohesion: 0.23
 Nodes (16): DetailChoice, DetailGroup, DetailPortion, OrderDetailSnapshot, calculateDetailChoiceExtra(), extractOrderDetailGlobalChoices(), extractOrderDetailLines(), extractOrderDetailNotes() (+8 more)
 
 ### Community 143 - "org.junit.Test"
-Cohesion: 0.15
-Nodes (6): ExampleInstrumentedTest, Action, BoundedPrinterIo, BoundedPrinterIoTest, ExampleUnitTest, Android bridge
+Cohesion: 0.16
+Nodes (5): ExampleInstrumentedTest, Action, BoundedPrinterIo, BoundedPrinterIoTest, ExampleUnitTest
 
 ### Community 144 - "settings-bridge.tsx"
 Cohesion: 0.14
@@ -1015,25 +1016,25 @@ Nodes (15): 1. Executive Summary & Objectives, 2. Context & Current Architecture
 Cohesion: 0.15
 Nodes (12): assert, builderCode, cartCode, ctx, customizationsCode, domMock, fs, itemMods (+4 more)
 
-### Community 152 - "test_staff_capability_schema.cjs"
-Cohesion: 0.18
-Nodes (8): assert, fs, migration, path, rows(), snapshot(), tables, { test }
+### Community 152 - "test_pos_web_login_api.cjs"
+Cohesion: 0.08
+Nodes (17): assert, fs, getCachedSchemaSqls(), setupWorkerFixture(), { test, suite }, assert, fs, migration (+9 more)
 
 ### Community 153 - "test_store_pin_browser.cjs"
 Cohesion: 0.16
 Nodes (11): assert, { chromium, webkit }, distRoot, ensureDistBuilt(), { execFileSync }, fs, path, read() (+3 more)
 
 ### Community 154 - "pricing-wasm/src/lib.rs"
-Cohesion: 0.15
+Cohesion: 0.14
 Nodes (8): BundleItemInput, BundleResultOutput, BundleRuleInput, calculate_category_bundle(), calculate_round_total(), OptionSelectionOutput, validate_option_selection(), validate_unified_cart()
 
 ### Community 155 - "resetStorePinChangeForm"
 Cohesion: 0.36
 Nodes (8): beginStorePinChangeForPayments(), cancelStorePinChangeReturn(), clearStorePinChangeForm(), renderStorePinChangeState(), resetStorePinChangeForm(), setStorePinFeedback(), submitStorePinChange(), toggleStorePinVisibility()
 
-### Community 156 - "isStoreOpen"
-Cohesion: 0.67
-Nodes (4): hasConfiguredOperatingHours(), isManualStoreOpen(), isStoreOpen(), resolveStoreStatus()
+### Community 156 - "checkStoreStatus"
+Cohesion: 0.27
+Nodes (10): 3.2. Thiết Kế Chi Tiết Track 1: Đa Ngôn Ngữ Tĩnh trên LIFF (Static UI I18N), A. Module Từ Điển `js/client-i18n.js`, B. Bộ Chuyển Đổi Ngôn Ngữ (Minimalist Language Switcher), applyPickupConfig(), checkStoreStatus(), hasConfiguredOperatingHours(), isManualStoreOpen(), isStoreOpen() (+2 more)
 
 ### Community 157 - "_settingsApiFetch"
 Cohesion: 0.13
@@ -1045,30 +1046,42 @@ Nodes (8): 1.1. Bảng Nhóm Tuỳ chọn (`modifier_groups`), 1.2. Bảng Lựa
 
 ### Community 159 - "clearTimeout"
 Cohesion: 0.14
-Nodes (11): client(), createCheckoutEnvironment(), sandbox, setup(), doc, setup(), createCustomerEnvironment(), doc (+3 more)
+Nodes (13): client(), createCheckoutEnvironment(), sandbox, setupFrontendSandbox(), setup(), doc, setup(), createCustomerEnvironment() (+5 more)
 
-### Community 160 - "operating-shifts.ts"
-Cohesion: 0.07
-Nodes (53): CategoryRow, identifier(), ItemRow, LinkRow, linksFor(), Mode, parsePatches(), parseSchedule() (+45 more)
+### Community 160 - "menu.ts"
+Cohesion: 0.13
+Nodes (38): DEFAULT_MENU, generateUniqueModifierId(), hasTableColumn(), serializeI18nJson(), menuShifts(), qrChannels(), syncMenuToD1(), validateMenuUpdate() (+30 more)
+
+### Community 161 - "test_pos_reports_slice_browser.cjs"
+Cohesion: 0.15
+Nodes (12): assert, buildDist(), { chromium }, distRoot, { execFileSync }, fs, http, MIME_TYPES (+4 more)
 
 ### Community 162 - "client-core.js"
-Cohesion: 0.12
-Nodes (24): buildModifierPriceMap(), calculatePortionExtra(), checkDesktopAuthGuard(), closeStoreNoticeModal(), getClientUrlParams(), getEffectiveItemModifierGroups(), getModifierPrice(), getStoreNoticeAckKey() (+16 more)
+Cohesion: 0.11
+Nodes (31): applyTenantTheme(), buildClientStoreConfig(), buildModifierPriceMap(), calculatePortionExtra(), checkDesktopAuthGuard(), customAlert(), ensureLiffReady(), fetchWaitingCounter() (+23 more)
 
 ### Community 163 - "Điều tra nút điều chỉnh xuất hiện trên production"
 Cohesion: 0.25
 Nodes (7): Bằng chứng kèm theo, Bổ sung: mốc phát hành bộ nút hiện tại lên production, Giới hạn, Kết luận, Lịch sử deployment, Phân biệt source cũ và bản sửa, Điều tra nút điều chỉnh xuất hiện trên production
 
+### Community 164 - "test_staff_pickup_and_webview_compat.cjs"
+Cohesion: 0.17
+Nodes (10): acorn, assert, assertEs2019CompatibleSyntax(), { chromium }, fs, path, root, { test } (+2 more)
+
+### Community 165 - "reports-model.ts"
+Cohesion: 0.26
+Nodes (10): ItemAnalyticsRowDto, ItemAnalyticsSummaryDto, ReportRange, buildReportRows(), extractTopOptions(), formatReportDateRange(), NormalizedReportRow, normalizeReportRange() (+2 more)
+
 ### Community 166 - "payment-session.js"
-Cohesion: 0.19
-Nodes (20): api(), clearPurchasedDraft(), completeDetail(), createTimeoutSignal(), detach(), draft(), matches(), openProvider() (+12 more)
+Cohesion: 0.09
+Nodes (32): api(), clearPurchasedDraft(), completeDetail(), createTimeoutSignal(), detach(), draft(), matches(), openProvider() (+24 more)
 
 ### Community 167 - "verify_history_and_menu_ui.js"
 Cohesion: 0.09
 Nodes (22): assert, badgeTsx, cardTsx, forbiddenEmojis, fs, historyModel, i18nContext, i18nJs (+14 more)
 
 ### Community 168 - "pricing-worker/src/lib.rs"
-Cohesion: 0.29
+Cohesion: 0.33
 Nodes (3): BuildRoundReq, ValidateGraphReq, ValidateUnifiedReq
 
 ### Community 169 - "menu-schedule.js"
@@ -1099,13 +1112,29 @@ Nodes (19): BootConfig, get_boot_config(), get_paired_bluetooth_devices(), map_e
 Cohesion: 0.12
 Nodes (15): 1. Tính Năng Nổi Bật, 2. Kiến Trúc Universal Multi-Tenant POS Platform, 3. Cấu Trúc Thư Mục Dự Án, 4. Hướng Dẫn Cài Đặt & Phát Triển (Development Setup), 5. Hướng Dẫn Kích Hoạt & Cấu Hình Máy In Trong Ứng Dụng, A. Kích Hoạt Điểm Bán Lần Đầu (Store Activation), A. Yêu Cầu Môi Trường (Prerequisites), B. Cài Đặt Thư Viện (+7 more)
 
+### Community 184 - "browser.mjs"
+Cohesion: 0.48
+Nodes (10): action(), browserSession(), drawer(), editGroup(), field(), newGroup(), newProduct(), playwright (+2 more)
+
+### Community 185 - "test_linepay_browser.cjs"
+Cohesion: 0.20
+Nodes (8): assert, {chromium,webkit}, distRoot, fs, manifest, orderCodeScript, path, {test}
+
+### Community 186 - "vite.config.mts"
+Cohesion: 0.25
+Nodes (4): LEGACY_ASSET_DIRS, LEGACY_ROOT_FILES, LEGACY_WEBVIEW_CSS_TARGETS, rootDir
+
 ### Community 188 - "dependencies"
 Cohesion: 0.11
 Nodes (11): dependencies, qrcode-generator@^2.0.4, @radix-ui/react-dialog@^1.3.1, @radix-ui/react-radio-group@^1.5.1, @radix-ui/react-switch@^1.4.1, react@^19.3.1, react-dom@^19.3.1, qrcode-generator (+3 more)
 
-### Community 191 - "test_pos_polling_timeout.cjs"
-Cohesion: 0.22
-Nodes (5): assert, context, fs, test, vm
+### Community 190 - "formatMenuForPrompt"
+Cohesion: 0.33
+Nodes (7): formatMenuForPrompt(), 1. Executive Summary & Objectives, 4. Migration & Rollout Strategy, Goals (In-Scope), Non-Goals (Out-of-Scope), Problem Statement, Rollback Plan
+
+### Community 191 - "6. Kế hoạch chuyển đổi hoàn toàn"
+Cohesion: 0.29
+Nodes (7): 6. Kế hoạch chuyển đổi hoàn toàn, Giai đoạn 0 — Đóng băng hợp đồng và baseline, Giai đoạn 1 — Hoàn thiện canonical schema và API, Giai đoạn 2 — Backfill có kiểm soát, chưa đổi nguồn đọc, Giai đoạn 3 — Đối chiếu và chạy shadow, Giai đoạn 4 — Cutover đọc/ghi theo tenant, Giai đoạn 5 — Retire legacy sources
 
 ### Community 192 - "printer-core/src/lib.rs"
 Cohesion: 0.07
@@ -1116,12 +1145,20 @@ Cohesion: 0.29
 Nodes (12): apiFetch(), createShiftEditor(), applySnapshot(), changed(), close(), discard(), load(), open() (+4 more)
 
 ### Community 195 - "ai-assistant.ts"
-Cohesion: 0.20
-Nodes (9): orbitHero, stockCancel, stockConfirm, stockForm, stockReset, stockResult, tabList, initRotatingPhrases() (+1 more)
+Cohesion: 0.12
+Nodes (17): orbitHero, stockCancel, stockConfirm, stockForm, stockReset, stockResult, tabList, clamp() (+9 more)
+
+### Community 196 - "badge.tsx"
+Cohesion: 0.29
+Nodes (5): BADGE_SHAPES, BADGE_VARIANTS, BadgeProps, BadgeShape, BadgeVariant
 
 ### Community 197 - "PrinterError"
 Cohesion: 0.09
 Nodes (28): CUPS_PREFIX, get_paired_bluetooth_devices(), is_printable_cu_device(), list_cups_printers(), list_serial_devices(), parse_cups_queue_name(), parse_lpstat_queues(), parses_lpstat_output_lines() (+20 more)
+
+### Community 198 - "maybeShowStoreNotice"
+Cohesion: 0.47
+Nodes (6): closeStoreNoticeModal(), getStoreNoticeAckKey(), getStoreNoticeTenantKey(), getStoreNoticeVersion(), maybeShowStoreNotice(), openStoreNoticeModal()
 
 ### Community 199 - "LegacyOrderItems.tsx"
 Cohesion: 0.13
@@ -1131,13 +1168,17 @@ Nodes (17): Bundle, BundleGroup, BundleGroups(), BundleItem, BundlePortion, Flav
 Cohesion: 0.10
 Nodes (15): { DatabaseSync }, fixture(), fs, path, vm, webhookModule(), assert, assert (+7 more)
 
-### Community 201 - "Đánh giá kỹ thuật và kế hoạch phát triển (Bản dành cho CTO)"
-Cohesion: 0.12
-Nodes (15): 1. Đối chiếu thực trạng codebase Benmi với yêu cầu khách hàng, 3. Kiến trúc dữ liệu đề xuất (Vừa vặn cho 1 Dev triển khai trên D1), 4. Kế hoạch phát triển và Ước lượng thời gian (Cơ sở: 1 Developer), 5. Ba lưu ý sống còn dành cho CTO khi làm việc với Sale, Bóc tách chi tiết từng hạng mục công việc:, Giai đoạn 1: Xây dựng Hệ thống Lõi, Bếp Trung Tâm, Ví Liên Thông & Pilot 1-2 Điểm, Giai đoạn 2: Hệ thống Marketing (Voucher, MGM, Điểm, Vòng quay) & Nhân rộng 20 Điểm, Giả định tính toán: (+7 more)
+### Community 201 - "line-order-layout.cjs"
+Cohesion: 0.67
+Nodes (5): choice(), group(), line(), portions(), snapshot()
 
 ### Community 202 - "OrderDetail.tsx"
 Cohesion: 0.11
 Nodes (14): ActionVariant, CheckIcon(), DetailActions(), host, OrderDetail(), orderSubtotal(), PrintIcon(), PrintItem (+6 more)
+
+### Community 203 - "Context đầy đủ cho session tiếp theo"
+Cohesion: 0.40
+Nodes (5): Context đầy đủ cho session tiếp theo, Môi trường tham khảo từ cấu hình repository, Quyền hạn/phạm vi thay đổi file, Sản phẩm và nguyên nhân công việc, Trạng thái tài liệu và bằng chứng
 
 ### Community 204 - "test_stock_drawer_browser.cjs"
 Cohesion: 0.12
@@ -1145,19 +1186,23 @@ Nodes (14): assert, { chromium }, fs, path, root, assert, { chromium, webkit }, 
 
 ### Community 206 - "PDP: Chuyển trang đặt món thực khách sang domain Blabfood [Migrate]"
 Cohesion: 0.12
-Nodes (16): 1. Tóm tắt và mục tiêu, 2. Hiện trạng đã kiểm tra, 3.1. Domain và môi trường, 3.3. URL builder và đăng nhập, 3.4. Backend, D1 và KV, 3. Kiến trúc đề xuất, 4.1. Trình tự rollout, 4.2. Chính sách domain cũ (+8 more)
+Nodes (15): 1. Tóm tắt và mục tiêu, 3.1. Domain và môi trường, 3.3. URL builder và đăng nhập, 3.4. Backend, D1 và KV, 3. Kiến trúc đề xuất, 4.1. Trình tự rollout, 4.2. Chính sách domain cũ, 4.3. Storage và giỏ hàng (+7 more)
 
 ### Community 207 - "Kế hoạch copy dữ liệu menu cũ sang schema mới"
-Cohesion: 0.11
-Nodes (17): Bộ kiểm tra bắt buộc của công cụ copy, Chính sách đối với canonical đã tồn tại, Context đầy đủ cho session tiếp theo, Các cột bổ sung dự kiến, Danh sách file cần đọc trước khi viết script, Dữ liệu được copy, Kế hoạch copy dữ liệu menu cũ sang schema mới, Lưu ý đã xác nhận từ code (+9 more)
+Cohesion: 0.15
+Nodes (12): Bộ kiểm tra bắt buộc của công cụ copy, Chính sách đối với canonical đã tồn tại, Các cột bổ sung dự kiến, Danh sách file cần đọc trước khi viết script, Dữ liệu được copy, Kế hoạch copy dữ liệu menu cũ sang schema mới, Lưu ý đã xác nhận từ code, Nghiệm thu phạm vi này (+4 more)
 
 ### Community 208 - "ref_node_child_process"
-Cohesion: 0.03
-Nodes (49): { execFileSync }, path, root, distDir, MIME_TYPES, root, assert, migration (+41 more)
+Cohesion: 0.05
+Nodes (34): CF_BIN, { execFileSync }, executeD1(), executeD1File(), executeD1Query(), fs, os, parseQueryResults() (+26 more)
 
 ### Community 209 - "2. Kiến Trúc End-to-End"
 Cohesion: 0.22
 Nodes (8): 1. Các Quyết Định Đã Chốt Qua `/grill-me`, 2. Kiến Trúc End-to-End, 3. Kế Hoạch Kiểm Thử, A. Backend (`benmi-worker-official`), B. Frontend POS (`frontend/apps/pos/PosAnalyticsChatDrawer.tsx` & `pos-analytics-chat.css`), C. Android POS Capacitor (`apps/android-pos`), PDP: Hỗ Trợ Voice Input (Speech-to-Text) Cho POS AI Assistant, input()
+
+### Community 210 - "store-notice-format.js"
+Cohesion: 0.83
+Nodes (3): escapeHtml(), inline(), renderBody()
 
 ### Community 211 - "orders-live.js"
 Cohesion: 0.08
@@ -1168,8 +1213,8 @@ Cohesion: 0.12
 Nodes (13): assert, bundleModule, categories, fs, items, modifierOptions, Module, path (+5 more)
 
 ### Community 213 - "history-entry.tsx"
-Cohesion: 0.10
-Nodes (18): mountEl, mountHistory(), PosHistoryContext, PosHistoryHost, PosHistoryWorkspace(), createHistoryStore(), buildSnapshot(), emit() (+10 more)
+Cohesion: 0.08
+Nodes (19): mountEl, mountHistory(), PosHistoryContext, PosHistoryController, PosHistoryHost, PosHistoryWorkspace(), createHistoryStore(), buildSnapshot() (+11 more)
 
 ### Community 214 - "test_pos_tenant_branding.cjs"
 Cohesion: 0.15
@@ -1184,8 +1229,8 @@ Cohesion: 0.17
 Nodes (8): assert, ctx, FixedDate, fixedNow, fs, future, source, vm
 
 ### Community 220 - "test_zhadantongxue_no_bundle_duplication.cjs"
-Cohesion: 0.09
-Nodes (18): assert, fs, path, runTests(), assert, bundleInfo, coreJs, domSandbox (+10 more)
+Cohesion: 0.13
+Nodes (14): assert, bundleInfo, coreJs, domSandbox, fs, html, i18nJs, liveJs (+6 more)
 
 ### Community 221 - "test_order_identity.cjs"
 Cohesion: 0.11
@@ -1207,17 +1252,9 @@ Nodes (23): 1. Executive Summary & Objectives, 1. `TenantRepository` (`src/db/re
 Cohesion: 0.10
 Nodes (13): probe_remote_reachable(), tcp_print_and_test_connection_work_with_local_socket(), BluetoothQueueGuard, BluetoothQueueLock, BT_CHUNK_PACING_MS, BT_CHUNK_SIZE, BT_LOCK_WAIT_SECS, BT_SANITATION_SETTLE_MS (+5 more)
 
-### Community 230 - "cloudflare-d1.cjs"
-Cohesion: 0.15
-Nodes (15): CF_BIN, { execFileSync }, executeD1(), executeD1File(), executeD1Query(), fs, os, parseQueryResults() (+7 more)
-
 ### Community 231 - "pricing-core"
 Cohesion: 0.67
 Nodes (3): pricing-core, pricing-wasm, pricing-worker
-
-### Community 232 - "initApp"
-Cohesion: 0.22
-Nodes (13): Follow-up repair — 2026-10-30, B. Bộ Chuyển Đổi Ngôn Ngữ (Minimalist Language Switcher), applyPickupConfig(), applyTenantTheme(), buildClientStoreConfig(), checkStoreStatus(), fetchWaitingCounter(), initApp() (+5 more)
 
 ### Community 235 - "compilerOptions"
 Cohesion: 0.14
@@ -1229,15 +1266,15 @@ Nodes (5): 3. Phụ thuộc ngoài file `js/orders-history.js`, 4. Hợp đồng
 
 ### Community 239 - "client-checkout.js"
 Cohesion: 0.11
-Nodes (52): D. Chuẩn Kiến Trúc Tùy Chọn Món (Unified Option Groups vs Legacy Modifiers), Self-review — 2026-10-30, buildStructuredCartItems(), cancelAppendMode(), clearTableQrModeState(), closePickupTimeModal(), _CO_VI_FALLBACKS, _coCustomerLocale() (+44 more)
+Nodes (51): Self-review — 2026-10-30, buildStructuredCartItems(), cancelAppendMode(), clearTableQrModeState(), closePickupTimeModal(), _CO_VI_FALLBACKS, _coCustomerLocale(), _coEscapeHtml() (+43 more)
 
 ### Community 240 - "document"
 Cohesion: 0.22
 Nodes (3): customer(), context, document
 
 ### Community 241 - "ref_node_path"
-Cohesion: 0.03
-Nodes (60): vite@^8.3.8, @vitejs/plugin-react@^6.3.0, vite, @vitejs/plugin-react, DB_MAP, __dirname, __filename, REPO_ROOT (+52 more)
+Cohesion: 0.05
+Nodes (41): DB_MAP, __dirname, __filename, REPO_ROOT, sqlStatements, WORKER_DIR, assert, fs (+33 more)
 
 ### Community 242 - "order-legacy-adapter.ts"
 Cohesion: 0.22
@@ -1256,16 +1293,12 @@ Cohesion: 0.15
 Nodes (12): PAYMENT_WORKSPACE_STATUSES, PaymentAttentionCountDto, PaymentAttentionReason, PaymentConfigResponseDto, PaymentRefundInfoDto, PaymentRefundStatus, PaymentTransactionsResponseDto, PaymentWorkspaceFilters (+4 more)
 
 ### Community 246 - "contracts/marketplace.ts"
-Cohesion: 0.13
-Nodes (22): attachAndSortTenantsByDistance(), buildGoogleMapsDirectionsUrl(), buildMarketplaceOrderUrl(), buildWeeklyScheduleRows(), calculateDistanceKm(), Coordinates, CUSTOMER_ORIGINS, filterMarketplaceTenants() (+14 more)
-
-### Community 251 - "test_payment_result_browser.cjs"
-Cohesion: 0.15
-Nodes (12): assert, {chromium,webkit}, distRoot, draft, ensureDistBuilt(), fixture(), fs, paid (+4 more)
+Cohesion: 0.12
+Nodes (23): 2. Hiện trạng đã kiểm tra, attachAndSortTenantsByDistance(), buildGoogleMapsDirectionsUrl(), buildMarketplaceOrderUrl(), buildWeeklyScheduleRows(), calculateDistanceKm(), Coordinates, CUSTOMER_ORIGINS (+15 more)
 
 ### Community 253 - "src/index.ts"
-Cohesion: 0.06
-Nodes (96): fetch(), handleAnalyticsChatSuggestions(), isAnalyticsChatEnabled(), DEFAULT_PASSWORD, getStoredPassword(), handleAuth(), handleAuthChange(), handleCreateTempLink() (+88 more)
+Cohesion: 0.08
+Nodes (72): fetch(), handleAdminRoute(), verifyAdminAuth(), handleAnalyticsChatAction(), handleAnalyticsChatQuota(), handleAnalyticsChatSuggestions(), isAnalyticsChatEnabled(), DEFAULT_PASSWORD (+64 more)
 
 ### Community 254 - "pricing-engine/package.json"
 Cohesion: 0.25
@@ -1287,17 +1320,13 @@ Nodes (6): buildOptionCatalog(), buildRoundInput(), calculateCart(), calculatePo
 Cohesion: 0.31
 Nodes (18): calcAsapPickupTime(), findFirstAvailableDate(), generatePickupSlots(), getActiveStoreConfig(), getResolvedClientStoreStatus(), getStoreOperatingShifts(), hasPickupOperatingHours(), initPickupTimePicker() (+10 more)
 
-### Community 260 - "test_pos_display.cjs"
-Cohesion: 0.22
-Nodes (13): assert, assertNoOverflow(), assertTouchTargets(), { chromium, webkit }, fixture(), fs, path, root (+5 more)
-
 ### Community 261 - "PDP: Giờ mở cửa và quản lý ca bán món — Refactor"
 Cohesion: 0.17
 Nodes (11): 1. Mục tiêu, 3. Kiến trúc đề xuất, 4. Migration và rollout, 5. Phương án khác và đánh đổi, 6. Các yêu cầu xuyên suốt, 7. Kế hoạch thực hiện, 8. Kế hoạch kiểm chứng và điểm cần chốt, Kết quả Dev (+3 more)
 
 ### Community 262 - "POS Bluetooth print recovery"
-Cohesion: 0.40
-Nodes (4): Behavior, POS Bluetooth print recovery, Universal 1.1.2 APK, Verification
+Cohesion: 0.33
+Nodes (5): Android bridge, Behavior, POS Bluetooth print recovery, Universal 1.1.2 APK, Verification
 
 ### Community 263 - "OrderDetailItems.tsx"
 Cohesion: 0.15
@@ -1307,13 +1336,13 @@ Nodes (10): prepareLegacyOrderItems(), DeliveryDetails, DeliveryState, OrderDeli
 Cohesion: 0.21
 Nodes (10): 1. Bảng Quản Lý Đơn Hàng (`orders.html` / `orders.css` / Dashboard POS), 2. Trang Thực Đơn & Đặt Món Cho Khách (`index.html` / `index.css` / Menu LIFF), 3. Phong Cách Thiết Kế Tối Giản & Quy Chuẩn Icon (Minimalist Iconography), 4. Quy Chuẩn Bảo Toàn Giao Diện Khi Chuyển Đổi Sang React / TypeScript (Frontend Migration UI Parity), Triết Lý Thiết Kế Giao Diện (UI/UX Design Philosophy), applyLanguageToDOM(), I18N, selectLanguage() (+2 more)
 
-### Community 266 - "verify_dual_printer_cards_status.js"
-Cohesion: 0.15
-Nodes (10): context, fs, mockElements, mockPrinterService, ordersHtml, ordersI18nJs, ordersSettingsJs, path (+2 more)
+### Community 266 - "ref_vm"
+Cohesion: 0.07
+Nodes (22): context, fs, mockElements, mockPrinterService, ordersHtml, ordersI18nJs, ordersSettingsJs, path (+14 more)
 
 ### Community 267 - "order-formatters.ts"
 Cohesion: 0.13
-Nodes (26): extractOrderTableNumber(), formatOrderSubmissionTime(), isDeliveryOrder(), isOrderCancelled(), isOrderDineIn(), appendUniqueToken(), BundlePortionJson, cleanOptionToken() (+18 more)
+Nodes (24): extractOrderTableNumber(), isDeliveryOrder(), isOrderDineIn(), appendUniqueToken(), BundlePortionJson, cleanOptionToken(), formatOrderCode(), formatPosShortItems() (+16 more)
 
 ### Community 269 - "pricing_wasm.d.ts"
 Cohesion: 0.50
@@ -1324,16 +1353,16 @@ Cohesion: 0.21
 Nodes (11): assert, { chromium }, distRoot, ensureDistBuilt(), { execFileSync }, fs, path, readDist() (+3 more)
 
 ### Community 289 - "ref_fs"
-Cohesion: 0.04
-Nodes (37): assert, cssContent, fs, assert, coreJs, css, escPosJava, fs (+29 more)
+Cohesion: 0.03
+Nodes (49): assert, cssContent, fs, assert, coreJs, css, escPosJava, fs (+41 more)
 
 ### Community 291 - "ref_playwright"
 Cohesion: 0.03
-Nodes (60): { execFileSync }, fs, getPosDistDir(), path, assert, fs, menu, path (+52 more)
+Nodes (58): { execFileSync }, fs, getPosDistDir(), path, assert, fs, menu, path (+50 more)
 
-### Community 297 - "ref_benmi_worker_official_node_modules_typescript"
-Cohesion: 0.02
-Nodes (63): assert, client(), context, fs, messages, path, { test }, vm (+55 more)
+### Community 297 - "ref_node_sqlite"
+Cohesion: 0.04
+Nodes (35): assert, { DatabaseSync }, fs, { test }, assert, { DatabaseSync }, FIXTURE_CLUSTER1_NEW_SCHEMA, fs (+27 more)
 
 ### Community 299 - "PDP: LINE Pay Online API v4 — New"
 Cohesion: 0.14
@@ -1396,24 +1425,20 @@ Cohesion: 0.14
 Nodes (18): VOICE_MAX_AUDIO_BYTES, VOICE_TRANSCRIBE_MODEL, buildFallbackResult(), classifyPosAssistantIntent(), extractDecisionContainer(), parseChoiceEntry(), parseClefResponse(), parseNoulEntry() (+10 more)
 
 ### Community 316 - "D. Kế hoạch theo bước"
-Cohesion: 0.09
-Nodes (21): A. Chỉ dẫn cho model nhận việc, B1. Bốn phạm vi độc lập, B2. Quy tắc lựa chọn, B3. Giá, B. Hợp đồng nghiệp vụ phải giữ, D. Kế hoạch theo bước, E. Fixture và ma trận bắt buộc, F. Lệnh kiểm tra (+13 more)
+Cohesion: 0.05
+Nodes (37): OrderItemOption, 1. Đối chiếu thực trạng codebase Benmi với yêu cầu khách hàng, 3. Kiến trúc dữ liệu đề xuất (Vừa vặn cho 1 Dev triển khai trên D1), 4. Kế hoạch phát triển và Ước lượng thời gian (Cơ sở: 1 Developer), 5. Ba lưu ý sống còn dành cho CTO khi làm việc với Sale, Bóc tách chi tiết từng hạng mục công việc:, Giai đoạn 1: Xây dựng Hệ thống Lõi, Bếp Trung Tâm, Ví Liên Thông & Pilot 1-2 Điểm, Giai đoạn 2: Hệ thống Marketing (Voucher, MGM, Điểm, Vòng quay) & Nhân rộng 20 Điểm (+29 more)
 
 ### Community 317 - "RfcommSocket"
 Cohesion: 0.14
 Nodes (3): RfcommSocket, WinComPort, WsaSession
 
 ### Community 320 - "deploy-pages-production.mjs"
-Cohesion: 0.23
+Cohesion: 0.21
 Nodes (10): api(), blake3, { build }, contentTypes, getAuthToken(), json(), main(), require (+2 more)
 
 ### Community 321 - "test_customer_option_presentations.cjs"
 Cohesion: 0.17
 Nodes (5): assert, ctx, fs, test, vm
-
-### Community 322 - "test_pos_confirmed_print.cjs"
-Cohesion: 0.20
-Nodes (9): assert, core, fs, live, printer, refresh, { test }, update (+1 more)
 
 ### Community 323 - "test_pos_orientation.cjs"
 Cohesion: 0.20
@@ -1432,12 +1457,8 @@ Cohesion: 0.22
 Nodes (8): Cụm 1: Món cơ bản & Tùy chọn cấp Món / Danh mục (`scope = 'category' | 'item'`), Cụm 2: Combo / Bundle Đa Lựa Chọn & Phụ Thu (`menu_bundle_rules`), Danh sách Task và Trạng thái, Dọn dẹp Nhóm Phantom `sec-flavor` (2026-10-03), Màn Hình Cài Đặt Thực Đơn Toàn Màn Hình & Bước Tùy Chọn Combo (2026-10-03), Nhật ký Đồng Bộ Nguyên Trạng Toàn Diện Production sang Dev (`blab-db-dev`) — 2026-10-01, Tiến độ chuyển đổi từng Cụm Menu sang Schema Mới, Tiến độ thực hiện Kế hoạch Copy Dữ liệu Menu cũ sang Schema mới
 
 ### Community 327 - "runtime.mjs"
-Cohesion: 0.19
-Nodes (20): action(), browserSession(), drawer(), editGroup(), field(), newGroup(), newProduct(), playwright (+12 more)
-
-### Community 328 - "copy_tenant_prod_to_dev.mjs"
-Cohesion: 0.20
-Nodes (7): __dirname, __filename, sqlStatements, tableData, tables, tempSqlFile, WORKER_DIR
+Cohesion: 0.22
+Nodes (10): cachedMigrationTemplates, devWorker, getMigrationTemplate(), getWorkerBundleText(), quote(), require, root, startPages() (+2 more)
 
 ### Community 329 - "test_line_order_layout.cjs"
 Cohesion: 0.20
@@ -1456,8 +1477,8 @@ Cohesion: 0.22
 Nodes (9): Các task nhỏ, T01 — Chốt nguồn/đích và kiểm kê read-only, T02 — Tạo snapshot nhất quán và bản database riêng, T03 — Chốt mapping từng field và identity, T04 — Viết DDL bổ sung tối thiểu, T05 — Viết script preview copy, T06 — Copy vào database riêng, T07 — Đối chiếu dữ liệu sau copy (+1 more)
 
 ### Community 336 - "bundle-rules.ts"
-Cohesion: 0.29
-Nodes (10): BundleCheck, BundleGroup, BundleSource, loadBundleCatalog(), money(), normalizeBundleConfig(), positiveInt(), validateBundleOrderItems() (+2 more)
+Cohesion: 0.31
+Nodes (9): BundleCheck, BundleGroup, BundleSource, loadBundleCatalog(), money(), normalizeBundleConfig(), positiveInt(), validateBundleOrderItems() (+1 more)
 
 ### Community 339 - "Online browser release: order identity — 2026-09-14"
 Cohesion: 0.33
@@ -1496,8 +1517,8 @@ Cohesion: 0.30
 Nodes (10): alarmTimeoutIds, clearAlarmTimeouts(), playAlarmCycle(), playNewOrderSound(), playTone(), startContinuousAlarm(), startOrderShift(), stopContinuousAlarm() (+2 more)
 
 ### Community 354 - "package.json"
-Cohesion: 0.08
-Nodes (29): author, description, devDependencies, acorn@8.19.0, jsdom@^31.0.0, playwright@1.64.1, tailwindcss@^3.4.19, @testing-library/jest-dom@^7.0.1 (+21 more)
+Cohesion: 0.07
+Nodes (33): author, description, devDependencies, acorn@8.19.0, jsdom@^31.0.0, playwright@1.64.1, tailwindcss@^3.4.19, @testing-library/jest-dom@^7.0.1 (+25 more)
 
 ### Community 355 - "renderStoreStatusUI"
 Cohesion: 0.28
@@ -1508,12 +1529,12 @@ Cohesion: 0.20
 Nodes (10): jobs, publish-release, name, permissions, contents, if, name, needs (+2 more)
 
 ### Community 357 - "test_staff_table_sync_browser.cjs"
-Cohesion: 0.06
-Nodes (32): assert, CAPABILITIES, fixture(), call(), fs, getCachedSchemaSqls(), SEED_STATEMENTS, splitSqlStatements() (+24 more)
+Cohesion: 0.07
+Nodes (31): handleStaffRoute(), assert, CAPABILITIES, fixture(), call(), fs, getCachedSchemaSqls(), SEED_STATEMENTS (+23 more)
 
 ### Community 359 - "3. Proposed Architecture"
-Cohesion: 0.14
-Nodes (14): 3.2. Tenant và URL, 3.1. Nguyên Tắc Cốt Lõi: Tách Biệt Định Danh Gốc (Canonical Identity) & Nhãn Hiển Thị (Localized Label), 3.2. Thiết Kế Chi Tiết Track 1: Đa Ngôn Ngữ Tĩnh trên LIFF (Static UI I18N), 3.3. Thiết Kế Chi Tiết Track 2: Đa Ngôn Ngữ Thực Đơn (Dynamic Menu I18N), 3.4. Seeding Tự Động Bằng AI Cho Tenant Mới (`gemini_menu_extractor_prompt.md` & `tenant-menu-seeder`), 3.5. Thiết Lập Thủ Công & Dịch Tự Động Bằng AI Trên POS (`orders.html`), 3. Proposed Architecture, A. Giao diện Nhập Đa Ngôn Ngữ Gọn Nhẹ trên POS (`js/orders-option-groups.js` & `js/orders-menu.js`) (+6 more)
+Cohesion: 0.17
+Nodes (12): 3.2. Tenant và URL, 3.1. Nguyên Tắc Cốt Lõi: Tách Biệt Định Danh Gốc (Canonical Identity) & Nhãn Hiển Thị (Localized Label), 3.3. Thiết Kế Chi Tiết Track 2: Đa Ngôn Ngữ Thực Đơn (Dynamic Menu I18N), 3.4. Seeding Tự Động Bằng AI Cho Tenant Mới (`gemini_menu_extractor_prompt.md` & `tenant-menu-seeder`), 3.5. Thiết Lập Thủ Công & Dịch Tự Động Bằng AI Trên POS (`orders.html`), 3. Proposed Architecture, A. Giao diện Nhập Đa Ngôn Ngữ Gọn Nhẹ trên POS (`js/orders-option-groups.js` & `js/orders-menu.js`), A. Schema Cơ Sở Dữ Liệu (Cloudflare D1 Migration `0043_multilingual_menu_i18n.sql`) (+4 more)
 
 ### Community 360 - "Detailed Design"
 Cohesion: 0.22
@@ -1528,28 +1549,24 @@ Cohesion: 0.31
 Nodes (11): Ảnh hưởng đến phát hành, calculateCategoryBundleSubtotal(), calculateCurrentFoodSubtotal(), editCartPortion(), getActiveThresholdViolations(), parseCartKey(), removeCartPortion(), updateCustomizationThresholdUI() (+3 more)
 
 ### Community 365 - "B. Bảng Quản Lý Đơn Hàng POS (`orders.html` — Tablet / iPad First)"
-Cohesion: 0.18
-Nodes (8): 1. Kiến Trúc Tải File & Phạm Vi Biến (Global Scope Architecture), 3. Bảng Tra Cứu Nhanh Khi Debug (Quick Symptom-to-File Lookup), B. Bảng Quản Lý Đơn Hàng POS (`orders.html` — Tablet / iPad First), Bản Đồ Chỉ Mục Codebase (Codebase Architecture & Symbol Map), PosHistoryController, flavors(), globalChoices(), receiptLines()
+Cohesion: 0.27
+Nodes (8): B. Bảng Quản Lý Đơn Hàng POS (`orders.html` — Tablet / iPad First), flavors(), globalChoices(), receiptLines(), initTenantBranding(), renderAll(), updatePosCatalogPriceMap(), updatePosOptionIdMap()
 
 ### Community 366 - "test_store_notice.cjs"
-Cohesion: 0.19
-Nodes (12): escapeHtml(), inline(), renderBody(), assert, { chromium }, createWorkerFixture(), fs, path (+4 more)
+Cohesion: 0.24
+Nodes (9): assert, { chromium }, createWorkerFixture(), fs, path, read(), root, runCustomerSession() (+1 more)
 
 ### Community 367 - "payment.ts"
 Cohesion: 0.29
 Nodes (7): OrderStatus, PaymentLocale, PaymentMerchantDto, PaymentProviderTarget, PaymentResultDto, PaymentSessionRecord, PaymentStatus
 
 ### Community 374 - "vitest"
-Cohesion: 0.12
-Nodes (16): MOCK_TENANTS, App(), AppProps, formatCodeBadge(), getStatusBadge(), LiveHistoryResponse, DEFAULT_SANDBOX_ORDERS, SANDBOX_REFERENCE_NOW_MS (+8 more)
-
-### Community 376 - "test_payment_redirect.cjs"
-Cohesion: 0.22
-Nodes (7): assert, fs, path, production, source, {test}, vm
+Cohesion: 0.15
+Nodes (14): MOCK_TENANTS, App(), AppProps, formatCodeBadge(), getStatusBadge(), LiveHistoryResponse, DEFAULT_SANDBOX_ORDERS, SANDBOX_REFERENCE_NOW_MS (+6 more)
 
 ### Community 377 - "menu-drawer-dom.cjs"
-Cohesion: 0.04
-Nodes (51): data, id, iv, keyBytes, url, { JSDOM }, setup(), { webcrypto } (+43 more)
+Cohesion: 0.03
+Nodes (56): data, id, iv, keyBytes, url, { JSDOM }, setup(), { webcrypto } (+48 more)
 
 ### Community 378 - "app_env"
 Cohesion: 0.33
@@ -1571,25 +1588,25 @@ Nodes (4): name, runs-on, timeout-minutes, build-macos
 Cohesion: 0.67
 Nodes (3): on, push, tags
 
-### Community 384 - "getTenantSupportedLocales"
-Cohesion: 0.60
-Nodes (5): getTenantAiTargetLocales(), getTenantSupportedLocales(), isTenantMultilingualEnabled(), normalizeTenantSupportedLocales(), setTenantLocaleConfig()
-
 ### Community 388 - "Đơn hàng của tôi trên thực đơn khách"
 Cohesion: 0.40
 Nodes (4): Kế hoạch triển khai, Luồng dữ liệu, Mục tiêu, Đơn hàng của tôi trên thực đơn khách
 
-### Community 391 - "line-order-layout.cjs"
-Cohesion: 0.23
-Nodes (12): 3.1 Binding & biến môi trường (`cloudflare.config.ts`, cả dev / staging / production), Code rollback baseline, Customer order domain rollout, Deployment verification — 2026-10-06, Switching one tenant, Tenant rollback, choice(), group() (+4 more)
+### Community 391 - "Customer order domain rollout"
+Cohesion: 0.32
+Nodes (7): 3.1 Binding & biến môi trường (`cloudflare.config.ts`, cả dev / staging / production), Code rollback baseline, Customer order domain rollout, Deployment verification — 2026-10-06, Switching one tenant, Tenant rollback, legacy()
 
 ### Community 392 - "Deleted options still visible in LIFF — 2026-10-29"
-Cohesion: 0.33
-Nodes (5): Deleted options still visible in LIFF — 2026-10-29, Local repair, Pre-push validation — 2026-10-30 (JST), Production evidence (read-only investigation), Verification
+Cohesion: 0.22
+Nodes (8): Deleted options still visible in LIFF — 2026-10-29, Follow-up repair — 2026-10-30, Local repair, Pre-push validation — 2026-10-30 (JST), Production evidence (read-only investigation), Verification, reconcileCartOptions(), currentGroups()
 
 ### Community 397 - "Blab Explore store search rollout"
 Cohesion: 0.50
 Nodes (3): Blab Explore store search rollout, Cloudflare, Pilot release
+
+### Community 419 - "Pilot gọi thêm món mang đi"
+Cohesion: 0.50
+Nodes (3): Ghép POS và bật pilot, Pilot gọi thêm món mang đi, Tắt pilot hoặc thay thiết bị
 
 ### Community 470 - "test_customer_option_steps_browser.cjs"
 Cohesion: 0.20
@@ -1600,8 +1617,8 @@ Cohesion: 0.20
 Nodes (9): 1. Giới thiệu doanh nghiệp và mục tiêu hợp tác, 2. Mô hình kinh doanh và các giai đoạn mở rộng, 3. Chức năng quản trị cốt lõi — trụ sở quản lý 20 cửa hàng, 4. Chức năng phía khách hàng và tiếp thị hội viên — web trên điện thoại, không cần cài ứng dụng, 5. Thu tiền, nạp tiền và xác nhận nhận suất ăn tại điểm — điện thoại tài xế, 6. Bán trực tiếp cho khách vãng lai — POS lưu động trên xe, 7. Thiết bị và tem nhãn, 8. Những điểm nguyên văn cần xác nhận trước khi ký phạm vi (+1 more)
 
 ### Community 554 - "0065_unified_option_groups.sql"
-Cohesion: 0.07
-Nodes (47): idx_menu_categories_tenant, idx_menu_items_out_of_stock, idx_menu_items_tenant, menu_categories, menu_items, idx_item_mod_links, idx_mod_groups_tenant, idx_mod_options_group (+39 more)
+Cohesion: 0.08
+Nodes (38): idx_item_mod_links, idx_mod_groups_tenant, idx_mod_options_group, item_modifier_links, modifier_groups, modifier_options, tenant_line_runtime, tenant_line_webhook_probes (+30 more)
 
 ### Community 603 - "LINE Pay v4 — vận hành và nghiệm thu"
 Cohesion: 0.22
@@ -1627,14 +1644,6 @@ Nodes (6): 1. Tuyệt Đối Không Hardcode Tenant & Category (Zero Hardcoding)
 Cohesion: 0.22
 Nodes (5): MainActivity, 6. Lịch Sử Các Phiên Bản (Changelog), Build v1.8.6 (09/09/2026), Production v1.1.3 (17/11/2026), Production v1.1.4 (19/11/2026)
 
-### Community 703 - "tenants"
-Cohesion: 0.11
-Nodes (18): tenants, idx_pending_actions_tenant_user, pending_actions, admin_menu_seed_receipts, idx_admin_menu_seed_receipts_tenant, tenant_line_runtime, tenant_line_webhook_probes, tenant_line_webhook_probes_expiry (+10 more)
-
-### Community 705 - "menu_bundle_rules"
-Cohesion: 0.28
-Nodes (8): idx_customization_option_rules_lookup, idx_menu_bundle_rules_lookup, menu_bundle_rules, menu_customization_option_rules, lifecycle_menu_bundle_rules_insert, lifecycle_menu_bundle_rules_update, lifecycle_menu_customization_option_rules_insert, lifecycle_menu_customization_option_rules_update
-
 ### Community 707 - "runtime-bindings.d.ts"
 Cohesion: 0.33
 Nodes (6): Cloudflare, DevEnv, Env, GlobalProps, RuntimeBindings, TestEnv
@@ -1647,9 +1656,9 @@ Nodes (4): ENV_URLS, options, SEEDED_TENANTS, { values }
 Cohesion: 0.40
 Nodes (4): 1. Bắt buộc Bump Version khi có thay đổi, 2. Quy chuẩn Định dạng Version, 3. Check trước khi Commit, Bắt Buộc Cập Nhật Version Cache-Buster Khi Sửa CSS / JS (Frontend Cache Busting Rule)
 
-### Community 818 - "order_detail_snapshots"
-Cohesion: 0.60
-Nodes (4): order_detail_immutable, order_detail_revision_guard, order_detail_snapshots, payment_detail_guard
+### Community 818 - "0105_takeaway_add_ons.sql"
+Cohesion: 0.16
+Nodes (18): order_detail_immutable, order_detail_revision_guard, order_detail_snapshots, payment_detail_guard, takeaway_add_ons, takeaway_decision_guard, takeaway_decision_version, takeaway_no_legacy_append (+10 more)
 
 ### Community 841 - "Tenant lifecycle release"
 Cohesion: 0.40
@@ -1681,23 +1690,23 @@ Nodes (3): Sheet: Doi_Chieu_Chuc_Nang, Sheet: Ke_Hoach_Phat_Trien, Sheet: Phan_L
 
 ## Knowledge Gaps
 - **31 isolated node(s):** `benmi-desktop-pos`, `Number`, `Str`, `RawString`, `Object` (+26 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3755 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **150 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3774 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **149 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `6. Lịch Sử Các Phiên Bản (Changelog)` connect `6. Lịch Sử Các Phiên Bản (Changelog)` to `getTenantIdFromUrl`, `history-model.ts`, `Blab POS - Universal Multi-Tenant Android POS Tablet App`?**
-  _High betweenness centrality (0.121) - this node is a cross-community bridge._
+  _High betweenness centrality (0.113) - this node is a cross-community bridge._
 - **What connects `benmi-desktop-pos`, `Number`, `Str` to the rest of the system?**
   _31 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `pricing_wasm.js` be split into smaller, more focused modules?**
   _Cohesion score 0.12258064516129032 - nodes in this community are weakly interconnected._
-- **Why does `vitest` connect `vitest` to `order-formatters.ts`, `ref_shared_i18n`, `order-detail-view.ts`, `ref_shared_contracts`, `history-model.ts`, `createOptionGroupsStore`, `option-groups-model.ts`, `line-order-presentation.ts`, `api.ts`, `menu-model.ts`, `menu-bridge.tsx`, `payment-workspace-bridge.tsx`, `package.json`, `pricing-wasm.ts`, `ref_node_path`, `order-legacy-adapter.ts`, `PaymentResultApp.tsx`, `contracts/marketplace.ts`, `react`?**
-  _High betweenness centrality (0.118) - this node is a cross-community bridge._
+- **Why does `vitest` connect `vitest` to `order-formatters.ts`, `ref_shared_contracts`, `order-detail-view.ts`, `reports-bridge.tsx`, `history-model.ts`, `createOptionGroupsStore`, `option-groups-model.ts`, `reports-model.ts`, `line-order-presentation.ts`, `menu-model.ts`, `menu-bridge.tsx`, `payment-workspace-bridge.tsx`, `package.json`, `pricing-wasm.ts`, `ref_node_path`, `order-legacy-adapter.ts`, `PaymentResultApp.tsx`, `contracts/marketplace.ts`, `react`?**
+  _High betweenness centrality (0.109) - this node is a cross-community bridge._
 - **Should `PDP: LINE Order Receipt Portion Layout — Fix` be split into smaller, more focused modules?**
   _Cohesion score 0.09090909090909091 - nodes in this community are weakly interconnected._
 - **Should `invokeHook` be split into smaller, more focused modules?**
   _Cohesion score 0.12549603174603174 - nodes in this community are weakly interconnected._
-- **Should `line.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.0700152207001522 - nodes in this community are weakly interconnected._
+- **Should `orders.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.05311250713877784 - nodes in this community are weakly interconnected._

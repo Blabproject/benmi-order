@@ -1,0 +1,197 @@
+const { test, mock } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { fixture, tenant: baseTenant } = require('./helpers/payments.cjs');
+const { createOrder, getOrders, updateOrder, appendOrder } = require('../benmi-worker-official/src/modules/orders.ts');
+const { handleCustomerOrders } = require('../benmi-worker-official/src/modules/customer-orders.ts');
+const { handleTakeawayPos } = require('../benmi-worker-official/src/modules/takeaway-add-ons.ts');
+const { handleAdminRoute } = require('../benmi-worker-official/src/modules/admin.ts');
+
+const user = 'U' + 'a'.repeat(32);
+const other = 'U' + 'b'.repeat(32);
+const tenant = { ...baseTenant, liffId: '100-test', features: ['takeaway_add_ons'] };
+const tenantOff = { ...tenant, features: [] };
+const readResponse = async result => {
+  const response = await result;
+  return { http: response.status, ...await response.json() };
+};
+const request = (path, body, headers = {}, method = body ? 'POST' : 'GET') => new Request(`https://test.local${path}`, {
+  body: body ? JSON.stringify(body) : undefined, method, headers: { 'Content-Type': 'application/json', ...headers },
+});
+
+async function setup(t) {
+  const f = await fixture();
+  t.after(() => f.db.close());
+  f.db.exec(`ALTER TABLE order_items ADD COLUMN bundle_snapshot_json TEXT;
+    CREATE TABLE tenant_config(tenant_id TEXT PRIMARY KEY, is_active INTEGER, locale TEXT);
+    INSERT INTO tenant_config VALUES('a',1,'zh-TW'),('b',1,'vi');
+    CREATE TABLE pending_actions (tenant_id TEXT, user_id TEXT, order_key TEXT);
+    CREATE TABLE restaurant_tables (id TEXT, tenant_id TEXT, label TEXT, is_active INTEGER);`);
+  f.db.exec(fs.readFileSync('benmi-worker-official/migrations/0105_takeaway_add_ons.sql', 'utf8'));
+  Object.assign(f.env, { ORDER_DETAIL_READS: 'true', ORDER_DETAIL_WRITES: 'true', ADMIN_API_KEY: 'fixture-admin-credential' });
+  const line = mock.method(globalThis, 'fetch', async (url, options) => {
+    const parsed = new URL(url);
+    assert.equal(parsed.hostname, 'api.line.me');
+    if (parsed.pathname.endsWith('/verify')) {
+      const valid = ['owner-token','other-token'].includes(parsed.searchParams.get('access_token'));
+      return Response.json({ client_id: valid ? '100' : 'wrong', expires_in: 3600 });
+    }
+    assert.equal(parsed.pathname, '/v2/profile');
+    return Response.json({ userId: options.headers.Authorization === 'Bearer owner-token' ? user : other });
+  });
+  t.after(() => line.mock.restore());
+  const admin = (path, body, method, key = f.env.ADMIN_API_KEY) => readResponse(handleAdminRoute(
+    request(path, body, { 'X-Admin-Key': key }, method), f.env, path));
+  const pos = (path, body, token, method, context = tenant) => readResponse(handleTakeawayPos(
+    request(path, body, token ? { 'X-Takeaway-Device': token } : {}, method), f.env, context, path));
+  async function pair() {
+    const provisioned = await admin('/api/admin/tenants/a/takeaway-devices', { label: 'Counter' });
+    assert.equal(provisioned.http, 201);
+    const claim = { token: provisioned.pairingFragment.split('=')[1] };
+    const device = await pos('/api/pos/takeaway-pair', claim);
+    assert.equal(device.http, 200);
+    assert.equal((await pos('/api/pos/takeaway-pair', claim)).http, 401);
+    return { id: provisioned.id, token: device.token };
+  }
+  const device = await pair();
+  const customer = (path, body, token = 'owner-token', context = tenant) => readResponse(handleCustomerOrders(
+    request(path, body, { Authorization: 'Bearer ' + token }), f.env, context));
+  const make = async (token = 'owner-token', options = {}) => {
+    return readResponse(createOrder(request('/api/create?tenant_id=a', {
+      ...f.payload, ...options, operationId: crypto.randomUUID(), userId: other,
+    }, token ? { Authorization: 'Bearer ' + token } : {}), f.env, undefined, tenant));
+  };
+  const cart = (revision = 0, options = {}) => ({ operationId: crypto.randomUUID(), expectedRevision: revision,
+    items: [{ itemId: 'a_main', quantity: 1 }], orderSelections: [], total: 100, ...options });
+  const submit = (id, body, token, context) => customer(`/api/customer/orders/${id}/add-ons`, body, token, context);
+  const detail = (id, context) => customer('/api/customer/orders/detail?id=' + id, undefined, undefined, context);
+  const status = (key, next, revision, token = device.token) => readResponse(updateOrder(
+    request('/api/update?tenant_id=a', { key, status: next, expectedRevision: revision }, { 'X-Takeaway-Device': token }), f.env, undefined, tenant));
+  const decide = (id, addition, revision, state, token = device.token) => pos(`/api/pos/orders/${id}/add-ons/${addition}`,
+    { state, expectedRevision: revision, ...(state === 'DECLINED' ? { reason: 'PICKUP_TOO_SOON' } : {}) }, token, 'PATCH');
+  const order = key => f.db.prepare('SELECT * FROM orders WHERE key=?').get(key);
+  return { ...f, admin, pos, pair, device, make, cart, submit, detail, status, decide, order };
+}
+
+test('verified checkout, approval, immutable history and one recoverable kitchen claim', async t => {
+  const f = await setup(t);
+  const original = await f.make();
+  assert.equal(original.http, 200, JSON.stringify(original));
+  assert.equal(f.order(original.key).user_id, user);
+  const current = await f.detail(original.orderId);
+  assert.equal(current.addOn.canAppend, true);
+
+  const body = f.cart();
+  const created = await f.submit(original.orderId, body);
+  assert.equal(created.http, 201, JSON.stringify(created));
+  const id = created.request.id;
+  assert.equal(created.request.roundNumber, null);
+  assert.equal(f.order(original.key).total_amount, 100);
+  assert.equal(f.order(original.key).status, 'NEW');
+  assert.equal((await f.submit(original.orderId, body)).idempotent, true);
+  assert.equal((await f.submit(original.orderId, { ...body, note: 'different draft' })).code, 'OPERATION_ID_REUSED');
+  assert.equal((await f.submit(original.orderId, body, 'other-token')).http, 404);
+  assert.equal((await f.submit(original.orderId, f.cart(1))).code, 'ADD_ON_PENDING');
+  assert.equal((await f.decide(original.orderId, id, 1, 'ACCEPTED')).code, 'ACCEPT_ORDER_FIRST');
+
+  assert.equal((await f.status(original.key, 'ACCEPTED', 1)).http, 200);
+  assert.equal((await f.status(original.key, 'DONE', 2)).code, 'ADD_ON_PENDING');
+  f.db.prepare("UPDATE menu_items SET price=150 WHERE id='a_main'").run();
+  const decisions = await Promise.all([
+    f.decide(original.orderId, id, 2, 'ACCEPTED'),
+    f.decide(original.orderId, id, 2, 'ACCEPTED'),
+  ]);
+  assert.ok(decisions.some(result => result.http === 200), JSON.stringify(decisions));
+  const stored = f.order(original.key);
+  assert.equal(stored.status, 'ACCEPTED');
+  assert.equal(stored.total_amount, 200);
+  assert.equal(stored.pickup_time, f.payload.time);
+  assert.equal(stored.round_count, 2);
+  assert.equal(stored.revision, 3);
+  assert.deepEqual(f.db.prepare('SELECT round_number FROM order_items WHERE order_key=? ORDER BY id').all(original.key).map(row => row.round_number), [1,2]);
+  assert.equal(f.db.prepare("SELECT count(*) AS count FROM line_order_receipts WHERE flow='append'").get().count, 1);
+
+  const firstDevice = f.device, secondDevice = await f.pair();
+  const path = '/api/pos/takeaway-add-ons/' + id + '/print';
+  const list = await f.pos('/api/pos/takeaway-add-ons', undefined, firstDevice.token);
+  assert.equal(list.requests[0].round.items.length, 1);
+  assert.equal(list.requests[0].roundNumber, 2);
+  const claims = await Promise.all([firstDevice, secondDevice].map(device => f.pos(path, { action: 'claim' }, device.token)));
+  assert.deepEqual(claims.map(result => result.http).sort(), [200,409]);
+  const winner = claims.findIndex(result => result.http === 200);
+  const device = [firstDevice, secondDevice][winner];
+  assert.equal((await f.pos(path, { action: 'uncertain', claim: claims[winner].claim }, device.token)).http, 200);
+  assert.equal((await f.pos(path, { action: 'claim' }, device.token)).http, 409);
+  const reprint = await f.pos(path, { action: 'reprint' }, device.token);
+  assert.equal(reprint.http, 200);
+  assert.equal((await f.pos(path, { action: 'sent', claim: claims[winner].claim }, device.token)).http, 409);
+  assert.equal((await f.pos(path, { action: 'sent', claim: reprint.claim }, device.token)).http, 200);
+  assert.equal((await f.status(original.key, 'DONE', 3)).http, 200);
+  assert.equal((await f.submit(original.orderId, f.cart(4))).code, 'ORDER_LOCKED');
+  assert.equal((await f.submit(original.orderId, body)).request.state, 'ACCEPTED');
+  assert.equal((await f.status(original.key, 'PICKED_UP', 4)).http, 200);
+});
+
+test('deny cross-tenant device and legacy append, drain decline after flag is off, and preserve the bill', async t => {
+  const f = await setup(t);
+  const original = await f.make();
+  assert.equal(original.http, 200);
+  const denied = await f.admin('/api/admin/tenants/a/takeaway-devices', { label: 'No header' }, 'POST', 'invalid');
+  assert.equal(denied.http, 401);
+  assert.equal((await f.pos('/api/pos/takeaway-add-ons', undefined, f.device.token, 'GET', { ...tenant, tenantId: 'b' })).http, 401);
+  assert.equal((await f.status(original.key, 'ACCEPTED', 0, 'bad-token')).http, 401);
+  const legacy = await readResponse(appendOrder(request('/api/orders/append?tenant_id=a', {
+    ...f.payload, parent_order_key: original.key, expectedDetailRevision: 1, operationId: crypto.randomUUID(),
+  }), f.env, undefined, tenant));
+  assert.equal(legacy.code, 'TAKEAWAY_USE_ADD_ON');
+
+  const repriced = await f.submit(original.orderId, f.cart(0, { total: 25 }));
+  assert.equal(repriced.code, 'ORDER_PRICE_CHANGED');
+  assert.equal(repriced.total, 100);
+  const pending = await f.submit(original.orderId, f.cart());
+  assert.equal(pending.http, 201);
+  assert.equal((await f.detail(original.orderId, tenantOff)).addOn.request.state, 'PENDING');
+  assert.equal((await f.decide(original.orderId, pending.request.id, 1, 'DECLINED')).http, 200);
+  assert.equal(f.order(original.key).status, 'NEW');
+  assert.equal(f.order(original.key).total_amount, 100);
+  assert.equal((await f.submit(original.orderId, f.cart(2), 'owner-token', tenantOff)).code, 'FEATURE_UNAVAILABLE');
+
+  const list = await getOrders(request('/api/orders?tenant_id=a'), f.env);
+  assert.ok((await list.json()).some(order => order.orderId === original.orderId && order.takeawayAddOnManaged));
+  assert.equal((await f.admin('/api/admin/tenants/a/takeaway-devices/' + f.device.id, undefined, 'DELETE')).http, 200);
+  assert.equal((await f.pos('/api/pos/takeaway-add-ons', undefined, f.device.token)).http, 401);
+  const unverified = await f.make('unverified');
+  assert.equal(f.order(unverified.key).takeaway_add_on_owner, null);
+});
+
+test('a rapid submit versus DONE is fenced and a status change closes pending requests with a receipt', async t => {
+  const f = await setup(t);
+  for (let index = 0; index < 6; index++) {
+    const original = await f.make();
+    assert.equal((await f.status(original.key, 'ACCEPTED', 0)).http, 200);
+    const [pending, ready] = await Promise.all([
+      f.submit(original.orderId, f.cart(1)), f.status(original.key, 'DONE', 1)
+    ]);
+    assert.ok(pending.http === 201 || ready.http === 200, JSON.stringify([pending, ready]));
+    assert.ok(!(pending.http === 201 && ready.http === 200), JSON.stringify([pending, ready]));
+    if (pending.http === 201) {
+      // Another real status writer, such as a verified LINE workflow, uses the same database fence.
+      f.db.prepare("UPDATE orders SET status='WAITING_CUSTOMER_CHANGE' WHERE key=?").run(original.key);
+      const next = await f.detail(original.orderId);
+      assert.equal(next.addOn.request.reason, 'ORDER_CHANGED');
+      assert.equal(next.addOn.request.state, 'DECLINED');
+      assert.equal(f.db.prepare("SELECT count(*) AS count FROM line_order_receipts WHERE order_key=? AND flow='append'").get(original.key).count, 1);
+      assert.equal(f.order(original.key).total_amount, 100);
+    }
+  }
+});
+
+
+test('a payment linked to an otherwise open takeaway locks new requests', async t => {
+  const f = await setup(t);
+  const original = await f.make();
+  const payment = f.seed({ status: 'PAID' });
+  f.db.prepare('UPDATE payments SET order_key=? WHERE id=?').run(original.key, payment);
+  assert.equal((await f.detail(original.orderId)).addOn.reason, 'ORDER_LOCKED');
+  assert.equal((await f.submit(original.orderId, f.cart())).code, 'ORDER_LOCKED');
+});

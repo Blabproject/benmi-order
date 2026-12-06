@@ -165,9 +165,11 @@ function getMenuScheduleEvalContext() {
         : (typeof window !== 'undefined' && typeof window.getEffectiveMenuScheduleTime === 'function'
             ? window.getEffectiveMenuScheduleTime()
             : { target: new Date(), isScheduled: false });
-    const target = targetInfo.dateStr && targetInfo.timeStr
+    const pickup = window.CustomerMyOrders?.addOnPickup?.()?.match(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})/);
+    const scheduled = pickup ? { dateStr: pickup[1], timeStr: pickup[2] } : null;
+    const target = scheduled || (targetInfo.dateStr && targetInfo.timeStr
         ? { dateStr: targetInfo.dateStr, timeStr: targetInfo.timeStr }
-        : (targetInfo.target || new Date());
+        : (targetInfo.target || new Date()));
     return {
         bData,
         shifts,
@@ -175,7 +177,7 @@ function getMenuScheduleEvalContext() {
         target,
         options: {
             locale,
-            inclusiveEnd: Boolean(targetInfo.isScheduled)
+            inclusiveEnd: Boolean(scheduled || targetInfo.isScheduled)
         }
     };
 }
