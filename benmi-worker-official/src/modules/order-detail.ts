@@ -190,17 +190,43 @@ export function detailStatement(env: Env, tenant: string, key: string, revision:
 }
 
 /** Reporting projection is derived, never a second independently writable configuration. */
-export function detailProjection(env: Env, tenant: string, key: string, snapshot: OrderDetailSnapshot) {
+export function detailProjection(
+  env: Env,
+  tenant: string,
+  key: string,
+  snapshot: OrderDetailSnapshot,
+  roundIds?: Map<number, string> | string | null
+) {
   const legacyThrough = Math.max(0, ...snapshot.rounds.filter(r => r.legacyContent !== undefined).map(r => r.roundNumber));
   return [env.DB.prepare('DELETE FROM order_items WHERE tenant_id=? AND order_key=? AND round_number>?').bind(tenant, key, legacyThrough),
-    ...insertDetailItems(env, tenant, key, snapshot)];
+    ...insertDetailItems(env, tenant, key, snapshot, roundIds)];
 }
 
-export function insertDetailItems(env: Env, tenant: string, key: string, snapshot: OrderDetailSnapshot) {
-  return DetailView.lines(snapshot).map((i: ReturnType<typeof DetailView.lines>[number]) => env.DB.prepare(`INSERT INTO order_items
-      (tenant_id,order_key,round_number,item_id,item_name,category_name,quantity,unit_price,subtotal,selected_options,notes)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?)`).bind(tenant, key, i.round_number, i.itemId, i.name, i.category,
-        i.quantity, i.unit_price, i.subtotal, i.selected_options, i.note));
+export function insertDetailItems(
+  env: Env,
+  tenant: string,
+  key: string,
+  snapshot: OrderDetailSnapshot,
+  roundIds?: Map<number, string> | string | null
+) {
+  const includeRoundId = roundIds !== undefined;
+  return DetailView.lines(snapshot).map((i: ReturnType<typeof DetailView.lines>[number]) => {
+    const roundId = typeof roundIds === 'string'
+      ? roundIds
+      : roundIds instanceof Map
+        ? (roundIds.get(i.round_number) ?? null)
+        : null;
+    if (includeRoundId) {
+      return env.DB.prepare(`INSERT INTO order_items
+          (tenant_id,order_key,round_number,round_id,item_id,item_name,category_name,quantity,unit_price,subtotal,selected_options,notes)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).bind(tenant, key, i.round_number, roundId, i.itemId, i.name, i.category,
+            i.quantity, i.unit_price, i.subtotal, i.selected_options, i.note);
+    }
+    return env.DB.prepare(`INSERT INTO order_items
+        (tenant_id,order_key,round_number,item_id,item_name,category_name,quantity,unit_price,subtotal,selected_options,notes)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?)`).bind(tenant, key, i.round_number, i.itemId, i.name, i.category,
+          i.quantity, i.unit_price, i.subtotal, i.selected_options, i.note);
+  });
 }
 
 export async function attachOrderDetails(env: Env, tenant: string, orders: Order[]) {

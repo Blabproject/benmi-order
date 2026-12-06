@@ -13246,6 +13246,25 @@ html.no-flex-gap .printer-report-row > * + * { margin-left: 8px; }
   border-radius: 14px;
   background: #fff;
 }
+.takeaway-pos-batch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  padding: 10px 14px;
+  border: 1px solid #f59e0b;
+  border-radius: 12px;
+  background: #fffbeb;
+  color: #92400e;
+}
+.takeaway-pos-batch-count {
+  font-size: var(--pos-text-body, 15px);
+  font-weight: 800;
+}
+.takeaway-pos-batch .btn-lifecycle-primary {
+  min-height: 48px;
+}
 .takeaway-pos-heading,
 .takeaway-pos-print-header {
   display: flex;

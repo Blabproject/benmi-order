@@ -1,7 +1,8 @@
 import { deliveryDetailsStatement, parseDeliveryDetails, type DeliveryDetails } from './order-delivery';
 import OrderCode from '../../../js/order-code.js';
 import { attachPayments } from './payments';
-import { requireTakeawayDeviceLock, verifiedTakeawayOwner, verifyTakeawayDevice } from './takeaway-add-ons';
+import { requireTakeawayDeviceLock, verifiedCustomerAddOnOwner, verifyTakeawayDevice } from './takeaway-add-ons';
+import { addOnOwnerColumnReady, orderRoundsReady } from './order-rounds';
 import { writeDetailedOrder } from './order-detail-write';
 import { attachOrderDetails, detailReads } from './order-detail';
 import { unifiedMenuEnabled, validateUnifiedOrderItems, loadOptionCatalog } from './option-groups';
@@ -437,8 +438,7 @@ export async function createOrder(
   const tenantId = tenantCtx?.tenantId || getTenantId(request);
   if (data.detailVersion !== undefined) {
     const kind = data.parent_order_key ? 'append' : 'create';
-    const owner = kind === 'create' && (data.dining_option || data.diningOption) !== 'dine_in'
-      && (data.dining_option || data.diningOption) !== 'delivery' ? await verifiedTakeawayOwner(request, env, tenantCtx) : undefined;
+    const owner = kind === 'create' ? await verifiedCustomerAddOnOwner(request, env, tenantCtx) : undefined;
     return writeDetailedOrder(env, tenantId, data, kind, ctx, tenantCtx, owner);
   }
 
@@ -894,7 +894,7 @@ export async function executeAppendOrderInternal(
       code: "STAFF_ORDER_RESTRICTED"
     }, 403);
   }
-  if (row.takeaway_add_on_owner) return json({ code: 'TAKEAWAY_USE_ADD_ON' }, 409);
+  if (row.takeaway_add_on_owner || row.add_on_owner) return json({ code: 'TAKEAWAY_USE_ADD_ON' }, 409);
   if (Number(row.detail_revision || 0) > 0) return json({ code: 'ORDER_CLIENT_UPGRADE_REQUIRED' }, 409);
 
   // 2. Lock boundary: Cannot append if order is PICKED_UP, REJECTED, or PAID
@@ -1163,7 +1163,7 @@ async function updateOrderInternal(
     tenantCtx = await resolveTenantContext(effectiveTenantId, env);
   }
   const tenantId = effectiveTenantId;
-  const managed = Boolean(orderRow.takeaway_add_on_owner);
+  const managed = Boolean(orderRow.takeaway_add_on_owner || orderRow.add_on_owner);
   const expectedRevision = managed ? data.expectedRevision : undefined;
   if (managed && requireTakeawayDeviceLock && !await verifyTakeawayDevice(request, env, tenantId)) {
     return json({ code: 'DEVICE_REQUIRED' }, 401);
@@ -1182,9 +1182,18 @@ async function updateOrderInternal(
     }
     if (!allowed.includes(orderRow.status)) return json({ code: 'ORDER_CONFLICT' }, 409);
   }
-  if (managed && ['DONE','PICKED_UP','PAID'].includes(data.status)
-    && await env.DB.prepare("SELECT 1 FROM takeaway_add_ons WHERE tenant_id=? AND order_key=? AND state='PENDING'")
-      .bind(tenantId, orderRow.key).first()) return json({ code: 'ADD_ON_PENDING' }, 409);
+  if (managed && ['DONE', 'PICKED_UP', 'PAID'].includes(data.status)) {
+    const [hasRounds, hasLegacy] = await Promise.all([orderRoundsReady(env), hasDbTable(env.DB, 'takeaway_add_ons')]);
+    const hasPendingRounds = hasRounds
+      ? await env.DB.prepare("SELECT 1 FROM order_rounds WHERE tenant_id=? AND order_key=? AND approval_state='PENDING'")
+        .bind(tenantId, orderRow.key).first()
+      : null;
+    const hasLegacyPending = !hasPendingRounds && hasLegacy && orderRow.takeaway_add_on_owner
+      ? await env.DB.prepare("SELECT 1 FROM takeaway_add_ons WHERE tenant_id=? AND order_key=? AND state='PENDING'")
+        .bind(tenantId, orderRow.key).first()
+      : null;
+    if (hasPendingRounds || hasLegacyPending) return json({ code: 'ADD_ON_PENDING' }, 409);
+  }
   const brandName = tenantCtx?.brandName || "Store";
 
   const order: Order = {
@@ -1607,12 +1616,21 @@ export async function getOrders(request: Request, env: Env): Promise<Response> {
     const todayTwStr = `${nowTw.getUTCFullYear()}-${String(nowTw.getUTCMonth() + 1).padStart(2, "0")}-${String(nowTw.getUTCDate()).padStart(2, "0")}`;
     const startOfTodayUTC = new Date(new Date(`${todayTwStr}T00:00:00+08:00`).getTime()).toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 
-    const [attrColsSql, addOnSchema] = await Promise.all([
-      getOrderAttributionColumnsSql(env.DB), hasDbColumn(env.DB, 'orders', 'takeaway_add_on_owner'),
+    const [attrColsSql, addOnSchema, unifiedOwnerSchema] = await Promise.all([
+      getOrderAttributionColumnsSql(env.DB),
+      hasDbColumn(env.DB, 'orders', 'takeaway_add_on_owner'),
+      addOnOwnerColumnReady(env),
     ]);
+    const managedColSql = unifiedOwnerSchema && addOnSchema
+      ? ', COALESCE(add_on_owner, takeaway_add_on_owner) IS NOT NULL AS takeaway_managed'
+      : addOnSchema
+        ? ', takeaway_add_on_owner IS NOT NULL AS takeaway_managed'
+        : unifiedOwnerSchema
+          ? ', add_on_owner IS NOT NULL AS takeaway_managed'
+          : '';
     const { results } = await env.DB.prepare(
       `SELECT key, order_id, display_key, business_date, legacy_key, customer_name, pickup_time, status, total_amount, order_content, reason, note, dining_option, table_number, table_id${attrColsSql}, source, revision, round_count, last_appended_at, created_at, updated_at, is_modified
-         ${addOnSchema ? ', takeaway_add_on_owner IS NOT NULL AS takeaway_managed' : ''}
+         ${managedColSql}
        FROM orders 
        WHERE tenant_id = ? AND status <> 'PENDING_PAYMENT'
          AND (status IN ('NEW', 'ACCEPTED', 'WAITING_CUSTOMER_CHANGE', 'WAITING_CUSTOMER_REJECT', 'DONE') 

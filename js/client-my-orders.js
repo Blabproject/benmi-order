@@ -517,8 +517,15 @@
                 steps.append(step);
             });
             card.append(steps);
-            const summary = order.addOnSummary || (detail?.addOn?.request && ['PENDING', 'DECLINED'].includes(detail.addOn.request.state)
-                ? { state: detail.addOn.request.state, roundTotal: detail.addOn.request.roundTotal } : null);
+            const detailPending = (detail?.addOn?.requests || []).filter(r => r.state === 'PENDING');
+            const detailPendingTotal = Number.isFinite(detail?.addOn?.pendingTotal)
+                ? Number(detail.addOn.pendingTotal)
+                : detailPending.reduce((sum, r) => sum + (Number(r.roundTotal) || 0), 0);
+            const summary = order.addOnSummary || (detailPending.length
+                ? { state: 'PENDING', roundTotal: detailPendingTotal }
+                : detail?.addOn?.request?.state === 'DECLINED'
+                    ? { state: 'DECLINED', roundTotal: detail.addOn.request.roundTotal }
+                    : null);
             if (summary && (summary.state === 'DECLINED' || (!detail && summary.state === 'PENDING'))) {
                 const statusRow = node('div', 'my-orders-addon-status-row');
                 const banner = node('div', 'my-orders-addon-banner');
@@ -551,18 +558,33 @@
     function renderFooter(detail) {
         if (!footer || !detail) return clearFooter();
         const order = detail.order;
-        const pending = detail.addOn?.request?.state === 'PENDING' ? detail.addOn.request : null;
-        if (pending) {
+        const pendingRounds = (detail.addOn?.requests || []).filter(r => r.state === 'PENDING');
+        if (!pendingRounds.length && detail.addOn?.request?.state === 'PENDING') {
+            pendingRounds.push(detail.addOn.request);
+        }
+        if (pendingRounds.length) {
+            const pendingTotal = Number.isFinite(detail.addOn?.pendingTotal)
+                ? Number(detail.addOn.pendingTotal)
+                : pendingRounds.reduce((sum, r) => sum + (Number(r.roundTotal) || 0), 0);
             const split = node('div', 'my-orders-footer-split');
             const baseStat = node('div', 'my-orders-footer-stat');
             baseStat.append(node('span', '', tx('base_total')), node('strong', 'my-orders-total', money(order.total)));
             const pendingStat = node('div', 'my-orders-footer-stat');
-            pendingStat.append(node('span', '', tx('pending_addon_amount')), node('strong', 'my-orders-pending-amt', '+' + money(pending.roundTotal)));
+            pendingStat.append(node('span', '', tx('pending_addon_amount')), node('strong', 'my-orders-pending-amt', '+' + money(pendingTotal)));
             const estimate = node('div', 'my-orders-footer-estimate');
-            const estimatedTotal = (Number(order.total) || 0) + (Number(pending.roundTotal) || 0);
+            const estimatedTotal = (Number(order.total) || 0) + pendingTotal;
             estimate.append(node('span', '', tx('estimated_total')), node('strong', 'my-orders-estimate-total', money(estimatedTotal)));
             split.append(baseStat, pendingStat, estimate);
-            footer.replaceChildren(split);
+            if (detail.addOn?.canAppend) {
+                const addBtn = action('addon_start', () => beginAddOn(detail), true);
+                addBtn.prepend(plusIcon());
+                addBtn.classList.add('my-orders-footer-split-action');
+                const wrap = node('div', 'my-orders-footer-pending-wrap');
+                wrap.append(split, addBtn);
+                footer.replaceChildren(wrap);
+            } else {
+                footer.replaceChildren(split);
+            }
             footer.hidden = false;
             return;
         }
@@ -874,7 +896,12 @@
             if (!dialog.open || tab !== 'current' || navigating) return;
             if (selected && lastDetail) {
                 const current = data.orders.find(order => order.id === selected);
-                if (lastDetail.addOn?.request?.state === 'PENDING' || orderChanged(current, lastDetail.order)) {
+                const hasPendingDetail = Boolean(
+                    lastDetail.addOn?.pendingCount
+                    || lastDetail.addOn?.request?.state === 'PENDING'
+                    || lastDetail.addOn?.requests?.some(r => r.state === 'PENDING')
+                );
+                if (hasPendingDetail || orderChanged(current, lastDetail.order)) {
                     const detail = await request('/detail', { id: selected });
                     if (generation !== view) return;
                     const wasTerminal = terminal.has(lastDetail.order.status);

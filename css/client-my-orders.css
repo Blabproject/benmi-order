@@ -274,6 +274,13 @@ body:has(#desktop-center-auth-overlay[style*="flex"]) #desktop-auth-bar:has(.my-
 }
 .my-orders-footer-estimate span { font-size: .78rem; font-weight: 700; }
 .my-orders-footer-estimate strong { font-size: 1.18rem; font-weight: 850; color: var(--mo-amber); font-variant-numeric: tabular-nums; }
+.my-orders-footer-pending-wrap {
+  display: grid;
+  gap: 8px;
+}
+.my-orders-footer-split-action {
+  width: 100%;
+}
 @container orders-shell (inline-size >= 440px) {
   .my-orders-footer-split {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.45fr);
@@ -290,6 +297,17 @@ body:has(#desktop-center-auth-overlay[style*="flex"]) #desktop-auth-bar:has(.my-
     text-align: center;
     gap: 2px;
     padding: 8px 10px;
+  }
+}
+@container orders-shell (inline-size >= 560px) {
+  .my-orders-footer-pending-wrap {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+  }
+  .my-orders-footer-split-action {
+    width: auto;
+    min-width: 112px;
   }
 }
 .my-orders-footer-bar {

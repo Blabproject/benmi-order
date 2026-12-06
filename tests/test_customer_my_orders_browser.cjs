@@ -101,7 +101,18 @@ test('customer storefront tracks status and reorders at the confirmed current pr
         const submittedRequest = { id: 'request-' + revision, state: mergedIntoOrder ? 'ACCEPTED' : 'PENDING',
           mergedIntoOrder, roundNumber: mergedIntoOrder ? 2 : null, submittedAt, roundTotal: addOnPrice, round };
         const requests = [...(addOnContext.requests || []), mergedIntoOrder ? { ...submittedRequest, round: undefined } : submittedRequest];
-        addOnContext = { canAppend: mergedIntoOrder, revision, request: submittedRequest, requests };
+        const pendingRounds = requests.filter(r => r.state === 'PENDING');
+        const pendingCount = pendingRounds.length;
+        const pendingTotal = pendingRounds.reduce((sum, r) => sum + (Number(r.roundTotal) || 0), 0);
+        addOnContext = {
+          canAppend: pendingCount < 5,
+          pendingCount,
+          pendingTotal,
+          maxPendingRounds: 5,
+          revision,
+          request: submittedRequest,
+          requests,
+        };
         if (mergedIntoOrder) currentSnapshot = { ...snapshot, rounds: [...snapshot.rounds, round], total: snapshot.total + round.total };
         value = { request: addOnContext.request, revision };
         break;
@@ -292,6 +303,7 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     assert.equal(estimateBg, 'rgb(255, 251, 235)');
     assert.equal(await dialog.locator('.my-orders-addon-status-row').count(), 0);
     assert.equal(await myOrdersFooter.locator('.my-orders-total').textContent(), 'NT$100');
+    await myOrdersFooter.getByRole('button', { name: '加點', exact: true }).waitFor();
     assert.equal(await myOrdersFooter.evaluate(el => el.scrollWidth <= el.clientWidth), true);
     if (process.env.TAKEAWAY_UI_ARTIFACTS) {
       await page.setViewportSize({ width: 390, height: 844 });
@@ -308,7 +320,7 @@ test('customer storefront tracks status and reorders at the confirmed current pr
 
     // A decline can change only the revision. The open detail must still refresh.
     const declinedRequest = { ...addOnContext.request, state: 'DECLINED', reason: 'UNAVAILABLE' };
-    addOnContext = { ...addOnContext, canAppend: true, revision: 4, request: declinedRequest, requests: [declinedRequest] };
+    addOnContext = { ...addOnContext, canAppend: true, pendingCount: 0, pendingTotal: 0, revision: 4, request: declinedRequest, requests: [declinedRequest] };
     await page.evaluate(() => window.__ordersRefresh.forEach(callback => callback()));
     await addOnStatus.getByText('店家未接受加點', { exact: true }).waitFor();
     await addOnStatus.locator('.my-orders-addon-reason').getByText('加點品項目前無法供應', { exact: true }).waitFor();

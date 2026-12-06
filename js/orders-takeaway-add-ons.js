@@ -48,7 +48,8 @@ window.TakeawayPOS = (function () {
   function active() {
     if (pairingEnabled) return Boolean(token());
     return Boolean(
-      window.currentTenantFeatures?.includes('takeaway_add_ons')
+      ['takeaway_add_ons', 'dine_in_add_ons', 'delivery_add_ons', 'order_rounds_all']
+        .some(feature => window.currentTenantFeatures?.includes(feature))
       || (typeof latestOrders !== 'undefined' && Array.isArray(latestOrders) && latestOrders.some(order => order?.takeawayAddOnManaged))
     );
   }
@@ -210,8 +211,11 @@ window.TakeawayPOS = (function () {
   function toolbar() {
     const slot = document.getElementById('takeaway-pos-toolbar');
     if (!slot) return;
-    const needsPairing = requiresPairing() && (window.currentTenantFeatures?.includes('takeaway_add_ons')
-      || latestOrders.some(order => order.takeawayAddOnManaged && ['NEW','ACCEPTED','DONE'].includes(order.status)));
+    const needsPairing = requiresPairing() && (
+      ['takeaway_add_ons', 'dine_in_add_ons', 'delivery_add_ons', 'order_rounds_all']
+        .some(feature => window.currentTenantFeatures?.includes(feature))
+      || latestOrders.some(order => order.takeawayAddOnManaged && ['NEW','ACCEPTED','DONE'].includes(order.status))
+    );
     // Pending takeaway add-ons are surfaced via tile badges and audio alerts rather than a top banner.
     const rows = [...requests.values()].filter(row => row.printState === 'UNKNOWN');
     slot.hidden = !needsPairing && !rows.length;
@@ -238,7 +242,25 @@ window.TakeawayPOS = (function () {
       await refresh();
       refreshOrders();
     } catch (error) {
-      const optionError = /^(OPTION_|PRODUCT_|ITEM_LIMIT_|INVALID_|MIN_ORDER_)/.test(error.message);
+      const optionError = /^(OPTION_|PRODUCT_|ITEM_LIMIT_|INVALID_|MIN_ORDER_|ITEM_)/.test(error.message);
+      notify(optionError ? 'Unavailable' : error.message === 'ACCEPT_ORDER_FIRST' ? 'AcceptBaseFirst' : 'Refresh');
+      await refresh();
+      refreshOrders();
+    }
+  }
+
+  async function decideAll(order, rows) {
+    const orderId = order?.orderId || rows?.[0]?.orderId;
+    const expectedRevision = rows?.[0]?.revision ?? order?.revision;
+    if (!orderId || !Number.isInteger(expectedRevision)) return;
+    try {
+      await call('/api/pos/orders/' + encodeURIComponent(orderId) + '/add-ons/accept-all', 'POST', {
+        expectedRevision,
+      });
+      await refresh();
+      refreshOrders();
+    } catch (error) {
+      const optionError = /^(OPTION_|PRODUCT_|ITEM_LIMIT_|INVALID_|MIN_ORDER_|ITEM_)/.test(error.message);
       notify(optionError ? 'Unavailable' : error.message === 'ACCEPT_ORDER_FIRST' ? 'AcceptBaseFirst' : 'Refresh');
       await refresh();
       refreshOrders();
@@ -263,7 +285,8 @@ window.TakeawayPOS = (function () {
       const detailSnapshot = { schemaVersion: 1, rounds: [row.round], total: row.roundTotal };
       const result = await PrinterService.printKitchenTicket({
         key: row.orderKey, displayKey: row.displayKey, customer: row.customer, time: row.pickupTime,
-        diningOption: 'takeaway', total: row.roundTotal, detailSnapshot, content: OrderDetailView.text(detailSnapshot),
+        diningOption: row.diningOption || 'takeaway', tableNumber: row.tableNumber || undefined,
+        total: row.roundTotal, detailSnapshot, content: OrderDetailView.text(detailSnapshot),
         note: OrderDetailView.notes(detailSnapshot), takeawayAddOnRound: row.roundNumber,
       }, settings.kitchen);
       const outcomes = Array.isArray(result) ? result : [result];
@@ -331,5 +354,5 @@ window.TakeawayPOS = (function () {
     }
     window.setInterval(() => { if (!document.hidden) void refresh(); }, 5000);
   });
-  return { refresh, reviewData, decide, print, pending, pendingRequests, token, requiresPairing, tryPair, confirmReprint, renderToolbar: toolbar };
+  return { refresh, reviewData, decide, decideAll, print, pending, pendingRequests, token, requiresPairing, tryPair, confirmReprint, renderToolbar: toolbar };
 })();

@@ -28,6 +28,7 @@ async function setup(t) {
     CREATE TABLE pending_actions (tenant_id TEXT, user_id TEXT, order_key TEXT);
     CREATE TABLE restaurant_tables (id TEXT, tenant_id TEXT, label TEXT, is_active INTEGER);`);
   f.db.exec(fs.readFileSync('benmi-worker-official/migrations/0105_takeaway_add_ons.sql', 'utf8'));
+  f.db.exec(fs.readFileSync('benmi-worker-official/migrations/0106_unified_order_rounds.sql', 'utf8'));
   Object.assign(f.env, { ORDER_DETAIL_READS: 'true', ORDER_DETAIL_WRITES: 'true', ADMIN_API_KEY: 'fixture-admin-credential' });
   const line = mock.method(globalThis, 'fetch', async (url, options) => {
     const parsed = new URL(url);
@@ -92,7 +93,8 @@ test('verified checkout, approval, immutable history and one recoverable kitchen
   assert.equal((await f.submit(original.orderId, body)).idempotent, true);
   assert.equal((await f.submit(original.orderId, { ...body, note: 'different draft' })).code, 'OPERATION_ID_REUSED');
   assert.equal((await f.submit(original.orderId, body, 'other-token')).http, 404);
-  assert.equal((await f.submit(original.orderId, f.cart(2))).code, 'ADD_ON_PENDING');
+  assert.equal((await f.detail(original.orderId)).addOn.canAppend, true);
+  assert.equal((await f.detail(original.orderId)).addOn.pendingCount, 1);
   const listedPending = await f.customer('/api/customer/orders?tab=current');
   assert.deepEqual(listedPending.orders[0].addOnSummary, { state: 'PENDING', roundTotal: 100 });
   assert.equal((await f.status(original.key, 'DONE', 2)).code, 'ADD_ON_PENDING');
@@ -110,7 +112,18 @@ test('verified checkout, approval, immutable history and one recoverable kitchen
   assert.equal(stored.pickup_time, f.payload.time);
   assert.equal(stored.round_count, 2);
   assert.equal(stored.revision, 3);
+  assert.equal(f.order(original.key).takeaway_add_on_owner, user);
+  assert.equal(f.order(original.key).add_on_owner, user);
+  const rounds = f.db.prepare('SELECT round_type, approval_state, round_number, print_state FROM order_rounds WHERE order_key=? ORDER BY created_at, rowid').all(original.key);
+  assert.equal(rounds[0].round_type, 'INITIAL');
+  assert.equal(rounds[0].approval_state, 'AUTO_ACCEPTED');
+  assert.equal(rounds[0].round_number, 1);
+  assert.equal(rounds[1].round_type, 'ADD_ON');
+  assert.equal(rounds[1].approval_state, 'ACCEPTED');
+  assert.equal(rounds[1].round_number, 2);
+  assert.equal(rounds[1].print_state, 'QUEUED');
   assert.deepEqual(f.db.prepare('SELECT round_number FROM order_items WHERE order_key=? ORDER BY id').all(original.key).map(row => row.round_number), [1,2]);
+  assert.equal(f.db.prepare('SELECT count(*) AS count FROM order_items WHERE order_key=? AND round_id IS NOT NULL').get(original.key).count, 2);
   assert.equal(f.db.prepare("SELECT count(*) AS count FROM line_order_receipts WHERE flow='append'").get().count, 1);
 
   const firstDevice = f.device, secondDevice = await f.pair();
@@ -222,7 +235,6 @@ test('isolate cross-tenant queues, allow unpaired POS & claim fence, deny legacy
     VALUES(?,'a',?,?,?,0,?,?,?)`).run(pendingId, original.key, crypto.randomUUID(), 'legacy',
       JSON.stringify(f.cart()), JSON.stringify({ ...snapshot.rounds[0], roundNumber: 0 }), Date.now());
   assert.equal((await f.detail(original.orderId, tenantOff)).addOn.request.state, 'PENDING');
-  assert.equal((await f.submit(original.orderId, f.cart(1))).code, 'ADD_ON_PENDING');
   assert.equal((await f.decide(original.orderId, pendingId, 1, 'ACCEPTED', '')).code, 'ACCEPT_ORDER_FIRST');
   assert.equal((await f.decide(original.orderId, pendingId, 1, 'DECLINED', '')).http, 200);
   const listedDeclined = await f.customer('/api/customer/orders?tab=current');
@@ -279,4 +291,71 @@ test('a payment linked to an otherwise open takeaway locks new requests', async 
   f.db.prepare('UPDATE payments SET order_key=? WHERE id=?').run(original.key, payment);
   assert.equal((await f.detail(original.orderId)).addOn.reason, 'ORDER_LOCKED');
   assert.equal((await f.submit(original.orderId, f.cart())).code, 'ORDER_LOCKED');
+});
+
+test('multi-pending add-ons allow up to 5 concurrent rounds, accept-all atomically, and support dine_in per tenant', async t => {
+  const f = await setup(t);
+  const original = await f.make();
+  assert.equal((await f.status(original.key, 'ACCEPTED', 0)).http, 200);
+
+  // Submit 5 consecutive PENDING add-ons while earlier ones await POS approval
+  let rev = 1;
+  for (let i = 0; i < 5; i++) {
+    const res = await f.submit(original.orderId, f.cart(rev));
+    assert.equal(res.http, 201, JSON.stringify(res));
+    rev = res.revision;
+  }
+  const detail = await f.detail(original.orderId);
+  assert.equal(detail.addOn.pendingCount, 5);
+  assert.equal(detail.addOn.pendingTotal, 500);
+  assert.equal(detail.addOn.canAppend, false);
+  assert.equal(detail.addOn.reason, 'ADD_ON_LIMIT_REACHED');
+  assert.equal((await f.submit(original.orderId, f.cart(rev))).code, 'ADD_ON_LIMIT_REACHED');
+
+  const listed = await f.customer('/api/customer/orders?tab=current');
+  assert.deepEqual(listed.orders[0].addOnSummary, { state: 'PENDING', roundTotal: 500, count: 5 });
+
+  // POS batch accept-all merges all 5 rounds in chronological order
+  const batch = await f.pos(`/api/pos/orders/${original.orderId}/rounds/accept-all`, { expectedRevision: rev }, f.device.token, 'POST');
+  assert.equal(batch.http, 200, JSON.stringify(batch));
+  assert.equal(batch.accepted.length, 5);
+  assert.deepEqual(batch.accepted.map(r => r.roundNumber), [2, 3, 4, 5, 6]);
+  const stored = f.order(original.key);
+  assert.equal(stored.status, 'ACCEPTED');
+  assert.equal(stored.total_amount, 600);
+  assert.equal(stored.round_count, 6);
+  assert.equal(f.db.prepare('SELECT count(*) AS count FROM order_items WHERE order_key=? AND round_id IS NOT NULL').get(original.key).count, 6);
+
+  // Dine-in tenant with dine_in_add_ons enabled uses unified order_rounds without takeaway column
+  const dineTenant = { ...tenant, features: ['dine_in', 'dine_in_add_ons'] };
+  const dineOrder = await readResponse(createOrder(request('/api/create?tenant_id=a', {
+    ...f.payload, dining_option: 'dine_in', table_number: 'A1', operationId: crypto.randomUUID(),
+  }, { Authorization: 'Bearer owner-token' }), f.env, undefined, dineTenant));
+  assert.equal(dineOrder.http, 200, JSON.stringify(dineOrder));
+  const dineRow = f.order(dineOrder.key);
+  assert.equal(dineRow.dining_option, 'dine_in');
+  assert.equal(dineRow.takeaway_add_on_owner, null);
+  assert.equal(dineRow.add_on_owner, user);
+  assert.equal((await readResponse(updateOrder(request('/api/update?tenant_id=a', {
+    key: dineOrder.key, status: 'ACCEPTED', expectedRevision: 0,
+  }), f.env, undefined, dineTenant))).http, 200);
+
+  const dineAdd = await f.customer(`/api/customer/orders/${dineOrder.orderId}/rounds`, f.cart(1), 'owner-token', dineTenant);
+  assert.equal(dineAdd.http, 201, JSON.stringify(dineAdd));
+  assert.equal(dineAdd.request.state, 'PENDING');
+  const dineAccept = await readResponse(handleTakeawayPos(request(
+    `/api/pos/orders/${dineOrder.orderId}/rounds/${dineAdd.request.id}`,
+    { state: 'ACCEPTED', expectedRevision: 2 }, {}, 'PATCH'
+  ), f.env, dineTenant, `/api/pos/orders/${dineOrder.orderId}/rounds/${dineAdd.request.id}`));
+  assert.equal(dineAccept.http, 200, JSON.stringify(dineAccept));
+  assert.equal(f.order(dineOrder.key).status, 'ACCEPTED');
+  assert.equal(f.order(dineOrder.key).total_amount, 200);
+
+  // Locking at DONE applies across all channels including dine_in
+  assert.equal((await readResponse(updateOrder(request('/api/update?tenant_id=a', {
+    key: dineOrder.key, status: 'DONE', expectedRevision: 3,
+  }), f.env, undefined, dineTenant))).http, 200);
+  const afterDone = await f.customer('/api/customer/orders/detail?id=' + dineOrder.orderId, undefined, 'owner-token', dineTenant);
+  assert.equal(afterDone.addOn.canAppend, false);
+  assert.equal(afterDone.addOn.reason, 'ORDER_LOCKED');
 });

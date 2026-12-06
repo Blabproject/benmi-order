@@ -9,6 +9,8 @@ type DeclineReason = 'PICKUP_TOO_SOON' | 'UNAVAILABLE';
 
 interface AddOnRequest {
   id: string;
+  orderId?: string;
+  revision?: number;
   state: 'PENDING' | 'ACCEPTED';
   orderStatus: string;
   roundNumber?: number | null;
@@ -21,6 +23,7 @@ declare function t(key: string, params?: Record<string, string | number>): strin
 declare const TakeawayPOS: {
   reviewData(order: HistoryOrderDto): { rows: AddOnRequest[]; needsPairing: boolean };
   decide(row: AddOnRequest, state: 'ACCEPTED' | 'DECLINED', reason?: DeclineReason): Promise<void>;
+  decideAll?(order: HistoryOrderDto, rows: AddOnRequest[]): Promise<void>;
   print(row: AddOnRequest, reprint: boolean): Promise<void>;
   tryPair(): void;
   confirmReprint?: () => Promise<boolean>;
@@ -28,7 +31,7 @@ declare const TakeawayPOS: {
 
 const message = (key: string, params?: Record<string, string | number>) => t('takeawayAddOn' + key, params);
 
-function ReviewRequest({ row }: { row: AddOnRequest }) {
+function ReviewRequest({ row, pendingIndex }: { row: AddOnRequest; pendingIndex?: number }) {
   const [choosingReason, setChoosingReason] = useState(false);
   const [reason, setReason] = useState<DeclineReason | ''>('');
   const [busy, setBusy] = useState(false);
@@ -61,7 +64,7 @@ function ReviewRequest({ row }: { row: AddOnRequest }) {
     <div className="takeaway-pos-heading">
       <div className="takeaway-pos-title">
         <span className="takeaway-pos-icon"><PlusIcon size={18} aria-hidden="true" /></span>
-        <h3>{message('Title')}</h3>
+        <h3>{pendingIndex ? message('PendingRoundIndex', { n: pendingIndex }) : message('Title')}</h3>
       </div>
       <Badge variant="amber" className="takeaway-pos-status">{message('Pending')}</Badge>
     </div>
@@ -140,16 +143,40 @@ function PrintRequest({ row }: { row: AddOnRequest }) {
 }
 
 export function TakeawayAddOnReview({ order }: { order: HistoryOrderDto }) {
+  const [batchBusy, setBatchBusy] = useState(false);
   const review = typeof TakeawayPOS !== 'undefined' ? TakeawayPOS.reviewData(order) : undefined;
   if (!review || (!review.needsPairing && !review.rows.length)) return null;
+  const pendingRows = review.rows.filter(row => row.state === 'PENDING');
+  const printRows = review.rows.filter(row => row.state !== 'PENDING');
+  const canAcceptAll = pendingRows.length >= 2 && order.status === 'ACCEPTED' && typeof TakeawayPOS.decideAll === 'function';
+
+  async function acceptAll() {
+    if (!TakeawayPOS.decideAll) return;
+    setBatchBusy(true);
+    try {
+      await TakeawayPOS.decideAll(order, pendingRows);
+    } finally {
+      setBatchBusy(false);
+    }
+  }
+
   return <section id="review-takeaway-add-ons" aria-label={message('Title')}>
     {review.needsPairing
       ? <div className="takeaway-pos-pair-notice">
         <p>{message('PairHint')}</p>
         <Button className="btn-lifecycle-secondary" onClick={TakeawayPOS.tryPair}>{message('Pair')}</Button>
       </div>
-      : review.rows.map(row => row.state === 'PENDING'
-        ? <ReviewRequest key={row.id} row={row} />
-        : <PrintRequest key={row.id} row={row} />)}
+      : <>
+        {pendingRows.length >= 2 && <div className="takeaway-pos-batch">
+          <span className="takeaway-pos-batch-count">{message('PendingCount', { n: pendingRows.length })}</span>
+          <Button className="btn-lifecycle-primary" disabled={!canAcceptAll || batchBusy} onClick={() => void acceptAll()}>
+            {message('AcceptAll')}
+          </Button>
+        </div>}
+        {pendingRows.map((row, index) => (
+          <ReviewRequest key={row.id} row={row} pendingIndex={pendingRows.length > 1 ? index + 1 : undefined} />
+        ))}
+        {printRows.map(row => <PrintRequest key={row.id} row={row} />)}
+      </>}
   </section>;
 }
