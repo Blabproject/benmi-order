@@ -347,6 +347,9 @@ function handlePosUnauthorizedResponse(tenantId) {
     window.currentTenantFeatures.push("pos_web_login");
   }
   window.__posFeaturesResolved = true;
+  if (window.currentTenantFeatures?.includes("takeaway_add_ons")) {
+    void window.TakeawayPOS?.refresh();
+  }
   if (typeof latestOrders !== "undefined") latestOrders = [];
   window.latestOrders = [];
   if (typeof pendingNewOrders !== "undefined") pendingNewOrders = [];
@@ -607,6 +610,9 @@ function applyTenantBranding(tenant) {
     window.currentTenantFeatures = [];
   }
   window.__posFeaturesResolved = true;
+  if (window.currentTenantFeatures?.includes("takeaway_add_ons")) {
+    void window.TakeawayPOS?.refresh();
+  }
   if (typeof syncActivationModalBranding === "function") {
     syncActivationModalBranding();
   }
@@ -1582,6 +1588,9 @@ async function fetchOrders() {
     const uniqueMap = new Map();
     orders.forEach(o => { if (o?.key) uniqueMap.set(o.key, o); });
     latestOrders = Array.from(uniqueMap.values());
+    if (latestOrders.some(o => o?.takeawayAddOnManaged) && !window.currentTenantFeatures?.includes("takeaway_add_ons")) {
+      void window.TakeawayPOS?.refresh();
+    }
 
     // New arrivals => sound
     const newArrivals = latestOrders.filter(o => o && o.key && !knownOrderKeys.has(o.key));

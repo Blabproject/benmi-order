@@ -1,7 +1,7 @@
 import { deliveryDetailsStatement, parseDeliveryDetails, type DeliveryDetails } from './order-delivery';
 import OrderCode from '../../../js/order-code.js';
 import { attachPayments } from './payments';
-import { verifiedTakeawayOwner, verifyTakeawayDevice } from './takeaway-add-ons';
+import { requireTakeawayDeviceLock, verifiedTakeawayOwner, verifyTakeawayDevice } from './takeaway-add-ons';
 import { writeDetailedOrder } from './order-detail-write';
 import { attachOrderDetails, detailReads } from './order-detail';
 import { unifiedMenuEnabled, validateUnifiedOrderItems, loadOptionCatalog } from './option-groups';
@@ -1165,7 +1165,9 @@ async function updateOrderInternal(
   const tenantId = effectiveTenantId;
   const managed = Boolean(orderRow.takeaway_add_on_owner);
   const expectedRevision = managed ? data.expectedRevision : undefined;
-  if (managed && !await verifyTakeawayDevice(request, env, tenantId)) return json({ code: 'DEVICE_REQUIRED' }, 401);
+  if (managed && requireTakeawayDeviceLock && !await verifyTakeawayDevice(request, env, tenantId)) {
+    return json({ code: 'DEVICE_REQUIRED' }, 401);
+  }
   if (managed && (!Number.isInteger(expectedRevision) || expectedRevision !== orderRow.revision)) {
     return json({ code: 'ORDER_CONFLICT' }, 409);
   }

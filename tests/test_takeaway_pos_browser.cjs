@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const browsers = require('playwright');
 const { getPosDistDir } = require('./helpers/pos-dist.cjs');
 
-test('paired POS resolves a pending takeaway request and prints only its kitchen round', async t => {
+test('POS resolves a pending takeaway request and prints only its kitchen round without device pairing', async t => {
   const dist = getPosDistDir();
   const browser = await browsers[process.env.TAKEAWAY_POS_BROWSER || 'chromium'].launch();
   t.after(() => browser.close());
@@ -87,6 +87,7 @@ test('paired POS resolves a pending takeaway request and prints only its kitchen
     dismissNewAlert();
   });
   const banner = page.locator('#takeaway-pos-toolbar');
+  assert.equal(await banner.locator('.takeaway-toolbar-btn--pair').count(), 0);
   const pendingBtn = banner.getByRole('button', { name: /加點待確認/ });
   const btnBox = await pendingBtn.boundingBox();
   const btnBg = await pendingBtn.evaluate(el => getComputedStyle(el).backgroundColor);
@@ -146,12 +147,13 @@ test('paired POS resolves a pending takeaway request and prints only its kitchen
   assert.equal(evidence.tickets[0].takeawayAddOnRound, 2);
   assert.deepEqual(evidence.tickets[0].detailSnapshot.rounds.flatMap(round => round.items.map(item => item.name)), ['加點奶茶']);
   const decision = evidence.requests.find(call => call.pathname === '/api/pos/orders/uuid-1/add-ons/addon-1');
-  assert.equal(decision.credential, 'b'.repeat(64));
+  assert.equal(evidence.requests.some(call => call.pathname === '/api/pos/takeaway-pair'), false);
+  assert.equal(decision.credential, undefined);
   assert.deepEqual(decision.body, { expectedRevision: 1, state: 'ACCEPTED' });
   assert.deepEqual(errors, []);
 });
 
-test('unpaired POS uses native dialogs for pairing and unknown-print confirmation with round preview', async t => {
+test('unpaired POS hides pairing prompts, allows status updates, and uses dialog confirmation for reprint', async t => {
   const dist = getPosDistDir();
   const browser = await browsers[process.env.TAKEAWAY_POS_BROWSER || 'chromium'].launch();
   t.after(() => browser.close());
@@ -175,6 +177,7 @@ test('unpaired POS uses native dialogs for pairing and unknown-print confirmatio
     window.prompt = () => { window.nativePromptUsed = true; return null; };
     window.confirm = () => { window.nativeConfirmUsed = true; return false; };
     window.kitchenTickets = [];
+    window.updateCalls = [];
     const round = { roundNumber: 2, groups: [], note: '', total: 45, items: [{ lineId: 'add', itemId: 'tea',
       name: '加點烏龍', quantity: 1, unitPrice: 45, subtotal: 45, note: '', portions: [{ groups: [] }] }] };
     const order = { key: 'order-2', orderId: 'uuid-2', displayKey: 'K1206-T124', status: 'ACCEPTED', diningOption: 'takeaway',
@@ -188,11 +191,16 @@ test('unpaired POS uses native dialogs for pairing and unknown-print confirmatio
       const res = data => new Response(JSON.stringify(data));
       if (pathname === '/api/tenant/bootstrap' || pathname === '/api/config') return res({ tenant: { features: ['takeaway_add_ons'] }, features: ['takeaway_add_ons'] });
       if (pathname === '/api/orders') return res([order]);
-      if (pathname === '/api/pos/takeaway-pair') return res({ token: 'c'.repeat(64) });
       if (pathname === '/api/pos/takeaway-add-ons') return res({ requests: addOn.printState === 'SENT' ? [] : [addOn] });
       if (pathname === '/api/pos/takeaway-add-ons/addon-2/print') {
         addOn.printState = body.action === 'reprint' ? 'CLAIMED' : 'SENT';
         return res(body.action === 'reprint' ? { claim: 'reprint-lease' } : { success: true });
+      }
+      if (pathname === '/api/update') {
+        window.updateCalls.push({ body, credential: options.headers?.['X-Takeaway-Device'] });
+        order.status = body.status;
+        order.revision++;
+        return res({ success: true });
       }
       return res({});
     };
@@ -209,18 +217,9 @@ test('unpaired POS uses native dialogs for pairing and unknown-print confirmatio
     await fetchOrders();
     await window.TakeawayPOS.refresh();
   });
+  assert.equal(await page.locator('#takeaway-pos-toolbar .takeaway-toolbar-btn--pair').count(), 0);
   await page.locator('.tile[data-order-key="order-2"]').click();
-  const pairNotice = page.locator('.takeaway-pos-pair-notice');
-  await pairNotice.getByText('此裝置尚未配對外帶加點權限', { exact: false }).waitFor();
-  await pairNotice.getByRole('button', { name: '配對加點收銀裝置' }).click();
-  const pairDialog = page.locator('#takeaway-pair-dialog');
-  await pairDialog.waitFor({ state: 'visible' });
-  await pairDialog.locator('#takeaway-pair-input').fill('invalid-token');
-  await pairDialog.getByRole('button', { name: '完成配對' }).click();
-  await pairDialog.locator('#takeaway-pair-error').getByText('無法完成配對', { exact: false }).waitFor();
-  await pairDialog.locator('#takeaway-pair-input').fill('d'.repeat(64));
-  await pairDialog.getByRole('button', { name: '完成配對' }).click();
-  await pairDialog.waitFor({ state: 'hidden' });
+  assert.equal(await page.locator('.takeaway-pos-pair-notice').count(), 0);
 
   const printCard = page.locator('.takeaway-pos-print');
   await printCard.getByRole('heading', { name: '加點 · 第 2 輪' }).waitFor();
@@ -236,6 +235,12 @@ test('unpaired POS uses native dialogs for pairing and unknown-print confirmatio
   await printCard.getByRole('button', { name: '重印加點' }).click();
   await confirmDialog.getByRole('button', { name: '重印加點' }).click();
   await page.waitForFunction(() => window.kitchenTickets.length === 1);
+  assert.equal(await page.evaluate(() => updateStatus('order-2', 'DONE')), true);
+  assert.equal(await page.locator('#takeaway-pair-dialog').isVisible(), false);
+  const updates = await page.evaluate(() => window.updateCalls);
+  assert.equal(updates.length, 1);
+  assert.equal(updates[0].credential, undefined);
+  assert.deepEqual(updates[0].body, { key: 'order-2', status: 'DONE', expectedRevision: 2 });
   assert.equal(await page.evaluate(() => window.nativePromptUsed || window.nativeConfirmUsed), false);
   assert.deepEqual(errors, []);
 });

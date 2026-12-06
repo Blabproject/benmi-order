@@ -2,7 +2,11 @@
 
 Pilot ban đầu dành cho 貓掌櫃 với tenant `maozhanggui`. Đơn được thu tiền khi giao món. Chỉ đơn mang đi mới, có tài khoản LINE đã xác minh khi đặt đơn, được gửi yêu cầu gọi thêm.
 
-## Ghép POS và bật pilot
+## Trạng thái khóa thiết bị (tạm thời bỏ qua)
+
+Hiện `requireTakeawayDeviceLock` (`benmi-worker-official/src/modules/takeaway-add-ons.ts`) và `pairingEnabled` (`js/orders-takeaway-add-ons.js`) đang tắt tạm thời: chỉ cần bật `takeaway_add_ons` trong `features` của tenant, khách và POS có thể gọi thêm / duyệt / in ngay mà chưa cần ghép `takeaway_pos_devices`.
+
+## Ghép POS và bật pilot (khi bật lại khóa thiết bị)
 
 1. Phát hành migration `0105_takeaway_add_ons.sql`, Worker và bản frontend cùng phiên bản lên staging. Dùng thiết bị quầy đã cấu hình máy in bếp. Bật chế độ in tự động trên thiết bị nếu quán muốn tự gửi phiếu sau khi duyệt.
 2. Gọi `POST /api/admin/tenants/<tenant>/takeaway-devices` với khóa quản trị đã cấu hình và JSON `{"label":"POS quầy"}`. Giữ lại ID thiết bị để quản lý. Gắn `pairingFragment` từ phản hồi vào cuối URL POS hiện có của đúng tenant. Liên kết hết hạn sau 10 phút và chỉ đổi được một lần. Với Android POS, có thể dán liên kết vào nút **Ghép thiết bị xử lý gọi thêm** sau khi bật cờ.

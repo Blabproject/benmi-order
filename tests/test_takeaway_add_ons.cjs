@@ -198,14 +198,14 @@ test('a racing POS acceptance cannot print a stale pre-merge revision', async t 
   assert.equal(stored.status, acceptance.http === 200 ? 'ACCEPTED' : 'NEW');
 });
 
-test('deny cross-tenant device and legacy append, drain decline after flag is off, and preserve the bill', async t => {
+test('isolate cross-tenant queues, allow unpaired POS & claim fence, deny legacy append, and drain decline after flag is off', async t => {
   const f = await setup(t);
   const original = await f.make();
   assert.equal(original.http, 200);
   const denied = await f.admin('/api/admin/tenants/a/takeaway-devices', { label: 'No header' }, 'POST', 'invalid');
   assert.equal(denied.http, 401);
-  assert.equal((await f.pos('/api/pos/takeaway-add-ons', undefined, f.device.token, 'GET', { ...tenant, tenantId: 'b' })).http, 401);
-  assert.equal((await f.status(original.key, 'ACCEPTED', 0, 'bad-token')).http, 401);
+  // Cross-tenant GET without pairing only sees tenant b's own empty queue, never tenant a's orders.
+  assert.deepEqual((await f.pos('/api/pos/takeaway-add-ons', undefined, undefined, 'GET', { ...tenant, tenantId: 'b' })).requests, []);
   const legacy = await readResponse(appendOrder(request('/api/orders/append?tenant_id=a', {
     ...f.payload, parent_order_key: original.key, expectedDetailRevision: 1, operationId: crypto.randomUUID(),
   }), f.env, undefined, tenant));
@@ -223,8 +223,8 @@ test('deny cross-tenant device and legacy append, drain decline after flag is of
       JSON.stringify(f.cart()), JSON.stringify({ ...snapshot.rounds[0], roundNumber: 0 }), Date.now());
   assert.equal((await f.detail(original.orderId, tenantOff)).addOn.request.state, 'PENDING');
   assert.equal((await f.submit(original.orderId, f.cart(1))).code, 'ADD_ON_PENDING');
-  assert.equal((await f.decide(original.orderId, pendingId, 1, 'ACCEPTED')).code, 'ACCEPT_ORDER_FIRST');
-  assert.equal((await f.decide(original.orderId, pendingId, 1, 'DECLINED')).http, 200);
+  assert.equal((await f.decide(original.orderId, pendingId, 1, 'ACCEPTED', '')).code, 'ACCEPT_ORDER_FIRST');
+  assert.equal((await f.decide(original.orderId, pendingId, 1, 'DECLINED', '')).http, 200);
   const listedDeclined = await f.customer('/api/customer/orders?tab=current');
   assert.deepEqual(listedDeclined.orders[0].addOnSummary, { state: 'DECLINED', roundTotal: 100 });
   assert.equal(f.order(original.key).status, 'NEW');
@@ -233,8 +233,18 @@ test('deny cross-tenant device and legacy append, drain decline after flag is of
 
   const list = await getOrders(request('/api/orders?tenant_id=a'), f.env);
   assert.ok((await list.json()).some(order => order.orderId === original.orderId && order.takeawayAddOnManaged));
+  // Revoking all paired devices does not block customer add-ons or unpaired POS print/status while lock is bypassed.
   assert.equal((await f.admin('/api/admin/tenants/a/takeaway-devices/' + f.device.id, undefined, 'DELETE')).http, 200);
-  assert.equal((await f.pos('/api/pos/takeaway-add-ons', undefined, f.device.token)).http, 401);
+  assert.equal((await f.pos('/api/pos/takeaway-add-ons')).http, 200);
+  assert.equal((await f.status(original.key, 'ACCEPTED', 2, '')).http, 200);
+  const nextAddOn = await f.submit(original.orderId, f.cart(3));
+  assert.equal(nextAddOn.http, 201);
+  assert.equal((await f.decide(original.orderId, nextAddOn.request.id, 4, 'ACCEPTED', '')).http, 200);
+  const printPath = '/api/pos/takeaway-add-ons/' + nextAddOn.request.id + '/print';
+  const unpairedClaims = await Promise.all([f.pos(printPath, { action: 'claim' }), f.pos(printPath, { action: 'claim' })]);
+  assert.deepEqual(unpairedClaims.map(result => result.http).sort(), [200, 409]);
+  const wonClaim = unpairedClaims.find(result => result.http === 200).claim;
+  assert.equal((await f.pos(printPath, { action: 'sent', claim: wonClaim })).http, 200);
   const unverified = await f.make('unverified');
   assert.equal(f.order(unverified.key).takeaway_add_on_owner, null);
 });

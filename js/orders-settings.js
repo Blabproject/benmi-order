@@ -471,6 +471,9 @@ async function loadStoreStatus(options = {}) {
           if (typeof lockPosForLogin === 'function') lockPosForLogin(getTenantIdFromUrl());
         }
         window.syncPOSSettingsView?.();
+        if (currentTenantFeatures.includes('takeaway_add_ons')) {
+          void window.TakeawayPOS?.refresh();
+        }
       }
       if (data.prepTimeMinutes !== undefined) {
         currentPrepTimeMinutes = Number(data.prepTimeMinutes);

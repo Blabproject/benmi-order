@@ -1446,7 +1446,7 @@ const attemptedAutoAcceptKeys = new Set();
 async function autoAcceptPendingOrders() {
   if (autoAcceptingOrders || typeof PrinterService === "undefined" || !PrinterService.canAutoAcceptOrders()) return;
   const candidates = pendingNewOrders.filter(order =>
-    order.source !== "staff" && (!order.takeawayAddOnManaged || window.TakeawayPOS?.token()) && !(order.is_modified || order.isModified) &&
+    order.source !== "staff" && (!order.takeawayAddOnManaged || !window.TakeawayPOS?.requiresPairing?.()) && !(order.is_modified || order.isModified) &&
     (order.takeawayAddOnManaged || (Number(order.round_count || order.roundCount) || 1) === 1));
   let attempted = false;
   autoAcceptingOrders = true;
@@ -1485,7 +1485,7 @@ async function updateStatus(key, status, extra = {}, btn = null, autoAccept = fa
     if (autoAccept && (order?.status !== "NEW" || (order.updatedAt ?? null) !== extra.expectedUpdatedAt)) return false;
     const managed = order?.takeawayAddOnManaged;
     const takeawayToken = managed ? window.TakeawayPOS?.token() : null;
-    if (managed && !takeawayToken) {
+    if (managed && window.TakeawayPOS?.requiresPairing?.()) {
       if (!autoAccept) window.TakeawayPOS?.tryPair();
       return false;
     }
@@ -1516,7 +1516,7 @@ async function updateStatus(key, status, extra = {}, btn = null, autoAccept = fa
       if (!autoAccept && result.code === 'ADD_ON_PENDING') {
         openReview(key);
         showToast(t('takeawayAddOnResolveBeforeReady'), 'warning');
-      } else if (!autoAccept && result.code === 'DEVICE_REQUIRED') {
+      } else if (!autoAccept && result.code === 'DEVICE_REQUIRED' && window.TakeawayPOS?.requiresPairing?.()) {
         window.TakeawayPOS?.tryPair();
       } else if (!autoAccept) {
         showToast(t('takeawayAddOnRefresh'), 'warning');

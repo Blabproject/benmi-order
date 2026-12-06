@@ -1,5 +1,6 @@
 /* A paired till can handle takeaway additions using its scoped device credential. */
 window.TakeawayPOS = (function () {
+  const pairingEnabled = false;
   let requests = new Map();
   let loading = false;
   const printing = new Set();
@@ -35,8 +36,21 @@ window.TakeawayPOS = (function () {
   };
 
   function token() {
+    if (!pairingEnabled) return null;
     try { return localStorage.getItem(tokenKey()); }
     catch { return null; }
+  }
+
+  function requiresPairing() {
+    return pairingEnabled && !token();
+  }
+
+  function active() {
+    if (pairingEnabled) return Boolean(token());
+    return Boolean(
+      window.currentTenantFeatures?.includes('takeaway_add_ons')
+      || (typeof latestOrders !== 'undefined' && Array.isArray(latestOrders) && latestOrders.some(order => order?.takeawayAddOnManaged))
+    );
   }
 
   async function call(path, method = 'GET', body) {
@@ -192,8 +206,7 @@ window.TakeawayPOS = (function () {
   function toolbar() {
     const slot = document.getElementById('takeaway-pos-toolbar');
     if (!slot) return;
-    const hasToken = Boolean(token());
-    const needsPairing = !hasToken && (window.currentTenantFeatures?.includes('takeaway_add_ons')
+    const needsPairing = requiresPairing() && (window.currentTenantFeatures?.includes('takeaway_add_ons')
       || latestOrders.some(order => order.takeawayAddOnManaged && ['NEW','ACCEPTED','DONE'].includes(order.status)));
     const rows = [...requests.values()].filter(row => row.state === 'PENDING' || row.printState === 'UNKNOWN');
     slot.hidden = !needsPairing && !rows.length;
@@ -262,7 +275,7 @@ window.TakeawayPOS = (function () {
 
   function reviewData(order) {
     const rows = [...requests.values()].filter(row => row.orderKey === order.key);
-    const needsPairing = order.takeawayAddOnManaged && !token() && ['NEW','ACCEPTED','DONE'].includes(order.status);
+    const needsPairing = requiresPairing() && Boolean(order.takeawayAddOnManaged && ['NEW','ACCEPTED','DONE'].includes(order.status));
     return { rows, needsPairing };
   }
 
@@ -274,7 +287,7 @@ window.TakeawayPOS = (function () {
       requests = new Map();
       currentSignature = '';
     }
-    if (!token()) { toolbar(); return; }
+    if (!active()) { toolbar(); return; }
     loading = true;
     try {
       const result = await call('/api/pos/takeaway-add-ons');
@@ -291,7 +304,7 @@ window.TakeawayPOS = (function () {
         }
       }
     } catch {
-      if (!token()) {
+      if (!active()) {
         requests.clear();
         currentSignature = '';
         toolbar();
@@ -307,9 +320,9 @@ window.TakeawayPOS = (function () {
       if (window.location.hash === pairingFragment) {
         window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
       }
-      void pair(pairingFragment);
+      if (pairingEnabled) void pair(pairingFragment);
     }
     window.setInterval(() => { if (!document.hidden) void refresh(); }, 5000);
   });
-  return { refresh, reviewData, decide, print, pending, token, tryPair, confirmReprint, renderToolbar: toolbar };
+  return { refresh, reviewData, decide, print, pending, token, requiresPairing, tryPair, confirmReprint, renderToolbar: toolbar };
 })();

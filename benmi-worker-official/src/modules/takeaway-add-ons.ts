@@ -11,6 +11,8 @@ import { prepareOrderReceipt, pushOrderReceiptInBackground } from './line-order-
 import { sha256Hex } from './staff';
 
 export const takeawayAddOnFeature = 'takeaway_add_ons';
+// Temporarily skip POS device pairing/locking for takeaway add-ons until counter onboarding is enforced.
+export const requireTakeawayDeviceLock = false;
 const noCache = { 'Cache-Control': 'private, no-store' };
 const reply = (value: unknown, status = 200) => json(value, status, noCache);
 const available = ['NEW', 'ACCEPTED'];
@@ -72,7 +74,8 @@ const hasPairedDevice = (env: Env, tenant: string) => env.DB.prepare(`SELECT 1 F
 export async function verifiedTakeawayOwner(request: Request, env: Env, tenant?: TenantContext | null) {
   if (!tenant || !tenantHasFeature(tenant, takeawayAddOnFeature)) return undefined;
   const token = request.headers.get('Authorization')?.match(/^Bearer ([^\s]+)$/i)?.[1];
-  if (!token || !await schemaReady(env) || !await hasPairedDevice(env, tenant.tenantId)) return undefined;
+  if (!token || !await schemaReady(env)) return undefined;
+  if (requireTakeawayDeviceLock && !await hasPairedDevice(env, tenant.tenantId)) return undefined;
   return await verifyLineCustomer(token, tenant.liffId).catch(() => null) || undefined;
 }
 
@@ -98,7 +101,7 @@ export async function customerAddOnDetail(env: Env, tenant: TenantContext, id: s
     : !available.includes(order.status) || order.payment ? 'ORDER_LOCKED'
       : !tenantHasFeature(tenant, takeawayAddOnFeature) ? 'FEATURE_DISABLED'
         : !storeOpen(tenant) ? 'STORE_PAUSED'
-          : !await hasPairedDevice(env, tenant.tenantId) ? 'DEVICE_REQUIRED' : null;
+          : (requireTakeawayDeviceLock && !await hasPairedDevice(env, tenant.tenantId)) ? 'DEVICE_REQUIRED' : null;
   return {
     snapshot: JSON.parse(order.snapshot_json) as OrderDetailSnapshot,
     status: order.status, total: order.total_amount, pickupTime: order.pickup_time, revision: order.revision,
@@ -166,7 +169,8 @@ export async function submitTakeawayAddOn(request: Request, env: Env, tenant: Te
   };
   const previous = await replay();
   if (previous) return previous;
-  if (!tenantHasFeature(tenant, takeawayAddOnFeature) || !storeOpen(tenant) || !await hasPairedDevice(env, tenantId)) {
+  if (!tenantHasFeature(tenant, takeawayAddOnFeature) || !storeOpen(tenant)
+    || (requireTakeawayDeviceLock && !await hasPairedDevice(env, tenantId))) {
     return reply({ code: 'FEATURE_UNAVAILABLE' }, 409);
   }
   if (!available.includes(order.status) || order.payment) return reply({ code: 'ORDER_LOCKED' }, 409);
@@ -363,11 +367,13 @@ export async function handleTakeawayPos(request: Request, env: Env, tenant: Tena
   if (!tenant) return reply({ code: 'TENANT_NOT_FOUND' }, 404);
   try {
     if (path === '/api/pos/takeaway-pair' && request.method === 'POST') return await pairDevice(request, env, tenant.tenantId);
-    const device = await verifyTakeawayDevice(request, env, tenant.tenantId);
-    if (!device) return reply({ code: 'DEVICE_REQUIRED' }, 401);
+    if (!await schemaReady(env)) return reply({ code: 'FEATURE_DISABLED' }, 404);
+    const device = requireTakeawayDeviceLock ? await verifyTakeawayDevice(request, env, tenant.tenantId) : null;
+    if (requireTakeawayDeviceLock && !device) return reply({ code: 'DEVICE_REQUIRED' }, 401);
+    const deviceId = device?.id || 'pos-unpaired';
     if (path === '/api/pos/takeaway-add-ons' && request.method === 'GET') return await loadPosRequests(env, tenant.tenantId);
     const print = /^\/api\/pos\/takeaway-add-ons\/([\w-]+)\/print$/.exec(path);
-    if (print && request.method === 'POST') return await printAction(request, env, tenant.tenantId, device.id, print[1]);
+    if (print && request.method === 'POST') return await printAction(request, env, tenant.tenantId, deviceId, print[1]);
     const decision = /^\/api\/pos\/orders\/([\w-]+)\/add-ons\/([\w-]+)$/.exec(path);
     if (decision && request.method === 'PATCH') return await decide(request, env, tenant, ctx, decision[1], decision[2]);
     return reply({ code: 'NOT_FOUND' }, 404);
