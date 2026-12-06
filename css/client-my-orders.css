@@ -94,4 +94,25 @@ body:has(.my-orders[open]) { overflow: hidden; }
 .my-orders-quote li { padding: 9px 0; border-bottom: 1px solid var(--mo-border); }
 .my-orders-page-note { padding: 0 4px; }
 .my-orders-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.my-orders[data-mode="placed"] .my-orders-tabs { display: none; }
+.my-orders-placed { text-align: center; padding: 26px 18px 22px; margin-top: 8px; }
+.my-orders-placed-icon {
+  display: grid; place-items: center; width: 58px; height: 58px; margin: 0 auto 14px;
+  border-radius: 99px; background: #e5f5e9; color: var(--mo-green);
+}
+.my-orders-placed h2 { margin: 0 0 6px; font-size: 1.25rem; font-weight: 800; color: #172133; }
+.my-orders-placed-sub { margin: 0; line-height: 1.5; }
+.my-orders-placed-code {
+  display: inline-flex; align-items: baseline; gap: 8px; margin: 14px auto 0;
+  padding: 6px 14px; border-radius: 99px; background: #f1f4f7; border: 1px solid var(--mo-border);
+}
+.my-orders-placed-code strong { font-size: 1.05rem; font-weight: 800; color: #172133; }
+.my-orders-placed-timer { margin: 18px 0; }
+.my-orders-placed-countdown { margin: 0 0 8px; font-size: .88rem; font-weight: 700; color: var(--mo-green); }
+.my-orders-placed-track { height: 6px; border-radius: 99px; background: #e5e9f0; overflow: hidden; }
+.my-orders-placed-fill { height: 100%; width: 100%; border-radius: 99px; background: var(--mo-green); transition: width 0.35s linear; }
+@media (prefers-reduced-motion: reduce) { .my-orders-placed-fill { transition: none; } }
+.my-orders-placed-actions { display: flex; flex-direction: column; gap: 8px; }
+.my-orders-placed-actions .my-orders-action { width: 100%; border-radius: 12px; }
+.my-orders-placed-actions .my-orders-action--secondary { background: #f1f4f7; color: #3b4758; }
 .my-orders button:focus-visible, .my-orders summary:focus-visible, .my-orders-header-button:focus-visible { outline: 2px solid #1674cc; outline-offset: 2px; }

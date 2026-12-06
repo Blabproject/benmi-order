@@ -13,6 +13,7 @@
     const badges = [...document.querySelectorAll('[data-my-orders-count]'), document.getElementById('my-orders-current-count')];
     const tx = (key, variables) => ct('my_orders_' + key, variables);
     const terminal = new Set(['PICKED_UP', 'PAID', 'REJECTED', 'EXPIRED', 'FORCE_REJECT']);
+    const PLACED_DURATION_SEC = 5;
     let tab = 'current';
     let selected = null;
     let view = 0;
@@ -24,8 +25,39 @@
     let account = null;
     let refreshing = false;
     let returnToMenuTop = false;
+    let placedTimer = null;
     const detailCache = new Map();
     const openDetails = new Set();
+
+    function clearPlacedTimer() {
+        if (placedTimer !== null) {
+            clearInterval(placedTimer);
+            placedTimer = null;
+        }
+    }
+
+    function exitPlacedMode() {
+        clearPlacedTimer();
+        delete dialog.dataset.mode;
+    }
+
+    function checkCircleIcon() {
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('width', '30');
+        svg.setAttribute('height', '30');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2.5');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.setAttribute('aria-hidden', 'true');
+        const poly = document.createElementNS(ns, 'polyline');
+        poly.setAttribute('points', '20 6 9 17 4 12');
+        svg.append(poly);
+        return svg;
+    }
 
     function node(tag, className, value) {
         const el = document.createElement(tag);
@@ -298,6 +330,7 @@
     }
 
     async function loadList(next, append = false) {
+        exitPlacedMode();
         const generation = ++view;
         setTab(next);
         selected = lastDetail = null;
@@ -336,6 +369,7 @@
     }
 
     async function loadDetail(id) {
+        exitPlacedMode();
         const generation = ++view;
         selected = id;
         lastDetail = null;
@@ -424,6 +458,7 @@
     }
 
     async function preview(id, expected = null, fingerprint = '') {
+        exitPlacedMode();
         const generation = ++view;
         selected = id;
         lastDetail = null;
@@ -486,6 +521,7 @@
     }
 
     function closed() {
+        exitPlacedMode();
         view++;
         selected = lastDetail = null;
         navigating = false;
@@ -581,8 +617,104 @@
     }
     setBrowserMode(true);
 
+    function showPlaced(id, result) {
+        if (!dialog.open) {
+            if (typeof dialog.showModal !== 'function') return false;
+            trigger = null;
+            dialog.showModal();
+        }
+        returnToMenuTop = true;
+        exitPlacedMode();
+        const generation = ++view;
+        selected = id;
+        lastDetail = null;
+        navigating = false;
+        dialog.dataset.mode = 'placed';
+        backLabel.dataset.i18n = 'my_orders_menu';
+        backLabel.textContent = tx('menu');
+        announcement.textContent = tx('placed_title');
+
+        let prefetched = null;
+        void request('/detail', { id })
+            .then(detail => {
+                if (generation === view) prefetched = detail;
+            })
+            .catch(() => {});
+        void refresh();
+
+        const card = node('section', 'my-orders-card my-orders-placed');
+        const iconWrap = node('div', 'my-orders-placed-icon');
+        iconWrap.append(checkCircleIcon());
+        card.append(iconWrap, node('h2', '', tx('placed_title')), node('p', 'my-orders-muted my-orders-placed-sub', tx('placed_subtitle')));
+
+        if (result?.displayKey) {
+            const codeWrap = node('div', 'my-orders-placed-code');
+            codeWrap.append(node('span', 'my-orders-muted', tx('pickup_code')), node('strong', '', OrderCode.format(result.displayKey)));
+            card.append(codeWrap);
+        }
+
+        const timerBox = node('div', 'my-orders-placed-timer');
+        const countdown = node('p', 'my-orders-placed-countdown');
+        const trackBar = node('div', 'my-orders-placed-track');
+        trackBar.setAttribute('aria-hidden', 'true');
+        const fill = node('div', 'my-orders-placed-fill');
+        trackBar.append(fill);
+        timerBox.append(countdown, trackBar);
+        card.append(timerBox);
+
+        const transitionToDetail = () => {
+            if (!dialog.open || generation !== view) return;
+            exitPlacedMode();
+            if (prefetched) {
+                view++;
+                selected = id;
+                lastDetail = prefetched;
+                backLabel.dataset.i18n = 'my_orders_back';
+                backLabel.textContent = tx('back');
+                setTab(terminal.has(prefetched.order.status) ? 'history' : 'current');
+                renderDetail(prefetched);
+                content.scrollTop = 0;
+                return;
+            }
+            void loadDetail(id);
+        };
+
+        const viewNowBtn = action('placed_view_now', transitionToDetail, true);
+        const backToMenuBtn = action('menu', close, false);
+        backToMenuBtn.classList.add('my-orders-action--secondary');
+        const actions = node('div', 'my-orders-placed-actions');
+        actions.append(viewNowBtn, backToMenuBtn);
+        card.append(actions);
+
+        content.replaceChildren(card);
+        content.scrollTop = 0;
+        viewNowBtn.focus();
+
+        let secondsLeft = PLACED_DURATION_SEC;
+        const updateCountdown = () => {
+            countdown.textContent = tx('placed_countdown', { n: secondsLeft });
+            const pct = Math.max(0, Math.min(100, (secondsLeft / PLACED_DURATION_SEC) * 100));
+            fill.style.width = pct + '%';
+        };
+        updateCountdown();
+
+        placedTimer = window.setInterval(() => {
+            if (!dialog.open || generation !== view) {
+                clearPlacedTimer();
+                return;
+            }
+            secondsLeft -= 1;
+            if (secondsLeft <= 0) {
+                transitionToDetail();
+                return;
+            }
+            updateCountdown();
+        }, 1000);
+        return true;
+    }
+
     headerButton.addEventListener('click', () => open(headerButton));
-    back.addEventListener('click', () => selected ? loadList(tab) : close());
+    back.addEventListener('click', () => (selected && dialog.dataset.mode !== 'placed') ? loadList(tab) : close());
     tabs.forEach(button => button.addEventListener('click', () => loadList(button.dataset.ordersTab)));
     dialog.addEventListener('close', closed);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });
@@ -594,9 +726,7 @@
         track(result) {
             const id = result?.orderId || result?.key;
             if (!id || !accessToken()) return false;
-            const opened = open(null, id);
-            returnToMenuTop = opened;
-            return opened;
+            return showPlaced(id, result);
         },
     };
 

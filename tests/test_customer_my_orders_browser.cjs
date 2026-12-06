@@ -146,14 +146,29 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     assert.deepEqual(await page.evaluate(() => window.cart), { 'food_餐點 A': 1 });
     assert.equal(await page.evaluate(() => window.customizeData['food_餐點 A'][0].note), '不加蔥');
     await page.evaluate(() => doSubmitOrderExecution('2026-11-29', '18:40'));
-    await dialog.getByRole('heading', { name: '等待店家確認' }).waitFor();
+    await dialog.getByRole('heading', { name: '訂單已送出成功！' }).waitFor();
+    assert.equal(await dialog.getByRole('heading', { name: '等待店家確認' }).count(), 0);
+    await dialog.getByText('將於 5 秒後自動顯示訂單內容…', { exact: true }).waitFor();
     assert.equal(submitted.total, 135);
     assert.equal(submitted.items[0].itemId, 'meal');
     assert.deepEqual(await page.evaluate(() => ({ cart: window.cart, submitting: window.isSubmitting,
       pending: sessionStorage.getItem('order_detail_pending:fixture') })), { cart: {}, submitting: false, pending: null });
+    // Verify the 5s confirmation automatically transitions to order details
+    await dialog.getByRole('heading', { name: '等待店家確認' }).waitFor({ timeout: 7000 });
     await dialog.locator('.my-orders-card').getByRole('button', { name: '返回菜單' }).click();
     await dialog.waitFor({ state: 'hidden' });
     await page.waitForFunction(() => window.scrollY === 0);
+    // Verify "View Order Details" button skips the remaining countdown immediately
+    await page.evaluate(() => {
+      window.cart = { 'food_餐點 A': 1 };
+      window.updateTotal?.();
+      return doSubmitOrderExecution('2026-11-29', '18:45');
+    });
+    await dialog.getByRole('heading', { name: '訂單已送出成功！' }).waitFor();
+    await dialog.getByRole('button', { name: '立即查看訂單內容' }).click();
+    await dialog.getByRole('heading', { name: '等待店家確認' }).waitFor();
+    await dialog.locator('.my-orders-card').getByRole('button', { name: '返回菜單' }).click();
+    await dialog.waitFor({ state: 'hidden' });
     assert.ok(currentReads >= 4);
 
     await page.setViewportSize({ width: 320, height: 700 });
