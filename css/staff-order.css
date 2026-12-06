@@ -333,7 +333,25 @@ html.staff-order-mode #catalog-sections .card {
   box-sizing: border-box;
 }
 
-html.staff-order-mode #catalog-sections .card:active:not(:has(.staff-tile-opt-btn:active)) {
+html.staff-order-mode #catalog-sections .card.staff-tile-unavailable {
+  background: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+  cursor: not-allowed;
+}
+
+html.staff-order-mode #catalog-sections .card.staff-tile-unavailable .card-title {
+  color: #64748b !important;
+}
+
+html.staff-order-mode #catalog-sections .card.staff-tile-unavailable .card-price {
+  color: #94a3b8 !important;
+}
+
+html.staff-order-mode #catalog-sections .card.staff-tile-unavailable .staff-tile-badges {
+  opacity: 0.72;
+}
+
+html.staff-order-mode #catalog-sections .card:not(.staff-tile-unavailable):active:not(:has(.staff-tile-opt-btn:active, .staff-tile-add-btn:active)) {
   transform: scale(0.985);
 }
 
@@ -350,13 +368,29 @@ html.staff-order-mode #catalog-sections .card [id^="combo-container-"] {
   display: none !important;
 }
 
+html.staff-order-mode .staff-tile-head {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 5px;
+}
+
+html.no-flex-gap.staff-order-mode .staff-tile-head > .staff-tile-badges {
+  margin-top: 5px;
+}
+
 html.staff-order-mode .staff-tile-badges {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 3px;
+  align-items: center;
+  gap: 4px;
   min-width: 0;
-  margin-top: 2px;
+  margin: 0;
+}
+
+html.no-flex-gap.staff-order-mode .staff-tile-badges .badge {
+  margin-right: 4px;
+  margin-bottom: 4px;
 }
 
 html.staff-order-mode .staff-tile-badges .badge {
@@ -364,13 +398,23 @@ html.staff-order-mode .staff-tile-badges .badge {
   box-sizing: border-box;
   max-width: 100%;
   margin: 0;
-  font-size: calc(10px * var(--pos-font-scale, 1)) !important;
-  padding: 1px 5px !important;
-  border-radius: 4px;
+  font-size: calc(10.5px * var(--pos-font-scale, 1)) !important;
+  font-weight: 700 !important;
+  padding: 2px 6px !important;
+  border-radius: 5px;
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fed7aa;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   line-height: 1.3;
+}
+
+html.staff-order-mode .staff-tile-badges .badge.badge-limit {
+  background: #f1f5f9;
+  color: #475569;
+  border-color: #cbd5e1;
 }
 
 html.staff-order-mode #catalog-sections .card .card-main {
@@ -382,12 +426,10 @@ html.staff-order-mode #catalog-sections .card .card-main {
   min-height: 0;
   height: auto;
   padding: 0 !important;
-  gap: 6px !important;
+  gap: 8px !important;
 }
 
-/* Neutralize index.css .card-main:has(.item-img) .card-info { min-height: 88px; } when images are hidden */
-html.staff-order-mode #catalog-sections .card .card-info,
-html.staff-order-mode #catalog-sections .card .card-main:has(.item-img) .card-info {
+html.staff-order-mode #catalog-sections .card .card-info {
   display: flex !important;
   flex-direction: column !important;
   justify-content: space-between !important;
@@ -396,11 +438,12 @@ html.staff-order-mode #catalog-sections .card .card-main:has(.item-img) .card-in
   min-height: 0 !important;
   height: auto;
   width: 100%;
-  gap: 6px;
+  gap: 8px;
 }
 
-html.staff-order-mode #catalog-sections .card .card-info > div:first-child {
-  min-width: 0;
+/* Neutralize index.css .card-main:has(.item-img) .card-info { min-height: 88px; } in supporting browsers without breaking older WebViews */
+html.staff-order-mode #catalog-sections .card .card-main:has(.item-img) .card-info {
+  min-height: 0 !important;
 }
 
 html.staff-order-mode #catalog-sections .card .card-title {
@@ -408,44 +451,35 @@ html.staff-order-mode #catalog-sections .card .card-title {
   font-weight: 700 !important;
   color: #0f172a !important;
   line-height: 1.3 !important;
-  min-height: calc(13.5px * 1.3 * 2 * var(--pos-font-scale, 1));
+  min-height: 0;
   max-height: calc(13.5px * 1.3 * 2 * var(--pos-font-scale, 1));
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   line-clamp: 2;
   overflow: hidden;
-  padding-right: calc(20px * var(--pos-font-scale, 1));
+  padding-right: calc(24px * var(--pos-font-scale, 1));
   overflow-wrap: anywhere;
-}
-
-html.staff-order-mode #catalog-sections .card .card-info > div:first-child > div:not(.card-title) {
-  display: none !important;
 }
 
 html.staff-order-mode #catalog-sections .card .card-footer {
   margin-top: auto !important;
-  padding-top: 0 !important;
+  padding-top: 2px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
   gap: 4px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   min-width: 0;
-}
-
-html.staff-order-mode #catalog-sections .card .card-footer > div:not(.card-price):not(.qty-control) {
-  flex-shrink: 0;
-  white-space: nowrap;
-  font-size: calc(11px * var(--pos-font-scale, 1)) !important;
-  padding: 3px 6px !important;
-  line-height: 1.4;
 }
 
 html.staff-order-mode #catalog-sections .card .card-price {
   font-size: calc(13px * var(--pos-font-scale, 1)) !important;
   font-weight: 800 !important;
   color: #059669 !important;
+  line-height: 1.25;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 html.staff-order-mode .staff-tile-qty {
@@ -476,9 +510,14 @@ html.staff-order-mode .staff-tile-req {
   border: 1px solid #e2e8f0;
   margin-left: auto;
   white-space: nowrap;
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-html.staff-order-mode .staff-tile-opt-btn {
+html.staff-order-mode .staff-tile-opt-btn,
+html.staff-order-mode .staff-tile-add-btn {
   margin-top: 8px;
   width: 100%;
   min-width: 0;
@@ -498,21 +537,36 @@ html.staff-order-mode .staff-tile-opt-btn {
   gap: 5px;
   cursor: pointer;
   flex-shrink: 0;
+  box-sizing: border-box;
   transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
 }
 
-html.staff-order-mode .staff-tile-opt-btn:hover {
+html.staff-order-mode .staff-tile-add-btn {
+  border-color: #e2e8f0;
+  color: #475569;
+  gap: 4px;
+}
+
+html.no-flex-gap.staff-order-mode .staff-tile-opt-btn > svg,
+html.no-flex-gap.staff-order-mode .staff-tile-add-btn > .staff-tile-add-icon {
+  margin-right: 4px;
+}
+
+html.staff-order-mode .staff-tile-opt-btn:hover,
+html.staff-order-mode .staff-tile-add-btn:hover {
   background: #ecfdf5;
   border-color: #10b981;
   color: #047857;
 }
 
-html.staff-order-mode .staff-tile-opt-btn:focus-visible {
+html.staff-order-mode .staff-tile-opt-btn:focus-visible,
+html.staff-order-mode .staff-tile-add-btn:focus-visible {
   outline: 2px solid var(--primary, #059669);
   outline-offset: 2px;
 }
 
-html.staff-order-mode #catalog-sections .card.staff-tile-has .staff-tile-opt-btn {
+html.staff-order-mode #catalog-sections .card.staff-tile-has .staff-tile-opt-btn,
+html.staff-order-mode #catalog-sections .card.staff-tile-has .staff-tile-add-btn {
   background: #ffffff;
   border-color: #a7f3d0;
   color: #047857;
@@ -1350,7 +1404,50 @@ html.staff-order-mode .staff-cashier-confirm-btn:focus-visible {
   }
 }
 
-html.staff-order-mode .staff-item-unavailable,
+html.staff-order-mode .staff-item-unavailable {
+  margin-top: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px 8px;
+  border: 1px solid #fde68a;
+  border-radius: 7px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: calc(11.5px * var(--pos-font-scale, 1));
+  font-weight: 700;
+  line-height: 1.25;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+html.staff-order-mode .staff-item-unavailable.is-sold-out {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+html.staff-order-mode .staff-unavailable-label,
+html.staff-order-mode .staff-unavailable-schedule {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html.staff-order-mode .staff-unavailable-schedule {
+  font-size: calc(10px * var(--pos-font-scale, 1));
+  font-weight: 600;
+  margin-top: 1px;
+  opacity: 0.9;
+}
+
 html.staff-order-mode .staff-category-schedule,
 html.staff-order-mode .staff-category-promo {
   border: 1px solid #fde68a;
@@ -1360,12 +1457,6 @@ html.staff-order-mode .staff-category-promo {
   color: #92400e;
   font-size: calc(12px * var(--pos-font-scale, 1));
   font-weight: 700;
-}
-
-html.staff-order-mode .staff-item-unavailable.is-sold-out {
-  border-color: #fecaca;
-  background: #fee2e2;
-  color: #b91c1c;
 }
 
 html.staff-order-mode .staff-category-promo {

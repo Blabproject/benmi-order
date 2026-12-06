@@ -148,6 +148,24 @@ window.StaffOrder = (() => {
       : text('空桌將建立新訂單。', 'Bàn trống sẽ tạo đơn mới.'));
   }
 
+  const TABLE_COLLATOR = typeof Intl !== 'undefined' && typeof Intl.Collator === 'function'
+    ? new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
+    : null;
+  function sortTablesNaturally(list) {
+    return [...(Array.isArray(list) ? list : [])].sort((a, b) => {
+      const sortA = Number(a?.sort_order) || 0;
+      const sortB = Number(b?.sort_order) || 0;
+      if (sortA !== sortB) return sortA - sortB;
+      const labelA = String(a?.label ?? '');
+      const labelB = String(b?.label ?? '');
+      if (TABLE_COLLATOR) {
+        const cmp = TABLE_COLLATOR.compare(labelA, labelB);
+        if (cmp !== 0) return cmp;
+      }
+      return labelA < labelB ? -1 : labelA > labelB ? 1 : 0;
+    });
+  }
+
   async function refreshTables() {
     if (!dineInAllowed() || !capabilities?.capabilities?.tables_read) {
       tables = [];
@@ -158,7 +176,7 @@ window.StaffOrder = (() => {
     }
     const data = await api('/api/staff/tables');
     const selected = select().value;
-    tables = data.tables || [];
+    tables = sortTablesNaturally(data.tables || []);
     replaceNodeChildren(select(), new Option(text('請選擇桌號', 'Chọn bàn'), ''));
     for (const row of tables) select().add(new Option(`${row.label} — ${row.active_order_key ? text('使用中', 'Đang phục vụ') : text('空桌', 'Trống')}`, row.id));
     select().value = tables.some(row => row.id === selected) ? selected : '';

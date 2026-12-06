@@ -99,14 +99,31 @@ for(const [name,engine] of Object.entries({chromium,webkit})) test(`${name}: sha
   }));
   assert(badges.length>=3);
   assert(badges.every(b=>b.fragments===1&&b.left>=b.cardLeft&&b.right<=b.cardRight),JSON.stringify(badges));
-  const sold=page.locator('.card-footer > div').filter({hasText:'今日已售完'});
+  const sold=page.locator('.staff-item-unavailable').filter({hasText:'今日已售完'});
   assert.equal(await sold.evaluate(el=>getComputedStyle(el).whiteSpace),'nowrap');
   assert.equal(await page.locator('#item-food-Meal .card-info').evaluate(el=>getComputedStyle(el).minHeight),'0px');
   const rowCards=await page.locator('#catalog-sections .section-container:not(.staff-tab-hidden) .grid .card').evaluateAll(cards=>cards.filter(c=>c.getClientRects().length).map(c=>{
    const r=c.getBoundingClientRect();
-   return {id:c.id,top:Math.round(r.top),width:r.width,height:r.height};
+   const priceEl=c.querySelector('.card-price');
+   const badgeEl=c.querySelector('.staff-tile-badges');
+   const footerEl=c.querySelector('.staff-tile-opt-btn,.staff-tile-add-btn,.staff-item-unavailable');
+   const priceRect=priceEl?.getBoundingClientRect();
+   const badgeRect=badgeEl?.getBoundingClientRect();
+   const footerRect=footerEl?.getBoundingClientRect();
+   return {
+    id:c.id,
+    top:Math.round(r.top),
+    width:r.width,
+    height:r.height,
+    priceTop:priceRect?Math.round(priceRect.top):null,
+    badgeBottom:badgeRect?Math.round(badgeRect.bottom):null,
+    footerTop:footerRect?Math.round(footerRect.top):null,
+    footerHeight:footerRect?Math.round(footerRect.height):null
+   };
   }));
   assert(rowCards.length>=3);
+  assert(rowCards.every(c=>c.badgeBottom===null||c.badgeBottom<=c.priceTop),`Badges must sit above price: ${JSON.stringify(rowCards)}`);
+  assert(rowCards.every(c=>c.footerHeight>=48),`Bottom action/status slot must be at least 48px: ${JSON.stringify(rowCards)}`);
   const rowsByTop=new Map();
   for(const card of rowCards){
    const key=[...rowsByTop.keys()].find(k=>Math.abs(k-card.top)<=2)??card.top;
@@ -116,6 +133,8 @@ for(const [name,engine] of Object.entries({chromium,webkit})) test(`${name}: sha
   for(const row of rowsByTop.values()){
    const first=row[0];
    assert(row.every(c=>Math.abs(c.height-first.height)<=1&&Math.abs(c.width-first.width)<=1),JSON.stringify(row));
+   assert(row.every(c=>Math.abs(c.priceTop-first.priceTop)<=1),`Prices in row must align: ${JSON.stringify(row)}`);
+   assert(row.every(c=>Math.abs(c.footerTop-first.footerTop)<=1),`Bottom action/status slots in row must align: ${JSON.stringify(row)}`);
   }
   fs.mkdirSync('artifacts/staff-order-review-20261108',{recursive:true});
   await page.screenshot({path:`artifacts/staff-order-review-20261108/${name}-${viewport.width}-badges.png`});

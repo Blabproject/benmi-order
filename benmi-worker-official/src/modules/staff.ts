@@ -94,6 +94,19 @@ function isStaffDineInAllowed(tenantCtx: TenantContext, hasDineInPackage: boolea
   return true;
 }
 
+const TABLE_LABEL_COLLATOR = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+
+export function sortRestaurantTables<T extends { sort_order?: unknown; label?: unknown }>(tables: T[]): T[] {
+  return [...tables].sort((a, b) => {
+    const sortA = Number(a.sort_order) || 0;
+    const sortB = Number(b.sort_order) || 0;
+    if (sortA !== sortB) return sortA - sortB;
+    const labelA = String(a.label ?? '');
+    const labelB = String(b.label ?? '');
+    return TABLE_LABEL_COLLATOR.compare(labelA, labelB) || (labelA < labelB ? -1 : labelA > labelB ? 1 : 0);
+  });
+}
+
 async function dispatchStaffRoute(
   request: Request,
   env: Env,
@@ -231,14 +244,13 @@ async function dispatchStaffRoute(
       ORDER BY t.sort_order ASC, t.label ASC
     `;
     const { results } = await env.DB.prepare(query).bind(tenantId).all();
-    return json({ ok: true, tables: results || [] });
+    return json({ ok: true, tables: sortRestaurantTables(results || []) });
   }
 
   // --- 5. POST /api/staff/tables (Add table) ---
   if (request.method === "POST" && path === "/api/staff/tables") {
     const body: any = await request.json().catch(() => ({}));
     const label = String(body.label || "").trim();
-    const sortOrder = parseInt(String(body.sort_order ?? body.sortOrder ?? 0), 10) || 0;
 
     if (!label || label.length > 100) {
       return json({ ok: false, error: "INVALID_LABEL", message: "請輸入桌號名稱 / Vui lòng nhập tên bàn" }, 400);
@@ -246,6 +258,18 @@ async function dispatchStaffRoute(
 
     const tableId = crypto.randomUUID();
     if (!env.DB) return json({ ok: false, error: "NO_DB" }, 500);
+
+    const rawSort = body.sort_order ?? body.sortOrder;
+    let sortOrder: number;
+    if (rawSort === undefined || rawSort === null || String(rawSort).trim() === '') {
+      const row = await env.DB.prepare(
+        "SELECT COALESCE(MAX(sort_order), 0) AS max_sort FROM restaurant_tables WHERE tenant_id = ?"
+      ).bind(tenantId).first<{ max_sort?: number }>();
+      const maxSort = Number(row?.max_sort) || 0;
+      sortOrder = maxSort > 0 ? maxSort + 1 : 0;
+    } else {
+      sortOrder = parseInt(String(rawSort), 10) || 0;
+    }
 
     try {
       await env.DB.prepare(

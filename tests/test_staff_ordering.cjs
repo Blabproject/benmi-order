@@ -205,4 +205,32 @@ test('non-dine-in and no-scheduled-pickup tenant supports staff takeaway orders 
   assert.match(saved.pickup_time,/^\d{2}:\d{2}$/);
   assert.deepEqual({dining_option:saved.dining_option,table_id:saved.table_id,customer_name:saved.customer_name,note:saved.note},{dining_option:'takeaway',table_id:null,customer_name:'Khách lẻ',note:'Lấy ngay'});
 });
+
+test('table listing sorts numeric labels naturally and appends single-added tables after positive sort_order', async t => {
+  const f = await fixture(t);
+  await f.apply(`DELETE FROM restaurant_tables WHERE tenant_id='a';
+    INSERT INTO restaurant_tables(id,tenant_id,label,sort_order,is_active) VALUES
+      ('t10','a','10',0,1),('t2','a','2',0,1),('t11','a','11',0,1),
+      ('t1','a','1',0,1),('t12','a','12',0,1),('t3','a','3',0,1),
+      ('a10','a','A10',0,1),('a2','a','A2',0,1),('a1','a','A1',0,1);`);
+
+  const natural = (await f.call('/api/staff/tables', null, f.token)).tables.map(row => row.label);
+  assert.deepEqual(natural, ['1', '2', '3', '10', '11', '12', 'A1', 'A2', 'A10']);
+
+  await f.apply(`DELETE FROM restaurant_tables WHERE tenant_id='a';
+    INSERT INTO restaurant_tables(id,tenant_id,label,sort_order,is_active) VALUES
+      ('b1','a','1',1,1),('b2','a','2',2,1),('b3','a','3',3,1);`);
+  const added10 = await f.call('/api/staff/tables', { label: '10' }, f.token);
+  const added11 = await f.call('/api/staff/tables', { label: '11' }, f.token);
+  assert.equal(added10.http, 201);
+  assert.equal(added10.table.sort_order, 4);
+  assert.equal(added11.table.sort_order, 5);
+
+  const vip = await f.call('/api/staff/tables', { label: 'VIP', sort_order: 0 }, f.token);
+  assert.equal(vip.http, 201);
+  assert.equal(vip.table.sort_order, 0);
+
+  const ordered = (await f.call('/api/staff/tables', null, f.token)).tables.map(row => row.label);
+  assert.deepEqual(ordered, ['VIP', '1', '2', '3', '10', '11']);
+});
 });

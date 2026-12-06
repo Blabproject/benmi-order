@@ -2474,6 +2474,31 @@ async function loadRestaurantTablesSetting() {
   }
 }
 
+function sortRestaurantTablesList(tables) {
+  const collator = typeof Intl !== "undefined" && typeof Intl.Collator === "function"
+    ? new Intl.Collator("en", { numeric: true, sensitivity: "base" })
+    : null;
+  return [...(Array.isArray(tables) ? tables : [])].sort((a, b) => {
+    const sortA = Number(a?.sort_order) || 0;
+    const sortB = Number(b?.sort_order) || 0;
+    if (sortA !== sortB) return sortA - sortB;
+    const labelA = String(a?.label ?? "");
+    const labelB = String(b?.label ?? "");
+    if (collator) {
+      const cmp = collator.compare(labelA, labelB);
+      if (cmp !== 0) return cmp;
+    }
+    return labelA < labelB ? -1 : labelA > labelB ? 1 : 0;
+  });
+}
+
+function getNextRestaurantTableSortOrder(fallbackZero = true) {
+  const tables = Array.isArray(currentRestaurantTables) ? currentRestaurantTables : [];
+  const maxSort = tables.reduce((max, row) => Math.max(max, Number(row?.sort_order) || 0), 0);
+  if (maxSort > 0) return maxSort + 1;
+  return fallbackZero ? 0 : 1;
+}
+
 async function loadRestaurantTables() {
   const tenantId = (typeof getTenantIdFromUrl === "function" && getTenantIdFromUrl()) || "";
   if (!tenantId) return;
@@ -2491,7 +2516,7 @@ async function loadRestaurantTables() {
   }
 
   const data = await res.json();
-  currentRestaurantTables = data.tables || [];
+  currentRestaurantTables = sortRestaurantTablesList(data.tables || []);
   renderRestaurantTablesList();
 }
 
@@ -2510,7 +2535,7 @@ function openAddTableModal() {
   if (title) title.innerText = (typeof t === "function" && t("tableEditorAddTitle")) || "新增桌號";
   document.getElementById("table-editor-id").value = "";
   document.getElementById("table-editor-label").value = "";
-  document.getElementById("table-editor-sort").value = "0";
+  document.getElementById("table-editor-sort").value = String(getNextRestaurantTableSortOrder(true));
   const activeGrp = document.getElementById("table-editor-active-group");
   if (activeGrp) activeGrp.style.display = "none";
   modal.style.display = "flex";
@@ -3213,7 +3238,7 @@ function openBatchTableModal() {
   document.getElementById("batch-table-prefix").value = "";
   document.getElementById("batch-table-start").value = "1";
   document.getElementById("batch-table-end").value = "10";
-  document.getElementById("batch-table-sort").value = "1";
+  document.getElementById("batch-table-sort").value = String(getNextRestaurantTableSortOrder(false));
   modal.style.display = "flex";
 }
 
