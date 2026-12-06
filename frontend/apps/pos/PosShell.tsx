@@ -2,7 +2,8 @@ import { flushSync } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
 import type { ReactNode } from 'react';
 import { Button } from '@shared/ui/button';
-import { ClockIcon, HelpCircleIcon, InboxIcon, ModifyIcon, SparklesIcon } from '@shared/ui/PosIcons';
+import { ClockIcon, HelpCircleIcon, InboxIcon, ModifyIcon } from '@shared/ui/PosIcons';
+import blabAiSidebarIcon from './assets/blab-ai-sidebar.webp';
 
 declare function t(key: string, params?: Record<string, number>): string;
 declare function toggleSidebar(force?: boolean): void;
@@ -45,7 +46,7 @@ const entries = [
   { id: 'payments', label: '付款管理', icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="M2 10h20M6 15h3" /></svg> },
   { id: 'menu', label: '菜單管理', icon: <ModifyIcon size={22} /> },
   { id: 'staff-order', label: '桌邊點餐', icon: <StaffIcon /> },
-  { id: 'ai-assistant', label: 'AI 助手', icon: <SparklesIcon size={22} /> },
+  { id: 'ai-assistant', label: 'AI 助手', icon: <img src={blabAiSidebarIcon} width={22} height={22} alt="" /> },
   { id: 'settings', label: '系統設定', icon: <SettingsIcon /> },
   { id: 'support', label: '技術支援', icon: <HelpCircleIcon size={22} /> },
 ];
