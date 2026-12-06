@@ -104,7 +104,6 @@ function openReview(orderKey) {
   }
 
   window.PosOrderDetail?.render(order);
-  window.TakeawayPOS?.mount(order);
   try {
     window.PaymentPOS?.mount(order);
   } catch (error) {
@@ -138,7 +137,6 @@ function refreshOrderDetail(refreshItems = true) {
   if (!reviewingOrder || modal?.style.display !== "flex") return;
   const etaOrder = latestOrders.find(order => order?.key === reviewingOrder.key) || reviewingOrder;
   window.PosOrderDetail?.render(reviewingOrder, etaOrder, refreshItems);
-  window.TakeawayPOS?.mount(etaOrder);
 }
 
 function completeOrderFromReview(btn) {

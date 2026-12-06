@@ -233,8 +233,13 @@
         const panel = node('div', 'my-orders-actions');
         const submitted = info.request;
         if (submitted) {
-            const status = node('p', 'my-orders-muted', tx('addon_' + submitted.state.toLowerCase()) + ' · ' + money(submitted.roundTotal));
-            if (submitted.reason) status.append(' · ' + tx('addon_reason_' + submitted.reason));
+            const status = node('div', 'my-orders-addon-status');
+            const line = node('div', 'my-orders-row');
+            const pill = node('span', 'my-orders-pill', tx('addon_' + submitted.state.toLowerCase()));
+            pill.dataset.tone = { PENDING: 'waiting', ACCEPTED: 'done', DECLINED: 'declined' }[submitted.state];
+            line.append(pill, node('strong', '', money(submitted.roundTotal)));
+            status.append(line);
+            if (submitted.reason) status.append(node('p', 'my-orders-muted', tx('addon_reason_' + submitted.reason)));
             panel.append(status);
         }
         if (info.canAppend) panel.append(action('addon_start', () => beginAddOn(detail), true));
@@ -268,15 +273,15 @@
         const note = document.getElementById('note');
         if (note) note.value = '';
         for (const input of document.querySelectorAll('input[name^="opt-"], input.sub-opt-chk')) input.checked = input.defaultChecked;
-        const summary = node('span', '', tx('addon_start') + ' · ' + code(detail.order) + ' · ' + (detail.order.pickupTime || ''));
-        const cancel = action('addon_cancel', () => finishAddOn());
-        banner.replaceChildren(summary, cancel);
+        document.getElementById('takeaway-addon-code').textContent = code(detail.order);
+        document.getElementById('takeaway-addon-time').textContent = detail.order.pickupTime || '';
+        document.getElementById('takeaway-addon-pickup').hidden = !detail.order.pickupTime;
         banner.hidden = false;
         document.body.dataset.takeawayAddon = 'true';
         close();
         redrawDraft();
         banner.scrollIntoView({ block: 'nearest' });
-        cancel.focus({ preventScroll: true });
+        document.getElementById('takeaway-addon-title').focus({ preventScroll: true });
     }
 
     function finishAddOn() {
@@ -298,6 +303,8 @@
         redrawDraft();
         open(headerButton, detail.order.id);
     }
+
+    document.getElementById('takeaway-addon-cancel')?.addEventListener('click', finishAddOn);
 
     async function submitAddOn() {
         const draft = addOnDraft;

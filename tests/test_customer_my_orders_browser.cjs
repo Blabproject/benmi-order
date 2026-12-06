@@ -200,7 +200,28 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     await dialog.getByRole('button', { name: '加點', exact: true }).click();
     await dialog.waitFor({ state: 'hidden' });
     assert.deepEqual(await page.evaluate(() => window.cart), {});
-    await page.locator('#takeaway-addon-banner').getByText('A028', { exact: false }).waitFor();
+    const addOnBanner = page.locator('#takeaway-addon-banner');
+    await addOnBanner.getByText('A028', { exact: true }).waitFor();
+    await addOnBanner.getByRole('heading', { name: '加點' }).waitFor();
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      const bannerCard = await addOnBanner.locator('section').boundingBox();
+      const menu = await page.locator('.main-order-layout').boundingBox();
+      const cancel = await addOnBanner.getByRole('button', { name: '取消加點' }).boundingBox();
+      assert.ok(bannerCard.x > menu.x && bannerCard.x + bannerCard.width < width);
+      assert.ok(cancel.height >= 44 && cancel.x + cancel.width <= bannerCard.x + bannerCard.width);
+      await page.evaluate(() => {
+        window.cart = { 'food_餐點 A': 1 };
+        window.updateTotal();
+      });
+      assert.equal(await page.locator('.cart-summary-total').isHidden(), true);
+      const subtotal = page.locator(width === 320 ? '.checkout-footer-amount' : '.desktop-sidebar-total-row');
+      await subtotal.getByText('加點小計', { exact: true }).waitFor();
+      assert.match(await subtotal.textContent(), /135/);
+      if (process.env.TAKEAWAY_UI_ARTIFACTS) {
+        await page.screenshot({ path: path.join(process.env.TAKEAWAY_UI_ARTIFACTS, `takeaway-liff-${width}.png`) });
+      }
+    }
     assert.equal(await page.locator('#pickup-time-section').isHidden(), true);
     await page.evaluate(() => {
       window.cart = { 'food_餐點 A': 1 };
@@ -211,7 +232,9 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     assert.match(await page.evaluate(() => window.__lastNotice), /NT\$150/);
     assert.deepEqual(await page.evaluate(() => window.cart), { 'food_餐點 A': 1 });
     await page.evaluate(() => submitOrder());
-    await dialog.getByText('等待店家確認 · NT$150', { exact: true }).waitFor();
+    const addOnStatus = dialog.locator('.my-orders-addon-status');
+    await addOnStatus.getByText('等待店家確認', { exact: true }).waitFor();
+    assert.equal(await addOnStatus.locator('strong').textContent(), 'NT$150');
     assert.deepEqual(await page.evaluate(() => window.cart), { 'food_餐點 A': 2 });
     assert.equal(addOnSubmissions.length, 2);
     assert.equal(addOnSubmissions[1].items[0].quantity, 1);

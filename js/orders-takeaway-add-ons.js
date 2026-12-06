@@ -101,8 +101,7 @@ window.TakeawayPOS = (function () {
     }));
   }
 
-  async function decide(row, state, reason, controls) {
-    controls.forEach(control => { control.disabled = true; });
+  async function decide(row, state, reason) {
     try {
       await call('/api/pos/orders/' + encodeURIComponent(row.orderId) + '/add-ons/' + encodeURIComponent(row.id), 'PATCH', {
         expectedRevision: row.revision, state, ...(reason ? { reason } : {})
@@ -112,7 +111,6 @@ window.TakeawayPOS = (function () {
     } catch (error) {
       const optionError = /^(OPTION_|PRODUCT_|ITEM_LIMIT_|INVALID_|MIN_ORDER_)/.test(error.message);
       notify(optionError ? 'Unavailable' : error.message === 'ACCEPT_ORDER_FIRST' ? 'AcceptBaseFirst' : 'Refresh');
-      controls.forEach(control => { control.disabled = false; });
       await refresh();
       refreshOrders();
     }
@@ -151,50 +149,10 @@ window.TakeawayPOS = (function () {
     }
   }
 
-  function mount(order) {
-    const target = document.getElementById('review-takeaway-add-ons');
-    if (!target) return;
+  function reviewData(order) {
     const rows = [...requests.values()].filter(row => row.orderKey === order.key);
     const needsPairing = order.takeawayAddOnManaged && !token() && ['NEW','ACCEPTED','DONE'].includes(order.status);
-    const signature = JSON.stringify([rows, Boolean(needsPairing), t('btnClose')]);
-    if (target.dataset.signature === signature) return;
-    target.dataset.signature = signature;
-    target.hidden = !rows.length && !needsPairing;
-    target.replaceChildren();
-    if (needsPairing) return target.append(button('Pair', tryPair));
-
-    for (const row of rows) {
-      const panel = ui('div', '', 'takeaway-pos-request');
-      panel.append(ui('strong', message(row.state === 'PENDING' ? 'Pending' : row.printState === 'UNKNOWN' ? 'PrintUnknown' : 'PrintQueued')));
-      if (row.state === 'PENDING') {
-        const details = { schemaVersion: 1, rounds: [row.round], total: row.roundTotal };
-        const list = ui('ul');
-        for (const line of OrderDetailView.lines(details)) {
-          const item = ui('li', line.quantity + ' × ' + line.name);
-          const choices = line.options.map(option => option.choice).concat(line.note || []).filter(Boolean);
-          if (choices.length) item.append(ui('small', choices.join(' · ')));
-          list.append(item);
-        }
-        for (const choice of OrderDetailView.choices(row.round.groups)) list.append(ui('li', choice.label + ' · ' + choice.value));
-        panel.append(list, ui('div', message('Total') + ' NT$' + row.roundTotal));
-        if (row.round.note) panel.append(ui('p', row.round.note));
-        const reason = ui('select');
-        reason.setAttribute('aria-label', message('Reason'));
-        reason.append(new Option(message('PickupTooSoon'), 'PICKUP_TOO_SOON'), new Option(message('Unavailable'), 'UNAVAILABLE'));
-        const accept = button('Accept', () => decide(row, 'ACCEPTED', null, [accept, decline, reason]), true);
-        accept.disabled = row.orderStatus !== 'ACCEPTED';
-        if (accept.disabled) panel.append(ui('p', message('AcceptBaseFirst')));
-        const decline = button('Decline', () => decide(row, 'DECLINED', reason.value, [accept, decline, reason]));
-        const actions = ui('div', '', 'takeaway-pos-actions');
-        actions.append(accept, reason, decline);
-        panel.append(actions);
-      } else if (row.printState === 'UNKNOWN') {
-        panel.append(button('Reprint', () => { if (confirm(message('ReprintConfirm'))) void print(row, true); }));
-      } else if (row.printState === 'QUEUED') {
-        panel.append(button('Print', () => void print(row)));
-      }
-      target.append(panel);
-    }
+    return { rows, needsPairing };
   }
 
   async function refresh() {
@@ -215,7 +173,6 @@ window.TakeawayPOS = (function () {
         currentSignature = signature;
         toolbar();
         renderAll();
-        if (typeof reviewingOrder !== 'undefined' && reviewingOrder) mount(reviewingOrder);
       }
       if (ensureKitchen()?.autoPrintNewOrders) {
         for (const row of requests.values()) {
@@ -228,7 +185,6 @@ window.TakeawayPOS = (function () {
         currentSignature = '';
         toolbar();
         renderAll();
-        if (typeof reviewingOrder !== 'undefined' && reviewingOrder) mount(reviewingOrder);
       }
     } finally {
       loading = false;
@@ -244,5 +200,5 @@ window.TakeawayPOS = (function () {
     }
     window.setInterval(() => { if (!document.hidden) void refresh(); }, 5000);
   });
-  return { refresh, mount, pending, token, tryPair };
+  return { refresh, reviewData, decide, print, pending, token, tryPair };
 })();

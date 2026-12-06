@@ -117,19 +117,110 @@ body:has(.my-orders[open]) { overflow: hidden; }
 .my-orders-placed-actions .my-orders-action--secondary { background: #f1f4f7; color: #3b4758; }
 .my-orders button:focus-visible, .my-orders summary:focus-visible, .my-orders-header-button:focus-visible { outline: 2px solid #1674cc; outline-offset: 2px; }
 
-.takeaway-addon-banner:not([hidden]) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin: 12px 0;
-    padding: 8px 12px;
-    border-radius: 12px;
-    border: 1px solid var(--primary, #166534);
-    font-weight: 650;
+.my-orders-addon-status {
+  flex: 1 0 100%;
+  margin: 8px 0 0;
 }
-.takeaway-addon-banner .my-orders-action { min-height: 44px; }
+.my-orders-addon-status p { margin: 5px 0 0; }
+.my-orders-addon-status .my-orders-pill { white-space: normal; }
+.my-orders-pill[data-tone="declined"] { background: #fdecec; color: #9b2727; }
+
+.takeaway-addon-banner.container { padding-block: 10px; }
+.takeaway-addon-context {
+  --addon-accent: color-mix(in srgb, var(--primary, #12763d) 43%, #15253a);
+  color: #172133;
+  background: color-mix(in srgb, var(--primary, #12763d) 5%, white);
+  border: 1px solid color-mix(in srgb, var(--primary, #12763d) 20%, #dce4ed);
+  border-radius: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 9px 11px 12px;
+}
+.takeaway-addon-heading { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.takeaway-addon-heading h2 { font-size: 1rem; line-height: 1.25; margin: 0; }
+.takeaway-addon-icon {
+  display: grid;
+  flex: 0 0 36px;
+  height: 36px;
+  place-items: center;
+  color: var(--addon-accent);
+  background: color-mix(in srgb, var(--primary, #12763d) 13%, white);
+  border-radius: 10px;
+}
+.takeaway-addon-meta {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 18px;
+  margin: 0;
+  padding-inline: 2px;
+}
+.takeaway-addon-meta div { min-width: 0; }
+.takeaway-addon-meta dt { color: #475569; font-size: .75rem; line-height: 1.4; }
+.takeaway-addon-meta dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-size: .875rem;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.takeaway-addon-cancel {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #dce4ed;
+  border-radius: 9px;
+  background: #fff;
+  color: #344257;
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.takeaway-addon-cancel:hover { background: #f1f5f9; }
+.takeaway-addon-cancel:focus-visible { outline: 2px solid var(--addon-accent); outline-offset: 2px; }
+
+.takeaway-checkout-label { display: none; }
+body[data-takeaway-addon] .takeaway-checkout-label { display: block; }
+body[data-takeaway-addon] .regular-checkout-label,
+body[data-takeaway-addon] #cart-summary .cart-summary-total { display: none !important; }
+body[data-takeaway-addon] .takeaway-checkout-help {
+  margin: 0;
+  color: #475569;
+  font-size: .825rem;
+  line-height: 1.45;
+}
+body[data-takeaway-addon] .desktop-sidebar-total-row { justify-content: space-between; }
+body[data-takeaway-addon] :is(.desktop-sidebar-total-row, .checkout-footer-amount) > .takeaway-checkout-label {
+  color: #475569;
+  font-size: .8rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+body[data-takeaway-addon] .footer-inner { gap: 8px; }
+body[data-takeaway-addon] .footer .total-wrap { gap: 8px; }
+body[data-takeaway-addon] .footer .btn-send {
+  min-width: 0;
+  padding-inline: clamp(10px, 4vw, 22px);
+  font-size: 1rem;
+}
+body[data-takeaway-addon] .checkout-footer-amount { display: grid; gap: 2px; }
+body[data-takeaway-addon] .checkout-footer-amount .total-price { line-height: 1; }
+@media (min-width: 1024px) {
+  .takeaway-addon-banner.container { max-width: 1180px; padding: 14px 20px; }
+  .takeaway-addon-context {
+    grid-template-columns: max-content minmax(0, 1fr) auto;
+    gap: 18px;
+    padding: 12px 16px;
+  }
+  .takeaway-addon-meta {
+    grid-area: 1 / 2;
+    padding-inline-start: 18px;
+    border-inline-start: 1px solid #dce4ed;
+  }
+}
 body[data-takeaway-addon] #dining-option-wrapper,
 body[data-takeaway-addon] #checkout-dining-option-group,
 body[data-takeaway-addon] #checkout-payment-method,

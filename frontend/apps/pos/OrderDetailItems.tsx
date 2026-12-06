@@ -1,5 +1,5 @@
 import { memo, type ReactNode } from 'react';
-import type { DetailChoice, DetailGroup, DetailLine, HistoryOrderDto, OrderDetailSnapshot } from '@shared/contracts/api';
+import type { DetailChoice, DetailGroup, DetailLine, DetailRound, HistoryOrderDto, OrderDetailSnapshot } from '@shared/contracts/api';
 import { LegacyOrderItems, prepareLegacyOrderItems } from './LegacyOrderItems';
 import { OrderDeliveryDetails } from './OrderDeliveryDetails';
 import { StickerPrintButton } from './StickerPrintButton';
@@ -39,26 +39,26 @@ function Group({ group }: { group: DetailGroup }) {
   </div>;
 }
 
-function OrderLine({ line, orderKey, index, stickerIndex }: { line: DetailLine; orderKey: string; index: number; stickerIndex: number }) {
+function OrderLine({ line, orderKey, index, stickerIndex }: { line: DetailLine; orderKey?: string; index: number; stickerIndex: number }) {
   const quantity = Math.max(1, line.quantity || 1);
   const label = quantity > 1 ? t('btnPrintAllPortionsShort', { n: quantity }) : t('btnPrintStickerShort');
   const hasPortionDetails = line.portions.some(portion => portion.note?.trim() || portion.groups.some(group => group.items?.length));
 
-  return <div className="review-item-row" id={`review-item-${orderKey}-${index}`}>
+  return <div className="review-item-row" id={orderKey ? `review-item-${orderKey}-${index}` : undefined}>
     <div className="review-item-header">
       <div className="review-item-name">
         <span className="review-item-qty-badge">{quantity}×</span><span className="review-item-name-text">{line.name}</span>
       </div>
       <div className="review-item-meta-right">
         <span className="review-item-price">${line.subtotal}</span>
-        <StickerPrintButton
+        {orderKey && <StickerPrintButton
           className="review-item-print-btn"
           label={label}
           withActionTitle
           onClick={() => quantity > 1
             ? PrinterService.printItemRangeStickers(orderKey, stickerIndex, quantity, line.name)
             : PrinterService.printSingleItemSticker(orderKey, stickerIndex)}
-        />
+        />}
       </div>
     </div>
     {hasPortionDetails && line.portions.map(portion => {
@@ -78,10 +78,10 @@ function OrderLine({ line, orderKey, index, stickerIndex }: { line: DetailLine; 
   </div>;
 }
 
-function OrderRounds({ orderKey, snapshot, afterOrderNote }: { orderKey: string; snapshot: OrderDetailSnapshot; afterOrderNote: ReactNode }) {
+function OrderRounds({ orderKey, rounds: detailRounds, afterOrderNote }: { orderKey?: string; rounds: DetailRound[]; afterOrderNote?: ReactNode }) {
   let index = 0;
   let stickerIndex = 0;
-  const rounds = snapshot.rounds.map(round => ({
+  const rounds = detailRounds.map(round => ({
     round,
     lines: round.items.map(line => {
       const entry = { line, index: index++, stickerIndex };
@@ -112,6 +112,10 @@ function OrderRounds({ orderKey, snapshot, afterOrderNote }: { orderKey: string;
   })}</>;
 }
 
+export function OrderRoundPreview({ round }: { round: DetailRound }) {
+  return <div className="takeaway-pos-items"><OrderRounds rounds={[round]} /></div>;
+}
+
 export function prepareOrderItems(order: HistoryOrderDto) {
   if (OrderDetailView.isSnapshot(order.detailSnapshot)) return { snapshot: order.detailSnapshot };
   return { legacy: prepareLegacyOrderItems(order) };
@@ -120,7 +124,7 @@ export function prepareOrderItems(order: HistoryOrderDto) {
 export const OrderDetailItems = memo(function OrderDetailItems({ orderKey, data, showDelivery }: { orderKey: string; data: ReturnType<typeof prepareOrderItems>; showDelivery: boolean }) {
   const afterOrderNote = showDelivery && <OrderDeliveryDetails key={orderKey} orderKey={orderKey} />;
   return <div className="detail-content" id="review-content">
-    {data.snapshot ? <OrderRounds orderKey={orderKey} snapshot={data.snapshot} afterOrderNote={afterOrderNote} />
+    {data.snapshot ? <OrderRounds orderKey={orderKey} rounds={data.snapshot.rounds} afterOrderNote={afterOrderNote} />
       : <LegacyOrderItems data={data.legacy} afterOrderNote={afterOrderNote} />}
   </div>;
 });

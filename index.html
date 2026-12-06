@@ -9,7 +9,7 @@
     <link rel="preload" href="/index.css?v=20261202_compact_header_v1" as="style">
     <link rel="preload" href="/js/store-notice-format.js?v=20261111_store_notice_v1" as="script">
     <link rel="preload" href="/js/menu-schedule.js?v=20261121_collection_qr_v1" as="script">
-    <link rel="preload" href="/js/client-i18n.js?v=20261206_takeaway_add_ons_v1" as="script">
+    <link rel="preload" href="/js/client-i18n.js?v=20261206_takeaway_ui_v2" as="script">
     <link rel="preload" href="/js/client-core.js?v=20261206_auto_reopen_sync_v1" as="script">
     <link rel="preload" href="/js/client-menu.js?v=20261206_takeaway_add_ons_v1" as="script">
     <link rel="stylesheet" href="/index.css?v=20261202_compact_header_v1">
@@ -212,7 +212,7 @@
     </script>
     <script src="/js/orders-display.js?v=20261121_settings_react_v1" data-staff-only></script>
 <link rel="stylesheet" href="/css/client-option-groups.css?v=20261118_multi_portion_copy_v1">
-  <link rel="stylesheet" href="/css/client-my-orders.css?v=20261206_takeaway_add_ons_v1">
+  <link rel="stylesheet" href="/css/client-my-orders.css?v=20261206_takeaway_ui_v2">
   <link rel="stylesheet" href="/css/payments.css?v=20261118_webview_compat_v1">
 </head>
 
@@ -520,8 +520,33 @@
 
     <!-- Page Body Wrapper (Blurred on desktop when guest) -->
     <div id="page-body-content" class="page-body-content">
+        <div id="takeaway-addon-banner" class="container takeaway-addon-banner" hidden>
+            <section class="takeaway-addon-context" aria-labelledby="takeaway-addon-title">
+                <div class="takeaway-addon-heading">
+                    <span class="takeaway-addon-icon" aria-hidden="true">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 14V3l-3 2-4-2-4 2-3-2v18l3-2 4 2 2-1"></path>
+                            <path d="M9 9h6M9 13h3m6 3v6m-3-3h6"></path>
+                        </svg>
+                    </span>
+                    <h2 id="takeaway-addon-title" data-i18n="my_orders_addon_start" tabindex="-1">加點</h2>
+                </div>
+                <dl class="takeaway-addon-meta">
+                    <div>
+                        <dt data-i18n="my_orders_pickup_code">取餐號碼</dt>
+                        <dd id="takeaway-addon-code"></dd>
+                    </div>
+                    <div id="takeaway-addon-pickup" hidden>
+                        <dt data-i18n="my_orders_pickup_time">預計取餐時間</dt>
+                        <dd id="takeaway-addon-time"></dd>
+                    </div>
+                </dl>
+                <button type="button" id="takeaway-addon-cancel" class="takeaway-addon-cancel"
+                    data-i18n="my_orders_addon_cancel">取消加點</button>
+            </section>
+        </div>
         <!-- Dine-In Append Mode Banner -->
-        <div id="takeaway-addon-banner" class="takeaway-addon-banner" hidden></div>
         <div id="append-mode-banner" class="append-mode-banner" style="display: none;">
             <div
                 style="width: 34px; height: 34px; border-radius: 10px; background: rgba(255,255,255,0.22); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
@@ -684,7 +709,8 @@
                             <path d="M3 6h18"></path>
                             <path d="M16 10a4 4 0 0 1-8 0"></path>
                         </svg>
-                        <span data-i18n="checkout_cart_title">購物車清單</span>
+                        <span class="regular-checkout-label" data-i18n="checkout_cart_title">購物車清單</span>
+                        <span class="takeaway-checkout-label" data-i18n="my_orders_addon_cart">本次加點</span>
                     </div>
                     <div id="cart-summary"
                         style="margin-bottom: 12px; padding: 14px 16px; background: #fff; border-radius: 14px; border: 1px solid #f1f5f9; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02); font-size: 15px; color: #334155;">
@@ -920,8 +946,10 @@
                     <!-- Desktop Direct Action Box (Total + Submit Button) -->
                     <div class="desktop-sidebar-submit-wrap">
                         <div class="desktop-sidebar-total-row">
+                            <span class="takeaway-checkout-label" data-i18n="my_orders_addon_total">加點小計</span>
                             <div class="desktop-sidebar-price">$<span id="desktop-total-price">0</span></div>
                         </div>
+                        <p class="takeaway-checkout-label takeaway-checkout-help" data-i18n="my_orders_addon_confirmation">加點經店家確認後才會加入原訂單。</p>
                         <p id="checkout-empty-cart-hint" class="checkout-empty-cart-hint" hidden></p>
                         <button type="button" class="btn-desktop-submit" id="btn-desktop-submit"
                             onclick="submitOrder()">
@@ -946,7 +974,10 @@
                         <span id="cart-badge"
                             style="display:none; position:absolute; top:-5px; right:-5px; background:var(--red); color:#fff; font-size:12px; font-weight:900; border-radius:99px; padding: 2px 7px; min-width:18px; text-align:center; box-shadow: 0 2px 5px rgba(239,68,68,0.4);">0</span>
                     </div>
-                    <span class="total-price">$<span id="total-price">0</span></span>
+                    <span class="checkout-footer-amount">
+                        <span class="takeaway-checkout-label" data-i18n="my_orders_addon_total">加點小計</span>
+                        <span class="total-price">$<span id="total-price">0</span></span>
+                    </span>
                 </div>
                 <button class="btn-send" id="btn-submit" onclick="handleFooterAction()">
                     <span data-i18n="btn_go_checkout">前往結帳</span>
@@ -1149,12 +1180,12 @@
     <script src="/js/menu-schedule.js?v=20261121_collection_qr_v1"></script>
     <script src="/js/client-pricing-wasm.js?v=20261128_category_bundle_v1"></script>
     <script src="/js/store-notice-format.js?v=20261111_store_notice_v1"></script>
-    <script src="/js/client-i18n.js?v=20261206_takeaway_add_ons_v1"></script>
+    <script src="/js/client-i18n.js?v=20261206_takeaway_ui_v2"></script>
     <script src="/js/client-core.js?v=20261206_auto_reopen_sync_v1"></script>
     <script src="/js/client-menu.js?v=20261206_takeaway_add_ons_v1"></script>
     <script src="/js/client-customizations.js?v=20261118_multi_portion_copy_v1"></script>
     <script src="/js/client-bundle.js?v=20261125_staff_only_v1"></script>
-    <script src="/js/client-cart.js?v=20261122_staff_order_react_v1"></script>
+    <script src="/js/client-cart.js?v=20261206_takeaway_ui_v2"></script>
     <script src="/js/bundle-builder-v2.js?v=20261127_webview_compat_v1"></script>
     <script src="/js/client-option-groups.js?v=20261127_webview_compat_v1"></script>
     <!-- Center Auth Card & Overlay for Desktop Guest Users -->
@@ -1196,7 +1227,7 @@
   <script src="/js/payment-session.js?v=20261127_webview_compat_v1"></script>
   <script src="/js/payment-view.js?v=20261101_payment_result_v1"></script>
   <script src="/js/payment-actions.js?v=20261109_order_code_v1"></script>
-  <script src="/js/client-my-orders.js?v=20261206_takeaway_add_ons_v1"></script>
+  <script src="/js/client-my-orders.js?v=20261206_takeaway_ui_v2"></script>
   <script src="/js/client-payments.js?v=20261205_liff_menu_refresh_v1"></script>
     <script type="module" src="/frontend/apps/staff-order/entry.ts"></script>
 </body>
