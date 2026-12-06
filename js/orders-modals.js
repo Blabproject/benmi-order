@@ -95,10 +95,13 @@ function openReview(orderKey) {
     unacknowledgedAppends.delete(orderKey);
   }
 
+  const hasPendingTakeawayAddOn = Boolean(window.TakeawayPOS?.pending?.(orderKey));
   if (order.status === "NEW") {
     if (typeof captureReturnContext === "function") {
       captureReturnContext();
     }
+    dismissNewAlert();
+  } else if (hasPendingTakeawayAddOn && typeof dismissNewAlert === "function") {
     dismissNewAlert();
   } else if (typeof updateNewAlert === "function") {
     updateNewAlert();

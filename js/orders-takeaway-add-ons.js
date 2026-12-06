@@ -75,6 +75,10 @@ window.TakeawayPOS = (function () {
     return [...requests.values()].find(row => row.orderKey === orderKey && row.state === 'PENDING');
   }
 
+  function pendingRequests() {
+    return [...requests.values()].filter(row => row.state === 'PENDING');
+  }
+
   const toolbarIcons = {
     pending: ['M12 5v14', 'M5 12h14'],
     print: ['M6 9V2h12v7', 'M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2', 'M6 14h12v8H6z'],
@@ -208,7 +212,8 @@ window.TakeawayPOS = (function () {
     if (!slot) return;
     const needsPairing = requiresPairing() && (window.currentTenantFeatures?.includes('takeaway_add_ons')
       || latestOrders.some(order => order.takeawayAddOnManaged && ['NEW','ACCEPTED','DONE'].includes(order.status)));
-    const rows = [...requests.values()].filter(row => row.state === 'PENDING' || row.printState === 'UNKNOWN');
+    // Pending takeaway add-ons are surfaced via tile badges and audio alerts rather than a top banner.
+    const rows = [...requests.values()].filter(row => row.printState === 'UNKNOWN');
     slot.hidden = !needsPairing && !rows.length;
     if (slot.hidden) {
       slot.replaceChildren();
@@ -297,6 +302,7 @@ window.TakeawayPOS = (function () {
         currentSignature = signature;
         toolbar();
         renderAll();
+        if (typeof updateNewAlert === 'function') updateNewAlert();
       }
       if (ensureKitchen()?.autoPrintNewOrders) {
         for (const row of requests.values()) {
@@ -309,6 +315,7 @@ window.TakeawayPOS = (function () {
         currentSignature = '';
         toolbar();
         renderAll();
+        if (typeof updateNewAlert === 'function') updateNewAlert();
       }
     } finally {
       loading = false;
@@ -324,5 +331,5 @@ window.TakeawayPOS = (function () {
     }
     window.setInterval(() => { if (!document.hidden) void refresh(); }, 5000);
   });
-  return { refresh, reviewData, decide, print, pending, token, requiresPairing, tryPair, confirmReprint, renderToolbar: toolbar };
+  return { refresh, reviewData, decide, print, pending, pendingRequests, token, requiresPairing, tryPair, confirmReprint, renderToolbar: toolbar };
 })();

@@ -463,6 +463,43 @@ function renderLiveOrderLists(pending, ready) {
   window.PosLiveOrders?.render(pending, ready, currentDiningFilter);
 }
 
+function getAlertAppendState() {
+  const newKeys = new Set(
+    Array.isArray(pendingNewOrders) ? pendingNewOrders.map(o => o?.key).filter(Boolean) : []
+  );
+  const entries = [];
+  const entryKeys = new Set();
+  const snoozeKeys = [];
+  if (typeof unacknowledgedAppends !== "undefined" && unacknowledgedAppends) {
+    for (const [key, item] of unacknowledgedAppends.entries()) {
+      if (!key || entryKeys.has(key)) continue;
+      entryKeys.add(key);
+      entries.push({ key, tableNumber: item?.tableNumber || "", displayKey: item?.displayKey || key, isDineIn: true });
+      snoozeKeys.push(key);
+    }
+  }
+  const pendingAddOns = window.TakeawayPOS?.pendingRequests?.() || [];
+  for (const row of pendingAddOns) {
+    if (!row?.orderKey) continue;
+    if (row.id) snoozeKeys.push("takeaway-addon:" + row.id);
+    if (newKeys.has(row.orderKey) || entryKeys.has(row.orderKey)) continue;
+    entryKeys.add(row.orderKey);
+    entries.push({
+      key: row.orderKey,
+      tableNumber: "",
+      displayKey: row.displayKey || row.orderKey,
+      isDineIn: false
+    });
+  }
+  return { entries, snoozeKeys };
+}
+
+function formatAlertAppendOrderLabel(entry) {
+  if (entry.tableNumber) return t("reviewTable", { table: entry.tableNumber });
+  const raw = entry.displayKey || entry.key;
+  return (typeof OrderCode !== "undefined" && OrderCode?.format) ? OrderCode.format(raw) : raw;
+}
+
 function updateNewAlert() {
   var startShift = (typeof document !== "undefined") ? document.getElementById("startShiftModal") : null;
   if ((typeof isPosAuthLocked === "function" && isPosAuthLocked()) || (startShift && startShift.style && startShift.style.display === "flex")) {
@@ -473,7 +510,8 @@ function updateNewAlert() {
     return;
   }
   const newCount = pendingNewOrders.length;
-  const appendCount = (typeof unacknowledgedAppends !== "undefined") ? unacknowledgedAppends.size : 0;
+  const { entries: appendEntries, snoozeKeys } = getAlertAppendState();
+  const appendCount = appendEntries.length;
   const totalCount = newCount + appendCount;
   if (totalCount <= 0) {
     window.PosOrderAlert?.hide();
@@ -490,7 +528,7 @@ function updateNewAlert() {
   if (Date.now() < newAlertSnoozeUntilMs) {
     // If a brand-new order or append arrived that wasn't in the snoozed set, wake up immediately!
     const hasBrandNew = pendingNewOrders.some(o => o?.key && !snoozedNewOrderKeys.has(o.key));
-    const hasBrandNewAppend = (typeof unacknowledgedAppends !== "undefined") && Array.from(unacknowledgedAppends.keys()).some(k => !snoozedNewOrderKeys.has(k));
+    const hasBrandNewAppend = snoozeKeys.some(k => !snoozedNewOrderKeys.has(k));
     if (!hasBrandNew && !hasBrandNewAppend) {
       window.PosOrderAlert?.hide();
       if (typeof stopContinuousAlarm === "function") stopContinuousAlarm();
@@ -503,16 +541,17 @@ function updateNewAlert() {
     return;
   }
 
+  const dineInOnly = appendEntries.length > 0 && appendEntries.every(entry => Boolean(entry.tableNumber));
   let title;
   let description = t("alertSub");
   if (newCount > 0 && appendCount > 0) {
-    title = t("alertTitleCombined", { newCount, appendCount });
+    title = t(dineInOnly ? "alertTitleCombined" : "alertTitleTakeawayCombined", { newCount, appendCount });
   } else if (appendCount > 0) {
-    title = t("alertTitleAppend", { count: appendCount });
-    const tableList = Array.from(unacknowledgedAppends.values())
-      .map(a => a.tableNumber ? t("reviewTable", { table: a.tableNumber }) : a.key)
-      .join(", ");
-    description = t("alertSubAppend", { tables: tableList || "—" });
+    title = t(dineInOnly ? "alertTitleAppend" : "alertTitleTakeawayAppend", { count: appendCount });
+    const listText = appendEntries.map(formatAlertAppendOrderLabel).join(", ");
+    description = dineInOnly
+      ? t("alertSubAppend", { tables: listText || "—" })
+      : t("alertSubTakeawayAppend", { orders: listText || "—" });
   } else {
     title = t("alertTitle", { count: newCount });
   }
@@ -523,10 +562,10 @@ function updateNewAlert() {
 
 function dismissNewAlert() {
   newAlertSnoozeUntilMs = Date.now() + 30000;
-  const appendKeys = (typeof unacknowledgedAppends !== "undefined") ? Array.from(unacknowledgedAppends.keys()) : [];
+  const { snoozeKeys } = getAlertAppendState();
   snoozedNewOrderKeys = new Set([
     ...pendingNewOrders.map(o => o?.key).filter(Boolean),
-    ...appendKeys
+    ...snoozeKeys
   ]);
   if (typeof unacknowledgedAppends !== "undefined") {
     unacknowledgedAppends.clear();
@@ -571,10 +610,9 @@ function getRemainingNewOrderKey(currentHandledKey) {
     if (nextOrder) return nextOrder.key;
   }
 
-  if (typeof unacknowledgedAppends !== "undefined" && unacknowledgedAppends && unacknowledgedAppends.size > 0) {
-    const nextAppendKey = Array.from(unacknowledgedAppends.keys()).find(k => k !== currentHandledKey);
-    if (nextAppendKey) return nextAppendKey;
-  }
+  const { entries: appendEntries } = getAlertAppendState();
+  const nextAppend = appendEntries.find(entry => entry.key !== currentHandledKey);
+  if (nextAppend) return nextAppend.key;
 
   return null;
 }
@@ -628,12 +666,14 @@ function reviewNextNewOrder() {
     return;
   }
 
-  if (typeof unacknowledgedAppends !== "undefined" && unacknowledgedAppends.size > 0) {
-    let nextAppendKey = Array.from(unacknowledgedAppends.keys()).find(k => k !== currentKey);
-    if (!nextAppendKey) nextAppendKey = unacknowledgedAppends.keys().next().value;
-    unacknowledgedAppends.delete(nextAppendKey);
+  const { entries: appendEntries } = getAlertAppendState();
+  if (appendEntries.length > 0) {
+    const nextAppend = appendEntries.find(entry => entry.key !== currentKey) || appendEntries[0];
+    if (typeof unacknowledgedAppends !== "undefined") {
+      unacknowledgedAppends.delete(nextAppend.key);
+    }
     dismissNewAlert();
-    openReview(nextAppendKey);
+    openReview(nextAppend.key);
     return;
   }
 

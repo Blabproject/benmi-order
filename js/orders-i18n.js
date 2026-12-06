@@ -337,8 +337,11 @@ const I18N = {
     alertTitle: "{count} 單 新訂單",
     alertTitleAppend: "{count} 單 現場加點",
     alertTitleCombined: "{newCount} 單新訂單，{appendCount} 單現場加點",
+    alertTitleTakeawayAppend: "{count} 單 加點申請",
+    alertTitleTakeawayCombined: "{newCount} 單新訂單，{appendCount} 單加點申請",
     alertSub: "點擊「審核訂單」查看詳情並接單",
     alertSubAppend: "桌號：{tables} 剛加點新品項，請盡速製作",
+    alertSubTakeawayAppend: "訂單：{orders} 有加點申請，點擊「審核訂單」查看並處理",
     alertBtnReview: "審核訂單",
     alertBtnDismiss: "暫時隱藏",
     // Review Modal
@@ -1910,8 +1913,11 @@ const I18N = {
     alertTitle: "{count} Đơn hàng mới",
     alertTitleAppend: "{count} Đơn gọi thêm món",
     alertTitleCombined: "{newCount} đơn mới, {appendCount} đơn gọi thêm",
+    alertTitleTakeawayAppend: "{count} Đơn gọi thêm món",
+    alertTitleTakeawayCombined: "{newCount} đơn mới, {appendCount} đơn gọi thêm",
     alertSub: "Nhấn “Xem đơn” để xem chi tiết và nhận đơn",
     alertSubAppend: "Bàn: {tables} vừa gọi thêm món, vui lòng chuẩn bị",
+    alertSubTakeawayAppend: "Đơn {orders} có món gọi thêm chờ duyệt, nhấn “Xem đơn” để xử lý",
     alertBtnReview: "Xem đơn",
     alertBtnDismiss: "Tạm ẩn",
     // Review Modal

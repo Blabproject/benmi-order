@@ -88,12 +88,12 @@ test('POS resolves a pending takeaway request and prints only its kitchen round 
   });
   const banner = page.locator('#takeaway-pos-toolbar');
   assert.equal(await banner.locator('.takeaway-toolbar-btn--pair').count(), 0);
-  const pendingBtn = banner.getByRole('button', { name: /加點待確認/ });
-  const btnBox = await pendingBtn.boundingBox();
-  const btnBg = await pendingBtn.evaluate(el => getComputedStyle(el).backgroundColor);
-  assert.ok(btnBox.x >= 16);
-  assert.notEqual(btnBg, 'rgba(0, 0, 0, 0)');
-  await pendingBtn.click();
+  assert.equal(await banner.locator('.takeaway-toolbar-btn--pending').count(), 0);
+  assert.equal(await banner.isHidden(), true);
+  const tile = page.locator('.tile[data-order-key="order-1"]');
+  const pendingBadge = tile.locator('.badge-append');
+  await pendingBadge.getByText('加點待確認', { exact: true }).waitFor();
+  await tile.click();
   const panel = page.locator('#review-takeaway-add-ons');
   await panel.getByText('加點奶茶', { exact: true }).waitFor();
   await panel.getByText('去冰', { exact: true }).waitFor();
@@ -106,7 +106,7 @@ test('POS resolves a pending takeaway request and prints only its kitchen round 
   assert.equal(await accept.isDisabled(), true);
   await page.setViewportSize({ width: 360, height: 780 });
   await page.evaluate(() => setLanguage('vi'));
-  await banner.getByRole('button', { name: /Món thêm chờ duyệt/ }).waitFor();
+  await pendingBadge.getByText('Món thêm chờ duyệt', { exact: true }).waitFor();
   await panel.getByRole('heading', { name: 'Món gọi thêm' }).waitFor();
   assert.equal(await panel.getByRole('button', { name: 'Nhận món thêm' }).isDisabled(), true);
   if (process.env.TAKEAWAY_UI_ARTIFACTS) {
@@ -242,5 +242,108 @@ test('unpaired POS hides pairing prompts, allows status updates, and uses dialog
   assert.equal(updates[0].credential, undefined);
   assert.deepEqual(updates[0].body, { key: 'order-2', status: 'DONE', expectedRevision: 2 });
   assert.equal(await page.evaluate(() => window.nativePromptUsed || window.nativeConfirmUsed), false);
+  assert.deepEqual(errors, []);
+});
+
+test('pending takeaway add-ons hide the top banner, show tile badges, and ring via the order alert count', async t => {
+  const dist = getPosDistDir();
+  const browser = await browsers[process.env.TAKEAWAY_POS_BROWSER || 'chromium'].launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 990, height: 820 }, hasTouch: true });
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route('**/*', route => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname === '/orders.html') {
+      const body = fs.readFileSync(path.join(dist, 'orders.html'), 'utf8')
+        .replace(/<script\b(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script>/gi, '');
+      return route.fulfill({ body, contentType: 'text/html' });
+    }
+    if (/^\/(js|css|assets)\/[\w.-]+$/.test(pathname)) return route.fulfill({ path: path.join(dist, pathname.slice(1)) });
+    return route.fulfill({ body: '', contentType: 'application/javascript' });
+  });
+  await page.addInitScript(() => {
+    window.alarmStarts = 0;
+    window.alarmStops = 0;
+    const round1 = { roundNumber: 1, groups: [], note: '', total: 100, items: [{ lineId: 'old', itemId: 'meal',
+      name: '原訂餐點', quantity: 1, unitPrice: 100, subtotal: 100, note: '', portions: [{ groups: [] }] }] };
+    const round2 = { roundNumber: 2, groups: [], note: '', total: 35, items: [{ lineId: 'add', itemId: 'tea',
+      name: '加點紅茶', quantity: 1, unitPrice: 35, subtotal: 35, note: '', portions: [{ groups: [] }] }] };
+    const orders = [
+      { key: 'order-3', orderId: 'uuid-3', displayKey: 'A1206-T125', status: 'ACCEPTED', diningOption: 'takeaway',
+        time: '2026-12-06 14:00', createdAt: Date.now(), total: 100, content: '原訂餐點', revision: 1, detailRevision: 1, roundCount: 1,
+        takeawayAddOnManaged: true, detailSnapshot: { schemaVersion: 1, total: 100, rounds: [round1] } },
+      { key: 'order-4', orderId: 'uuid-4', displayKey: 'A1206-T126', status: 'ACCEPTED', diningOption: 'takeaway',
+        time: '2026-12-06 14:10', createdAt: Date.now(), total: 100, content: '原訂餐點', revision: 1, detailRevision: 1, roundCount: 1,
+        takeawayAddOnManaged: true, detailSnapshot: { schemaVersion: 1, total: 100, rounds: [round1] } },
+    ];
+    window.fixtureRequests = [
+      { id: 'addon-3', orderKey: 'order-3', orderId: 'uuid-3', displayKey: 'A1206-T125',
+        pickupTime: '2026-12-06 14:00', state: 'PENDING', roundNumber: null, roundTotal: 35, round: round2, orderStatus: 'ACCEPTED', revision: 1 },
+    ];
+    window.addSecondFixtureRequest = () => {
+      window.fixtureRequests.push({
+        id: 'addon-4', orderKey: 'order-4', orderId: 'uuid-4', displayKey: 'A1206-T126',
+        pickupTime: '2026-12-06 14:10', state: 'PENDING', roundNumber: null, roundTotal: 35, round: round2, orderStatus: 'ACCEPTED', revision: 1,
+      });
+    };
+    window.fetch = async url => {
+      const pathname = new URL(url).pathname;
+      const res = data => new Response(JSON.stringify(data));
+      if (pathname === '/api/tenant/bootstrap' || pathname === '/api/config') return res({ tenant: { features: ['takeaway_add_ons'] }, features: ['takeaway_add_ons'] });
+      if (pathname === '/api/orders') return res(orders);
+      if (pathname === '/api/pos/takeaway-add-ons') return res({ requests: window.fixtureRequests });
+      if (pathname === '/api/pos/orders/uuid-3/add-ons/addon-3') {
+        window.fixtureRequests = window.fixtureRequests.filter(row => row.id !== 'addon-3');
+        return res({ request: { id: 'addon-3', state: 'ACCEPTED' }, revision: 2 });
+      }
+      return res({});
+    };
+  });
+  await page.goto('http://pos.test/orders.html?tenant_id=fixture');
+  await page.waitForFunction(() => Boolean(window.PosOrderDetail && window.PosOrderAlert && window.updateNewAlert));
+  await page.evaluate(async () => {
+    const shift = document.getElementById('startShiftModal');
+    if (shift) shift.style.display = 'none';
+    const origStart = window.startContinuousAlarm;
+    const origStop = window.stopContinuousAlarm;
+    window.startContinuousAlarm = () => { window.alarmStarts++; origStart?.(); };
+    window.stopContinuousAlarm = () => { window.alarmStops++; origStop?.(); };
+    await fetchOrders();
+    await window.TakeawayPOS.refresh();
+  });
+
+  const toolbar = page.locator('#takeaway-pos-toolbar');
+  assert.equal(await toolbar.isHidden(), true);
+  assert.equal(await toolbar.locator('.takeaway-toolbar-btn--pending').count(), 0);
+  await page.locator('.tile[data-order-key="order-3"] .badge-append').getByText('加點待確認', { exact: true }).waitFor();
+
+  const alertBox = page.locator('#new-alert');
+  await alertBox.waitFor({ state: 'visible' });
+  await page.locator('#new-alert-title').getByText('1 單 加點申請', { exact: true }).waitFor();
+  await page.locator('#new-alert-sub').getByText('1206-T125', { exact: false }).waitFor();
+  assert.ok(await page.evaluate(() => window.alarmStarts >= 1));
+
+  await page.evaluate(() => { setLanguage('vi'); updateNewAlert(); });
+  await page.locator('.tile[data-order-key="order-3"] .badge-append').getByText('Món thêm chờ duyệt', { exact: true }).waitFor();
+  await page.locator('#new-alert-title').getByText('1 Đơn gọi thêm món', { exact: true }).waitFor();
+  await page.locator('#new-alert-sub').getByText('Đơn 1206-T125', { exact: false }).waitFor();
+
+  await page.locator('#btn-alert-dismiss').click();
+  await alertBox.waitFor({ state: 'hidden' });
+  const stopsAfterDismiss = await page.evaluate(() => window.alarmStops);
+  assert.ok(stopsAfterDismiss >= 1);
+
+  await page.evaluate(async () => {
+    window.addSecondFixtureRequest();
+    await window.TakeawayPOS.refresh();
+  });
+  await alertBox.waitFor({ state: 'visible' });
+  await page.locator('#new-alert-title').getByText('2 Đơn gọi thêm món', { exact: true }).waitFor();
+
+  await page.locator('#btn-alert-review').click();
+  await alertBox.waitFor({ state: 'hidden' });
+  await page.locator('#review-takeaway-add-ons').getByText('加點紅茶', { exact: true }).waitFor();
   assert.deepEqual(errors, []);
 });
