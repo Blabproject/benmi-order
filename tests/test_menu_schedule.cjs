@@ -788,13 +788,15 @@ test('MenuSchedule supports all-day collections, displayMode, diningPolicy, and 
   const hours = { '1': [{ start: '11:00', end: '22:00' }], '0': [] };
   const shifts = MenuSchedule.normalizeOperatingShifts([
     { id: 'col_students', name: 'Students Combo', displayMode: 'switcher', diningPolicy: 'both', windows: [] },
-    { id: 'col_club', name: 'Club Secret Menu', displayMode: 'qr_only', diningPolicy: 'takeaway_only', windows: [] }
+    { id: 'col_club', name: 'Club Secret Menu', displayMode: 'qr_only', diningPolicy: 'takeaway_only', windows: [] },
+    { id: 'col_default', name: 'Default Shift', windows: [] }
   ]);
-  assert.equal(shifts.length, 2);
+  assert.equal(shifts.length, 3);
   assert.equal(shifts[0].displayMode, 'switcher');
   assert.equal(shifts[0].diningPolicy, 'both');
   assert.equal(shifts[1].displayMode, 'qr_only');
   assert.equal(shifts[1].diningPolicy, 'takeaway_only');
+  assert.equal(shifts[2].displayMode, 'switcher');
 
   const mondayOpen = new Date('2026-11-16T15:30:00+08:00');
   const sundayClosed = new Date('2026-11-15T15:30:00+08:00');
@@ -1205,7 +1207,8 @@ test('Frontend omits customer Tag banner for ?ch= and migrated inactive ?table= 
   const getClientParamsFnCode = extractTopLevelFunctionSource(coreCode, 'getClientUrlParams');
   const resolveQrFnCode = extractTopLevelFunctionSource(coreCode, 'resolveQrChannelAndInitialCollection');
   const renderBannerFnCode = extractTopLevelFunctionSource(coreCode, 'renderQrChannelBanner');
-  const renderCollectionFnCode = extractTopLevelFunctionSource(coreCode, 'renderMenuCollectionSwitcher');
+  const renderCollectionFnCode = ['resolveDefaultVisibleCollectionId', 'getMenuCollectionSwitcherState', 'renderMenuCollectionSwitcher']
+    .map(name => extractTopLevelFunctionSource(coreCode, name)).join('\n');
   const setCollectionFnCode = extractTopLevelFunctionSource(coreCode, 'setCustomerMenuCollection');
   const applyPickupFnCode = ['isScheduledCheckoutEnabled', 'syncCustomerDineInTablePicker', 'syncPickupConfig', 'applyPickupConfig']
     .map(name => extractTopLevelFunctionSource(coreCode, name)).join('\n');
@@ -1415,7 +1418,7 @@ test('Frontend omits customer Tag banner for ?ch= and migrated inactive ?table= 
   case7.w.setCustomerMenuCollection('');
   assert.equal(case7.w.selectedMenuCollectionId, 'shift_zb_late');
 
-  // Case 8: Auto-by-time QR channel (defaultShiftId: null) keeps All Menus + switcher tabs unlocked
+  // Case 8: Auto-by-time QR channel (defaultShiftId: null) hides All Menus and keeps shift switcher tabs unlocked
   const case8 = await runScenario({
     search: '?tenant_id=zhenbaochufang&ch=ch_auto&lang=zh-TW',
     cachedTable: null,
@@ -1431,8 +1434,9 @@ test('Frontend omits customer Tag banner for ?ch= and migrated inactive ?table= 
   case8.w.resolveQrChannelAndInitialCollection(case8.w.storeConfig);
   case8.w.applyPickupConfig();
   const autoColBtns = [...case8.doc.querySelectorAll('#collection-switcher-bar .collection-seg-btn')];
-  assert.equal(autoColBtns.length, 3);
-  assert.equal(autoColBtns[0].dataset.collectionId, '');
+  assert.equal(autoColBtns.length, 2);
+  assert.deepEqual(autoColBtns.map(btn => btn.dataset.collectionId), ['shift_zb_lunch', 'shift_zb_late']);
+  assert.equal(case8.w.selectedMenuCollectionId, 'shift_zb_lunch');
   assert.equal(case8.doc.getElementById('btn-dining-dinein').getAttribute('aria-disabled'), null);
 
   // Case 9: Direct LIFF URL without ?ch= or shifts exposes Takeaway/Dine-in switcher when dine_in feature and allowDineIn are enabled
@@ -1587,4 +1591,241 @@ test('Worker getOrders and getHistoryAll return channelId, channelLabel, and shi
   assert.equal(histSupper.shiftId, 'shift_zb_late');
 
   db.close();
+});
+
+test('renderMenuCollectionSwitcher omits All Menus tab, auto-selects active shift, and marks out-of-window tabs preview-only', async () => {
+  const { JSDOM } = require('jsdom');
+  const html = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
+  const coreCode = fs.readFileSync(path.resolve(__dirname, '../js/client-core.js'), 'utf8');
+  const menuCode = fs.readFileSync(path.resolve(__dirname, '../js/client-menu.js'), 'utf8');
+  const dom = new JSDOM(html, { url: 'https://order.blabfood.app/lixinnandao', runScripts: 'outside-only' });
+  const w = dom.window;
+  w.MenuSchedule = MenuSchedule;
+  w.currentClientLocale = 'zh-TW';
+  w.currentDiningOption = 'takeaway';
+  w.storeConfig = {
+    allowScheduledPickup: false,
+    features: ['menu_schedule'],
+    operatingShifts: [
+      { id: 'shift_am', name: '早安時段', displayMode: 'switcher', diningPolicy: 'inherit', isActive: true, windows: [{ dayOfWeek: 1, startTime: '06:00', endTime: '11:00', isActive: true }] },
+      { id: 'shift_pm', name: '午晚時段', displayMode: 'switcher', diningPolicy: 'inherit', isActive: true, windows: [{ dayOfWeek: 1, startTime: '15:30', endTime: '22:30', isActive: true }] }
+    ]
+  };
+  w.bootstrapData = {
+    tenant: w.storeConfig,
+    catalog: [
+      { id: 'cat_am', slug: 'am', name: '早餐', sortOrder: 1, availabilityMode: 'selected_shifts', hideWhenUnavailable: true, shiftIds: ['shift_am'], items: [{ id: 'i_am', name: '蛋餅', price: 40 }] },
+      { id: 'cat_pm', slug: 'pm', name: '晚餐', sortOrder: 2, availabilityMode: 'selected_shifts', hideWhenUnavailable: true, shiftIds: ['shift_pm'], items: [{ id: 'i_pm', name: '雞排', price: 90 }] }
+    ]
+  };
+  let mockTimeStr = '18:00';
+  w.getTaiwanDate = () => new Date(`2026-12-07T${mockTimeStr}:00+08:00`);
+  w.formatTaiwanDateTime = () => ({ dateStr: '2026-12-07', timeStr: mockTimeStr, fullStr: `2026-12-07 ${mockTimeStr}` });
+  w.getEffectiveMenuScheduleTime = () => ({ dateStr: '2026-12-07', timeStr: mockTimeStr, isScheduled: false });
+  w.escapeHtml = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  w.formatCollectionWindowSummary = s => s.windows?.[0] ? `${s.windows[0].startTime}–${s.windows[0].endTime}` : '';
+  w.ct = (_k, vars) => vars?.window ? `此時段供應時間為 ${vars.window}（目前僅供瀏覽）` : '';
+  w._cmEsc = w.escapeHtml;
+  w._cmT = (_k, _v, zh) => zh;
+  w.cart = {};
+  w.getItemModifiers = () => [];
+  w.checkStoreStatus = () => {};
+  w.updateTotal = () => {};
+  w.setTodayDate = () => {};
+  w.getResolvedClientStoreStatus = cfg => cfg?.storeStatus || 'open';
+  w.clientCatalogMarkup = new WeakMap();
+
+  const fns = [
+    extractTopLevelFunctionSource(coreCode, 'isScheduledCheckoutEnabled'),
+    extractTopLevelFunctionSource(coreCode, 'findNextCollectionSlot'),
+    extractTopLevelFunctionSource(coreCode, 'syncCollectionPickupSlotIfNeeded'),
+    extractTopLevelFunctionSource(coreCode, 'getSelectedMenuCollectionShift'),
+    extractTopLevelFunctionSource(coreCode, 'resolveDefaultVisibleCollectionId'),
+    extractTopLevelFunctionSource(coreCode, 'getMenuCollectionSwitcherState'),
+    extractTopLevelFunctionSource(coreCode, 'renderMenuCollectionSwitcher'),
+    extractTopLevelFunctionSource(coreCode, 'setCustomerMenuCollection'),
+    extractTopLevelFunctionSource(coreCode, 'applyPickupConfig'),
+    extractTopLevelFunctionSource(coreCode, 'syncPickupConfig'),
+    extractTopLevelFunctionSource(coreCode, 'syncCustomerDineInTablePicker'),
+    extractTopLevelFunctionSource(coreCode, 'updateAsapTimeDisplay'),
+    extractTopLevelFunctionSource(menuCode, 'isClientMenuScheduleEnabled'),
+    extractTopLevelFunctionSource(menuCode, 'getMenuScheduleEvalContext'),
+    extractTopLevelFunctionSource(menuCode, 'getCategoryScheduleState'),
+    extractTopLevelFunctionSource(menuCode, 'getItemScheduleState'),
+    extractTopLevelFunctionSource(menuCode, 'getSelectedCollectionId'),
+    extractTopLevelFunctionSource(menuCode, 'getCollectionVisibilityFlags'),
+    extractTopLevelFunctionSource(menuCode, 'isEntityInSelectedCollection'),
+    extractTopLevelFunctionSource(menuCode, 'clientMenuLanguage'),
+    extractTopLevelFunctionSource(menuCode, 'syncClientCatalogMarkup'),
+    extractTopLevelFunctionSource(menuCode, 'syncClientCatalogChildren'),
+    extractTopLevelFunctionSource(menuCode, 'formatBundleButtonLabel'),
+    extractTopLevelFunctionSource(menuCode, 'hasClientCatalogItemModifiers'),
+    extractTopLevelFunctionSource(menuCode, 'catalogAvailabilityKey'),
+    extractTopLevelFunctionSource(menuCode, 'getDynamicItemFooterHTML'),
+    extractTopLevelFunctionSource(menuCode, 'createDynamicItemCard'),
+    extractTopLevelFunctionSource(menuCode, 'syncClientCatalogCard'),
+    extractTopLevelFunctionSource(menuCode, 'renderDynamicCatalog')
+  ].join('\n');
+  w.eval(fns);
+
+  // At 18:00, auto-selects shift_pm, omits 全部菜單, and renders 雞排 orderable
+  w.renderMenuCollectionSwitcher();
+  w.renderDynamicCatalog();
+  const tabs = [...w.document.querySelectorAll('#collection-switcher-bar .collection-seg-btn')];
+  assert.deepEqual(tabs.map(b => b.dataset.collectionId), ['shift_am', 'shift_pm']);
+  assert.equal(w.selectedMenuCollectionId, 'shift_pm');
+  const pmCard = w.document.getElementById('item-pm-雞排');
+  assert.ok(pmCard, 'Evening item should render in shift_pm tab');
+  assert.equal(pmCard.style.pointerEvents, '');
+  assert.ok(pmCard.querySelector('.qty-control'), 'Active shift item must allow ordering');
+
+  // Switching to shift_am at 18:00 shows preview banner and disables ordering (非供應時段)
+  w.setCustomerMenuCollection('shift_am');
+  assert.equal(w.selectedMenuCollectionId, 'shift_am');
+  const banner = w.document.getElementById('collection-schedule-banner');
+  assert.equal(banner.style.display, 'block');
+  assert.match(banner.textContent, /目前僅供瀏覽/);
+  const amCard = w.document.getElementById('item-am-蛋餅');
+  assert.ok(amCard, 'Out-of-window item should be visible for preview');
+  assert.equal(amCard.style.pointerEvents, 'none');
+  assert.equal(amCard.querySelector('.qty-control'), null);
+  assert.match(amCard.textContent, /非供應時段/);
+
+  // Passing empty string never falls back to an All Menus state
+  w.setCustomerMenuCollection('');
+  assert.equal(w.selectedMenuCollectionId, 'shift_pm');
+});
+
+test('Scheduled pickup shifts filter ASAP and pickup slots strictly to the selected shift window', async () => {
+  const { JSDOM } = require('jsdom');
+  const html = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
+  const coreCode = fs.readFileSync(path.resolve(__dirname, '../js/client-core.js'), 'utf8');
+  const checkoutCode = fs.readFileSync(path.resolve(__dirname, '../js/client-checkout.js'), 'utf8');
+  const menuCode = fs.readFileSync(path.resolve(__dirname, '../js/client-menu.js'), 'utf8');
+  const dom = new JSDOM(html, { url: 'https://order.blabfood.app/lixinnandao', runScripts: 'outside-only' });
+  const w = dom.window;
+  w.MenuSchedule = MenuSchedule;
+  w.currentClientLocale = 'zh-TW';
+  w.currentDiningOption = 'takeaway';
+  w.selectedOrderType = 'takeaway';
+  const parsedHours = {};
+  for (let d = 0; d <= 6; d++) {
+    parsedHours[d] = [{ start: '06:00', end: '11:00' }, { start: '15:30', end: '22:30' }];
+  }
+  w.storeConfig = {
+    allowScheduledPickup: true,
+    storeStatus: 'open',
+    prepTimeMinutes: 5,
+    operatingHours: parsedHours,
+    features: ['menu_schedule'],
+    operatingShifts: [
+      {
+        id: 'shift_am', name: '早安時段', displayMode: 'switcher', diningPolicy: 'inherit', isActive: true,
+        windows: [0, 1, 2, 3, 4, 5, 6].map(d => ({ dayOfWeek: d, startTime: '06:00', endTime: '11:00', isActive: true }))
+      },
+      {
+        id: 'shift_pm', name: '午晚時段', displayMode: 'switcher', diningPolicy: 'inherit', isActive: true,
+        windows: [0, 1, 2, 3, 4, 5, 6].map(d => ({ dayOfWeek: d, startTime: '15:30', endTime: '22:30', isActive: true }))
+      }
+    ]
+  };
+  w.bootstrapData = {
+    tenant: { ...w.storeConfig, parsedHours },
+    catalog: [
+      { id: 'cat_am', slug: 'am', name: '早餐', sortOrder: 1, availabilityMode: 'selected_shifts', hideWhenUnavailable: true, shiftIds: ['shift_am'], items: [{ id: 'i_am', name: '蛋餅', price: 40 }] },
+      { id: 'cat_pm', slug: 'pm', name: '晚餐', sortOrder: 2, availabilityMode: 'selected_shifts', hideWhenUnavailable: true, shiftIds: ['shift_pm'], items: [{ id: 'i_pm', name: '雞排', price: 90 }] }
+    ]
+  };
+  const mockDate = new Date('2026-12-07T18:00:00+08:00');
+  w.getTaiwanDate = () => new Date(mockDate.getTime());
+  w.formatTaiwanDateTime = (d) => {
+    const p = MenuSchedule.getTaipeiParts(d || mockDate);
+    return { dateStr: p.dateStr, timeStr: p.timeStr, fullStr: `${p.dateStr} ${p.timeStr}` };
+  };
+  w.escapeHtml = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  w.formatCollectionWindowSummary = s => s.windows?.[0] ? `${s.windows[0].startTime}–${s.windows[0].endTime}` : '';
+  w.ct = (_k, vars) => vars?.window ? `此時段供應時間為 ${vars.window}，已自動切換為預約時段` : '';
+  w._coT = (_k, vars, fb) => fb || (vars?.time || '');
+  w._cmEsc = w.escapeHtml;
+  w._cmT = (_k, _v, zh) => zh;
+  w.cart = {};
+  w.getItemModifiers = () => [];
+  w.checkStoreStatus = () => {};
+  w.updateTotal = () => {};
+  w.setTodayDate = () => {};
+  w.getResolvedClientStoreStatus = cfg => cfg?.storeStatus || 'open';
+  w.clientCatalogMarkup = new WeakMap();
+  w.pickupTimePickerState = { selectedType: 'asap', selectedDate: '', selectedTime: '', forDelivery: false };
+
+  const fns = [
+    extractTopLevelFunctionSource(coreCode, 'isScheduledCheckoutEnabled'),
+    extractTopLevelFunctionSource(coreCode, 'findNextCollectionSlot'),
+    extractTopLevelFunctionSource(coreCode, 'syncCollectionPickupSlotIfNeeded'),
+    extractTopLevelFunctionSource(coreCode, 'getSelectedMenuCollectionShift'),
+    extractTopLevelFunctionSource(coreCode, 'resolveDefaultVisibleCollectionId'),
+    extractTopLevelFunctionSource(coreCode, 'getMenuCollectionSwitcherState'),
+    extractTopLevelFunctionSource(coreCode, 'renderMenuCollectionSwitcher'),
+    extractTopLevelFunctionSource(coreCode, 'setCustomerMenuCollection'),
+    extractTopLevelFunctionSource(coreCode, 'applyPickupConfig'),
+    extractTopLevelFunctionSource(coreCode, 'syncPickupConfig'),
+    extractTopLevelFunctionSource(coreCode, 'syncCustomerDineInTablePicker'),
+    extractTopLevelFunctionSource(coreCode, 'updateAsapTimeDisplay'),
+    extractTopLevelFunctionSource(coreCode, 'getEffectiveMenuScheduleTime'),
+    extractTopLevelFunctionSource(checkoutCode, 'getActiveStoreConfig'),
+    extractTopLevelFunctionSource(checkoutCode, 'hasPickupOperatingHours'),
+    extractTopLevelFunctionSource(checkoutCode, 'parseShiftMinutes'),
+    extractTopLevelFunctionSource(checkoutCode, 'getStoreOperatingShifts'),
+    extractTopLevelFunctionSource(checkoutCode, 'calcAsapPickupTime'),
+    extractTopLevelFunctionSource(checkoutCode, 'generatePickupSlots'),
+    extractTopLevelFunctionSource(checkoutCode, 'syncPickupTimeDisplay'),
+    extractTopLevelFunctionSource(checkoutCode, 'findFirstAvailableDate'),
+    extractTopLevelFunctionSource(checkoutCode, 'initPickupTimePicker'),
+    extractTopLevelFunctionSource(checkoutCode, 'resetPickupTimeToDefault'),
+    extractTopLevelFunctionSource(menuCode, 'isClientMenuScheduleEnabled'),
+    extractTopLevelFunctionSource(menuCode, 'getMenuScheduleEvalContext'),
+    extractTopLevelFunctionSource(menuCode, 'getCategoryScheduleState'),
+    extractTopLevelFunctionSource(menuCode, 'getItemScheduleState'),
+    extractTopLevelFunctionSource(menuCode, 'getSelectedCollectionId'),
+    extractTopLevelFunctionSource(menuCode, 'getCollectionVisibilityFlags'),
+    extractTopLevelFunctionSource(menuCode, 'isEntityInSelectedCollection'),
+    extractTopLevelFunctionSource(menuCode, 'clientMenuLanguage'),
+    extractTopLevelFunctionSource(menuCode, 'syncClientCatalogMarkup'),
+    extractTopLevelFunctionSource(menuCode, 'syncClientCatalogChildren'),
+    extractTopLevelFunctionSource(menuCode, 'formatBundleButtonLabel'),
+    extractTopLevelFunctionSource(menuCode, 'hasClientCatalogItemModifiers'),
+    extractTopLevelFunctionSource(menuCode, 'catalogAvailabilityKey'),
+    extractTopLevelFunctionSource(menuCode, 'getDynamicItemFooterHTML'),
+    extractTopLevelFunctionSource(menuCode, 'createDynamicItemCard'),
+    extractTopLevelFunctionSource(menuCode, 'syncClientCatalogCard'),
+    extractTopLevelFunctionSource(menuCode, 'renderDynamicCatalog')
+  ].join('\n');
+  w.eval(fns);
+  try {
+    w.applyPickupConfig();
+    assert.equal(w.selectedMenuCollectionId, 'shift_pm');
+    assert.equal(w.pickupTimePickerState.selectedType, 'asap');
+
+    // Switch to shift_am at 18:00 -> snaps pickup to tomorrow 06:00, restricts slots to 06:00-11:00, hides ASAP, and lets customer order 蛋餅
+    w.setCustomerMenuCollection('shift_am');
+    assert.equal(w.selectedMenuCollectionId, 'shift_am');
+    assert.equal(w.document.getElementById('pickup-date').value, '2026-12-08');
+    assert.equal(w.document.getElementById('pickup-time').value, '06:00');
+    assert.equal(w.calcAsapPickupTime(mockDate), null);
+    const amSlotsTomorrow = w.generatePickupSlots('2026-12-08');
+    assert.equal(amSlotsTomorrow[0], '06:00');
+    assert.equal(amSlotsTomorrow[amSlotsTomorrow.length - 1], '11:00');
+    assert.equal(amSlotsTomorrow.includes('15:30'), false);
+    const amCard = w.document.getElementById('item-am-蛋餅');
+    assert.ok(amCard && amCard.querySelector('.qty-control'), 'Morning item must be orderable for scheduled morning slot');
+
+    // Switch back to shift_pm at 18:00 -> resets to today ASAP and restricts slots to 15:30-22:30
+    w.setCustomerMenuCollection('shift_pm');
+    assert.equal(w.selectedMenuCollectionId, 'shift_pm');
+    assert.equal(w.pickupTimePickerState.selectedType, 'asap');
+    const pmSlotsToday = w.generatePickupSlots('2026-12-07');
+    assert.ok(pmSlotsToday.length > 0 && pmSlotsToday.every(s => s >= '15:30' && s <= '22:30'));
+  } finally {
+    if (w.__pickupAsapTimer) w.clearInterval(w.__pickupAsapTimer);
+    dom.window.close();
+  }
 });

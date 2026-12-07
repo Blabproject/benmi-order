@@ -720,6 +720,14 @@ function syncCollectionPickupSlotIfNeeded(shift) {
     if (typeof MenuSchedule === 'undefined' || typeof MenuSchedule.isShiftActiveAt !== 'function') return;
 
     const twNow = getTaiwanDate();
+    if (MenuSchedule.isShiftActiveAt(shift, twNow) && typeof resetPickupTimeToDefault === 'function') {
+        if (window.__collectionAutoSnappedTime) {
+            resetPickupTimeToDefault();
+            window.__collectionAutoSnappedTime = false;
+        }
+        return;
+    }
+
     const targetInfo = typeof getEffectiveMenuScheduleTime === 'function' ? getEffectiveMenuScheduleTime() : { dateStr: '', timeStr: '' };
     const evalTarget = targetInfo.dateStr && targetInfo.timeStr ? { dateStr: targetInfo.dateStr, timeStr: targetInfo.timeStr } : twNow;
     if (MenuSchedule.isShiftActiveAt(shift, evalTarget, { inclusiveEnd: Boolean(targetInfo.isScheduled) })) {
@@ -752,12 +760,24 @@ function getSelectedMenuCollectionShift() {
 }
 window.getSelectedMenuCollectionShift = getSelectedMenuCollectionShift;
 
-function renderMenuCollectionSwitcher() {
-    const wrapper = document.getElementById('collection-switcher-wrapper');
-    const bar = document.getElementById('collection-switcher-bar');
-    const banner = document.getElementById('collection-schedule-banner');
-    if (!wrapper || !bar) return;
+function resolveDefaultVisibleCollectionId(visibleShifts) {
+    if (!Array.isArray(visibleShifts) || visibleShifts.length === 0) return '';
+    const twNow = typeof getTaiwanDate === 'function' ? getTaiwanDate() : new Date();
+    const targetInfo = typeof getEffectiveMenuScheduleTime === 'function'
+        ? getEffectiveMenuScheduleTime()
+        : null;
+    const evalTarget = (targetInfo && targetInfo.dateStr && targetInfo.timeStr)
+        ? { dateStr: targetInfo.dateStr, timeStr: targetInfo.timeStr }
+        : twNow;
+    const evalOpts = { inclusiveEnd: Boolean(targetInfo && targetInfo.isScheduled) };
+    if (typeof MenuSchedule !== 'undefined' && typeof MenuSchedule.isShiftActiveAt === 'function') {
+        const activeShift = visibleShifts.find(s => MenuSchedule.isShiftActiveAt(s, evalTarget, evalOpts));
+        if (activeShift) return activeShift.id;
+    }
+    return visibleShifts[0].id;
+}
 
+function getMenuCollectionSwitcherState() {
     const features = Array.isArray(storeConfig?.features)
         ? storeConfig.features
         : (Array.isArray(window.bootstrapData?.tenant?.features) ? window.bootstrapData.tenant.features : []);
@@ -778,32 +798,45 @@ function renderMenuCollectionSwitcher() {
         window.lockedMenuCollectionId = lockedShift.id;
     }
 
-    const activeId = window.selectedMenuCollectionId || '';
+    const currentId = window.selectedMenuCollectionId || '';
     const visibleShifts = isCollectionLocked
         ? [lockedShift]
         : shifts.filter(s =>
             s && s.isActive !== false &&
-            ((s.displayMode !== 'schedule_only' && s.displayMode !== 'qr_only') || s.id === activeId)
+            ((s.displayMode !== 'schedule_only' && s.displayMode !== 'qr_only') || s.id === currentId)
         );
 
-    if (!hasMenuSchedule || visibleShifts.length === 0 || window.isStaffOrderMode || window.isEditOrderMode) {
-        wrapper.style.display = 'none';
+    if (!hasMenuSchedule || window.isStaffOrderMode || window.isEditOrderMode) {
         if (!hasMenuSchedule) window.selectedMenuCollectionId = null;
+        return { hasMenuSchedule, visibleShifts: [], isCollectionLocked, activeId: '' };
+    }
+
+    let activeId = currentId;
+    if (!isCollectionLocked && visibleShifts.length > 0 && !visibleShifts.some(s => s.id === activeId)) {
+        activeId = resolveDefaultVisibleCollectionId(visibleShifts);
+        window.selectedMenuCollectionId = activeId || null;
+    }
+
+    return { hasMenuSchedule, visibleShifts, isCollectionLocked, activeId };
+}
+
+function renderMenuCollectionSwitcher() {
+    const wrapper = document.getElementById('collection-switcher-wrapper');
+    const bar = document.getElementById('collection-switcher-bar');
+    const banner = document.getElementById('collection-schedule-banner');
+    if (!wrapper || !bar) return;
+
+    const { hasMenuSchedule, visibleShifts, isCollectionLocked, activeId } = getMenuCollectionSwitcherState();
+    if (!hasMenuSchedule || visibleShifts.length === 0) {
+        wrapper.style.display = 'none';
         return;
     }
 
     const locale = window.currentClientLocale || 'zh-TW';
     const tFn = (key, vars, fallback) => (typeof ct === 'function' ? ct(key, vars) : fallback);
-    const allLabel = tFn('collection_all_label', null, '全部菜單');
-    const allSub = tFn('collection_all_sub', null, '依目前時段');
 
     bar.className = isCollectionLocked ? 'collection-segmented-control is-locked' : 'collection-segmented-control';
-    let html = isCollectionLocked
-        ? ''
-        : `<button type="button" class="collection-seg-btn ${!activeId ? 'active' : ''}" data-collection-id="" role="tab" aria-selected="${!activeId}" onclick="setCustomerMenuCollection('')">
-        <span class="collection-seg-title">${escapeHtml(allLabel)}</span>
-        <span class="collection-seg-time">${escapeHtml(allSub)}</span>
-    </button>`;
+    let html = '';
 
     for (const shift of visibleShifts) {
         const isActive = isCollectionLocked || activeId === shift.id;
@@ -865,10 +898,13 @@ function setCustomerMenuCollection(shiftId) {
         return;
     }
     window.selectedMenuCollectionId = nextId || null;
+    if (!nextId) {
+        getMenuCollectionSwitcherState();
+    }
     window.isPickupTimeManuallyChanged = false;
 
     const shift = getSelectedMenuCollectionShift();
-    if (!nextId) {
+    if (!window.selectedMenuCollectionId) {
         if (window.__collectionAutoSnappedTime && typeof resetPickupTimeToDefault === 'function') {
             resetPickupTimeToDefault();
         }
@@ -1218,6 +1254,9 @@ function syncCustomerDineInTablePicker() {
 }
 
 function syncPickupConfig() {
+    if (typeof getMenuCollectionSwitcherState === 'function') {
+        getMenuCollectionSwitcherState();
+    }
     const pickerGroup = document.getElementById('pickup-time-picker-group');
     const asapNotice = document.getElementById('pickup-time-asap-notice');
     const dineInNotice = document.getElementById('pickup-time-dinein-notice');
