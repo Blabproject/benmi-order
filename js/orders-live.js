@@ -484,11 +484,12 @@ function getAlertAppendState() {
     if (row.id) snoozeKeys.push("takeaway-addon:" + row.id);
     if (newKeys.has(row.orderKey) || entryKeys.has(row.orderKey)) continue;
     entryKeys.add(row.orderKey);
+    const isDineIn = row.diningOption === "dine_in";
     entries.push({
       key: row.orderKey,
-      tableNumber: "",
+      tableNumber: isDineIn ? (row.tableNumber || "") : "",
       displayKey: row.displayKey || row.orderKey,
-      isDineIn: false
+      isDineIn
     });
   }
   return { entries, snoozeKeys };

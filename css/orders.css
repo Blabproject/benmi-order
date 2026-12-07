@@ -13619,6 +13619,13 @@ dialog.takeaway-pos-dialog::backdrop {
 @media (max-width: 600px) {
   .takeaway-pos-actions button { flex: 1 1 95px; }
   .takeaway-pos-decline > button { flex: 1 1 auto; }
+  .takeaway-pos-print-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .takeaway-pos-print-actions .round-card-total {
+    margin-inline-start: 0;
+  }
 }
 
 .order-detail-grid:has(.takeaway-pos-request) #review-actions {

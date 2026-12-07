@@ -3404,8 +3404,13 @@ function applyLanguageToDOM() {
   if (btnStartShiftText) btnStartShiftText.innerText = dict.btnStartShift;
 
   // Alert modal
-  const alertSub = document.getElementById("new-alert-sub");
-  if (alertSub) alertSub.innerText = dict.alertSub;
+  const alertEl = document.getElementById("new-alert");
+  if (alertEl?.style?.display === "flex" && typeof updateNewAlert === "function") {
+    updateNewAlert();
+  } else {
+    const alertSub = document.getElementById("new-alert-sub");
+    if (alertSub) alertSub.innerText = dict.alertSub;
+  }
   // Settings
   if (typeof updateSettingsPrinterStatusDisplay === "function") {
     updateSettingsPrinterStatusDisplay();

@@ -32,6 +32,7 @@ test('customer storefront tracks status and reorders at the confirmed current pr
   let quotePrice = 135;
   let addOnContext;
   let addOnPrice = 135;
+  let addOnLimitReached = false;
   const addOnSubmissions = [];
   let submitted;
   let status = 'ACCEPTED';
@@ -89,6 +90,10 @@ test('customer storefront tracks status and reorders at the confirmed current pr
       case '/api/customer/orders/owned-order/add-ons': {
         assert.equal(route.request().headers().authorization, 'Bearer synthetic-token');
         const submission = route.request().postDataJSON();
+        if (addOnLimitReached) {
+          addOnContext = { ...addOnContext, canAppend: false };
+          return route.fulfill({ status: 409, json: { code: 'ADD_ON_LIMIT_REACHED', maxPendingRounds: 5 }, headers });
+        }
         addOnSubmissions.push(submission);
         if (submission.total !== addOnPrice) {
           return route.fulfill({ status: 409, json: { code: 'ORDER_PRICE_CHANGED', total: addOnPrice }, headers });
@@ -317,6 +322,23 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     assert.equal(addOnSubmissions[1].items[0].quantity, 1);
     assert.equal(addOnSubmissions[1].expectedRevision, 2);
     assert.notEqual(addOnSubmissions[0].operationId, addOnSubmissions[1].operationId);
+
+    // Verify ADD_ON_LIMIT_REACHED refreshes detail and displays localized limit notice instead of retry
+    await myOrdersFooter.getByRole('button', { name: '加點', exact: true }).click();
+    await dialog.waitFor({ state: 'hidden' });
+    addOnLimitReached = true;
+    await page.evaluate(() => {
+      window.cart = { 'food_餐點 A': 1 };
+      window.updateTotal();
+      window.__lastNotice = '';
+      window.customAlert = text => { window.__lastNotice = text; };
+      return submitOrder();
+    });
+    assert.equal(await page.evaluate(() => window.__lastNotice), '待確認加點已達上限，請等候店家確認後再試。');
+    addOnLimitReached = false;
+    await addOnBanner.getByRole('button', { name: '取消加點' }).click();
+    await cancelDialog.getByRole('button', { name: '取消加點' }).click();
+    await dialog.waitFor({ state: 'visible' });
 
     // A decline can change only the revision. The open detail must still refresh.
     const declinedRequest = { ...addOnContext.request, state: 'DECLINED', reason: 'UNAVAILABLE' };

@@ -448,13 +448,16 @@
             if (error.message === 'ORDER_PRICE_CHANGED' && Number.isFinite(error.result?.total)) {
                 draft.quote = { fingerprint, total: error.result.total };
                 customAlert(tx('addon_repriced', { amount: money(error.result.total) }));
-            } else if (['ORDER_CONFLICT', 'ORDER_LOCKED', 'ADD_ON_PENDING'].includes(error.message)) {
+            } else if (['ORDER_CONFLICT', 'ORDER_LOCKED', 'ADD_ON_PENDING', 'ADD_ON_LIMIT_REACHED', 'FEATURE_UNAVAILABLE'].includes(error.message)) {
                 const detail = await request('/detail', { id: draft.detail.order.id }).catch(() => null);
                 if (detail?.addOn) {
                     draft.detail = detail;
                     syncAddOnMode();
                 }
-                customAlert(tx(detail?.addOn?.canAppend ? 'addon_conflict' : 'addon_locked'));
+                const noticeKey = error.message === 'ADD_ON_LIMIT_REACHED'
+                    ? 'addon_limit_reached'
+                    : detail?.addOn?.canAppend ? 'addon_conflict' : 'addon_locked';
+                customAlert(tx(noticeKey));
             } else {
                 const menuIssue = /^(OPTION_|PRODUCT_|ITEM_LIMIT_|INVALID_|MIN_ORDER_)/.test(error.message);
                 customAlert(tx(menuIssue ? 'addon_invalid' : 'addon_retry'));
@@ -522,7 +525,7 @@
                 ? Number(detail.addOn.pendingTotal)
                 : detailPending.reduce((sum, r) => sum + (Number(r.roundTotal) || 0), 0);
             const summary = order.addOnSummary || (detailPending.length
-                ? { state: 'PENDING', roundTotal: detailPendingTotal }
+                ? { state: 'PENDING', roundTotal: detailPendingTotal, count: detailPending.length }
                 : detail?.addOn?.request?.state === 'DECLINED'
                     ? { state: 'DECLINED', roundTotal: detail.addOn.request.roundTotal }
                     : null);
@@ -530,8 +533,11 @@
                 const statusRow = node('div', 'my-orders-addon-status-row');
                 const banner = node('div', 'my-orders-addon-banner');
                 banner.dataset.tone = summary.state === 'PENDING' ? 'waiting' : 'declined';
+                const pendingText = Number(summary.count) > 1
+                    ? tx('addon_list_pending_multi', { n: summary.count, amount: money(summary.roundTotal) })
+                    : tx('addon_list_pending', { amount: money(summary.roundTotal) });
                 banner.append(clockIcon(), node('span', '', summary.state === 'PENDING'
-                    ? tx('addon_list_pending', { amount: money(summary.roundTotal) })
+                    ? pendingText
                     : tx('addon_list_declined')));
                 statusRow.append(banner);
                 card.append(statusRow);
