@@ -95,13 +95,29 @@ function CheckIcon() {
   return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6" /></svg>;
 }
 
+function PlusIcon({ size = 16 }: { size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>;
+}
+
 function PrintIcon({ size = 16 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><path d="M6 14h12v8H6z" /></svg>;
 }
 
-function DetailActions({ status, dineIn, hasPendingAddOn }: { status: string; dineIn: boolean; hasPendingAddOn?: boolean }) {
+function DetailActions({ order, status, dineIn, hasPendingAddOn }: { order: HistoryOrderDto; status: string; dineIn: boolean; hasPendingAddOn?: boolean }) {
   const [active, setActive] = useState('');
   const pending = useRef(false);
+  const posWin = window as Window & {
+    staffOrderingCapabilities?: { append?: boolean };
+    isStaffOrderingEnabled?: boolean;
+    openStaffAddRoundForOrder?: (target: HistoryOrderDto) => void;
+  };
+  const canStaffAddRound = Boolean(
+    !['DONE', 'PICKED_UP', 'PAID', 'CANCELLED', 'REJECTED', 'EXPIRED', 'FORCE_REJECT', 'WAITING_CUSTOMER_CHANGE', 'WAITING_CUSTOMER_REJECT'].includes(status)
+    && !hasPendingAddOn
+    && order.payment?.status !== 'PAID'
+    && (posWin.staffOrderingCapabilities?.append || posWin.isStaffOrderingEnabled || order.source === 'staff')
+    && typeof posWin.openStaffAddRoundForOrder === 'function'
+  );
 
   function action(id: string, label: string, icon: ReactNode, run: () => void | Promise<void>, variant: ActionVariant = 'primary') {
     const style = variant === 'change' ? 'yellow' : variant === 'danger' ? 'danger' : 'primary';
@@ -148,6 +164,15 @@ function DetailActions({ status, dineIn, hasPendingAddOn }: { status: string; di
   }
   return <div className="modal-lifecycle-footer">
     {controls}
+    {canStaffAddRound && (
+      <Button
+        id="btn-review-add-round"
+        className="btn-staff-add-round"
+        onClick={() => posWin.openStaffAddRoundForOrder?.(order)}
+      >
+        <PlusIcon size={16} /><span>{t('btnStaffAddRound')}</span>
+      </Button>
+    )}
     {status === 'ACCEPTED' && hasPendingAddOn && (
       <p className="takeaway-lifecycle-hint"><ClockIcon size={15} aria-hidden="true" /><span>{t('takeawayAddOnResolveBeforeReady')}</span></p>
     )}
@@ -249,7 +274,7 @@ function OrderDetail({ order, etaOrder, detail }: { order: HistoryOrderDto; etaO
               )}
             </div>
           </div>
-          <DetailActions key={order.key} status={order.status} dineIn={dineIn} hasPendingAddOn={hasPendingAddOn} />
+          <DetailActions key={order.key} order={order} status={order.status} dineIn={dineIn} hasPendingAddOn={hasPendingAddOn} />
         </div>
         <div className="modal-print-toolbar">
           <div className="printer-reports" data-printer-reports="current" role="status" aria-live="polite" />

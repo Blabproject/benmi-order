@@ -1042,6 +1042,13 @@ function getStoreOperatingShifts(dateObj) {
 
 function calcAsapPickupTime(twNow) {
     if (window.currentDiningOption === 'delivery') return null;
+    const selectedShift = typeof getSelectedMenuCollectionShift === 'function' ? getSelectedMenuCollectionShift() : null;
+    const hasShiftFilter = Boolean(selectedShift && typeof MenuSchedule !== 'undefined' && typeof MenuSchedule.isShiftActiveAt === 'function');
+    if (hasShiftFilter && !MenuSchedule.isShiftActiveAt(selectedShift, twNow)) {
+        return null;
+    }
+    const todayStr = (typeof formatTaiwanDateTime === 'function') ? formatTaiwanDateTime(twNow).dateStr : twNow.toISOString().slice(0, 10);
+    const isAllowedByShift = (timeStr) => !hasShiftFilter || MenuSchedule.isShiftActiveAt(selectedShift, { dateStr: todayStr, timeStr }, { inclusiveEnd: true });
     const cfg = getActiveStoreConfig();
     const isBusy = (cfg && cfg.storeStatus === 'busy');
     const prepMinutes = (cfg && typeof cfg.prepTimeMinutes === 'number')
@@ -1067,6 +1074,7 @@ function calcAsapPickupTime(twNow) {
             const h = Math.floor(firstMin / 60) % 24;
             const m = firstMin % 60;
             const timeStr = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+            if (!isAllowedByShift(timeStr)) continue;
             return {
                 timeStr,
                 desc: _coT('pickup_open_first', { time: timeStr }, `開店首批取餐 (約 ${timeStr})`),
@@ -1079,6 +1087,7 @@ function calcAsapPickupTime(twNow) {
             const h = Math.floor(targetMin / 60) % 24;
             const m = targetMin % 60;
             const timeStr = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+            if (!isAllowedByShift(timeStr)) continue;
             return {
                 timeStr,
                 desc: describeAsapPickup(timeStr),
@@ -1091,6 +1100,7 @@ function calcAsapPickupTime(twNow) {
             const h = Math.floor(targetMin / 60) % 24;
             const m = targetMin % 60;
             const timeStr = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+            if (!isAllowedByShift(timeStr)) continue;
             return {
                 timeStr,
                 desc: describeAsapPickup(timeStr),
@@ -1167,6 +1177,11 @@ function generatePickupSlots(dateStr) {
                 slots.push(slotStr);
             }
         }
+    }
+
+    const selectedShift = typeof getSelectedMenuCollectionShift === 'function' ? getSelectedMenuCollectionShift() : null;
+    if (selectedShift && typeof MenuSchedule !== 'undefined' && typeof MenuSchedule.isShiftActiveAt === 'function') {
+        return slots.filter(slotStr => MenuSchedule.isShiftActiveAt(selectedShift, { dateStr, timeStr: slotStr }, { inclusiveEnd: true }));
     }
 
     return slots;
@@ -3606,10 +3621,7 @@ async function doSubmitOrderExecution(dateInput, timeInput) {
             return;
         }
 
-        const tenantFeatures = Array.isArray(bootstrapData?.tenant?.features) ? bootstrapData.tenant.features : [];
-        const supportsAddOnFeature = ['takeaway_add_ons', 'dine_in_add_ons', 'delivery_add_ons', 'order_rounds_all']
-            .some(feature => tenantFeatures.includes(feature));
-        const takeawayToken = supportsAddOnFeature ? window.liff?.getAccessToken?.() : null;
+        const takeawayToken = window.liff?.getAccessToken?.() || null;
         const res = await fetch(`${WORKER_BASE}/api/create?tenant_id=${tenantId}`, {
             method: "POST",
             headers: {

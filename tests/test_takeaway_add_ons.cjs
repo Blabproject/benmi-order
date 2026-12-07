@@ -10,7 +10,8 @@ const { handleAdminRoute } = require('../benmi-worker-official/src/modules/admin
 const user = 'U' + 'a'.repeat(32);
 const other = 'U' + 'b'.repeat(32);
 const tenant = { ...baseTenant, liffId: '100-test', features: ['takeaway_add_ons'] };
-const tenantOff = { ...tenant, features: [] };
+const tenantDefault = { ...baseTenant, liffId: '100-test', features: [] };
+const tenantOff = { ...tenant, features: [], roundPolicies: { takeaway: { allowAddOn: false } } };
 const readResponse = async result => {
   const response = await result;
   return { http: response.status, ...await response.json() };
@@ -373,4 +374,34 @@ test('multi-pending add-ons allow up to 5 concurrent rounds, accept-all atomical
   const batchFlex = JSON.parse(batchReceiptRow.contents_json);
   assert.equal(batchFlex.footer.contents[0].action.label, '加點餐點');
   assert.match(batchFlex.footer.contents[0].action.uri, new RegExp(`order_id=${original.orderId}.*mode=add_on`));
+});
+
+test('standard empty-feature tenant supports add-ons across takeaway, dine_in, and delivery', async t => {
+  const f = await setup(t);
+  f.db.exec('ALTER TABLE orders ADD COLUMN delivery_details_json TEXT;');
+  const stdTenant = { ...tenantDefault, features: ['dine_in', 'delivery'] };
+  for (const [channel, extra] of [
+    ['takeaway', {}],
+    ['dine_in', { table_number: 'B2' }],
+    ['delivery', { delivery_details: { recipient: 'Minh', phone: '0912345678', address: '123 Street' } }],
+  ]) {
+    const order = await readResponse(createOrder(request('/api/create?tenant_id=a', {
+      ...f.payload, dining_option: channel, ...extra, operationId: crypto.randomUUID(),
+    }, { Authorization: 'Bearer owner-token' }), f.env, undefined, stdTenant));
+    assert.equal(order.http, 200, JSON.stringify({ channel, order }));
+    const row = f.order(order.key);
+    assert.equal(row.add_on_owner, user);
+    assert.equal((await readResponse(updateOrder(request('/api/update?tenant_id=a', {
+      key: order.key, status: 'ACCEPTED', expectedRevision: 0,
+    }), f.env, undefined, stdTenant))).http, 200);
+    const added = await f.customer(`/api/customer/orders/${order.orderId}/rounds`, f.cart(1), 'owner-token', stdTenant);
+    assert.equal(added.http, 201, JSON.stringify({ channel, added }));
+    assert.equal(added.request.state, 'PENDING');
+    const accepted = await readResponse(handleTakeawayPos(request(
+      `/api/pos/orders/${order.orderId}/rounds/${added.request.id}`,
+      { state: 'ACCEPTED', expectedRevision: 2 }, {}, 'PATCH'
+    ), f.env, stdTenant, `/api/pos/orders/${order.orderId}/rounds/${added.request.id}`));
+    assert.equal(accepted.http, 200, JSON.stringify({ channel, accepted }));
+    assert.equal(f.order(order.key).round_count, 2);
+  }
 });

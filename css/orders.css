@@ -2729,6 +2729,33 @@ html.pos-auth-locked .store-activation-modal.pin-only-mode.force-show {
   width: 100%;
 }
 
+.btn-staff-add-round {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+  border-radius: 10px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 700;
+  font-size: var(--pos-text-meta, 14px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-staff-add-round:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.btn-staff-add-round:active {
+  background: #f1f5f9;
+}
+
 .order-detail-side-col .modal-print-toolbar {
   margin: 0;
   width: 100%;

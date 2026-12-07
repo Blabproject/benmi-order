@@ -347,9 +347,7 @@ function handlePosUnauthorizedResponse(tenantId) {
     window.currentTenantFeatures.push("pos_web_login");
   }
   window.__posFeaturesResolved = true;
-  if (window.currentTenantFeatures?.includes("takeaway_add_ons")) {
-    void window.TakeawayPOS?.refresh();
-  }
+  void window.TakeawayPOS?.refresh();
   if (typeof latestOrders !== "undefined") latestOrders = [];
   window.latestOrders = [];
   if (typeof pendingNewOrders !== "undefined") pendingNewOrders = [];
@@ -610,9 +608,7 @@ function applyTenantBranding(tenant) {
     window.currentTenantFeatures = [];
   }
   window.__posFeaturesResolved = true;
-  if (window.currentTenantFeatures?.includes("takeaway_add_ons")) {
-    void window.TakeawayPOS?.refresh();
-  }
+  void window.TakeawayPOS?.refresh();
   if (typeof syncActivationModalBranding === "function") {
     syncActivationModalBranding();
   }
@@ -1478,6 +1474,43 @@ if (typeof window !== "undefined" && typeof window.addEventListener === "functio
   });
 }
 
+function flushPendingStaffAppendOrder() {
+  const frame = document.getElementById("staff-order-iframe");
+  const pending = window.__pendingStaffAppendOrder;
+  if (!pending || !frame || !frame.contentWindow || !window.__staffOrderFrameReady) return false;
+  try {
+    frame.contentWindow.postMessage({ type: "STAFF_APPEND_ORDER", order: pending }, window.location.origin);
+    window.__pendingStaffAppendOrder = null;
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function openStaffAddRoundForOrder(order) {
+  if (!order || !order.key) return;
+  if (typeof dismissReviewModal === "function") {
+    dismissReviewModal();
+  } else if (window.PosOrderDetail && typeof window.PosOrderDetail.clear === "function") {
+    window.PosOrderDetail.clear();
+  }
+  window.__pendingStaffAppendOrder = {
+    key: order.key,
+    orderId: order.orderId || order.key,
+    displayKey: order.displayKey || order.key,
+    diningOption: order.diningOption || "takeaway",
+    tableId: order.tableId || order.table_id || null,
+    tableNumber: order.tableNumber || "",
+    revision: Number(order.revision || 0),
+    customer: order.customer || "",
+  };
+  if (typeof switchTab === "function") {
+    switchTab("staff-order");
+  }
+  flushPendingStaffAppendOrder();
+}
+window.openStaffAddRoundForOrder = openStaffAddRoundForOrder;
+
 function initStaffOrderFrame() {
   const frame = document.getElementById("staff-order-iframe");
   if (!frame) return;
@@ -1486,6 +1519,7 @@ function initStaffOrderFrame() {
 
   const currentSrc = frame.getAttribute("src") || "";
   if (!currentSrc || currentSrc === "about:blank") {
+    window.__staffOrderFrameReady = false;
     const environment = (typeof WORKER_BASE !== "undefined" && WORKER_BASE.includes("-staging."))
       ? "staging"
       : (typeof WORKER_BASE !== "undefined" && WORKER_BASE.includes("-dev."))
@@ -1495,6 +1529,7 @@ function initStaffOrderFrame() {
   } else {
     // Frame already loaded: its table list may be stale after Live Order changes.
     notifyStaffOrderTablesChanged();
+    flushPendingStaffAppendOrder();
   }
 }
 window.initStaffOrderFrame = initStaffOrderFrame;
@@ -1514,7 +1549,10 @@ if (typeof window !== "undefined" && !window.__staffOrderMessageListenerBound) {
   window.addEventListener("message", (event) => {
     if (!event || !event.data) return;
     const data = event.data;
-    if (data.type === "POS_AUTH_REQUIRED") {
+    if (data.type === "STAFF_IFRAME_READY") {
+      window.__staffOrderFrameReady = true;
+      flushPendingStaffAppendOrder();
+    } else if (data.type === "POS_AUTH_REQUIRED") {
       if (typeof handlePosUnauthorizedResponse === "function") {
         handlePosUnauthorizedResponse(getTenantIdFromUrl());
       }
@@ -1527,13 +1565,21 @@ if (typeof window !== "undefined" && !window.__staffOrderMessageListenerBound) {
         fetchOrders();
       }
       if (typeof showToast === "function") {
-        const isTakeaway = data.diningOption === "takeaway";
-        const toastKey = isTakeaway ? "staffTakeawayOrderSubmittedToast" : "staffOrderSubmittedToast";
-        const fallback = isTakeaway
-          ? `Đơn mang đi đã gửi thành công! ${OrderCode.format(data.displayKey || "")}`
-          : `Bàn đã gửi đơn thành công! ${OrderCode.format(data.displayKey || "")}`;
-        const msg = (typeof t === "function" && t(toastKey, { key: OrderCode.format(data.displayKey || "") })) || fallback;
-        showToast(msg, "success");
+        const roundCount = Number(data.roundCount || 1);
+        const formattedKey = OrderCode.format(data.displayKey || data.orderKey || "");
+        if (roundCount > 1) {
+          const msg = (typeof t === "function" && t("staffAddRoundSubmittedToast", { key: formattedKey, round: roundCount }))
+            || `Đã thêm lượt ${roundCount} vào đơn ${formattedKey}!`;
+          showToast(msg, "success");
+        } else {
+          const isTakeaway = data.diningOption === "takeaway";
+          const toastKey = isTakeaway ? "staffTakeawayOrderSubmittedToast" : "staffOrderSubmittedToast";
+          const fallback = isTakeaway
+            ? `Đơn mang đi đã gửi thành công! ${formattedKey}`
+            : `Bàn đã gửi đơn thành công! ${formattedKey}`;
+          const msg = (typeof t === "function" && t(toastKey, { key: formattedKey })) || fallback;
+          showToast(msg, "success");
+        }
       }
     }
   });
@@ -1588,9 +1634,6 @@ async function fetchOrders() {
     const uniqueMap = new Map();
     orders.forEach(o => { if (o?.key) uniqueMap.set(o.key, o); });
     latestOrders = Array.from(uniqueMap.values());
-    if (latestOrders.some(o => o?.takeawayAddOnManaged) && !window.currentTenantFeatures?.includes("takeaway_add_ons")) {
-      void window.TakeawayPOS?.refresh();
-    }
 
     // New arrivals => sound
     const newArrivals = latestOrders.filter(o => o && o.key && !knownOrderKeys.has(o.key));

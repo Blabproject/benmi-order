@@ -47,11 +47,7 @@ window.TakeawayPOS = (function () {
 
   function active() {
     if (pairingEnabled) return Boolean(token());
-    return Boolean(
-      ['takeaway_add_ons', 'dine_in_add_ons', 'delivery_add_ons', 'order_rounds_all']
-        .some(feature => window.currentTenantFeatures?.includes(feature))
-      || (typeof latestOrders !== 'undefined' && Array.isArray(latestOrders) && latestOrders.some(order => order?.takeawayAddOnManaged))
-    );
+    return true;
   }
 
   async function call(path, method = 'GET', body) {
@@ -211,11 +207,7 @@ window.TakeawayPOS = (function () {
   function toolbar() {
     const slot = document.getElementById('takeaway-pos-toolbar');
     if (!slot) return;
-    const needsPairing = requiresPairing() && (
-      ['takeaway_add_ons', 'dine_in_add_ons', 'delivery_add_ons', 'order_rounds_all']
-        .some(feature => window.currentTenantFeatures?.includes(feature))
-      || latestOrders.some(order => order.takeawayAddOnManaged && ['NEW','ACCEPTED','DONE'].includes(order.status))
-    );
+    const needsPairing = requiresPairing();
     // Pending takeaway add-ons are surfaced via tile badges and audio alerts rather than a top banner.
     const rows = [...requests.values()].filter(row => row.printState === 'UNKNOWN');
     slot.hidden = !needsPairing && !rows.length;

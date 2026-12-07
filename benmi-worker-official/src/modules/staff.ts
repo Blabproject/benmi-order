@@ -10,6 +10,13 @@ import { buildDetailRound, DetailError, DetailView, detailStatement, detailProje
 import type { OrderDetailSnapshot } from '../types/order-detail';
 import { tenantIsDeleted } from '../utils/tenant-lifecycle';
 import { invalidateBootstrapCache } from './bootstrap';
+import { hasDbTable } from './operating-shifts';
+import {
+  initialOrderRoundStatement,
+  insertOrderRoundStatement,
+  orderItemsRoundIdReady,
+  orderRoundsReady,
+} from './order-rounds';
 
 // ==========================================
 // 1. HELPERS & CRYPTO UTILITIES
@@ -438,7 +445,10 @@ async function handleStaffOrderWrite(request: Request, env: Env, path: string, t
     let row: any = null;
     if (!create) {
       const key = await resolveOrderKey(env, tenant, decodeURIComponent(match![1]));
-      row = await env.DB.prepare("SELECT * FROM orders WHERE tenant_id=? AND key=? AND source='staff'").bind(tenant,key).first<any>();
+      const query = append
+        ? "SELECT * FROM orders WHERE tenant_id=? AND key=?"
+        : "SELECT * FROM orders WHERE tenant_id=? AND key=? AND source='staff'";
+      row = await env.DB.prepare(query).bind(tenant,key).first<any>();
       if (!row) throw new DetailError('ORDER_NOT_FOUND',404);
     }
     const expected = body.expectedRevision;
@@ -455,10 +465,15 @@ async function handleStaffOrderWrite(request: Request, env: Env, path: string, t
     if (tenantCtx.storeStatus === 'paused' || tenantCtx.storeStatus === 'closed') throw new DetailError('STORE_PAUSED');
     if (await tenantIsDeleted(env.DB, tenant)) throw new DetailError('TENANT_DELETED', 403);
     const allowDineIn = isStaffDineInAllowed(tenantCtx, hasDineIn);
-    const requestedTakeaway = body.diningOption === 'takeaway' || body.dining_option === 'takeaway'
-      || (!allowDineIn && body.diningOption !== 'dine_in' && body.dining_option !== 'dine_in' && !body.tableId);
-    const diningOption: 'dine_in' | 'takeaway' = row ? (row.dining_option || 'dine_in') : (requestedTakeaway ? 'takeaway' : 'dine_in');
-    if (diningOption === 'dine_in' && !allowDineIn) throw new DetailError('DINE_IN_DISABLED',403);
+    const rawDining = body.diningOption || body.dining_option;
+    const diningOption: 'dine_in' | 'takeaway' | 'delivery' = row
+      ? (row.dining_option === 'delivery' || row.dining_option === 'takeaway' || row.dining_option === 'dine_in' ? row.dining_option : 'dine_in')
+      : (rawDining === 'delivery'
+        ? 'delivery'
+        : (rawDining === 'takeaway' || (!allowDineIn && rawDining !== 'dine_in' && !body.tableId))
+          ? 'takeaway'
+          : 'dine_in');
+    if (create && diningOption === 'dine_in' && !allowDineIn) throw new DetailError('DINE_IN_DISABLED',403);
     const requestId = body.requestId;
     if (typeof requestId !== 'string' || requestId.length < 16 || requestId.length > 128) throw new DetailError('INVALID_REQUEST_ID');
     const hash = await sha256Hex(JSON.stringify({kind:create?'create':'append',diningOption,table:body.tableId,key:row?.key,
@@ -471,8 +486,16 @@ async function handleStaffOrderWrite(request: Request, env: Env, path: string, t
       return json({...JSON.parse(prior.response_json),idempotent:true});
     };
     const repeated = await replay(); if (repeated) return repeated;
-    if (row && FINAL.includes(row.status)) throw new DetailError('ORDER_FINALIZED',409);
-    if (row && row.revision !== expected) throw new DetailError('REVISION_CONFLICT',409);
+    const isStaffOrder = !row || row.source === 'staff';
+    if (row) {
+      if (isStaffOrder ? FINAL.includes(row.status) : !['NEW', 'ACCEPTED'].includes(row.status)) {
+        throw new DetailError('ORDER_FINALIZED', 409);
+      }
+      if (!isStaffOrder && await env.DB.prepare('SELECT 1 FROM payments WHERE tenant_id=? AND order_key=? LIMIT 1').bind(tenant, row.key).first()) {
+        throw new DetailError('ORDER_FINALIZED', 409);
+      }
+      if (row.revision !== expected) throw new DetailError('REVISION_CONFLICT',409);
+    }
     let table: any = null;
     if (create && diningOption === 'dine_in') {
       table = await env.DB.prepare('SELECT id,label FROM restaurant_tables WHERE tenant_id=? AND id=? AND is_active=1').bind(tenant,body.tableId || '').first();
@@ -480,12 +503,25 @@ async function handleStaffOrderWrite(request: Request, env: Env, path: string, t
       if (await env.DB.prepare(`SELECT 1 FROM orders WHERE tenant_id=? AND table_id=? AND source='staff'
         AND status NOT IN ('PAID','REJECTED','PICKED_UP','EXPIRED','FORCE_REJECT')`).bind(tenant,table.id).first()) throw new DetailError('TABLE_OCCUPIED',409);
     }
+    const [useRounds, hasLegacyTakeawayTable] = await Promise.all([
+      orderRoundsReady(env),
+      hasDbTable(env.DB, 'takeaway_add_ons'),
+    ]);
+    const useRoundId = useRounds && await orderItemsRoundIdReady(env);
+    if (row && !isStaffOrder) {
+      if (useRounds && await env.DB.prepare("SELECT 1 FROM order_rounds WHERE tenant_id=? AND order_key=? AND approval_state='PENDING' LIMIT 1").bind(tenant, row.key).first()) {
+        throw new DetailError('ADD_ON_PENDING', 409);
+      }
+      if (hasLegacyTakeawayTable && await env.DB.prepare("SELECT 1 FROM takeaway_add_ons WHERE tenant_id=? AND order_key=? AND state='PENDING' LIMIT 1").bind(tenant, row.key).first()) {
+        throw new DetailError('ADD_ON_PENDING', 409);
+      }
+    }
     const current = row ? await readDetail(env,tenant,row.key) : null;
     const snapshot: OrderDetailSnapshot = current ? structuredClone(current.snapshot) : {schemaVersion:1,rounds:[],total:0};
     if (row && !current) snapshot.rounds.push({roundNumber:Number(row.round_count)||1,createdAt:row.created_at,
       note:'',groups:[],items:[],discount:0,total:row.total_amount,legacyContent:row.order_content});
     const roundNumber = Math.max(0,...snapshot.rounds.map(r=>r.roundNumber))+1;
-    const round = await buildDetailRound(env,tenant,body,roundNumber,undefined,undefined,{allowStaffOnly:true});
+    const round = await buildDetailRound(env,tenant,body,roundNumber,undefined,undefined,{allowStaffOnly:isStaffOrder});
     snapshot.rounds.push(round);
     snapshot.total = Math.round(snapshot.rounds.reduce((sum,r)=>sum+r.total,0)*100)/100;
     const detailRevision = Number(row?.detail_revision || 0)+1;
@@ -496,11 +532,20 @@ async function handleStaffOrderWrite(request: Request, env: Env, path: string, t
       orderId = crypto.randomUUID(); displayKey = next.key;
       key = await env.DB.prepare('SELECT 1 FROM orders WHERE key=?').bind(displayKey).first() ? orderId : displayKey;
     }
-    const customerDisplayName = String(body.customer || (diningOption === 'dine_in' ? (table?.label || '') : '外帶顧客')).slice(0,100);
-    const pickupTimeStr = (body.pickupTime || body.pickup_time || (new Date(Date.now()+8*3600000).toISOString().slice(11,16))).trim();
-    const response = {ok:true,success:true,key,orderId,displayKey,status:'ACCEPTED',diningOption,roundCount:roundNumber,revision,detailRevision,
+    const customerDisplayName = String(
+      body.customer
+      || row?.customer_name
+      || (diningOption === 'dine_in' ? (table?.label || '') : diningOption === 'delivery' ? '外送顧客' : '外帶顧客')
+    ).slice(0,100);
+    const pickupTimeStr = (body.pickupTime || body.pickup_time || row?.pickup_time || (new Date(Date.now()+8*3600000).toISOString().slice(11,16))).trim();
+    const targetStatus = isStaffOrder ? 'ACCEPTED' : String(row.status || 'ACCEPTED');
+    const response = {ok:true,success:true,key,orderId,displayKey,status:targetStatus,diningOption,roundCount:roundNumber,revision,detailRevision,
       total:snapshot.total,tableId:table?.id || row?.table_id || null,tableNumber:table?.label || row?.table_number || '',
       detailSnapshot:snapshot,appendedTotal:round.total};
+    const now = Date.now();
+    const roundJson = JSON.stringify(round);
+    const inputJson = JSON.stringify(body);
+    let roundIdTarget: Map<number, string> | string | undefined;
     const statements: D1PreparedStatement[] = [];
     if (create) statements.push(env.DB.prepare(`INSERT INTO orders
       (key,order_id,display_key,business_date,tenant_id,customer_name,pickup_time,status,total_amount,order_content,note,
@@ -508,14 +553,71 @@ async function handleStaffOrderWrite(request: Request, env: Env, path: string, t
       VALUES (?,?,?,?,?,?,?,'ACCEPTED',0,'','',?,?,?,'staff',0,0,datetime('now'),datetime('now'))`)
       .bind(key,orderId,displayKey,new Date(Date.now()+8*3600000).toISOString().slice(0,10),tenant,
         customerDisplayName,pickupTimeStr,diningOption,diningOption === 'dine_in' ? table.label : '',diningOption === 'dine_in' ? table.id : null));
+    const hasLegacyTakeawayOwner = Boolean(row?.takeaway_add_on_owner) && hasLegacyTakeawayTable;
+    if (append && hasLegacyTakeawayOwner) {
+      // Compatibility with 0105 takeaway_no_legacy_append trigger: insert ACCEPTED row before snapshot insert
+      // (takeaway_request_version trigger advances orders.revision from expected -> expected + 1).
+      statements.push(env.DB.prepare(`INSERT INTO takeaway_add_ons
+        (id,tenant_id,order_key,operation_id,request_hash,submitted_revision,state,round_number,decision_revision,
+         input_json,round_json,created_at,decided_at)
+        VALUES (?,?,?,?,?,?,'ACCEPTED',?,?,?,?,?,?)`)
+        .bind(requestId, tenant, key, requestId, hash, expected, roundNumber, expected, inputJson, roundJson, now, now));
+    }
+    if (useRounds) {
+      if (create) {
+        const initialRoundId = crypto.randomUUID();
+        statements.push(initialOrderRoundStatement(env, {
+          id: initialRoundId,
+          tenantId: tenant,
+          orderKey: key,
+          source: 'staff_pos',
+          round,
+          inputJson,
+          operationId: requestId,
+          requestHash: hash,
+          createdAt: now,
+        }));
+        if (useRoundId) roundIdTarget = initialRoundId;
+      } else {
+        const roundIds = new Map<number, string>();
+        const existingRounds = await env.DB.prepare('SELECT id, round_number FROM order_rounds WHERE tenant_id=? AND order_key=? AND round_number IS NOT NULL')
+          .bind(tenant, key).all<{ id: string; round_number: number }>();
+        for (const r of existingRounds.results) roundIds.set(r.round_number, r.id);
+        const addOnRoundId = crypto.randomUUID();
+        roundIds.set(roundNumber, addOnRoundId);
+        statements.push(insertOrderRoundStatement(env, {
+          id: addOnRoundId,
+          tenantId: tenant,
+          orderKey: key,
+          roundNumber,
+          roundType: 'ADD_ON',
+          source: 'staff_pos',
+          approvalState: 'AUTO_ACCEPTED',
+          kitchenState: 'QUEUED',
+          printState: null,
+          roundTotal: round.total,
+          operationId: requestId,
+          requestHash: hash,
+          submittedRevision: expected,
+          decisionRevision: expected + 1,
+          inputJson,
+          roundJson,
+          createdAt: now,
+          decidedAt: now,
+        }));
+        if (useRoundId) roundIdTarget = roundIds;
+      }
+    }
     statements.push(detailStatement(env,tenant,key,detailRevision,requestId,hash,snapshot,create?'create':'append'));
+    const expectedBeforeOrderUpdate = create ? 0 : (hasLegacyTakeawayOwner ? expected + 1 : expected);
+    const updatedOrderRevision = hasLegacyTakeawayOwner ? expected + 1 : revision;
     statements.push(env.DB.prepare(`UPDATE orders SET revision=CASE WHEN revision=? AND status NOT IN
-      ('PAID','REJECTED','PICKED_UP','EXPIRED','FORCE_REJECT') THEN revision+1 ELSE -1 END,
-      detail_revision=?,total_amount=?,order_content=?,note=?,round_count=?,status='ACCEPTED',
+      ('PAID','REJECTED','PICKED_UP','EXPIRED','FORCE_REJECT') THEN ? ELSE -1 END,
+      detail_revision=?,total_amount=?,order_content=?,note=?,round_count=?,status=?,
       last_appended_at=CASE WHEN ? THEN strftime('%Y-%m-%d %H:%M:%f','now') ELSE last_appended_at END,
-      updated_at=strftime('%Y-%m-%d %H:%M:%f','now') WHERE tenant_id=? AND key=? AND source='staff'`)
-      .bind(create?0:expected,detailRevision,snapshot.total,DetailView.text(snapshot),DetailView.notes(snapshot),roundNumber,append?1:0,tenant,key));
-    statements.push(...detailProjection(env,tenant,key,snapshot));
+      updated_at=strftime('%Y-%m-%d %H:%M:%f','now') WHERE tenant_id=? AND key=?`)
+      .bind(expectedBeforeOrderUpdate,updatedOrderRevision,detailRevision,snapshot.total,DetailView.text(snapshot),DetailView.notes(snapshot),roundNumber,targetStatus,append?1:0,tenant,key));
+    statements.push(...detailProjection(env,tenant,key,snapshot,roundIdTarget));
     statements.push(env.DB.prepare(`INSERT INTO staff_order_requests
       (tenant_id,request_id,request_hash,order_key,round_number,response_json) VALUES (?,?,?,?,?,?)`)
       .bind(tenant,requestId,hash,key,roundNumber,JSON.stringify(response)));

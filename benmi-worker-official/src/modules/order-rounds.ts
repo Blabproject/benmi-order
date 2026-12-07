@@ -1,14 +1,10 @@
 import type { Env } from '../types/env';
 import type { DetailRound } from '../types/order-detail';
-import { tenantHasFeature, type TenantContext } from '../types/tenant';
+import { type TenantContext } from '../types/tenant';
 import { hasDbColumn, hasDbTable } from './operating-shifts';
 
 export const DEFAULT_MAX_PENDING_ROUNDS = 5;
-export const CHANNEL_ADD_ON_FEATURES: Record<string, string> = {
-  takeaway: 'takeaway_add_ons',
-  dine_in: 'dine_in_add_ons',
-  delivery: 'delivery_add_ons',
-};
+export const STANDARD_ROUND_CHANNELS = ['takeaway', 'dine_in', 'delivery'] as const;
 
 export interface RoundPolicy {
   allowAddOn: boolean;
@@ -22,17 +18,15 @@ export function resolveTenantRoundPolicy(
   tenant: TenantContext | null | undefined,
   diningOption: string | null | undefined
 ): RoundPolicy {
-  const channel = diningOption || 'takeaway';
-  const featureKey = CHANNEL_ADD_ON_FEATURES[channel];
-  const featureEnabled = Boolean(
-    tenant && (
-      (featureKey && tenantHasFeature(tenant, featureKey))
-      || (['takeaway', 'dine_in', 'delivery'].includes(channel) && tenantHasFeature(tenant, 'order_rounds_all'))
-    )
-  );
+  const rawChannel = diningOption || 'takeaway';
+  const channel = (STANDARD_ROUND_CHANNELS as readonly string[]).includes(rawChannel)
+    ? rawChannel
+    : 'takeaway';
   const override = (tenant as { roundPolicies?: Record<string, { allowAddOn?: boolean; maxPendingRounds?: number }> } | null | undefined)
     ?.roundPolicies?.[channel];
-  const allowAddOn = typeof override?.allowAddOn === 'boolean' ? override.allowAddOn : featureEnabled;
+  // Unified multi-round add-ons are a standard platform capability across all tenants and channels
+  // unless a tenant explicitly opts a channel out via roundPolicies[channel].allowAddOn === false.
+  const allowAddOn = Boolean(tenant) && override?.allowAddOn !== false;
   const rawMax = Number(override?.maxPendingRounds);
   const maxPendingRounds = Number.isInteger(rawMax) && rawMax >= 1 && rawMax <= 20 ? rawMax : DEFAULT_MAX_PENDING_ROUNDS;
   return {
@@ -46,7 +40,7 @@ export function resolveTenantRoundPolicy(
 
 export function tenantSupportsAnyAddOn(tenant: TenantContext | null | undefined): boolean {
   if (!tenant) return false;
-  return Object.keys(CHANNEL_ADD_ON_FEATURES).some(channel => resolveTenantRoundPolicy(tenant, channel).allowAddOn);
+  return STANDARD_ROUND_CHANNELS.some(channel => resolveTenantRoundPolicy(tenant, channel).allowAddOn);
 }
 
 export const orderRoundsReady = (env: Env) => hasDbTable(env.DB, 'order_rounds');
