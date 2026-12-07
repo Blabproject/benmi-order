@@ -366,6 +366,16 @@ export function SendIcon({ size = 17, ...props }: IconProps & { size?: number })
   );
 }
 
+/** Arrow-up send icon for compact pill composer (Lucide MIT). */
+export function ArrowUpIcon({ size = 19, ...props }: IconProps & { size?: number }) {
+  return (
+    <StrokeIcon size={size} {...props}>
+      <path d="m5 12 7-7 7 7" />
+      <path d="M12 19V5" />
+    </StrokeIcon>
+  );
+}
+
 /** Microphone voice input icon (Lucide MIT). */
 export function MicIcon({ size = 18, ...props }: IconProps & { size?: number }) {
   return (

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type {
   AnalyticsChatActionResponseDto,
   AnalyticsChatHighlightDto,
@@ -10,9 +10,9 @@ import type {
 import { translatePos, type PosLocale, type PosTranslationKey } from '@shared/i18n/pos-dictionary';
 import {
   AlertTriangleIcon,
+  ArrowUpIcon,
   CloseIcon,
   MicIcon,
-  SendIcon,
   SparklesIcon,
   SquareIcon,
 } from '@shared/ui/PosIcons';
@@ -127,8 +127,10 @@ export function PosAnalyticsChatDrawer({
   const [voiceState, setVoiceState] = useState<'idle' | 'recording' | 'transcribing'>('idle');
   const [recordingSeconds, setRecordingSeconds] = useState(0);
 
+  const inputId = useId();
   const listRef = useRef<HTMLDivElement | null>(null);
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const lastCompositionEndRef = useRef<number | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<BlobPart[]>([]);
@@ -667,6 +669,9 @@ export function PosAnalyticsChatDrawer({
     setSessionId(createSessionId());
   }
 
+  const hasInput = input.trim().length > 0;
+  const showSendButton = hasInput || !voiceSupported;
+
   return (
     <div
       className="analytics-chat-backdrop"
@@ -1004,35 +1009,53 @@ export function PosAnalyticsChatDrawer({
         )}
 
         {voiceState === 'recording' ? (
-          <div className="analytics-chat-voice-bar" data-testid="analytics-voice-recording-bar">
-            <button
-              type="button"
-              className="analytics-chat-voice-cancel-btn"
-              onClick={() => stopRecording(true)}
+          <div className="analytics-chat-footer">
+            <div
+              className="analytics-chat-composer-pill analytics-chat-voice-bar is-recording"
+              data-testid="analytics-voice-recording-bar"
             >
-              {t('analyticsChatVoiceCancel')}
-            </button>
-            <div className="analytics-chat-voice-status" aria-live="polite">
-              <span className="analytics-chat-voice-dot" aria-hidden="true" />
-              <span>
-                {t('analyticsChatVoiceRecording')} · {formatVoiceTimer(recordingSeconds)}
-              </span>
+              <button
+                type="button"
+                className="analytics-chat-voice-cancel-btn"
+                onClick={() => stopRecording(true)}
+                aria-label={t('analyticsChatVoiceCancel')}
+                title={t('analyticsChatVoiceCancel')}
+              >
+                <CloseIcon size={18} />
+              </button>
+              <div className="analytics-chat-voice-status" aria-live="polite">
+                <span className="analytics-chat-voice-wave" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                </span>
+                <span className="analytics-chat-voice-label">
+                  {t('analyticsChatVoiceRecording')} · {formatVoiceTimer(recordingSeconds)}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="analytics-chat-voice-stop-btn"
+                onClick={() => stopRecording(false)}
+                aria-label={t('analyticsChatVoiceStop')}
+                title={t('analyticsChatVoiceStop')}
+              >
+                <SquareIcon size={13} />
+                <span>{t('analyticsChatVoiceStop')}</span>
+              </button>
             </div>
-            <button
-              type="button"
-              className="analytics-chat-voice-stop-btn"
-              onClick={() => stopRecording(false)}
-              aria-label={t('analyticsChatVoiceStop')}
-            >
-              <SquareIcon size={15} />
-              <span>{t('analyticsChatVoiceStop')}</span>
-            </button>
           </div>
         ) : voiceState === 'transcribing' ? (
-          <div className="analytics-chat-voice-bar" data-testid="analytics-voice-transcribing-bar">
-            <div className="analytics-chat-voice-status transcribing" role="status">
-              <span className="analytics-chat-spinner" aria-hidden="true" />
-              <span>{t('analyticsChatVoiceTranscribing')}</span>
+          <div className="analytics-chat-footer">
+            <div
+              className="analytics-chat-composer-pill analytics-chat-voice-bar is-transcribing"
+              data-testid="analytics-voice-transcribing-bar"
+            >
+              <div className="analytics-chat-voice-status transcribing" role="status">
+                <span className="analytics-chat-spinner" aria-hidden="true" />
+                <span>{t('analyticsChatVoiceTranscribing')}</span>
+              </div>
             </div>
           </div>
         ) : (
@@ -1043,38 +1066,74 @@ export function PosAnalyticsChatDrawer({
               void sendQuestion(input);
             }}
           >
-            {voiceSupported && (
-              <button
-                type="button"
-                className="analytics-chat-mic-btn"
-                onClick={() => void startRecording()}
-                disabled={loading}
-                aria-label={t('analyticsChatVoiceStart')}
-                title={t('analyticsChatVoiceStart')}
-                data-testid="analytics-chat-mic-btn"
-              >
-                <MicIcon size={18} />
-              </button>
-            )}
-            <input
-              ref={inputRef}
-              type="text"
-              className="analytics-chat-input"
-              value={input}
-              onChange={(ev) => setInput(ev.target.value)}
-              placeholder={t('analyticsChatPlaceholder')}
-              maxLength={500}
-              disabled={loading}
-            />
-            <button
-              type="submit"
-              className="analytics-chat-send-btn"
-              disabled={loading || !input.trim()}
-              aria-label={t('analyticsChatSend')}
-            >
-              <SendIcon size={17} />
-              <span>{t('analyticsChatSend')}</span>
-            </button>
+            <label htmlFor={inputId} className="analytics-chat-sr-only">
+              {t('analyticsChatPlaceholder')}
+            </label>
+            <div className="analytics-chat-composer-pill">
+              <div className="analytics-chat-input-wrap" data-replicated-value={input}>
+                <textarea
+                  id={inputId}
+                  ref={inputRef}
+                  rows={1}
+                  className="analytics-chat-input"
+                  value={input}
+                  onChange={(ev) => setInput(ev.target.value)}
+                  onCompositionEnd={(ev) => {
+                    lastCompositionEndRef.current = ev.timeStamp;
+                  }}
+                  onKeyDown={(ev) => {
+                    if (ev.key === 'Enter' && !ev.shiftKey) {
+                      if (
+                        ev.nativeEvent.isComposing ||
+                        ev.keyCode === 229 ||
+                        (lastCompositionEndRef.current !== null &&
+                          Math.abs(ev.timeStamp - lastCompositionEndRef.current) < 50)
+                      ) {
+                        return;
+                      }
+                      ev.preventDefault();
+                      if (!hasInput || loading) return;
+                      const form = ev.currentTarget.form;
+                      if (form && typeof form.requestSubmit === 'function') {
+                        form.requestSubmit();
+                      } else {
+                        void sendQuestion(input);
+                      }
+                    }
+                  }}
+                  placeholder={t('analyticsChatPlaceholder')}
+                  maxLength={500}
+                  disabled={loading}
+                />
+              </div>
+              <div className="analytics-chat-composer-actions">
+                {voiceSupported && (
+                  <button
+                    type="button"
+                    className="analytics-chat-mic-btn"
+                    onClick={() => void startRecording()}
+                    disabled={loading}
+                    aria-label={t('analyticsChatVoiceStart')}
+                    title={t('analyticsChatVoiceStart')}
+                    data-testid="analytics-chat-mic-btn"
+                  >
+                    <MicIcon size={19} />
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  className="analytics-chat-send-btn"
+                  hidden={!showSendButton}
+                  tabIndex={showSendButton ? 0 : -1}
+                  disabled={loading || !hasInput}
+                  aria-label={t('analyticsChatSend')}
+                  title={t('analyticsChatSend')}
+                  data-testid="analytics-chat-send-btn"
+                >
+                  <ArrowUpIcon size={19} />
+                </button>
+              </div>
+            </div>
           </form>
         )}
       </aside>
