@@ -121,12 +121,28 @@ export async function writeDetailedOrder(env: Env, tenant: string, input: any, k
     if (previous) snapshot.rounds[snapshot.rounds.indexOf(previous)] = round;
     else snapshot.rounds.push(round);
     snapshot.total = Math.round(snapshot.rounds.reduce((n, r) => n + r.total, 0) * 100) / 100;
+    const [hasOrderRounds, hasItemRoundId, hasAttrCols, hasAddOnOwner, hasTakeawayOwner] = await Promise.all([
+      kind === 'create' ? orderRoundsReady(env) : Promise.resolve(false),
+      kind === 'create' ? orderItemsRoundIdReady(env) : Promise.resolve(false),
+      kind === 'create' && env.DB ? hasDbColumn(env.DB, 'orders', 'channel_id') : Promise.resolve(false),
+      kind === 'create' && env.DB ? addOnOwnerColumnReady(env) : Promise.resolve(false),
+      kind === 'create' && env.DB ? hasDbColumn(env.DB, 'orders', 'takeaway_add_on_owner') : Promise.resolve(false),
+    ]);
+    const policy = kind === 'create' ? resolveTenantRoundPolicy(tenantCtx, dining) : null;
+    const effectiveOwner = policy?.allowAddOn ? verifiedOwner : undefined;
+    const takeawayOwner = dining === 'takeaway' && hasTakeawayOwner ? effectiveOwner : undefined;
+    const unifiedOwner = hasAddOnOwner ? effectiveOwner : undefined;
+    const managedForReceipt = kind === 'create'
+      ? Boolean(unifiedOwner || takeawayOwner)
+      : Boolean(row?.add_on_owner || row?.takeaway_add_on_owner);
+
     const order: Order = { key, orderId, displayKey, businessDate, uuid: input.uuid || input.order_uuid,
       customer: row?.customer_name || input.customer || input.customer_name || '顧客',
       time: row?.pickup_time || String(input.time || ''), status: 'NEW', createdAt: Date.now(),
       userId: row?.user_id || input.userId || input.user_id,
       total: snapshot.total, content: DetailView.text(snapshot), note: DetailView.notes(snapshot),
       diningOption: dining, tableNumber: dining === 'delivery' ? null : row?.table_number || input.table_number || input.tableNumber || null,
+      takeawayAddOnManaged: managedForReceipt,
       roundCount: Math.max(...snapshot.rounds.map(r => r.roundNumber)), detailRevision: revision, detailSnapshot: snapshot };
     // Append receipts show only this round, while persisted snapshot contains the whole order.
     const receiptOrder = kind === 'append' ? { ...order, total: round.total,
@@ -140,20 +156,8 @@ export async function writeDetailedOrder(env: Env, tenant: string, input: any, k
         .bind(tenant, order.tableNumber).first<{ id: string }>();
       if (tblRow) tableId = tblRow.id;
     }
-    const [hasOrderRounds, hasItemRoundId] = kind === 'create'
-      ? await Promise.all([orderRoundsReady(env), orderItemsRoundIdReady(env)])
-      : [false, false];
     const initialRoundId = kind === 'create' && hasOrderRounds ? crypto.randomUUID() : undefined;
     if (kind === 'create') {
-      const [hasAttrCols, hasAddOnOwner, hasTakeawayOwner] = await Promise.all([
-        env.DB ? hasDbColumn(env.DB, 'orders', 'channel_id') : Promise.resolve(false),
-        env.DB ? addOnOwnerColumnReady(env) : Promise.resolve(false),
-        env.DB ? hasDbColumn(env.DB, 'orders', 'takeaway_add_on_owner') : Promise.resolve(false),
-      ]);
-      const policy = resolveTenantRoundPolicy(tenantCtx, dining);
-      const effectiveOwner = policy.allowAddOn ? verifiedOwner : undefined;
-      const takeawayOwner = dining === 'takeaway' && hasTakeawayOwner ? effectiveOwner : undefined;
-      const unifiedOwner = hasAddOnOwner ? effectiveOwner : undefined;
       const attrCols = (hasAttrCols ? ',channel_id,channel_label,shift_id' : '')
         + (takeawayOwner ? ',takeaway_add_on_owner' : '')
         + (unifiedOwner ? ',add_on_owner' : '');

@@ -28,6 +28,7 @@
     let returnToMenuTop = false;
     let placedTimer = null;
     let addOnDraft = null;
+    let pendingAddOnEntryId = null;
     let account = null;
     let refreshing = false;
     const detailCache = new Map();
@@ -199,7 +200,11 @@
         if (error.message === 'LINE_LOGIN_REQUIRED') {
             message('login', !accessToken() ? 'login_button' : 'retry', () => {
                 if (accessToken()) return retry();
-                try { sessionStorage.setItem('my_orders_tab:' + getTenantIdFromUrl(), tab); } catch {}
+                const tenant = getTenantIdFromUrl();
+                try {
+                    if (pendingAddOnEntryId) sessionStorage.setItem('my_orders_addon:' + tenant, pendingAddOnEntryId);
+                    else sessionStorage.setItem('my_orders_tab:' + tenant, tab);
+                } catch {}
                 close();
                 void triggerDesktopLineLogin();
             });
@@ -654,6 +659,7 @@
         const generation = ++view;
         setTab(next);
         selected = lastDetail = null;
+        pendingAddOnEntryId = null;
         fromList = false;
         syncBackControl();
         if (!append) {
@@ -849,6 +855,7 @@
         clearFooter();
         view++;
         selected = lastDetail = null;
+        pendingAddOnEntryId = null;
         fromList = false;
         navigating = false;
         detailCache.clear();
@@ -1065,20 +1072,83 @@
         },
     };
 
+    async function enterAddOnFromDeepLink(id) {
+        if (!id || dialog.open || addOnDraft) return;
+        pendingAddOnEntryId = id;
+        if (!accessToken()) {
+            open(null, id);
+            return;
+        }
+        try {
+            const detail = await request('/detail', { id });
+            if (dialog.open || addOnDraft) return;
+            if (detail?.addOn?.canAppend && !window.isAppendMode && !window.isEditOrderMode && !window.LinePayCheckout?.blocked?.()) {
+                pendingAddOnEntryId = null;
+                beginAddOn(detail);
+                return;
+            }
+            if (detail?.order) {
+                pendingAddOnEntryId = null;
+                if (typeof dialog.showModal !== 'function') return;
+                trigger = null;
+                dialog.showModal();
+                view++;
+                selected = id;
+                lastDetail = detail;
+                fromList = false;
+                setTab(terminal.has(detail.order.status) ? 'history' : 'current');
+                renderDetail(detail);
+                content.scrollTop = 0;
+                ((back.hidden && closeButton) ? closeButton : back).focus();
+                return;
+            }
+        } catch {
+            pendingAddOnEntryId = null;
+            if (!dialog.open) open(null, id);
+            return;
+        }
+        pendingAddOnEntryId = null;
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
+        const urlParams = typeof window.getClientUrlParams === 'function'
+            ? window.getClientUrlParams()
+            : new URLSearchParams(location.search);
         const deepLink = location.hash.match(/^#my-orders(?:\/([a-zA-Z0-9_-]{1,160}))?$/);
-        ensureLiffReady().catch(() => {}).then(() => {
+        const paramOrderId = (urlParams.get('order_id') || '').trim();
+        const addOnEntryId = urlParams.get('mode') === 'add_on' && /^[a-zA-Z0-9_-]{1,160}$/.test(paramOrderId)
+            ? paramOrderId : null;
+        if (addOnEntryId) {
+            try {
+                const cleanUrl = new URL(location.href);
+                cleanUrl.searchParams.delete('order_id');
+                if (cleanUrl.searchParams.get('mode') === 'add_on') cleanUrl.searchParams.delete('mode');
+                history.replaceState(history.state, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+            } catch {}
+        }
+        Promise.allSettled([
+            ensureLiffReady(),
+            window.menuPromise || Promise.resolve(),
+        ]).then(async () => {
+            await Promise.resolve();
             const token = accessToken();
+            const tenant = getTenantIdFromUrl();
             let savedTab;
+            let savedAddOnId;
             if (token) {
-                const key = 'my_orders_tab:' + getTenantIdFromUrl();
+                const tabKey = 'my_orders_tab:' + tenant;
+                const addOnKey = 'my_orders_addon:' + tenant;
                 try {
-                    savedTab = sessionStorage.getItem(key);
-                    sessionStorage.removeItem(key);
+                    savedTab = sessionStorage.getItem(tabKey);
+                    sessionStorage.removeItem(tabKey);
+                    savedAddOnId = sessionStorage.getItem(addOnKey);
+                    sessionStorage.removeItem(addOnKey);
                 } catch {}
             }
-            if (!dialog.open) {
-                if (deepLink) open(null, token ? deepLink[1] : null);
+            const targetAddOnId = addOnEntryId || savedAddOnId;
+            if (!dialog.open && !addOnDraft) {
+                if (targetAddOnId) await enterAddOnFromDeepLink(targetAddOnId);
+                else if (deepLink) open(null, token ? deepLink[1] : null);
                 else if (savedTab === 'current' || savedTab === 'history') open(headerButton, null, savedTab);
             }
             void refresh();

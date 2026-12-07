@@ -8,6 +8,7 @@ import { hasDbColumn, hasDbTable } from './operating-shifts';
 import { buildDetailRound, DetailError, DetailView, detailStatement, readDetail, insertDetailItems } from './order-detail';
 import { loadOptionCatalog } from './option-groups';
 import { prepareOrderReceipt, pushOrderReceiptInBackground } from './line-order-receipts';
+import { resolveOrderAddOnActionButton } from './line/templates/order-receipt';
 import { sha256Hex } from './staff';
 import {
   addOnOwnerColumnReady,
@@ -76,6 +77,44 @@ function project(addOn: AddOnDetail) {
     round,
     submittedAt: addOn.created_at,
     mergedIntoOrder: addOn.state === 'ACCEPTED' && addOn.decision_revision === null,
+  };
+}
+
+function buildAddOnDecisionBubble(message: string, order: ManagedOrder, tenant: TenantContext) {
+  const button = resolveOrderAddOnActionButton({
+    key: order.key,
+    orderId: order.order_id,
+    displayKey: order.display_key,
+    customer: '',
+    time: order.pickup_time,
+    content: '',
+    status: order.status as any,
+    createdAt: Date.now(),
+    total: order.total_amount,
+    diningOption: (order.dining_option as any) || 'takeaway',
+    tableNumber: order.table_number,
+    takeawayAddOnManaged: true,
+    payment: order.payment
+      ? { id: '', method: 'line_pay', status: 'PAID', amount: order.total_amount, currency: 'TWD', paidAt: null, refundedAmount: 0 }
+      : undefined,
+  }, tenant);
+
+  return {
+    type: 'bubble',
+    body: {
+      type: 'box',
+      layout: 'vertical',
+      paddingAll: '16px',
+      contents: [{ type: 'text', text: message, wrap: true, size: 'sm', color: '#1E293B' }],
+    },
+    ...(button ? {
+      footer: {
+        type: 'box',
+        layout: 'vertical',
+        paddingAll: '12px',
+        contents: [button],
+      },
+    } : {}),
   };
 }
 
@@ -585,9 +624,15 @@ async function decide(request: Request, env: Env, tenant: TenantContext, ctx: Ex
   ][locale];
   const message = `${OrderCode.format(order.display_key)} · ${text}`;
   const owner = order.add_on_owner || order.takeaway_add_on_owner || '';
-  const receipt = await prepareOrderReceipt(env, tenantId, order.key, owner, 'append', message, {
-    type: 'bubble', body: { type: 'box', layout: 'vertical', contents: [{ type: 'text', text: message, wrap: true }] },
-  });
+  const receipt = await prepareOrderReceipt(
+    env,
+    tenantId,
+    order.key,
+    owner,
+    'append',
+    message,
+    buildAddOnDecisionBubble(message, order, tenant),
+  );
   if (receipt) statements.push(receipt.statement);
   await env.DB.batch(statements);
   await pushOrderReceiptInBackground(env, receipt?.notification.id, ctx, tenant);
@@ -714,9 +759,15 @@ async function decideAll(request: Request, env: Env, tenant: TenantContext, ctx:
     ][locale];
   const message = `${OrderCode.format(order.display_key)} · ${text}`;
   const owner = order.add_on_owner || order.takeaway_add_on_owner || '';
-  const receipt = await prepareOrderReceipt(env, tenantId, order.key, owner, 'append', message, {
-    type: 'bubble', body: { type: 'box', layout: 'vertical', contents: [{ type: 'text', text: message, wrap: true }] },
-  });
+  const receipt = await prepareOrderReceipt(
+    env,
+    tenantId,
+    order.key,
+    owner,
+    'append',
+    message,
+    buildAddOnDecisionBubble(message, order, tenant),
+  );
   if (receipt) statements.push(receipt.statement);
 
   await env.DB.batch(statements);

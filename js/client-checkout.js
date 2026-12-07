@@ -3606,8 +3606,10 @@ async function doSubmitOrderExecution(dateInput, timeInput) {
             return;
         }
 
-        const takeawayToken = diningOption === 'takeaway' && bootstrapData?.tenant?.features?.includes('takeaway_add_ons')
-            ? window.liff?.getAccessToken?.() : null;
+        const tenantFeatures = Array.isArray(bootstrapData?.tenant?.features) ? bootstrapData.tenant.features : [];
+        const supportsAddOnFeature = ['takeaway_add_ons', 'dine_in_add_ons', 'delivery_add_ons', 'order_rounds_all']
+            .some(feature => tenantFeatures.includes(feature));
+        const takeawayToken = supportsAddOnFeature ? window.liff?.getAccessToken?.() : null;
         const res = await fetch(`${WORKER_BASE}/api/create?tenant_id=${tenantId}`, {
             method: "POST",
             headers: {

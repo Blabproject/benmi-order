@@ -1,10 +1,89 @@
 import OrderCode from '../../../../../js/order-code.js';
 import LegacyOrderAdapter from '../../../../../js/order-legacy-adapter.js';
 import { DetailView } from '../../order-detail';
+import { resolveTenantRoundPolicy } from '../../order-rounds';
 import { Order, OrderItemInput } from '../../../types/index';
 import { TenantContext } from '../../../types/tenant';
 import { itemNoteKey } from '../../../utils/order-item-notes';
 import LineOrderPresentation from '../../../../../js/line-order-presentation.js';
+
+function detectOrderDiningOption(order: Pick<Order, 'diningOption' | 'content'>): 'delivery' | 'dine_in' | 'takeaway' {
+  if (order.diningOption === 'delivery') return 'delivery';
+  const content = order.content || '';
+  if (order.diningOption === 'dine_in' || (content.includes('用餐方式：') && content.includes('內用')) || content.includes('【內用】')) {
+    return 'dine_in';
+  }
+  return 'takeaway';
+}
+
+function parseLocaleFlags(tenantCtx?: TenantContext | null, customerLocale?: string | null) {
+  const normalizedCustLocale = String(customerLocale || '').trim();
+  const isEnCustomer = normalizedCustLocale === 'en' || normalizedCustLocale.toLowerCase().startsWith('en-');
+  const isViCustomer = (normalizedCustLocale === 'vi' || normalizedCustLocale.toLowerCase().startsWith('vi-')) && tenantCtx?.locale !== 'vi';
+  return {
+    normalizedCustLocale,
+    isEnCustomer,
+    isViCustomer,
+    isBilingual: isEnCustomer || isViCustomer,
+  };
+}
+
+/** Build the direct LIFF deep link that enters add-on mode for an eligible order. */
+export function buildOrderAddOnUrl(
+  order: Pick<Order, 'key' | 'orderId'>,
+  tenantCtx?: TenantContext | null,
+  customerLocale?: string | null
+): string {
+  const rawBase = tenantCtx?.liffUrl || (tenantCtx?.liffId ? `https://liff.line.me/${tenantCtx.liffId}` : 'https://liff.line.me/');
+  const tenantId = tenantCtx?.tenantId || 'benmi';
+  const targetId = order.orderId || order.key;
+  const { normalizedCustLocale, isBilingual } = parseLocaleFlags(tenantCtx, customerLocale);
+  try {
+    const url = new URL(rawBase);
+    url.searchParams.set('tenant_id', tenantId);
+    url.searchParams.set('order_id', targetId);
+    url.searchParams.set('mode', 'add_on');
+    if (isBilingual) url.searchParams.set('lang', normalizedCustLocale);
+    return url.toString();
+  } catch {
+    const sep = rawBase.includes('?') ? '&' : '?';
+    const langSuffix = isBilingual ? `&lang=${encodeURIComponent(normalizedCustLocale)}` : '';
+    return `${rawBase}${sep}tenant_id=${encodeURIComponent(tenantId)}&order_id=${encodeURIComponent(targetId)}&mode=add_on${langSuffix}`;
+  }
+}
+
+/** Return the primary Flex CTA button to add more items when the tenant enables add-on rounds for this order channel. */
+export function resolveOrderAddOnActionButton(
+  order: Order,
+  tenantCtx?: TenantContext | null,
+  customerLocale?: string | null
+): any | null {
+  const diningOption = detectOrderDiningOption(order);
+  const policy = resolveTenantRoundPolicy(tenantCtx, diningOption);
+  if (!policy.allowAddOn) return null;
+  if (order.takeawayAddOnManaged === false || order.source === 'staff' || order.payment) return null;
+  const status = order.status || 'NEW';
+  if (!policy.allowedOrderStatuses.includes(status)) return null;
+
+  const { isEnCustomer, isViCustomer } = parseLocaleFlags(tenantCtx, customerLocale);
+  const label = isEnCustomer ? 'Add Items / 加點'
+    : isViCustomer ? 'Gọi thêm / 加點'
+    : tenantCtx?.locale === 'vi' ? 'Gọi thêm món'
+    : tenantCtx?.locale === 'en' ? 'Add Items'
+    : '加點餐點';
+
+  return {
+    type: 'button',
+    style: 'primary',
+    color: diningOption === 'dine_in' ? '#7C3AED' : '#059669',
+    height: 'sm',
+    action: {
+      type: 'uri',
+      label,
+      uri: buildOrderAddOnUrl(order, tenantCtx, customerLocale),
+    },
+  };
+}
 
 export function renderReceiptItem(it: OrderItemInput, locale: string) {
   const model = LineOrderPresentation.item(it);
@@ -249,9 +328,14 @@ export function buildOrderFlexMessage(
         const tenantId = tenantCtx?.tenantId || "benmi";
         const buttons: any[] = [];
         const langSuffix = isBilingual ? `&lang=${encodeURIComponent(normalizedCustLocale)}` : "";
+        const diningOption = isDelivery ? "delivery" : isDineIn ? "dine_in" : "takeaway";
+        const roundPolicy = resolveTenantRoundPolicy(tenantCtx, diningOption);
 
-        const allowLineAppendButton = isDineIn && !order.channelId && !(order.shiftId && !tableNum);
-        if (allowLineAppendButton) {
+        const unifiedAddOnButton = resolveOrderAddOnActionButton(order, tenantCtx, customerLocale);
+        const allowLegacyAppendButton = !roundPolicy.allowAddOn && isDineIn && !order.channelId && !(order.shiftId && !tableNum);
+        if (unifiedAddOnButton) {
+          buttons.push(unifiedAddOnButton);
+        } else if (allowLegacyAppendButton) {
           const appendUrl = `${liffBaseUrl}?tenant_id=${encodeURIComponent(tenantId)}&parent_order_key=${encodeURIComponent(order.key)}&parent_display_key=${encodeURIComponent(order.displayKey || order.key)}&table_number=${encodeURIComponent(tableNum)}&mode=append${langSuffix}`;
           buttons.push({
             type: "button",
@@ -266,10 +350,11 @@ export function buildOrderFlexMessage(
           });
         }
 
+        const hasAddOnCta = Boolean(unifiedAddOnButton || allowLegacyAppendButton);
         buttons.push({
           type: "button",
-          style: isDineIn ? "secondary" : "primary",
-          color: isDineIn ? undefined : "#059669",
+          style: hasAddOnCta ? "secondary" : "primary",
+          color: hasAddOnCta ? undefined : "#059669",
           height: "sm",
           action: {
             type: "postback",
@@ -396,9 +481,14 @@ export function buildProgressFlexMessage(order: Order, queueAheadCount: number, 
         const liffBaseUrl = tenantCtx?.liffUrl || (tenantCtx?.liffId ? `https://liff.line.me/${tenantCtx.liffId}` : "https://liff.line.me/");
         const tenantId = tenantCtx?.tenantId || "benmi";
         const tableNum = order.tableNumber || "";
+        const diningOption = isDelivery ? "delivery" : isDineIn ? "dine_in" : "takeaway";
+        const roundPolicy = resolveTenantRoundPolicy(tenantCtx, diningOption);
         const buttons: any[] = [];
 
-        if (isDineIn && !order.channelId && !(order.shiftId && !tableNum) && (order.status === "NEW" || order.status === "ACCEPTED" || order.status === "DONE")) {
+        const unifiedAddOnButton = resolveOrderAddOnActionButton(order, tenantCtx);
+        if (unifiedAddOnButton) {
+          buttons.push(unifiedAddOnButton);
+        } else if (!roundPolicy.allowAddOn && isDineIn && !order.channelId && !(order.shiftId && !tableNum) && (order.status === "NEW" || order.status === "ACCEPTED" || order.status === "DONE")) {
           const appendUrl = `${liffBaseUrl}?tenant_id=${encodeURIComponent(tenantId)}&parent_order_key=${encodeURIComponent(order.key)}&parent_display_key=${encodeURIComponent(order.displayKey || order.key)}&table_number=${encodeURIComponent(tableNum)}&mode=append`;
           buttons.push({
             type: "button",

@@ -416,6 +416,21 @@ test('customer storefront tracks status and reorders at the confirmed current pr
     await dialog.getByRole('heading', { name: '餐點已備妥' }).waitFor();
     assert.equal(await headerButton.getAttribute('data-tone'), 'ready');
     assert.equal(await headerButton.locator('.my-orders-count').textContent(), ' 1');
+
+    // Verify Flex CTA deep link (?mode=add_on&order_id=...) opens Add-On Mode directly when eligible, or opens detail when locked
+    status = 'ACCEPTED';
+    addOnContext = { canAppend: true, request: null, requests: [], revision: 6 };
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(origin + '/?tenant_id=fixture&order_id=owned-order&mode=add_on');
+    await addOnBanner.getByText('A028', { exact: true }).waitFor();
+    await addOnBanner.getByRole('heading', { name: '加點' }).waitFor();
+    assert.equal(await dialog.isVisible(), false);
+
+    status = 'DONE';
+    addOnContext = { canAppend: false, reason: 'ORDER_LOCKED', request: null, requests: [], revision: 7 };
+    await page.goto(origin + '/?tenant_id=fixture&order_id=owned-order&mode=add_on');
+    await dialog.getByRole('heading', { name: '餐點已備妥' }).waitFor();
+    assert.equal(await addOnBanner.isHidden(), true);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

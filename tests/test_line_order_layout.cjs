@@ -261,3 +261,48 @@ test('actual checkout groups display text while canonical stored text stays comp
   assert.ok(sandbox.formatAppendItemsOnlyText().includes('第 2 份:'));
   assert.ok(sandbox.formatAppendItemsOnlyText(true).includes('第2份 先選米'));
 });
+
+test('LINE order and progress Flex cards show localized add-on CTA only for enabled unpaid active rounds', () => {
+  const actions = node => boxes(node).map(n => n.action).filter(Boolean);
+  const baseTenant = { tenantId: 'fixture', brandName: 'Shop', liffId: '1234-liff', locale: 'zh-TW', features: ['takeaway_add_ons'] };
+  const activeTakeaway = F.order({ orderId: 'ord-uuid-1', status: 'ACCEPTED', diningOption: 'takeaway' });
+
+  // Enabled takeaway tenant gets Add Items CTA pointing to mode=add_on + order_id
+  const orderActs = actions(buildOrderFlexMessage(activeTakeaway, baseTenant));
+  assert.equal(orderActs[0].type, 'uri');
+  assert.equal(orderActs[0].label, '加點餐點');
+  const orderUri = new URL(orderActs[0].uri);
+  assert.equal(orderUri.searchParams.get('tenant_id'), 'fixture');
+  assert.equal(orderUri.searchParams.get('order_id'), 'ord-uuid-1');
+  assert.equal(orderUri.searchParams.get('mode'), 'add_on');
+
+  const progActs = actions(buildProgressFlexMessage(activeTakeaway, 1, { ...baseTenant, locale: 'vi' }));
+  assert.equal(progActs[0].type, 'uri');
+  assert.equal(progActs[0].label, 'Gọi thêm món');
+
+  // Prepaid, completed/DONE, staff, disabled channel, or unmanaged orders must NOT expose add-on CTA
+  for (const blocked of [
+    buildOrderFlexMessage({ ...activeTakeaway, payment: { id: 'p1', method: 'line_pay', status: 'PAID', amount: 140, currency: 'TWD', paidAt: 1, refundedAmount: 0 } }, baseTenant),
+    buildProgressFlexMessage({ ...activeTakeaway, status: 'DONE' }, 0, baseTenant),
+    buildProgressFlexMessage({ ...activeTakeaway, status: 'PICKED_UP' }, 0, baseTenant),
+    buildOrderFlexMessage({ ...activeTakeaway, source: 'staff' }, baseTenant),
+    buildOrderFlexMessage({ ...activeTakeaway, takeawayAddOnManaged: false }, baseTenant),
+    buildOrderFlexMessage(F.order({ orderId: 'ord-uuid-2', diningOption: 'delivery' }), baseTenant),
+    buildOrderFlexMessage(activeTakeaway, { ...baseTenant, features: [] }),
+  ]) {
+    const uris = actions(blocked).filter(a => a.type === 'uri');
+    assert.equal(uris.length, 0, 'Expected no add-on CTA in blocked Flex bubble');
+  }
+
+  // Unified dine_in_add_ons uses mode=add_on instead of legacy mode=append
+  const dineInTenant = { ...baseTenant, features: ['dine_in', 'dine_in_add_ons'] };
+  const dineInActs = actions(buildOrderFlexMessage(F.order({ orderId: 'ord-d1', diningOption: 'dine_in', tableNumber: 'A3', status: 'ACCEPTED' }), dineInTenant));
+  assert.match(dineInActs[0].uri, /mode=add_on/);
+  assert.doesNotMatch(dineInActs[0].uri, /mode=append/);
+
+  // Delivery with order_rounds_all enabled also receives Add Items CTA
+  const allTenant = { ...baseTenant, features: ['order_rounds_all'] };
+  const delivActs = actions(buildOrderFlexMessage(F.order({ orderId: 'ord-del-1', diningOption: 'delivery' }), allTenant, undefined, undefined, 'en'));
+  assert.equal(delivActs[0].label, 'Add Items / 加點');
+  assert.match(delivActs[0].uri, /order_id=ord-del-1.*mode=add_on/);
+});

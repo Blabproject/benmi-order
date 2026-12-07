@@ -358,4 +358,19 @@ test('multi-pending add-ons allow up to 5 concurrent rounds, accept-all atomical
   const afterDone = await f.customer('/api/customer/orders/detail?id=' + dineOrder.orderId, undefined, 'owner-token', dineTenant);
   assert.equal(afterDone.addOn.canAppend, false);
   assert.equal(afterDone.addOn.reason, 'ORDER_LOCKED');
+
+  // Verify stored Flex receipts for dine-in acceptance & takeaway accept-all include mode=add_on CTA pointing at orderId
+  const dineReceiptRow = f.db.prepare(
+    "SELECT contents_json FROM line_order_receipts WHERE order_key=? AND flow='append' ORDER BY created_at DESC LIMIT 1"
+  ).get(dineOrder.key);
+  const dineFlex = JSON.parse(dineReceiptRow.contents_json);
+  assert.equal(dineFlex.footer.contents[0].action.type, 'uri');
+  assert.match(dineFlex.footer.contents[0].action.uri, new RegExp(`order_id=${dineOrder.orderId}.*mode=add_on`));
+
+  const batchReceiptRow = f.db.prepare(
+    "SELECT contents_json FROM line_order_receipts WHERE order_key=? AND flow='append' ORDER BY created_at DESC LIMIT 1"
+  ).get(original.key);
+  const batchFlex = JSON.parse(batchReceiptRow.contents_json);
+  assert.equal(batchFlex.footer.contents[0].action.label, '加點餐點');
+  assert.match(batchFlex.footer.contents[0].action.uri, new RegExp(`order_id=${original.orderId}.*mode=add_on`));
 });

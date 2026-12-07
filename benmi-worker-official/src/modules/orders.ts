@@ -691,6 +691,7 @@ export async function createOrder(
     channelId: attribution.channelId,
     channelLabel: attribution.channelLabel,
     shiftId: attribution.shiftId,
+    takeawayAddOnManaged: false,
     roundCount: 1,
     round_count: 1
   };
@@ -1852,11 +1853,26 @@ export function parsePickupTimeToMs(timeStr: string | null | undefined, createdA
 export async function getOrderQueueAhead(env: Env, tenantId: string, orderKey: string): Promise<{ order: Order | null; queueAhead: number }> {
   if (!env.DB) return { order: null, queueAhead: 0 };
   try {
+    const resolvedKey = await resolveOrderKey(env, tenantId, orderKey);
+    const [hasAttrCols, hasAddOnOwnerCol, hasTakeawayOwnerCol, hasPaymentsTable] = await Promise.all([
+      hasDbColumn(env.DB, 'orders', 'channel_id'),
+      addOnOwnerColumnReady(env),
+      hasDbColumn(env.DB, 'orders', 'takeaway_add_on_owner'),
+      hasDbTable(env.DB, 'payments'),
+    ]);
+    const extraCols = (hasAttrCols ? ', channel_id, channel_label, shift_id' : '')
+      + (hasAddOnOwnerCol ? ', add_on_owner' : '')
+      + (hasTakeawayOwnerCol ? ', takeaway_add_on_owner' : '');
     const row = await env.DB.prepare(
-      "SELECT key, order_id, display_key, business_date, legacy_key, customer_name, pickup_time, status, total_amount, order_content, reason, note, dining_option, table_number, table_id, source, revision, round_count, last_appended_at, created_at, user_id FROM orders WHERE key = ? AND tenant_id = ?"
-    ).bind(await resolveOrderKey(env, tenantId, orderKey), tenantId).first<any>();
+      `SELECT key, order_id, display_key, business_date, legacy_key, customer_name, pickup_time, status, total_amount, order_content, reason, note, dining_option, table_number, table_id${extraCols}, source, revision, round_count, last_appended_at, created_at, user_id FROM orders WHERE key = ? AND tenant_id = ?`
+    ).bind(resolvedKey, tenantId).first<any>();
 
     if (!row) return { order: null, queueAhead: 0 };
+
+    const paymentRow = hasPaymentsTable
+      ? await env.DB.prepare("SELECT id, method, status, amount, currency, paid_at, refunded_amount FROM payments WHERE tenant_id = ? AND order_key = ? LIMIT 1")
+        .bind(tenantId, row.key).first<any>()
+      : null;
 
     const order: Order = {
       key: row.key,
@@ -1882,6 +1898,18 @@ export async function getOrderQueueAhead(env: Env, tenantId: string, orderKey: s
       channel_label: row.channel_label || null,
       shiftId: row.shift_id || null,
       shift_id: row.shift_id || null,
+      takeawayAddOnManaged: Boolean(row.add_on_owner || row.takeaway_add_on_owner),
+      ...(paymentRow ? {
+        payment: {
+          id: paymentRow.id,
+          method: paymentRow.method,
+          status: paymentRow.status,
+          amount: Number(paymentRow.amount) || 0,
+          currency: paymentRow.currency || 'TWD',
+          paidAt: paymentRow.paid_at || null,
+          refundedAmount: Number(paymentRow.refunded_amount) || 0,
+        },
+      } : {}),
       roundCount: Number(row.round_count) || 1,
       round_count: Number(row.round_count) || 1,
       lastAppendedAt: row.last_appended_at || null,
