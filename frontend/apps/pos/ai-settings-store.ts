@@ -32,7 +32,7 @@ export function createAiSettingsBridgeStore(options: { initialLocale?: PosLocale
   let tenantId: string | null = null;
   let values: AiSettingsDto | null = null;
   let analyticsChatEnabled = false;
-  let aiAssistantWriteEnabled = false;
+  let aiAssistantWriteEnabled = true;
   let busy = false;
   let status: AiSettingsStatusKey = 'aiLoading';
   let request = 0;
@@ -111,7 +111,7 @@ export function createAiSettingsBridgeStore(options: { initialLocale?: PosLocale
         if (seq !== request || targetTenant !== activeTenant) return;
         values = data.aiSettings;
         analyticsChatEnabled = Boolean(data.analyticsChatEnabled);
-        aiAssistantWriteEnabled = Boolean(data.aiAssistantWriteEnabled);
+        aiAssistantWriteEnabled = data.aiAssistantWriteEnabled !== false;
         status = 'aiAutoSave';
       } catch {
         if (seq === request) status = 'aiLoadError';

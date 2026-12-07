@@ -1790,7 +1790,7 @@ export async function handleAnalyticsChat(
   }
 
   const brandName = tenantCtx?.brandName || tenantId;
-  const writeEnabled = Boolean(tenantCtx?.aiAssistantWriteEnabled);
+  const writeEnabled = tenantCtx?.aiAssistantWriteEnabled !== false;
   const clefResult = await classifyPosAssistantIntent(env, userMessage, {
     tenantId,
     writeEnabled,
@@ -2086,7 +2086,7 @@ export async function handleAnalyticsChatAction(
   if (!env.DB) {
     return json({ ok: false, error: 'NO_DB' }, 503, NO_STORE_HEADERS);
   }
-  if (op === 'confirm' && !tenantCtx?.aiAssistantWriteEnabled) {
+  if (op === 'confirm' && (!tenantCtx || tenantCtx.aiAssistantWriteEnabled === false)) {
     return json({ ok: false, error: 'AI_WRITE_DISABLED' }, 403, NO_STORE_HEADERS);
   }
 
