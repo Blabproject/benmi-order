@@ -184,7 +184,10 @@ export function createTenantRepository(
                 row.analytics_chat_voice_daily_quota !== undefined && row.analytics_chat_voice_daily_quota !== null
                   ? Number(row.analytics_chat_voice_daily_quota)
                   : 100,
-              aiAssistantWriteEnabled: Boolean(row.ai_assistant_write_enabled),
+              aiAssistantWriteEnabled:
+                row.ai_assistant_write_enabled === undefined || row.ai_assistant_write_enabled === null
+                  ? true
+                  : Boolean(row.ai_assistant_write_enabled),
               orderPrefix: row.order_prefix || null,
               latitude: row.latitude !== undefined && row.latitude !== null ? Number(row.latitude) : null,
               longitude: row.longitude !== undefined && row.longitude !== null ? Number(row.longitude) : null,
@@ -316,10 +319,12 @@ export function createTenantRepository(
       const brandName = input.brandName || (tenantId === 'benmi' ? 'Benmi 越式法國麵包' : tenantId);
       const hasAISettings = input.aiSettings !== undefined;
       const aiBindings = hasAISettings ? [input.aiSettings!, input.aiOrderRedirectEnabled === undefined ? null : (input.aiOrderRedirectEnabled ? 1 : 0)] : [];
+      const hasAiWriteCol = await hasTenantConfigColumn('ai_assistant_write_enabled');
+      const aiWriteVal = input.aiAssistantWriteEnabled !== undefined ? (input.aiAssistantWriteEnabled ? 1 : 0) : null;
 
       const configStatement = db.prepare(`
-        INSERT INTO tenant_config (tenant_id, brand_name, operating_hours, allow_scheduled_pickup, allow_dine_in, store_status, liff_id, logo_url, store_address, announcement, store_notice, features, prep_time_minutes, payment_methods, auto_open_before_minutes, ${hasAISettings ? 'ai_settings, ai_order_redirect_enabled,' : ''} updated_at)
-        VALUES (?, ?, ?, COALESCE(?, 1), COALESCE(?, 1), COALESCE(?, 'open'), ?, ?, ?, ?, ?, COALESCE(?, '[]'), COALESCE(?, 5), COALESCE(?, '["line_pay"]'), COALESCE(?, 60), ${hasAISettings ? '?, COALESCE(?, 1),' : ''} CURRENT_TIMESTAMP)
+        INSERT INTO tenant_config (tenant_id, brand_name, operating_hours, allow_scheduled_pickup, allow_dine_in, store_status, liff_id, logo_url, store_address, announcement, store_notice, features, prep_time_minutes, payment_methods, auto_open_before_minutes, ${hasAISettings ? 'ai_settings, ai_order_redirect_enabled,' : ''} ${hasAiWriteCol ? 'ai_assistant_write_enabled,' : ''} updated_at)
+        VALUES (?, ?, ?, COALESCE(?, 1), COALESCE(?, 1), COALESCE(?, 'open'), ?, ?, ?, ?, ?, COALESCE(?, '[]'), COALESCE(?, 5), COALESCE(?, '["line_pay"]'), COALESCE(?, 60), ${hasAISettings ? '?, COALESCE(?, 1),' : ''} ${hasAiWriteCol ? 'COALESCE(?, 1),' : ''} CURRENT_TIMESTAMP)
         ON CONFLICT(tenant_id) DO UPDATE SET
           operating_hours = CASE WHEN ? IS NOT NULL THEN ? ELSE tenant_config.operating_hours END,
           allow_scheduled_pickup = CASE WHEN ? IS NOT NULL THEN ? ELSE tenant_config.allow_scheduled_pickup END,
@@ -336,6 +341,7 @@ export function createTenantRepository(
           auto_open_before_minutes = CASE WHEN ? IS NOT NULL THEN ? ELSE tenant_config.auto_open_before_minutes END,
           ${hasAISettings ? `ai_settings = json_patch(CASE WHEN json_valid(tenant_config.ai_settings) THEN tenant_config.ai_settings ELSE '{}' END, excluded.ai_settings),
           ai_order_redirect_enabled = ${input.aiOrderRedirectEnabled === undefined ? 'tenant_config.ai_order_redirect_enabled' : 'excluded.ai_order_redirect_enabled'},` : ''}
+          ${hasAiWriteCol ? 'ai_assistant_write_enabled = CASE WHEN ? IS NOT NULL THEN ? ELSE tenant_config.ai_assistant_write_enabled END,' : ''}
           updated_at = CURRENT_TIMESTAMP
       `).bind(
         tenantId,
@@ -354,6 +360,7 @@ export function createTenantRepository(
         paymentMethodsVal,
         autoOpenBeforeMinutesVal,
         ...aiBindings,
+        ...(hasAiWriteCol ? [aiWriteVal] : []),
         opHoursStr, opHoursStr,
         allowPickupInt, allowPickupInt,
         allowDineInInt, allowDineInInt,
@@ -366,7 +373,8 @@ export function createTenantRepository(
         featuresVal, featuresVal,
         prepTimeVal, prepTimeVal,
         paymentMethodsVal, paymentMethodsVal,
-        autoOpenBeforeMinutesVal, autoOpenBeforeMinutesVal
+        autoOpenBeforeMinutesVal, autoOpenBeforeMinutesVal,
+        ...(hasAiWriteCol ? [aiWriteVal, aiWriteVal] : [])
       );
       await writeConfigWithHoursGuard(db, tenantId, input.operatingHours, configStatement, input.scheduleRevision);
 
@@ -386,12 +394,6 @@ export function createTenantRepository(
         await db.prepare(
           'UPDATE tenant_config SET i18n_json = ?, updated_at = CURRENT_TIMESTAMP WHERE tenant_id = ?'
         ).bind(serializedI18n, tenantId).run();
-      }
-
-      if (input.aiAssistantWriteEnabled !== undefined && await hasTenantConfigColumn('ai_assistant_write_enabled')) {
-        await db.prepare(
-          'UPDATE tenant_config SET ai_assistant_write_enabled = ?, updated_at = CURRENT_TIMESTAMP WHERE tenant_id = ?'
-        ).bind(input.aiAssistantWriteEnabled ? 1 : 0, tenantId).run();
       }
 
       if (input.dineInTableMode !== undefined && await hasTenantConfigColumn('dine_in_table_mode')) {
@@ -472,6 +474,15 @@ export function createTenantRepository(
       const quickRepliesJson = Array.isArray(input.quick_replies)
         ? JSON.stringify(input.quick_replies)
         : (typeof input.quick_replies === 'string' ? input.quick_replies : null);
+      const hasAiWriteCol = await hasTenantConfigColumn('ai_assistant_write_enabled');
+      const aiWriteVal = input.ai_assistant_write_enabled === undefined || input.ai_assistant_write_enabled === null
+        ? null
+        : (input.ai_assistant_write_enabled ? 1 : 0);
+
+      const aiRedirectVal =
+        input.ai_order_redirect_enabled === undefined || input.ai_order_redirect_enabled === null
+          ? null
+          : (input.ai_order_redirect_enabled ? 1 : 0);
 
       const adminConfigStatement = db.prepare(
         `INSERT INTO tenant_config (
@@ -479,8 +490,8 @@ export function createTenantRepository(
           groq_api_key, groq_model, openrouter_api_key, openrouter_model,
           ai_order_redirect_enabled,
           brand_name, brand_color, store_address, operating_hours, delivery_policy,
-          quick_replies, default_password, locale, google_sheets_url, is_active, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+          quick_replies, default_password, locale, google_sheets_url, ${hasAiWriteCol ? 'ai_assistant_write_enabled,' : ''} is_active, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, 1), ?, ?, ?, ?, ?, ?, ?, ?, ?, ${hasAiWriteCol ? 'COALESCE(?, 1),' : ''} ?, datetime('now'))
         ON CONFLICT(tenant_id) DO UPDATE SET
           line_channel_token = COALESCE(excluded.line_channel_token, tenant_config.line_channel_token),
           line_channel_secret = COALESCE(excluded.line_channel_secret, tenant_config.line_channel_secret),
@@ -490,7 +501,7 @@ export function createTenantRepository(
           groq_model = COALESCE(excluded.groq_model, tenant_config.groq_model),
           openrouter_api_key = COALESCE(excluded.openrouter_api_key, tenant_config.openrouter_api_key),
           openrouter_model = COALESCE(excluded.openrouter_model, tenant_config.openrouter_model),
-          ai_order_redirect_enabled = COALESCE(excluded.ai_order_redirect_enabled, tenant_config.ai_order_redirect_enabled),
+          ai_order_redirect_enabled = CASE WHEN ? IS NOT NULL THEN ? ELSE tenant_config.ai_order_redirect_enabled END,
           brand_name = excluded.brand_name,
           brand_color = COALESCE(excluded.brand_color, tenant_config.brand_color),
           store_address = COALESCE(excluded.store_address, tenant_config.store_address),
@@ -500,6 +511,7 @@ export function createTenantRepository(
           default_password = COALESCE(excluded.default_password, tenant_config.default_password),
           locale = COALESCE(excluded.locale, tenant_config.locale),
           google_sheets_url = COALESCE(excluded.google_sheets_url, tenant_config.google_sheets_url),
+          ${hasAiWriteCol ? 'ai_assistant_write_enabled = CASE WHEN ? IS NOT NULL THEN ? ELSE tenant_config.ai_assistant_write_enabled END,' : ''}
           is_active = excluded.is_active,
           updated_at = datetime('now')`
       ).bind(
@@ -512,9 +524,7 @@ export function createTenantRepository(
         input.groq_model || 'openai/gpt-oss-20b',
         input.openrouter_api_key || null,
         input.openrouter_model || 'google/gemma-4-26b-a4b-it:free',
-        input.ai_order_redirect_enabled === undefined || input.ai_order_redirect_enabled === null
-          ? null
-          : (input.ai_order_redirect_enabled ? 1 : 0),
+        aiRedirectVal,
         input.brand_name,
         input.brand_color || '#00b900',
         input.store_address || null,
@@ -524,7 +534,11 @@ export function createTenantRepository(
         input.default_password || '12345678',
         input.locale || 'zh-TW',
         input.google_sheets_url || null,
-        input.is_active ?? 1
+        ...(hasAiWriteCol ? [aiWriteVal] : []),
+        input.is_active ?? 1,
+        aiRedirectVal,
+        aiRedirectVal,
+        ...(hasAiWriteCol ? [aiWriteVal, aiWriteVal] : [])
       );
       await writeConfigWithHoursGuard(db, input.tenant_id, input.operating_hours == null ? undefined : input.operating_hours, adminConfigStatement, undefined, [tenantStatement]);
 

@@ -117,6 +117,7 @@ export interface SaveAdminTenantInput {
   google_sheets_url?: string | null;
   features?: string[] | string | null;
   analytics_chat_daily_quota?: number | null;
+  ai_assistant_write_enabled?: boolean | number | null;
   is_active?: number;
 }
 

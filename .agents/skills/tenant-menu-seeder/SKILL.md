@@ -141,7 +141,7 @@ INSERT INTO tenant_config (
     tenant_id, brand_name, brand_color, store_address, operating_hours,
     delivery_policy, default_password, locale, allow_scheduled_pickup,
     allow_dine_in, store_status, liff_id, liff_url, order_prefix,
-    features, cuisine_type, is_marketplace_visible, is_active, latitude, longitude,
+    features, ai_assistant_write_enabled, cuisine_type, is_marketplace_visible, is_active, latitude, longitude,
     groq_model, openrouter_model, customer_order_domain, legacy_liff_endpoint_url
 ) VALUES (
     '<tenant_id>',
@@ -159,6 +159,7 @@ INSERT INTO tenant_config (
     'https://liff.line.me/<tenant_or_environment_liff_id>',
     '<unique_order_prefix>',
     '["reports", "flex_notifications"]',
+    1,
     '<taiwanese | vietnamese | korean | snack | drinks>',
     1,
     1,

@@ -139,7 +139,7 @@ export async function getConfig(
     aiAssistantWriteEnabled:
       domainRow.ai_assistant_write_enabled !== undefined && domainRow.ai_assistant_write_enabled !== null
         ? Boolean(domainRow.ai_assistant_write_enabled)
-        : Boolean(tenantCtx?.aiAssistantWriteEnabled),
+        : (tenantCtx?.aiAssistantWriteEnabled ?? true),
     storeStatus: normalizeStoreStatus(domainRow.store_status || tenantCtx?.rawStoreStatus || tenantCtx?.storeStatus, new Date(), domainRow.operating_hours || tenantCtx?.operatingHours, autoOpenBeforeMinutes),
     autoOpenBeforeMinutes,
     prepTimeMinutes: (domainRow.prep_time_minutes !== undefined && domainRow.prep_time_minutes !== null) ? Number(domainRow.prep_time_minutes) : (tenantCtx?.prepTimeMinutes ?? 5),
