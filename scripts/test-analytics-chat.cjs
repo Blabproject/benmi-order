@@ -1602,3 +1602,39 @@ test('Newly provisioned tenants default ai_assistant_write_enabled = 1 while exi
   const cfgAfterRename = await repo.getTenantContext('new_cfg_store');
   assert.equal(cfgAfterRename.aiAssistantWriteEnabled, false);
 });
+
+test('Migration 0108 sets bsc daily token limit to 20000 without affecting custom values or other tenants', () => {
+  const { db } = createAnalyticsFixture();
+  db.exec(`
+    INSERT INTO tenants (id, name) VALUES ('bsc', '干城鹹水雞'), ('blab_demo', 'BLAB Demo');
+    INSERT INTO tenant_config (tenant_id, brand_name, features, analytics_chat_daily_token_limit, ai_assistant_write_enabled, is_active) VALUES
+      ('bsc', '干城鹹水雞', '["reports","flex_notifications","ai_analytics_assistant"]', 150000, 1, 1),
+      ('blab_demo', 'BLAB Demo', '["reports","ai_analytics_assistant"]', 150000, 0, 1);
+  `);
+
+  const migration0108 = fs.readFileSync(
+    require('node:path').resolve(__dirname, '../benmi-worker-official/migrations/0108_set_bsc_ai_daily_token_limit.sql'),
+    'utf8'
+  );
+  db.exec(migration0108);
+
+  const bscAfter = db.prepare(
+    'SELECT analytics_chat_daily_quota, analytics_chat_daily_token_limit, analytics_chat_monthly_token_limit, analytics_chat_voice_daily_quota, ai_assistant_write_enabled FROM tenant_config WHERE tenant_id = ?'
+  ).get('bsc');
+  const demoAfter = db.prepare(
+    'SELECT analytics_chat_daily_token_limit, ai_assistant_write_enabled FROM tenant_config WHERE tenant_id = ?'
+  ).get('blab_demo');
+  assert.equal(bscAfter.analytics_chat_daily_quota, 50);
+  assert.equal(bscAfter.analytics_chat_daily_token_limit, 20000);
+  assert.equal(bscAfter.analytics_chat_monthly_token_limit, 2000000);
+  assert.equal(bscAfter.analytics_chat_voice_daily_quota, 100);
+  assert.equal(bscAfter.ai_assistant_write_enabled, 1);
+  assert.equal(demoAfter.analytics_chat_daily_token_limit, 150000);
+  assert.equal(demoAfter.ai_assistant_write_enabled, 0);
+
+  // Re-applying after a custom quota bump preserves the custom limit
+  db.prepare('UPDATE tenant_config SET analytics_chat_daily_token_limit = 500000 WHERE tenant_id = ?').run('bsc');
+  db.exec(migration0108);
+  const bscCustom = db.prepare('SELECT analytics_chat_daily_token_limit FROM tenant_config WHERE tenant_id = ?').get('bsc');
+  assert.equal(bscCustom.analytics_chat_daily_token_limit, 500000);
+});
