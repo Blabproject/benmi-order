@@ -1447,3 +1447,158 @@ test('Per-tenant AI token usage accounting, daily/monthly limits, zero-LLM rejec
 
   void db;
 });
+
+test('Migration 0107 enables ai_analytics_assistant + ai_assistant_write_enabled for bsc only, and preserves existing 0 rows', () => {
+  const { db } = createAnalyticsFixture();
+  db.exec(`
+    INSERT INTO tenants (id, name) VALUES ('bsc', '干城鹹水雞'), ('blab_demo', 'BLAB Demo');
+    INSERT INTO tenant_config (tenant_id, brand_name, features, ai_assistant_write_enabled, is_active) VALUES
+      ('bsc', '干城鹹水雞', '["reports","flex_notifications"]', 0, 1),
+      ('blab_demo', 'BLAB Demo', '["reports","ai_analytics_assistant"]', 0, 1);
+  `);
+
+  const migration0107 = fs.readFileSync(
+    require('node:path').resolve(__dirname, '../benmi-worker-official/migrations/0107_enable_bsc_ai_chat_and_default_write.sql'),
+    'utf8'
+  );
+  db.exec(migration0107);
+
+  const bscAfter = db.prepare('SELECT features, ai_assistant_write_enabled FROM tenant_config WHERE tenant_id = ?').get('bsc');
+  const demoAfter = db.prepare('SELECT features, ai_assistant_write_enabled FROM tenant_config WHERE tenant_id = ?').get('blab_demo');
+  assert.deepEqual(JSON.parse(bscAfter.features), ['reports', 'flex_notifications', 'ai_analytics_assistant']);
+  assert.equal(bscAfter.ai_assistant_write_enabled, 1);
+  assert.equal(demoAfter.ai_assistant_write_enabled, 0);
+
+  // Re-applying after owner manually toggled off preserves owner preference (0) without duplicating feature key
+  db.prepare('UPDATE tenant_config SET ai_assistant_write_enabled = 0 WHERE tenant_id = ?').run('bsc');
+  db.exec(migration0107);
+  const bscReapplied = db.prepare('SELECT features, ai_assistant_write_enabled FROM tenant_config WHERE tenant_id = ?').get('bsc');
+  assert.deepEqual(JSON.parse(bscReapplied.features), ['reports', 'flex_notifications', 'ai_analytics_assistant']);
+  assert.equal(bscReapplied.ai_assistant_write_enabled, 0);
+});
+
+test('Newly provisioned tenants default ai_assistant_write_enabled = 1 while existing 0 rows remain false and toggles persist', async () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec(`
+    CREATE TABLE tenants (id TEXT PRIMARY KEY, name TEXT NOT NULL, updated_at TEXT);
+    CREATE TABLE tenant_lifecycle (tenant_id TEXT PRIMARY KEY, state TEXT NOT NULL DEFAULT 'active');
+    CREATE TABLE tenant_config (
+      tenant_id TEXT PRIMARY KEY,
+      line_channel_token TEXT,
+      line_channel_secret TEXT,
+      liff_id TEXT,
+      liff_url TEXT,
+      groq_api_key TEXT,
+      groq_model TEXT DEFAULT 'llama-3.1-8b-instant',
+      openrouter_api_key TEXT,
+      openrouter_model TEXT DEFAULT 'google/gemini-2.5-flash:free',
+      brand_name TEXT NOT NULL,
+      brand_color TEXT DEFAULT '#00b900',
+      store_address TEXT,
+      operating_hours TEXT,
+      delivery_policy TEXT,
+      quick_replies TEXT,
+      default_password TEXT DEFAULT '12345678',
+      locale TEXT DEFAULT 'zh-TW',
+      google_sheets_url TEXT,
+      is_active INTEGER DEFAULT 1,
+      allow_scheduled_pickup INTEGER DEFAULT 1,
+      store_status TEXT DEFAULT 'open',
+      logo_url TEXT,
+      announcement TEXT DEFAULT NULL,
+      allow_dine_in INTEGER DEFAULT 1,
+      features TEXT DEFAULT '[]',
+      prep_time_minutes INTEGER DEFAULT 5,
+      payment_methods TEXT DEFAULT '["line_pay"]',
+      auto_open_before_minutes INTEGER DEFAULT 60,
+      store_notice TEXT DEFAULT NULL,
+      ai_settings TEXT NOT NULL DEFAULT '{}',
+      ai_order_redirect_enabled INTEGER NOT NULL DEFAULT 1,
+      staff_ordering_enabled INTEGER NOT NULL DEFAULT 0,
+      customer_order_domain TEXT NOT NULL DEFAULT 'legacy',
+      legacy_liff_endpoint_url TEXT,
+      dine_in_table_mode TEXT NOT NULL DEFAULT 'required',
+      analytics_chat_daily_quota INTEGER NOT NULL DEFAULT 50,
+      analytics_chat_daily_token_limit INTEGER NOT NULL DEFAULT 150000,
+      analytics_chat_monthly_token_limit INTEGER NOT NULL DEFAULT 2000000,
+      analytics_chat_voice_daily_quota INTEGER NOT NULL DEFAULT 100,
+      ai_assistant_write_enabled INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT
+    );
+    INSERT INTO tenants (id, name) VALUES ('blab_demo', 'BLAB Demo');
+    INSERT INTO tenant_config (tenant_id, brand_name, features, ai_assistant_write_enabled, is_active) VALUES
+      ('blab_demo', 'BLAB Demo', '["reports","ai_analytics_assistant"]', 0, 1);
+  `);
+  const kv = createMockKv();
+  const env = {
+    ORDER_STATE: kv,
+    DB: {
+      prepare(sql) {
+        const build = (params) => ({
+          bind(...args) { return build(args); },
+          async first() { return db.prepare(sql).get(...params) || null; },
+          async all() { return { results: db.prepare(sql).all(...params) }; },
+          async run() { return { meta: { changes: db.prepare(sql).run(...params).changes } }; },
+        });
+        return build([]);
+      },
+      async batch(stmts) {
+        const results = [];
+        for (const s of stmts) results.push(await s.run());
+        return results;
+      },
+    },
+  };
+  const { getConfig, updateConfig } = require('../benmi-worker-official/src/modules/config.ts');
+
+  const repo = createTenantRepository(env.DB, kv, env);
+
+  // Existing store with 0 stays false even when other config fields update
+  const demoCtxBefore = await repo.getTenantContext('blab_demo');
+  assert.equal(demoCtxBefore.aiAssistantWriteEnabled, false);
+  await repo.updateTenantConfig('blab_demo', { storeAddress: 'New Address' });
+  const demoCtxAfter = await repo.getTenantContext('blab_demo');
+  assert.equal(demoCtxAfter.aiAssistantWriteEnabled, false);
+
+  // Newly created tenant via saveAdminTenant defaults ai_assistant_write_enabled = 1
+  await repo.saveAdminTenant({
+    tenant_id: 'new_admin_store',
+    brand_name: 'New Admin Store',
+    features: ['reports', 'ai_analytics_assistant'],
+  });
+  const adminNewCtx = await repo.getTenantContext('new_admin_store');
+  assert.equal(adminNewCtx.aiAssistantWriteEnabled, true);
+
+  // Newly created tenant via updateTenantConfig defaults ai_assistant_write_enabled = 1
+  await repo.updateTenantConfig('new_cfg_store', {
+    brandName: 'New Config Store',
+    features: ['reports', 'ai_analytics_assistant'],
+  });
+  const cfgNewCtx = await repo.getTenantContext('new_cfg_store');
+  assert.equal(cfgNewCtx.aiAssistantWriteEnabled, true);
+
+  const getCfgRes = await getConfig(
+    new Request('https://example.com/api/config?tenant_id=new_cfg_store'),
+    env,
+    cfgNewCtx
+  );
+  assert.equal(getCfgRes.status, 200);
+  assert.equal((await getCfgRes.json()).aiAssistantWriteEnabled, true);
+
+  // Owner can still toggle aiAssistantWriteEnabled off via /api/config and subsequent admin saves preserve it
+  const toggleOffRes = await updateConfig(
+    new Request('https://example.com/api/config?tenant_id=new_cfg_store', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ aiAssistantWriteEnabled: false }),
+    }),
+    env,
+    cfgNewCtx
+  );
+  assert.equal(toggleOffRes.status, 200);
+  assert.equal((await toggleOffRes.json()).aiAssistantWriteEnabled, false);
+
+  await repo.saveAdminTenant({ tenant_id: 'new_cfg_store', brand_name: 'New Config Store Renamed' });
+  const cfgAfterRename = await repo.getTenantContext('new_cfg_store');
+  assert.equal(cfgAfterRename.aiAssistantWriteEnabled, false);
+});

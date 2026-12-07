@@ -73,4 +73,26 @@ describe('PosAiSettingsPanel', () => {
     fireEvent.click(retryBtn);
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
+
+  it('renders and toggles AI stock write switch when analyticsChatEnabled is true', () => {
+    const onToggleAssistantWrite = vi.fn();
+    render(
+      <PosAiSettingsPanel
+        values={SAMPLE_VALUES}
+        busy={false}
+        status="aiAutoSave"
+        locale="vi"
+        analyticsChatEnabled={true}
+        aiAssistantWriteEnabled={true}
+        onToggleSetting={vi.fn()}
+        onToggleAssistantWrite={onToggleAssistantWrite}
+        onRetry={vi.fn()}
+      />
+    );
+
+    const writeSwitch = screen.getByRole('switch', { name: 'Cho phép Trợ lý AI đề xuất bật/tắt hết món' });
+    expect(writeSwitch).toBeChecked();
+    fireEvent.click(writeSwitch);
+    expect(onToggleAssistantWrite).toHaveBeenCalledWith(false);
+  });
 });

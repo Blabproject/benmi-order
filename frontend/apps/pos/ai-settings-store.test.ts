@@ -60,4 +60,31 @@ describe('createAiSettingsBridgeStore', () => {
     await store.toggle({ tenantId: 'benmi', workerBase: 'https://api.test', fetcher }, 'hours', false);
     expect(store.getSnapshot()).toMatchObject({ values: updated, busy: false, status: 'aiSaveError' });
   });
+
+  it('defaults aiAssistantWriteEnabled to true when omitted and honors explicit false/toggle', async () => {
+    const store = createAiSettingsBridgeStore();
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ aiSettings: DEFAULT_SETTINGS, analyticsChatEnabled: true }), { status: 200 })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ success: true, aiAssistantWriteEnabled: false }), { status: 200 })
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ aiSettings: DEFAULT_SETTINGS, analyticsChatEnabled: true, aiAssistantWriteEnabled: false }),
+          { status: 200 }
+        )
+      );
+
+    await store.load({ tenantId: 'bsc', workerBase: 'https://api.test', fetcher });
+    expect(store.getSnapshot().aiAssistantWriteEnabled).toBe(true);
+
+    await store.toggleAssistantWrite({ tenantId: 'bsc', workerBase: 'https://api.test', fetcher }, false);
+    expect(store.getSnapshot()).toMatchObject({ aiAssistantWriteEnabled: false, status: 'aiSaved' });
+
+    await store.load({ tenantId: 'blab_demo', workerBase: 'https://api.test', fetcher });
+    expect(store.getSnapshot().aiAssistantWriteEnabled).toBe(false);
+  });
 });
