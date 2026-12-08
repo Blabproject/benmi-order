@@ -13285,49 +13285,6 @@ html.no-flex-gap .printer-report-row > * + * { margin-left: 8px; }
   color: #991b1b;
 }
 
-.takeaway-pos-toolbar:not([hidden]) {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  flex: 0 0 auto;
-  margin: 8px 16px 0;
-}
-.takeaway-toolbar-btn {
-  min-height: 48px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  background: #f8fafc;
-  color: #0f172a;
-  font-size: var(--pos-text-meta, 13px);
-  font-weight: 750;
-}
-.takeaway-toolbar-btn--pending {
-  border-color: #fcd34d;
-  background: #fffbeb;
-  color: #92400e;
-}
-.takeaway-toolbar-btn--pending:hover { background: #fef3c7; border-color: #f59e0b; }
-.takeaway-toolbar-btn--print {
-  border-color: #fecaca;
-  background: #fef2f2;
-  color: #991b1b;
-}
-.takeaway-toolbar-btn--print:hover { background: #fee2e2; border-color: #f87171; }
-.takeaway-toolbar-btn--pair {
-  border-color: #bfdbfe;
-  background: #eff6ff;
-  color: #1e40af;
-}
-.takeaway-toolbar-btn--pair:hover { background: #dbeafe; border-color: #60a5fa; }
-.takeaway-toolbar-btn:focus-visible { outline: 3px solid #28736a; outline-offset: 2px; }
-@media (max-width: 767px) {
-  .takeaway-pos-toolbar:not([hidden]) { margin: 8px 8px 0; }
-}
-
 #review-takeaway-add-ons {
   display: grid;
   gap: 12px;

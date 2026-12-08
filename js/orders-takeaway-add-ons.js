@@ -10,30 +10,6 @@ window.TakeawayPOS = (function () {
   const pairingFragment = window.location.hash?.startsWith('#takeaway-pair=') ? window.location.hash : '';
   const tokenKey = () => 'pos_takeaway_device:' + getTenantIdFromUrl();
   const message = key => t('takeawayAddOn' + key);
-  const ui = (tag, text, className) => {
-    const node = document.createElement(tag);
-    if (text) node.textContent = text;
-    if (className) node.className = className;
-    return node;
-  };
-  const svgIcon = (paths) => {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('width', '16');
-    svg.setAttribute('height', '16');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('fill', 'none');
-    svg.setAttribute('stroke', 'currentColor');
-    svg.setAttribute('stroke-width', '2.2');
-    svg.setAttribute('stroke-linecap', 'round');
-    svg.setAttribute('stroke-linejoin', 'round');
-    svg.setAttribute('aria-hidden', 'true');
-    for (const d of paths) {
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute('d', d);
-      svg.append(path);
-    }
-    return svg;
-  };
 
   function token() {
     if (!pairingEnabled) return null;
@@ -74,20 +50,6 @@ window.TakeawayPOS = (function () {
 
   function pendingRequests() {
     return [...requests.values()].filter(row => row.state === 'PENDING');
-  }
-
-  const toolbarIcons = {
-    pending: ['M12 5v14', 'M5 12h14'],
-    print: ['M6 9V2h12v7', 'M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2', 'M6 14h12v8H6z'],
-    pair: ['M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71', 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'],
-  };
-
-  function button(label, handler, tone = 'pending', suffix = '') {
-    const node = ui('button', '', `btn takeaway-toolbar-btn takeaway-toolbar-btn--${tone}`);
-    node.type = 'button';
-    node.append(svgIcon(toolbarIcons[tone] || toolbarIcons.pending), ui('span', message(label) + suffix));
-    node.addEventListener('click', handler);
-    return node;
   }
 
   function notify(key) {
@@ -204,28 +166,6 @@ window.TakeawayPOS = (function () {
     void fetchOrders().catch(console.error);
   }
 
-  function toolbar() {
-    const slot = document.getElementById('takeaway-pos-toolbar');
-    if (!slot) return;
-    const needsPairing = requiresPairing();
-    // Pending takeaway add-ons are surfaced via tile badges and audio alerts rather than a top banner.
-    const rows = [...requests.values()].filter(row => row.printState === 'UNKNOWN');
-    slot.hidden = !needsPairing && !rows.length;
-    if (slot.hidden) {
-      slot.replaceChildren();
-      return;
-    }
-    const signature = JSON.stringify([needsPairing, rows.map(row => [row.id, row.state, row.printState]), t('btnClose')]);
-    if (slot.dataset.signature === signature && slot.childNodes.length) return;
-    slot.dataset.signature = signature;
-    if (needsPairing) return slot.replaceChildren(button('Pair', tryPair, 'pair'));
-    slot.replaceChildren(...rows.map(row => {
-      const isPending = row.state === 'PENDING';
-      return button(isPending ? 'Pending' : 'PrintUnknown', () => openReview(row.orderKey),
-        isPending ? 'pending' : 'print', ' · ' + OrderCode.format(row.displayKey || row.orderKey));
-    }));
-  }
-
   async function decide(row, state, reason) {
     try {
       await call('/api/pos/orders/' + encodeURIComponent(row.orderId) + '/add-ons/' + encodeURIComponent(row.id), 'PATCH', {
@@ -307,7 +247,7 @@ window.TakeawayPOS = (function () {
       requests = new Map();
       currentSignature = '';
     }
-    if (!active()) { toolbar(); return; }
+    if (!active()) return;
     loading = true;
     try {
       const result = await call('/api/pos/takeaway-add-ons');
@@ -315,7 +255,6 @@ window.TakeawayPOS = (function () {
       requests = new Map(result.requests.map(row => [row.id, row]));
       if (signature !== currentSignature) {
         currentSignature = signature;
-        toolbar();
         renderAll();
         if (typeof updateNewAlert === 'function') updateNewAlert();
       }
@@ -328,7 +267,6 @@ window.TakeawayPOS = (function () {
       if (!active()) {
         requests.clear();
         currentSignature = '';
-        toolbar();
         renderAll();
         if (typeof updateNewAlert === 'function') updateNewAlert();
       }
@@ -346,5 +284,5 @@ window.TakeawayPOS = (function () {
     }
     window.setInterval(() => { if (!document.hidden) void refresh(); }, 5000);
   });
-  return { refresh, reviewData, decide, decideAll, print, pending, pendingRequests, token, requiresPairing, tryPair, confirmReprint, renderToolbar: toolbar };
+  return { refresh, reviewData, decide, decideAll, print, pending, pendingRequests, token, requiresPairing, tryPair, confirmReprint };
 })();

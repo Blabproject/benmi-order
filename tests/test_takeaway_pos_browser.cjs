@@ -86,10 +86,7 @@ test('POS resolves a pending takeaway request and prints only its kitchen round 
     await window.TakeawayPOS.refresh();
     dismissNewAlert();
   });
-  const banner = page.locator('#takeaway-pos-toolbar');
-  assert.equal(await banner.locator('.takeaway-toolbar-btn--pair').count(), 0);
-  assert.equal(await banner.locator('.takeaway-toolbar-btn--pending').count(), 0);
-  assert.equal(await banner.isHidden(), true);
+  assert.equal(await page.locator('#takeaway-pos-toolbar').count(), 0);
   const tile = page.locator('.tile[data-order-key="order-1"]');
   const pendingBadge = tile.locator('.badge-append');
   await pendingBadge.getByText('加點待確認', { exact: true }).waitFor();
@@ -223,7 +220,7 @@ test('unpaired POS hides pairing prompts, allows status updates, and uses dialog
     await fetchOrders();
     await window.TakeawayPOS.refresh();
   });
-  assert.equal(await page.locator('#takeaway-pos-toolbar .takeaway-toolbar-btn--pair').count(), 0);
+  assert.equal(await page.locator('#takeaway-pos-toolbar').count(), 0);
   await page.locator('.tile[data-order-key="order-2"]').click();
   assert.equal(await page.locator('.takeaway-pos-pair-notice').count(), 0);
 
@@ -326,9 +323,7 @@ test('pending takeaway add-ons hide the top banner, show tile badges, and ring v
     await window.TakeawayPOS.refresh();
   });
 
-  const toolbar = page.locator('#takeaway-pos-toolbar');
-  assert.equal(await toolbar.isHidden(), true);
-  assert.equal(await toolbar.locator('.takeaway-toolbar-btn--pending').count(), 0);
+  assert.equal(await page.locator('#takeaway-pos-toolbar').count(), 0);
   await page.locator('.tile[data-order-key="order-3"] .badge-append').getByText('加點待確認', { exact: true }).waitFor();
 
   const alertBox = page.locator('#new-alert');

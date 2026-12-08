@@ -3203,7 +3203,6 @@ function setLanguage(lang) {
   applyLanguageToDOM();
   if (typeof updatePrintActionAvailability === "function") updatePrintActionAvailability();
   if (typeof renderAll === "function") renderAll();
-  if (window.TakeawayPOS?.renderToolbar) window.TakeawayPOS.renderToolbar();
   if (typeof activeTab !== "undefined") {
     if (activeTab === "settings") {
       if (typeof renderOperatingHours === "function") {
