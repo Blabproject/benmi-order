@@ -29,7 +29,7 @@ interface PosPaymentBridgeWindow extends Window {
   openPaymentSettingsFromWorkspace?: () => void;
   openBlabContactModal?: (kind: string) => void;
   updatePageMainTitle?: (tab: string) => void;
-  beginStorePinChangeForPayments?: (scope: string) => void;
+  beginStorePinChangeForPayments?: (scope: string, currentDefaultPin?: string) => void;
   resetStorePinChangeForm?: () => void;
   PaymentPOS?: {
     token: (forcePrompt?: boolean) => Promise<string | null>;
@@ -320,13 +320,13 @@ export function mountPosPaymentWorkspaceBridge(
     getLocale: readLocale,
     isWorkspaceOpen: () => posWindow.activeTab === 'payments',
     fetcher: window.fetch.bind(window),
-    onStartPinChange: (scope) => {
+    onStartPinChange: (scope, currentDefaultPin) => {
       if (typeof posWindow.beginStorePinChangeForPayments !== 'function') return;
       posWindow.closeModal?.();
       posWindow.switchTab?.('settings');
       if (posWindow.activeTab === 'settings') {
         posWindow.switchSettingTab?.('setting-card-store-pairing');
-        posWindow.beginStorePinChangeForPayments(scope);
+        posWindow.beginStorePinChangeForPayments(scope, currentDefaultPin);
       }
     },
     onSwitchToPaymentsTab: () => {

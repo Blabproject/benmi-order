@@ -9,7 +9,7 @@ import { buildDetailRound, detailStatement, detailProjection, DetailView, readDe
 import { getNextDailyOrderSeq } from './orders';
 import { resolveTenantContext } from './tenant';
 import { verifyStaffSession, sha256Hex, generateBearerToken } from './staff';
-import { getStoredPassword } from './auth';
+import { DEFAULT_PASSWORD, getStoredPassword } from './auth';
 import { prepareOrderReceipt } from './line-order-receipts';
 import { buildOrderFlexMessage } from './line/templates/order-receipt';
 import { paymentHash, linePayCall } from './line-pay-client';
@@ -20,7 +20,12 @@ interface Payment { id:string;tenant_id:string;order_key:string;connection_id:st
  provider_order_id:string;transaction_id:string|null;amount:number;currency:string;status:string;payment_url:string|null;app_url:string|null;
  confirmation_guard_version:number;confirmation_started_at:number|null;cancel_requested_at:number|null;
  result_code:string|null;paid_at:number|null;refunded_at:number|null;lease_token:string|null;lease_until:number;attempts:number;created_at:number;updated_at:number }
-class PaymentError extends Error { constructor(readonly code:string,readonly status=400){super(code);} }
+class PaymentError extends Error { constructor(readonly code:string,readonly status=400,readonly details?:Record<string,unknown>){super(code);} }
+const LEGACY_DEFAULT_PASSWORD='12345678';
+const SHARED_DEFAULT_PINS=new Set([DEFAULT_PASSWORD,LEGACY_DEFAULT_PASSWORD]);
+function assertNonDefaultPaymentPin(stored:string):void{
+ if(SHARED_DEFAULT_PINS.has(stored))throw new PaymentError('PAYMENT_PIN_CHANGE_REQUIRED',409,{defaultPinKind:stored===LEGACY_DEFAULT_PASSWORD?'legacy':'current'});
+}
 const noStore={'Cache-Control':'no-store'};
 const reply=(value:unknown,status=200)=>json(value,status,noStore);
 const activeStatuses=['REQUESTING','PENDING','CONFIRMING','UNKNOWN','REFUND_PENDING'];
@@ -251,14 +256,14 @@ async function paymentStaffSession(request:Request,env:Env,tenantId:string) {
  const valid=await verifyStaffSession(request,env,tenantId);
  if(!valid)return null;
  const context=await resolveTenantContext(tenantId,env);
- if(await getStoredPassword(env,tenantId,context)==='12345678')throw new PaymentError('PAYMENT_PIN_CHANGE_REQUIRED',409);
+ assertNonDefaultPaymentPin(await getStoredPassword(env,tenantId,context));
  return valid;
 }
 async function session(request:Request,env:Env,tenant:TenantContext) {
  const input:any=await request.json(),stored=await getStoredPassword(env,tenant.tenantId,tenant);
  const password=typeof input.password==='string'?input.password.trim():'';
  if(!password||await sha256Hex(password)!==await sha256Hex(stored))throw new PaymentError('INVALID_PASSWORD',401);
- if(stored==='12345678')throw new PaymentError('PAYMENT_PIN_CHANGE_REQUIRED',409);
+ assertNonDefaultPaymentPin(stored);
  const token=generateBearerToken();
  await env.DB.prepare(`INSERT INTO staff_sessions(token_hash,tenant_id,pin_hash,expires_at,created_at)
  VALUES(?,?,?,datetime('now','+8 hours'),datetime('now'))`).bind(await sha256Hex(token),tenant.tenantId,await sha256Hex(stored)).run();
@@ -339,7 +344,7 @@ export async function handlePaymentRoute(request:Request,env:Env,tenant:TenantCo
   const result=await customerProjection(env,p,tenant);
   return reply(staff?{...result,...await paymentWorkspaceDetail(env,tenantId,p.id)}:result);
  }catch(e){const code=e instanceof Error?e.message:'PAYMENT_FAILED';console.warn('[Payment]',{code:code.slice(0,100)});
-  return reply({code:e instanceof PaymentError||e instanceof PaymentWorkspaceError?e.code:code,error:code},e instanceof PaymentError||e instanceof PaymentWorkspaceError?e.status:code.startsWith('ORDER_')||code.startsWith('OPTION_')?409:500);}
+  return reply({code:e instanceof PaymentError||e instanceof PaymentWorkspaceError?e.code:code,error:code,...(e instanceof PaymentError&&e.details?e.details:{})},e instanceof PaymentError||e instanceof PaymentWorkspaceError?e.status:code.startsWith('ORDER_')||code.startsWith('OPTION_')?409:500);}
 }
 export async function processPayments(env:Env) {
  if(!await ready(env))return;

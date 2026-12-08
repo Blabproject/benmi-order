@@ -14,6 +14,7 @@ import { translatePos, type PosLocale, type PosTranslationKey } from '@shared/i1
 export interface PaymentWorkspaceApiError extends Error {
   code?: string;
   status?: number;
+  defaultPinKind?: 'current' | 'legacy';
 }
 
 export interface PaymentPromptDialogState {
@@ -74,7 +75,7 @@ export interface PaymentWorkspaceDependencies {
   isDocumentHidden?: () => boolean;
   fetcher?: typeof fetch;
   sessionStorageRef?: Storage | null;
-  onStartPinChange?: (scope: string) => void;
+  onStartPinChange?: (scope: string, currentDefaultPin?: string) => void;
   onSwitchToPaymentsTab?: () => void;
   onFetchOrders?: () => Promise<void> | void;
   onOpenSupport?: () => void;
@@ -153,6 +154,7 @@ export function createPaymentWorkspaceStore(deps: PaymentWorkspaceDependencies) 
   let activePromptResolver: ((value: unknown) => void) | null = null;
   let activePromptSubmitHandler: ((values: Record<string, string>) => Promise<unknown>) | null = null;
   let activePromptScope = '';
+  let requiredDefaultPinKind: 'current' | 'legacy' = 'current';
 
   const readSavedView = (scope: string): PaymentWorkspaceView => {
     try {
@@ -257,7 +259,10 @@ export function createPaymentWorkspaceStore(deps: PaymentWorkspaceDependencies) 
     });
   };
 
-  const requirePinChange = () => {
+  const requirePinChange = (defaultPinKind?: 'current' | 'legacy') => {
+    if (defaultPinKind === 'legacy' || defaultPinKind === 'current') {
+      requiredDefaultPinKind = defaultPinKind;
+    }
     setState({
       pinChangeRequired: true,
       pinChanged: false,
@@ -274,6 +279,7 @@ export function createPaymentWorkspaceStore(deps: PaymentWorkspaceDependencies) 
     deps.onResetStorePinChangeForm?.();
     sessionPromise = null;
     generation = 0;
+    requiredDefaultPinKind = 'current';
     state = makeInitialState();
     emit();
   };
@@ -311,11 +317,14 @@ export function createPaymentWorkspaceStore(deps: PaymentWorkspaceDependencies) 
       }
       lockWorkspace();
     }
-    const data = (await response.json()) as T & { code?: string };
+    const data = (await response.json()) as T & { code?: string; defaultPinKind?: unknown };
     if (!response.ok) {
       const error = new Error(data?.code || `HTTP_${response.status}`) as PaymentWorkspaceApiError;
       error.code = data?.code;
       error.status = response.status;
+      if (data?.defaultPinKind === 'legacy' || data?.defaultPinKind === 'current') {
+        error.defaultPinKind = data.defaultPinKind;
+      }
       throw error;
     }
     return data;
@@ -366,10 +375,13 @@ export function createPaymentWorkspaceStore(deps: PaymentWorkspaceDependencies) 
       const result = await activePromptSubmitHandler(values);
       dismissPrompt(result);
     } catch (error) {
-      const code = (error as PaymentWorkspaceApiError)?.code;
+      const apiError = error as PaymentWorkspaceApiError;
+      const code = apiError?.code;
       if (code === 'PAYMENT_PIN_CHANGE_REQUIRED') {
         if (activePromptScope === contextKey()) {
-          requirePinChange();
+          const hintedKind = apiError?.defaultPinKind
+            || (values.password?.trim() === '12345678' ? 'legacy' : values.password?.trim() === '88888888' ? 'current' : undefined);
+          requirePinChange(hintedKind);
           if (state.prompt) {
             setState({
               prompt: {
@@ -415,9 +427,10 @@ export function createPaymentWorkspaceStore(deps: PaymentWorkspaceDependencies) 
         return old;
       } catch (error) {
         if (state.scope !== currentScope) throw cancelledAuthError();
-        if ((error as PaymentWorkspaceApiError).code === 'PAYMENT_PIN_CHANGE_REQUIRED') {
-          requirePinChange();
-        } else if ((error as PaymentWorkspaceApiError).status !== 401) {
+        const apiErr = error as PaymentWorkspaceApiError;
+        if (apiErr.code === 'PAYMENT_PIN_CHANGE_REQUIRED') {
+          requirePinChange(apiErr.defaultPinKind);
+        } else if (apiErr.status !== 401) {
           throw error;
         }
       }
@@ -588,7 +601,7 @@ export function createPaymentWorkspaceStore(deps: PaymentWorkspaceDependencies) 
         const err = error as PaymentWorkspaceApiError;
         if (state.scope === scope && err.status !== 401) {
           if (err.code === 'PAYMENT_PIN_CHANGE_REQUIRED') {
-            requirePinChange();
+            requirePinChange(err.defaultPinKind);
           } else {
             lockWorkspace();
             setState({ error: 'paymentWorkspaceStale' });
@@ -871,13 +884,14 @@ export function createPaymentWorkspaceStore(deps: PaymentWorkspaceDependencies) 
     const scope = state.scope;
     dismissPrompt(null);
     closeDetail();
-    deps.onStartPinChange(scope);
+    deps.onStartPinChange(scope, requiredDefaultPinKind === 'legacy' ? '12345678' : '88888888');
   };
 
   const returnFromPinChange = (context: { scope?: string } | null | undefined, changed = false) => {
     ensureContext();
     if (!context || context.scope !== state.scope) return;
     if (changed) {
+      requiredDefaultPinKind = 'current';
       lockWorkspace();
       setState({
         pinChangeRequired: false,

@@ -19,7 +19,22 @@ import type {
 const TENANT_CACHE_TTL = 300; // 5 minutes
 const MARKETPLACE_CACHE_KEY = 'marketplace:tenants_catalog';
 const MARKETPLACE_CACHE_TTL = 300; // 5 minutes
-const DEFAULT_STORE_PASSWORD = '12345678';
+const DEFAULT_STORE_PASSWORD = '88888888';
+
+function normalizeFeatureList(raw: unknown): string[] {
+  let list: unknown[] = [];
+  if (Array.isArray(raw)) {
+    list = raw;
+  } else if (typeof raw === 'string' && raw.trim() !== '') {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) list = parsed;
+    } catch {
+      list = [];
+    }
+  }
+  return Array.from(new Set(list.map((f) => String(f || '').trim()).filter(Boolean)));
+}
 
 function normalizeMultiline(text: string | null | undefined): string | null {
   if (!text) return null;
@@ -144,7 +159,7 @@ export function createTenantRepository(
               prepTimeMinutes: (row.prep_time_minutes !== undefined && row.prep_time_minutes !== null) ? Number(row.prep_time_minutes) : 5,
               paymentMethods: (row.payment_methods ? (typeof row.payment_methods === 'string' ? JSON.parse(row.payment_methods) : row.payment_methods) : ['line_pay']),
               quickReplies,
-              defaultPassword: row.default_password || '12345678',
+              defaultPassword: row.default_password || DEFAULT_STORE_PASSWORD,
               locale: row.locale || 'zh-TW',
               ...(row.supported_locales !== undefined ? {
                 supportedLocales: (() => {
@@ -323,8 +338,8 @@ export function createTenantRepository(
       const aiWriteVal = input.aiAssistantWriteEnabled !== undefined ? (input.aiAssistantWriteEnabled ? 1 : 0) : null;
 
       const configStatement = db.prepare(`
-        INSERT INTO tenant_config (tenant_id, brand_name, operating_hours, allow_scheduled_pickup, allow_dine_in, store_status, liff_id, logo_url, store_address, announcement, store_notice, features, prep_time_minutes, payment_methods, auto_open_before_minutes, ${hasAISettings ? 'ai_settings, ai_order_redirect_enabled,' : ''} ${hasAiWriteCol ? 'ai_assistant_write_enabled,' : ''} updated_at)
-        VALUES (?, ?, ?, COALESCE(?, 1), COALESCE(?, 1), COALESCE(?, 'open'), ?, ?, ?, ?, ?, COALESCE(?, '[]'), COALESCE(?, 5), COALESCE(?, '["line_pay"]'), COALESCE(?, 60), ${hasAISettings ? '?, COALESCE(?, 1),' : ''} ${hasAiWriteCol ? 'COALESCE(?, 1),' : ''} CURRENT_TIMESTAMP)
+        INSERT INTO tenant_config (tenant_id, brand_name, operating_hours, allow_scheduled_pickup, allow_dine_in, store_status, liff_id, logo_url, store_address, announcement, store_notice, features, default_password, prep_time_minutes, payment_methods, auto_open_before_minutes, ${hasAISettings ? 'ai_settings, ai_order_redirect_enabled,' : ''} ${hasAiWriteCol ? 'ai_assistant_write_enabled,' : ''} updated_at)
+        VALUES (?, ?, ?, COALESCE(?, 1), COALESCE(?, 1), COALESCE(?, 'open'), ?, ?, ?, ?, ?, COALESCE(?, '["pos_web_login"]'), '${DEFAULT_STORE_PASSWORD}', COALESCE(?, 5), COALESCE(?, '["line_pay"]'), COALESCE(?, 60), ${hasAISettings ? '?, COALESCE(?, 1),' : ''} ${hasAiWriteCol ? 'COALESCE(?, 1),' : ''} CURRENT_TIMESTAMP)
         ON CONFLICT(tenant_id) DO UPDATE SET
           operating_hours = CASE WHEN ? IS NOT NULL THEN ? ELSE tenant_config.operating_hours END,
           allow_scheduled_pickup = CASE WHEN ? IS NOT NULL THEN ? ELSE tenant_config.allow_scheduled_pickup END,
@@ -461,6 +476,11 @@ export function createTenantRepository(
     async saveAdminTenant(input: SaveAdminTenantInput): Promise<void> {
       if (!db) return;
 
+      const existingConfig = await db.prepare(
+        'SELECT tenant_id FROM tenant_config WHERE tenant_id = ?'
+      ).bind(input.tenant_id).first<{ tenant_id: string }>();
+      const isNewTenant = !existingConfig;
+
       const tenantName = input.name || input.brand_name;
 
       // 1. Insert or update tenants table
@@ -483,6 +503,7 @@ export function createTenantRepository(
         input.ai_order_redirect_enabled === undefined || input.ai_order_redirect_enabled === null
           ? null
           : (input.ai_order_redirect_enabled ? 1 : 0);
+      const defaultPasswordVal = input.default_password ? String(input.default_password) : null;
 
       const adminConfigStatement = db.prepare(
         `INSERT INTO tenant_config (
@@ -491,7 +512,7 @@ export function createTenantRepository(
           ai_order_redirect_enabled,
           brand_name, brand_color, store_address, operating_hours, delivery_policy,
           quick_replies, default_password, locale, google_sheets_url, ${hasAiWriteCol ? 'ai_assistant_write_enabled,' : ''} is_active, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, 1), ?, ?, ?, ?, ?, ?, ?, ?, ?, ${hasAiWriteCol ? 'COALESCE(?, 1),' : ''} ?, datetime('now'))
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, 1), ?, ?, ?, ?, ?, ?, COALESCE(?, '${DEFAULT_STORE_PASSWORD}'), ?, ?, ${hasAiWriteCol ? 'COALESCE(?, 1),' : ''} ?, datetime('now'))
         ON CONFLICT(tenant_id) DO UPDATE SET
           line_channel_token = COALESCE(excluded.line_channel_token, tenant_config.line_channel_token),
           line_channel_secret = COALESCE(excluded.line_channel_secret, tenant_config.line_channel_secret),
@@ -508,7 +529,7 @@ export function createTenantRepository(
           operating_hours = COALESCE(excluded.operating_hours, tenant_config.operating_hours),
           delivery_policy = COALESCE(excluded.delivery_policy, tenant_config.delivery_policy),
           quick_replies = COALESCE(excluded.quick_replies, tenant_config.quick_replies),
-          default_password = COALESCE(excluded.default_password, tenant_config.default_password),
+          default_password = CASE WHEN ? IS NOT NULL THEN ? ELSE tenant_config.default_password END,
           locale = COALESCE(excluded.locale, tenant_config.locale),
           google_sheets_url = COALESCE(excluded.google_sheets_url, tenant_config.google_sheets_url),
           ${hasAiWriteCol ? 'ai_assistant_write_enabled = CASE WHEN ? IS NOT NULL THEN ? ELSE tenant_config.ai_assistant_write_enabled END,' : ''}
@@ -531,13 +552,15 @@ export function createTenantRepository(
         input.operating_hours || null,
         input.delivery_policy || null,
         quickRepliesJson,
-        input.default_password || '12345678',
+        defaultPasswordVal,
         input.locale || 'zh-TW',
         input.google_sheets_url || null,
         ...(hasAiWriteCol ? [aiWriteVal] : []),
         input.is_active ?? 1,
         aiRedirectVal,
         aiRedirectVal,
+        defaultPasswordVal,
+        defaultPasswordVal,
         ...(hasAiWriteCol ? [aiWriteVal, aiWriteVal] : [])
       );
       await writeConfigWithHoursGuard(db, input.tenant_id, input.operating_hours == null ? undefined : input.operating_hours, adminConfigStatement, undefined, [tenantStatement]);
@@ -547,12 +570,13 @@ export function createTenantRepository(
           .bind(input.staff_ordering_enabled ? 1 : 0, input.tenant_id).run();
       }
 
-      if (input.features !== undefined && input.features !== null) {
-        const serializedFeatures = typeof input.features === 'string'
-          ? input.features
-          : JSON.stringify(Array.from(new Set(input.features.map((f) => String(f || '').trim()).filter(Boolean))));
+      if (isNewTenant || (input.features !== undefined && input.features !== null)) {
+        const nextFeatures = normalizeFeatureList(input.features);
+        if (isNewTenant && !nextFeatures.includes('pos_web_login')) {
+          nextFeatures.push('pos_web_login');
+        }
         await db.prepare('UPDATE tenant_config SET features = ?, updated_at = datetime(\'now\') WHERE tenant_id = ?')
-          .bind(serializedFeatures, input.tenant_id).run();
+          .bind(JSON.stringify(nextFeatures), input.tenant_id).run();
       }
 
       if (

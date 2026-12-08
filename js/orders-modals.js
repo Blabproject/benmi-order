@@ -423,7 +423,7 @@ function applyActivationModalTexts() {
   }
   if (actInpP) {
     actInpP.placeholder = (typeof t === "function" && t(isPinOnly ? "activationPinOnlyPlaceholder" : "activationPinPlaceholder"))
-      || (isPinOnly ? "請輸入管理 PIN 碼" : "預設 12345678");
+      || (isPinOnly ? "請輸入管理 PIN 碼" : "預設 88888888");
   }
   if (btnActTxt) {
     btnActTxt.innerText = (typeof t === "function" && t(isPinOnly ? "btnSubmitPosLogin" : "btnSubmitActivation"))

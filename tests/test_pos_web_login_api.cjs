@@ -272,4 +272,56 @@ suite('POS web login API & feature-flagged route protection', () => {
     assert.equal(blockedAttempt.status, 429);
     assert.equal(blockedAttempt.json.error, 'POS_LOGIN_RATE_LIMIT');
   });
+
+  test('new tenants created via Admin API default PIN to 88888888 and automatically enable pos_web_login', async (t) => {
+    const f = await setupWorkerFixture(t);
+    const { createTenantRepository } = require('../benmi-worker-official/src/repositories/tenant.repository.ts');
+    const repo = createTenantRepository(f.DB, f.env.ORDER_STATE, f.env);
+
+    await repo.saveAdminTenant({
+      tenant_id: 'brand_new_shop',
+      brand_name: 'Brand New Shop',
+      locale: 'zh-TW',
+      is_active: 1,
+    });
+
+    const row = await f.DB.prepare('SELECT default_password, features FROM tenant_config WHERE tenant_id = ?')
+      .bind('brand_new_shop').first();
+    assert.equal(row.default_password, '88888888');
+    assert.ok(JSON.parse(row.features).includes('pos_web_login'));
+
+    const unauth = await f.request('GET', '/api/orders', { tenant: 'brand_new_shop' });
+    assert.equal(unauth.status, 401);
+    assert.equal(unauth.json.error, 'POS_AUTH_REQUIRED');
+
+    const sessCheck = await f.request('GET', '/api/pos/session', { tenant: 'brand_new_shop' });
+    assert.equal(sessCheck.status, 200);
+    assert.equal(sessCheck.json.posWebLoginRequired, true);
+
+    const oldPinFail = await f.request('POST', '/api/pos/session', {
+      tenant: 'brand_new_shop',
+      body: { pin: '12345678' },
+    });
+    assert.equal(oldPinFail.status, 401);
+
+    const newPinLogin = await f.request('POST', '/api/pos/session', {
+      tenant: 'brand_new_shop',
+      body: { pin: '88888888' },
+    });
+    assert.equal(newPinLogin.status, 200);
+    assert.ok(newPinLogin.json.token);
+    assert.equal((await f.request('GET', '/api/orders', { tenant: 'brand_new_shop', token: newPinLogin.json.token })).status, 200);
+
+    // Updating an existing open tenant without features/default_password preserves its existing PIN & open status
+    await repo.saveAdminTenant({
+      tenant_id: 'open_store',
+      brand_name: 'Open Store Updated',
+      locale: 'zh-TW',
+      is_active: 1,
+    });
+    const openRow = await f.DB.prepare('SELECT default_password, features FROM tenant_config WHERE tenant_id = ?')
+      .bind('open_store').first();
+    assert.equal(openRow.default_password, '1234');
+    assert.deepEqual(JSON.parse(openRow.features), ['reports', 'dine_in']);
+  });
 });

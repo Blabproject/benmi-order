@@ -2216,12 +2216,12 @@ function resetStorePinChangeForm(preserveOrigin = false) {
 
 function clearStorePinChangeForm() { resetStorePinChangeForm(true); }
 
-function beginStorePinChangeForPayments(scope) {
+function beginStorePinChangeForPayments(scope, currentDefaultPin = "88888888") {
   if (scope !== `${WORKER_BASE}|${getTenantIdFromUrl()}`) return;
   resetStorePinChangeForm();
   storePinChangeOrigin = { scope };
   // Only reached after the payment API has confirmed the shared default PIN.
-  document.getElementById("store-pin-current").value = "12345678";
+  document.getElementById("store-pin-current").value = currentDefaultPin === "12345678" ? "12345678" : "88888888";
   renderStorePinChangeState();
   document.getElementById("store-pin-form").scrollIntoView({ block: "start" });
   document.getElementById("store-pin-new").focus({ preventScroll: true });
@@ -2258,7 +2258,7 @@ async function submitStorePinChange(event) {
     setStorePinFeedback("pinInvalidFormat", newInput.id);
     return;
   }
-  if (storePinChangeOrigin && newInput.value === "12345678") {
+  if (storePinChangeOrigin && (newInput.value === "88888888" || newInput.value === "12345678")) {
     setStorePinFeedback("pinPaymentDefaultNotAllowed", newInput.id);
     return;
   }

@@ -5,7 +5,7 @@ import { resolveTenantContext } from './tenant';
 import { TenantContext } from '../types/tenant';
 import { createTenantRepository } from '../repositories';
 
-export const DEFAULT_PASSWORD = "12345678";
+export const DEFAULT_PASSWORD = "88888888";
 
 export async function getStoredPassword(env: Env, tenantId: string, tenantCtx?: TenantContext | null): Promise<string> {
   const repo = createTenantRepository(env.DB, env.ORDER_STATE, env);
