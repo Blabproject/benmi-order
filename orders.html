@@ -102,8 +102,18 @@
                 document.title = data.brandName + " Dashboard";
               }
               if (Array.isArray(data.features) && data.features.indexOf("pos_web_login") !== -1) {
-                const posTok = localStorage.getItem("pos_session_token_" + tenantId);
-                if (!posTok || !posTok.trim()) {
+                const posTok = (() => {
+                  try {
+                    const fromLs = localStorage.getItem("pos_session_token_" + tenantId);
+                    if (fromLs && fromLs.trim()) return fromLs.trim();
+                  } catch (e) {}
+                  try {
+                    const fromSs = sessionStorage.getItem("pos_session_token_" + tenantId);
+                    if (fromSs && fromSs.trim()) return fromSs.trim();
+                  } catch (e) {}
+                  return "";
+                })();
+                if (!posTok) {
                   document.documentElement.classList.add("pos-auth-locked");
                 }
               }
@@ -1330,13 +1340,13 @@
   <!-- Benmi POS Modular Architecture Scripts -->
   <script src="js/menu-schedule.js?v=20261121_collection_qr_v1"></script>
   <script src="js/orders-i18n.js?v=20261208_default_pin_88888888_v1"></script>
-  <script src="js/orders-core.js?v=20261209_liff_portal_url_v1"></script>
+  <script src="js/orders-core.js?v=20261209_pos_token_fallback_v1"></script>
   <script src="js/orders-audio.js?v=20261128_pos_web_login_v1"></script>
   <script src="js/order-legacy-adapter.js?v=20261029_history_items_summary_v1"></script>
   <script src="js/order-detail-view.js?v=20261119_print_options_v2"></script>
   <script src="js/printer-service.js?v=20261129_pos_history_ts_v1"></script>
   <script src="js/orders-live.js?v=20261205_pos_live_startup_v1"></script>
-  <script src="js/orders-modals.js?v=20261208_default_pin_88888888_v1"></script>
+  <script src="js/orders-modals.js?v=20261209_pos_token_fallback_v1"></script>
   <script src="js/qrcode.min.js?v=20261107_table_qr_v1"></script>
   <script src="js/store-notice-format.js?v=20261111_store_notice_v1"></script>
   <script src="js/orders-settings.js?v=20261209_liff_portal_url_v1"></script>

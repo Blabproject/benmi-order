@@ -540,9 +540,9 @@ async function submitStoreActivation(e) {
 
   const isPinOnly = Boolean(__storeActivationPinOnly);
   const tenantId = (isPinOnly
-    ? ((typeof getTenantIdFromUrl === "function" && getTenantIdFromUrl()) || (inpTenant ? inpTenant.value : ""))
-    : (inpTenant ? inpTenant.value : "")
-  ).trim().toLowerCase();
+    ? ((typeof getTenantIdFromUrl === "function" && getTenantIdFromUrl()) || (inpTenant ? inpTenant.value : "")).trim()
+    : (inpTenant ? inpTenant.value : "").trim().toLowerCase()
+  );
   const pin = inpPin ? inpPin.value.trim() : "";
 
   if (isPinOnly && !pin) {
@@ -611,14 +611,26 @@ async function submitStoreActivation(e) {
     if (res.ok && data && data.ok) {
       let tenantRequiresSession = false;
       if (typeof localStorage !== "undefined") {
-        localStorage.setItem("pos_device_tenant_id", tenantId);
+        if (typeof safePosStorageSet === "function") {
+          safePosStorageSet("pos_device_tenant_id", tenantId, tenantId, true);
+        } else {
+          try { localStorage.setItem("pos_device_tenant_id", tenantId); } catch (err) {}
+        }
         try {
           const bootRes = await fetch(`${workerUrl}/api/tenant/bootstrap?tenant_id=${tenantId}&_t=${Date.now()}`);
           if (bootRes.ok) {
             const bootData = await bootRes.json();
             if (bootData.tenant) {
-              localStorage.setItem("tenant_branding_" + tenantId, JSON.stringify(bootData.tenant));
-              localStorage.setItem("tenant_theme_" + tenantId, JSON.stringify(bootData.tenant));
+              const serialized = JSON.stringify(bootData.tenant);
+              if (typeof safePosStorageSet === "function") {
+                safePosStorageSet("tenant_branding_" + tenantId, serialized, tenantId, false);
+                safePosStorageSet("tenant_theme_" + tenantId, serialized, tenantId, false);
+              } else {
+                try {
+                  localStorage.setItem("tenant_branding_" + tenantId, serialized);
+                  localStorage.setItem("tenant_theme_" + tenantId, serialized);
+                } catch (err) {}
+              }
               if (Array.isArray(bootData.tenant.features) && bootData.tenant.features.indexOf("pos_web_login") !== -1) {
                 tenantRequiresSession = true;
               }

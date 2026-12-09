@@ -54,9 +54,22 @@ window.StaffOrder = (() => {
     try {
       const nextOptions = options ? { ...options } : {};
       let posToken = '';
+      const tid = tenant();
       try {
-        posToken = localStorage.getItem(`pos_session_token_${tenant()}`) || '';
+        posToken = localStorage.getItem(`pos_session_token_${tid}`) || '';
       } catch (e) {}
+      if (!posToken) {
+        try {
+          posToken = sessionStorage.getItem(`pos_session_token_${tid}`) || '';
+        } catch (e) {}
+      }
+      if (!posToken && typeof parent !== 'undefined' && parent !== window) {
+        try {
+          if (typeof parent.getPosSessionToken === 'function') {
+            posToken = parent.getPosSessionToken(tid) || '';
+          }
+        } catch (e) {}
+      }
       if (posToken) {
         const hdrs = { ...(nextOptions.headers || {}) };
         if (!hdrs.Authorization && !hdrs.authorization) {

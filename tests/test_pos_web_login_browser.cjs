@@ -398,3 +398,99 @@ for (const [browserName, engine] of Object.entries({ chromium, webkit })) {
     assert.deepEqual(pageErrors, [], `Unexpected page errors: ${pageErrors.join('; ')}`);
   });
 }
+
+test('chromium: PIN login evicts stale caches on QuotaExceededError and falls back to memory when storage is blocked', async (t) => {
+  const server = await startStaticServer(t);
+  const browser = await engineLaunch(chromium);
+  t.after(() => browser.close());
+
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+  // 1. QuotaExceededError cleared by evicting stale other-tenant caches
+  {
+    const api = createApiRouterMock();
+    const page = await browser.newPage({ viewport: { width: 1024, height: 768 }, hasTouch: true });
+    page.setDefaultTimeout(8000);
+    await api.install(page);
+    await page.addInitScript(() => {
+      try {
+        localStorage.setItem('tenant_bootstrap_otherstore', 'x'.repeat(2048));
+        localStorage.setItem('tenant_catalog_otherstore', 'y'.repeat(2048));
+      } catch (e) {}
+      const origSet = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (this === window.localStorage && (
+          this.getItem('tenant_bootstrap_otherstore') !== null ||
+          this.getItem('tenant_catalog_otherstore') !== null
+        )) {
+          throw new DOMException('Quota exceeded', 'QuotaExceededError');
+        }
+        return origSet.call(this, key, value);
+      };
+    });
+
+    await page.goto(`${baseUrl}/orders.html?tenant=bainianxiaoshi&env=dev#history`);
+    await page.locator('#storeActivationModal.force-show.pin-only-mode').waitFor({ state: 'visible' });
+    await page.fill('#activation-pin', '10175846');
+    await page.click('#btn-submit-activation');
+    await page.locator('#storeActivationModal').waitFor({ state: 'hidden' });
+    await page.locator('#i18n-btn-start-shift').click();
+    await page.getByText('Locked store archive').waitFor();
+
+    const state = await page.evaluate(() => ({
+      locked: window.isPosAuthLocked(),
+      token: localStorage.getItem('pos_session_token_bainianxiaoshi'),
+      otherBootstrap: localStorage.getItem('tenant_bootstrap_otherstore'),
+      otherCatalog: localStorage.getItem('tenant_catalog_otherstore'),
+    }));
+    assert.equal(state.locked, false);
+    assert.ok(state.token && state.token.startsWith('pos_tok_'));
+    assert.equal(state.otherBootstrap, null);
+    assert.equal(state.otherCatalog, null);
+    assert.equal(api.calls.unauthOrders, 0);
+    assert.ok(api.calls.historyAuthHeaders.includes(`Bearer ${state.token}`));
+
+    await page.reload();
+    await page.locator('#i18n-btn-start-shift').click();
+    assert.equal(await page.locator('#storeActivationModal').isVisible(), false);
+    await page.close();
+  }
+
+  // 2. Total storage denial: both localStorage and sessionStorage throw -> in-memory fallback prevents re-lock loop
+  {
+    const api = createApiRouterMock();
+    const page = await browser.newPage({ viewport: { width: 1024, height: 768 }, hasTouch: true });
+    page.setDefaultTimeout(8000);
+    await api.install(page);
+    await page.addInitScript(() => {
+      Storage.prototype.setItem = function () {
+        throw new DOMException('Storage disabled', 'SecurityError');
+      };
+      Storage.prototype.getItem = function () {
+        throw new DOMException('Storage disabled', 'SecurityError');
+      };
+    });
+
+    await page.goto(`${baseUrl}/orders.html?tenant=bainianxiaoshi&env=dev#history`);
+    await page.locator('#storeActivationModal.force-show.pin-only-mode').waitFor({ state: 'visible' });
+    await page.fill('#activation-pin', '10175846');
+    await page.click('#btn-submit-activation');
+    await page.locator('#storeActivationModal').waitFor({ state: 'hidden' });
+    await page.locator('#i18n-btn-start-shift').click();
+    await page.getByText('Locked store archive').waitFor();
+
+    // Wait past one polling tick (1.5s) to confirm no delayed 401 re-lock loop occurs
+    await page.waitForTimeout(1800);
+    assert.equal(await page.evaluate(() => window.isPosAuthLocked()), false);
+    assert.equal(await page.locator('#storeActivationModal').isVisible(), false);
+    assert.equal(api.calls.unauthOrders, 0);
+    const memTok = await page.evaluate(() => window.getPosSessionToken('bainianxiaoshi'));
+    assert.ok(memTok && memTok.startsWith('pos_tok_'));
+    assert.ok(api.calls.historyAuthHeaders.includes(`Bearer ${memTok}`));
+    await page.close();
+  }
+});
+
+async function engineLaunch(engine) {
+  return engine.launch({ headless: true });
+}

@@ -208,19 +208,108 @@ function getTenantIdFromUrl() {
 }
 
 window.POS_AUTH_STORAGE_PREFIX = "pos_session_token_";
+window.__posSessionTokens = (typeof window !== "undefined" && window.__posSessionTokens && typeof window.__posSessionTokens === "object")
+  ? window.__posSessionTokens
+  : {};
 window.__posAuthLocked = (typeof document !== "undefined" && document.documentElement && document.documentElement.classList && typeof document.documentElement.classList.contains === "function")
   ? document.documentElement.classList.contains("pos-auth-locked")
   : false;
 
-function getPosSessionToken(tenantId) {
-  var tid = tenantId || (typeof getTenantIdFromUrl === "function" ? getTenantIdFromUrl() : "");
-  if (!tid || typeof localStorage === "undefined") return null;
+var HEAVY_TENANT_CACHE_PREFIXES = [
+  "tenant_bootstrap_",
+  "tenant_catalog_",
+  "tenant_customizations_"
+];
+var LIGHT_TENANT_CACHE_PREFIXES = [
+  "tenant_theme_",
+  "tenant_branding_"
+];
+
+function evictOtherTenantCaches(keepTenantId, includeLight, evictAll) {
+  if (typeof localStorage === "undefined") return 0;
+  var removed = 0;
   try {
-    var tok = localStorage.getItem(window.POS_AUTH_STORAGE_PREFIX + tid);
+    var prefixes = includeLight
+      ? HEAVY_TENANT_CACHE_PREFIXES.concat(LIGHT_TENANT_CACHE_PREFIXES)
+      : HEAVY_TENANT_CACHE_PREFIXES;
+    var keysToDelete = [];
+    for (var i = 0; i < localStorage.length; i += 1) {
+      var k = localStorage.key(i);
+      if (!k) continue;
+      for (var p = 0; p < prefixes.length; p += 1) {
+        var prefix = prefixes[p];
+        if (k.indexOf(prefix) === 0) {
+          var owner = k.slice(prefix.length);
+          if (evictAll || !keepTenantId || owner !== keepTenantId) {
+            keysToDelete.push(k);
+          }
+          break;
+        }
+      }
+    }
+    for (var j = 0; j < keysToDelete.length; j += 1) {
+      localStorage.removeItem(keysToDelete[j]);
+      removed += 1;
+    }
+  } catch (e) {}
+  return removed;
+}
+
+function safePosStorageSet(key, value, keepTenantId, isCritical) {
+  if (typeof localStorage === "undefined" || !key) return false;
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch (e) {
+    evictOtherTenantCaches(keepTenantId, false, false);
+    try {
+      localStorage.setItem(key, value);
+      return true;
+    } catch (e2) {
+      if (!isCritical) return false;
+      evictOtherTenantCaches("", true, true);
+      try {
+        localStorage.setItem(key, value);
+        return true;
+      } catch (e3) {
+        return false;
+      }
+    }
+  }
+}
+window.safePosStorageSet = safePosStorageSet;
+
+function readSessionStorageToken(key) {
+  if (typeof sessionStorage === "undefined" || !key) return null;
+  try {
+    var tok = sessionStorage.getItem(key);
     return tok && tok.trim() ? tok.trim() : null;
   } catch (e) {
     return null;
   }
+}
+
+function getPosSessionToken(tenantId) {
+  var tid = String(tenantId || (typeof getTenantIdFromUrl === "function" ? getTenantIdFromUrl() : "") || "").trim();
+  if (!tid) return null;
+  var key = window.POS_AUTH_STORAGE_PREFIX + tid;
+  if (typeof localStorage !== "undefined") {
+    try {
+      var tok = localStorage.getItem(key);
+      if (tok && tok.trim()) {
+        var clean = tok.trim();
+        window.__posSessionTokens[tid] = clean;
+        return clean;
+      }
+    } catch (e) {}
+  }
+  var ssTok = readSessionStorageToken(key);
+  if (ssTok) {
+    window.__posSessionTokens[tid] = ssTok;
+    return ssTok;
+  }
+  var memTok = window.__posSessionTokens && window.__posSessionTokens[tid];
+  return memTok && String(memTok).trim() ? String(memTok).trim() : null;
 }
 
 function notifyPosAuthChange() {
@@ -232,20 +321,37 @@ function notifyPosAuthChange() {
 }
 
 function setPosSessionToken(token, tenantId) {
-  var tid = tenantId || (typeof getTenantIdFromUrl === "function" ? getTenantIdFromUrl() : "");
-  if (!tid || !token || typeof localStorage === "undefined") return;
-  try {
-    localStorage.setItem(window.POS_AUTH_STORAGE_PREFIX + tid, String(token).trim());
-  } catch (e) {}
+  var tid = String(tenantId || (typeof getTenantIdFromUrl === "function" ? getTenantIdFromUrl() : "") || "").trim();
+  var clean = token ? String(token).trim() : "";
+  if (!tid || !clean) return;
+  window.__posSessionTokens[tid] = clean;
+  var key = window.POS_AUTH_STORAGE_PREFIX + tid;
+  if (typeof sessionStorage !== "undefined") {
+    try {
+      sessionStorage.setItem(key, clean);
+    } catch (e) {}
+  }
+  safePosStorageSet(key, clean, tid, true);
   notifyPosAuthChange();
 }
 
 function clearPosSessionToken(tenantId) {
-  var tid = tenantId || (typeof getTenantIdFromUrl === "function" ? getTenantIdFromUrl() : "");
-  if (!tid || typeof localStorage === "undefined") return;
-  try {
-    localStorage.removeItem(window.POS_AUTH_STORAGE_PREFIX + tid);
-  } catch (e) {}
+  var tid = String(tenantId || (typeof getTenantIdFromUrl === "function" ? getTenantIdFromUrl() : "") || "").trim();
+  if (!tid) return;
+  if (window.__posSessionTokens) {
+    delete window.__posSessionTokens[tid];
+  }
+  var key = window.POS_AUTH_STORAGE_PREFIX + tid;
+  if (typeof sessionStorage !== "undefined") {
+    try {
+      sessionStorage.removeItem(key);
+    } catch (e) {}
+  }
+  if (typeof localStorage !== "undefined") {
+    try {
+      localStorage.removeItem(key);
+    } catch (e) {}
+  }
   notifyPosAuthChange();
 }
 
@@ -765,23 +871,19 @@ async function initTenantBranding() {
     if (res.ok) {
       const data = await res.json();
       if (getTenantIdFromUrl() !== tenantId) return;
-      try {
-        localStorage.setItem("tenant_bootstrap_" + tenantId, JSON.stringify(data));
-      } catch(e) {}
+      evictOtherTenantCaches(tenantId, false, false);
+      safePosStorageSet("tenant_bootstrap_" + tenantId, JSON.stringify(data), tenantId, false);
       updatePosOptionIdMap(data);
       if (data.tenant) {
-        try {
-          localStorage.setItem("tenant_branding_" + tenantId, JSON.stringify(data.tenant));
-          localStorage.setItem("tenant_theme_" + tenantId, JSON.stringify(data.tenant));
-        } catch(e) {}
+        var serializedTenant = JSON.stringify(data.tenant);
+        safePosStorageSet("tenant_branding_" + tenantId, serializedTenant, tenantId, false);
+        safePosStorageSet("tenant_theme_" + tenantId, serializedTenant, tenantId, false);
         applyTenantBranding(data.tenant);
       }
       if (Array.isArray(data.customizations) && data.customizations.length > 0) {
         window.tenantCustomizations = data.customizations;
         tenantCustomizations = data.customizations;
-        try {
-          localStorage.setItem("tenant_customizations_" + tenantId, JSON.stringify(data.customizations));
-        } catch(e) {}
+        safePosStorageSet("tenant_customizations_" + tenantId, JSON.stringify(data.customizations), tenantId, false);
       } else {
         window.tenantCustomizations = [];
         tenantCustomizations = [];
@@ -790,9 +892,7 @@ async function initTenantBranding() {
         } catch(e) {}
       }
       if (data.catalog) {
-        try {
-          localStorage.setItem("tenant_catalog_" + tenantId, JSON.stringify(data.catalog));
-        } catch(e) {}
+        safePosStorageSet("tenant_catalog_" + tenantId, JSON.stringify(data.catalog), tenantId, false);
         updatePosCatalogPriceMap(data.catalog);
         if (typeof renderAll === "function") {
           renderAll();
@@ -825,9 +925,7 @@ async function ensureTenantCustomizations() {
       if (Array.isArray(data.customizations) && data.customizations.length > 0) {
         window.tenantCustomizations = data.customizations;
         tenantCustomizations = data.customizations;
-        try {
-          localStorage.setItem("tenant_customizations_" + tenantId, JSON.stringify(data.customizations));
-        } catch(e) {}
+        safePosStorageSet("tenant_customizations_" + tenantId, JSON.stringify(data.customizations), tenantId, false);
         return data.customizations;
       } else {
         window.tenantCustomizations = [];
