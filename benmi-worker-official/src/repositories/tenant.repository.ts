@@ -322,6 +322,17 @@ export function createTenantRepository(
       const featuresVal = input.features !== undefined
         ? (typeof input.features === 'string' ? input.features : JSON.stringify(input.features))
         : null;
+      const existingConfig = await db.prepare('SELECT tenant_id FROM tenant_config WHERE tenant_id = ?')
+        .bind(tenantId)
+        .first<{ tenant_id: string }>();
+      let insertFeaturesVal = featuresVal;
+      if (!existingConfig) {
+        const nextFeatures = normalizeFeatureList(input.features);
+        if (!nextFeatures.includes('pos_web_login')) {
+          nextFeatures.push('pos_web_login');
+        }
+        insertFeaturesVal = JSON.stringify(nextFeatures);
+      }
       const prepTimeVal = input.prepTimeMinutes !== undefined && input.prepTimeMinutes !== null
         ? Number(input.prepTimeMinutes)
         : null;
@@ -370,7 +381,7 @@ export function createTenantRepository(
         storeAddressVal,
         announcementVal,
         storeNoticeVal,
-        featuresVal,
+        insertFeaturesVal,
         prepTimeVal,
         paymentMethodsVal,
         autoOpenBeforeMinutesVal,
@@ -503,7 +514,8 @@ export function createTenantRepository(
         input.ai_order_redirect_enabled === undefined || input.ai_order_redirect_enabled === null
           ? null
           : (input.ai_order_redirect_enabled ? 1 : 0);
-      const defaultPasswordVal = input.default_password ? String(input.default_password) : null;
+      const trimmedPassword = typeof input.default_password === 'string' ? input.default_password.trim() : '';
+      const defaultPasswordVal = trimmedPassword || null;
 
       const adminConfigStatement = db.prepare(
         `INSERT INTO tenant_config (

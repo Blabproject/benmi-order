@@ -73,10 +73,10 @@ async function setupWorkerFixture(t) {
   };
   const ctx = { waitUntil: () => {}, passThroughOnException: () => {} };
 
-  async function request(method, path, { tenant = 'locked_store', body, token, ip = '203.0.113.10' } = {}) {
+  async function request(method, path, { tenant = 'locked_store', body, token, headers: extraHeaders, ip = '203.0.113.10' } = {}) {
     const sep = path.includes('?') ? '&' : '?';
     const url = path.includes('tenant_id=') ? `https://api.test${path}` : `https://api.test${path}${sep}tenant_id=${encodeURIComponent(tenant)}`;
-    const headers = { 'CF-Connecting-IP': ip };
+    const headers = { 'CF-Connecting-IP': ip, ...(extraHeaders || {}) };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (token) headers['Authorization'] = `Bearer ${token}`;
     const req = new Request(url, {
@@ -323,5 +323,69 @@ suite('POS web login API & feature-flagged route protection', () => {
       .bind('open_store').first();
     assert.equal(openRow.default_password, '1234');
     assert.deepEqual(JSON.parse(openRow.features), ['reports', 'dine_in']);
+  });
+
+  test('POST /api/admin/tenants enforces default PIN 88888888, pos_web_login, and validates custom PINs', async (t) => {
+    const f = await setupWorkerFixture(t);
+    const adminHeaders = { 'X-Admin-Key': 'benmi_admin_secret_2026' };
+
+    for (const badPin of ['abc', '123', '123456789', 1234]) {
+      const invalidRes = await f.request('POST', '/api/admin/tenants', {
+        headers: adminHeaders,
+        body: {
+          tenant_id: 'invalid_pin_shop',
+          brand_name: 'Invalid PIN Shop',
+          default_password: badPin,
+        },
+      });
+      assert.equal(invalidRes.status, 400);
+      assert.equal(invalidRes.json.error, 'INVALID_NEW_PIN');
+    }
+
+    const wsPinRes = await f.request('POST', '/api/admin/tenants', {
+      headers: adminHeaders,
+      body: {
+        tenant_id: 'ws_default_shop',
+        brand_name: 'Whitespace Default Shop',
+        default_password: '   ',
+        features: ['reports'],
+      },
+    });
+    assert.equal(wsPinRes.status, 200);
+    const wsRow = await f.DB.prepare('SELECT default_password, features FROM tenant_config WHERE tenant_id = ?')
+      .bind('ws_default_shop').first();
+    assert.equal(wsRow.default_password, '88888888');
+    assert.deepEqual(JSON.parse(wsRow.features), ['reports', 'pos_web_login']);
+
+    const customPinRes = await f.request('POST', '/api/admin/tenants', {
+      headers: adminHeaders,
+      body: {
+        tenant_id: 'custom_pin_shop',
+        brand_name: 'Custom PIN Shop',
+        default_password: ' 24681357 ',
+      },
+    });
+    assert.equal(customPinRes.status, 200);
+    const customRow = await f.DB.prepare('SELECT default_password, features FROM tenant_config WHERE tenant_id = ?')
+      .bind('custom_pin_shop').first();
+    assert.equal(customRow.default_password, '24681357');
+    assert.deepEqual(JSON.parse(customRow.features), ['pos_web_login']);
+  });
+
+  test('updateTenantConfig initializes new tenant with PIN 88888888 and pos_web_login', async (t) => {
+    const f = await setupWorkerFixture(t);
+    const { createTenantRepository } = require('../benmi-worker-official/src/repositories/tenant.repository.ts');
+    const repo = createTenantRepository(f.DB, f.env.ORDER_STATE, f.env);
+
+    await f.DB.prepare("INSERT INTO tenants(id, name) VALUES ('config_new_shop', 'Config New Shop')").run();
+    await repo.updateTenantConfig('config_new_shop', {
+      brandName: 'Config New Shop',
+      features: ['reports'],
+    });
+
+    const row = await f.DB.prepare('SELECT default_password, features FROM tenant_config WHERE tenant_id = ?')
+      .bind('config_new_shop').first();
+    assert.equal(row.default_password, '88888888');
+    assert.deepEqual(JSON.parse(row.features), ['reports', 'pos_web_login']);
   });
 });

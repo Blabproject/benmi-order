@@ -235,6 +235,21 @@ export async function handleAdminRoute(request: Request, env: Env, path: string)
         return json({ error: "Missing required fields: tenant_id and brand_name" }, 400);
       }
 
+      if (body.default_password !== undefined && body.default_password !== null) {
+        if (typeof body.default_password !== "string") {
+          return json({ error: "INVALID_NEW_PIN" }, 400);
+        }
+        const trimmedPin = body.default_password.trim();
+        if (!trimmedPin) {
+          body.default_password = undefined;
+        } else {
+          if (!/^[0-9]{4,8}$/.test(trimmedPin)) {
+            return json({ error: "INVALID_NEW_PIN" }, 400);
+          }
+          body.default_password = trimmedPin;
+        }
+      }
+
       await tenantRepo.saveAdminTenant(body);
       return json({ success: true, tenant_id });
     } catch (e: any) {
