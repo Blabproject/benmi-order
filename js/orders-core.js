@@ -583,6 +583,11 @@ function canOpenMenuScheduleWorkspace() {
 function applyTenantBranding(tenant) {
   if (!tenant) return;
   window.posShellBranding = tenant;
+  if (typeof tenant.liffId === "string" && tenant.liffId.trim()) {
+    window.currentTenantLiffId = tenant.liffId.trim();
+  } else if (tenant.liffId === null && !window.__posConfigLiffResolved) {
+    window.currentTenantLiffId = "";
+  }
   const brandName = tenant.brandName || tenant.name || "Blab POS";
   window.currentTenantBrandName = tenant.brandName || tenant.name || '';
   const bTitle = document.getElementById('brand-title');
@@ -721,6 +726,11 @@ window.updatePosOptionIdMap = updatePosOptionIdMap;
 
 async function initTenantBranding() {
   const tenantId = getTenantIdFromUrl();
+  if (window.__posLiffTenantId && window.__posLiffTenantId !== tenantId) {
+    window.currentTenantLiffId = "";
+    window.__posConfigLiffResolved = false;
+  }
+  window.__posLiffTenantId = tenantId;
   if (!tenantId) {
     if (typeof isNativeAppPlatform === "function" && isNativeAppPlatform() && typeof showStoreActivationModal === "function") {
       showStoreActivationModal();

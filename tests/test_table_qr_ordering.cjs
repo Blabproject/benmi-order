@@ -177,3 +177,34 @@ test('Public table status resolution distinguishes active open order vs empty ta
   const activeOrderAfterPaid = db.prepare(query).get('blab_demo', 'tbl_1', '01號桌');
   assert.equal(activeOrderAfterPaid, undefined);
 });
+
+test('generateCollectionQrUrl resolves window.currentTenantLiffId and posShellBranding.liffId', () => {
+  const settingsCode = fs.readFileSync('js/orders-settings.js', 'utf8');
+  const portalMatch = settingsCode.match(/function getOrderPortalBaseUrl[\s\S]*?^}/m);
+  const colMatch = settingsCode.match(/function generateCollectionQrUrl[\s\S]*?^}/m);
+  assert(portalMatch && colMatch);
+
+  const context = {
+    getTenantIdFromUrl: () => 'zhenbaochufang',
+    encodeURIComponent,
+    URLSearchParams,
+    posShellBranding: { liffId: '2012734088-LZa8ylCE' },
+    currentTenantLiffId: undefined,
+    storeConfig: null
+  };
+  context.window = context;
+  vm.createContext(context);
+  vm.runInContext(`${portalMatch[0]}\n${colMatch[0]}`, context);
+
+  assert.equal(
+    context.generateCollectionQrUrl({ channelCode: 'ch_2572ee97' }),
+    'https://liff.line.me/2012734088-LZa8ylCE?ch=ch_2572ee97'
+  );
+
+  context.posShellBranding = null;
+  context.currentTenantLiffId = '2012734088-LZa8ylCE';
+  assert.equal(
+    context.generateCollectionQrUrl({ shiftId: 'shift_zb_lunch', channelCode: 'ch_2572ee97' }),
+    'https://liff.line.me/2012734088-LZa8ylCE?collection=shift_zb_lunch&ch=ch_2572ee97'
+  );
+});

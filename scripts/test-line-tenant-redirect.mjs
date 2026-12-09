@@ -179,16 +179,17 @@ test('new domain path is authoritative, with slash and conflicting state blocked
   }
 });
 
-function liffRuntime(url, domain, endpoint, failure = false) {
+function liffRuntime(url, domain, endpoint, failure = false, extra = {}) {
   const current = new URL(url);
   const initialized = [], cleaned = [], moved = [];
   const context = { URL, URLSearchParams, console: { log() {}, warn() {}, error() {} }, addEventListener() {},
     location: { href: current.href, hostname: current.hostname, pathname: current.pathname, search: current.search, hash: current.hash, replace: value => moved.push(value) },
     history: { replaceState: (...args) => cleaned.push(args[2]) },
     document: { title: 'Menu', getElementById() { return null; }, documentElement: { style: { setProperty() {} } } },
-    sessionStorage: storage(), localStorage: storage(), extractTenantId: () => 'bsc',
-    fetch: async () => { if (failure) throw new Error('D1 unavailable'); return { ok: true, json: async () => ({ tenantId: 'bsc', liffId: '12345678-abcde', customerOrderDomain: domain, liffEndpointUrl: endpoint }) }; },
-    liff: { init: async options => { assert.equal(cleaned.length, 0, 'SDK parameters must remain until init completes'); initialized.push(options); } } };
+    sessionStorage: extra.sessionStorage || storage(), localStorage: storage(), extractTenantId: () => extra.tenantId || 'bsc',
+    ...(extra.navigator ? { navigator: extra.navigator } : {}),
+    fetch: async () => { if (failure) throw new Error('D1 unavailable'); return { ok: true, json: async () => ({ tenantId: extra.tenantId || 'bsc', liffId: extra.liffId || '12345678-abcde', customerOrderDomain: domain, liffEndpointUrl: endpoint }) }; },
+    liff: { isInClient: () => Boolean(extra.isInClient), init: async options => { assert.equal(cleaned.length, 0, 'SDK parameters must remain until init completes'); initialized.push(options); } } };
   context.window = context;
   vm.runInNewContext(fs.readFileSync(path.join(root, 'js/client-core.js'), 'utf8'), context);
   return { context, initialized, cleaned, moved };
@@ -271,4 +272,46 @@ test('recorded legacy index.html endpoint accepts the canonical Pages root witho
   assert.equal(runtime.initialized.length, 1);
   assert.equal(runtime.moved.length, 0);
   assert.equal(new URL(runtime.context.getLiffLoginRedirectUri()).pathname, '/index.html');
+});
+
+test('LINE In-App Browser outside LIFF redirects to liff.line.me with tag params and avoids loops', async () => {
+  const sharedSession = storage();
+  const lineUa = 'Mozilla/5.0 (Linux; Android 16; CPH2695 Build/BP2A.250605.015; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Mobile Safari/537.36 Line/26.19.2/IAB';
+  const iab = liffRuntime(
+    'https://order.blabfood.app/zhenbaochufang?ch=ch_2572ee97&lang=zh-TW',
+    'blabfood',
+    'https://order.blabfood.app/zhenbaochufang',
+    false,
+    { tenantId: 'zhenbaochufang', liffId: '2012734088-LZa8ylCE', navigator: { userAgent: lineUa }, isInClient: false, sessionStorage: sharedSession }
+  );
+  const res1 = await iab.context.ensureLiffReady();
+  assert.equal(res1, null);
+  assert.equal(iab.context.__ORDER_DOMAIN_HANDOFF, true);
+  assert.deepEqual(iab.moved, ['https://liff.line.me/2012734088-LZa8ylCE?lang=zh-TW&ch=ch_2572ee97']);
+
+  // Second attempt within TTL must not loop.
+  const bounce = liffRuntime(
+    'https://order.blabfood.app/zhenbaochufang?ch=ch_2572ee97',
+    'blabfood',
+    'https://order.blabfood.app/zhenbaochufang',
+    false,
+    { tenantId: 'zhenbaochufang', liffId: '2012734088-LZa8ylCE', navigator: { userAgent: lineUa }, isInClient: false, sessionStorage: sharedSession }
+  );
+  await bounce.context.ensureLiffReady();
+  assert.deepEqual(bounce.moved, []);
+
+  // Already in LIFF client, external browser, callback params, and payment returns must not redirect.
+  for (const [url, ua, inClient] of [
+    ['https://order.blabfood.app/zhenbaochufang?ch=ch_2572ee97', lineUa, true],
+    ['https://order.blabfood.app/zhenbaochufang?ch=ch_2572ee97', 'Mozilla/5.0 Chrome/130.0.0.0 Safari/537.36', false],
+    ['https://order.blabfood.app/zhenbaochufang?liff.state=%2F%3Fch%3Dch_2572ee97', lineUa, false],
+    ['https://order.blabfood.app/zhenbaochufang?payment_id=pay_123', lineUa, false],
+    ['https://order.blabfood.app/zhenbaochufang?skip_liff=1', lineUa, false],
+  ]) {
+    const r = liffRuntime(url, 'blabfood', 'https://order.blabfood.app/zhenbaochufang', false, {
+      tenantId: 'zhenbaochufang', liffId: '2012734088-LZa8ylCE', navigator: { userAgent: ua }, isInClient: inClient
+    });
+    await r.context.ensureLiffReady();
+    assert.deepEqual(r.moved, [], `Unexpected redirect for ${url} (inClient=${inClient})`);
+  }
 });

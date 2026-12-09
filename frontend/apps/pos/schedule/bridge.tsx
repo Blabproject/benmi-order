@@ -31,6 +31,7 @@ interface ScheduleHost extends Window {
   posApiFetch?: typeof fetch;
   currentMenuData?: MenuCategory[];
   currentTenantFeatures?: string[];
+  currentTenantLiffId?: string;
   storeOperatingShifts?: Shift[];
   storeOperatingHours?: StoreHours;
   storeQrChannels?: QrChannel[];
@@ -48,6 +49,7 @@ interface ScheduleHost extends Window {
   loadRestaurantTablesSetting?: () => Promise<void>;
   renderPOSRestaurantTables?: (view: TablesView) => void;
   switchMenuScheduleScreen?: (screen: 'schedule' | 'qr', prefillShiftId?: string) => void;
+  ensurePosTenantLiffId?: () => Promise<string>;
 }
 
 const pos = window as unknown as ScheduleHost;
@@ -226,6 +228,7 @@ if (mount) {
     render();
     if (activeScreen === 'qr') {
       if (hasMenuSchedule()) void reloadChannels();
+      if (!pos.currentTenantLiffId) void pos.ensurePosTenantLiffId?.();
       void pos.loadRestaurantTablesSetting?.();
     }
   }
@@ -310,12 +313,16 @@ if (mount) {
         }
         if (activeScreen === 'qr') {
           if (hasMenuSchedule()) void reloadChannels();
+          if (!pos.currentTenantLiffId) void pos.ensurePosTenantLiffId?.();
           void pos.loadRestaurantTablesSetting?.();
         }
         if (!shifts().length && typeof getTenantIdFromUrl === 'function') {
           const response = await apiFetch(`${endpoint('/api/tenant/bootstrap')}&nocache=1`);
           if (response.ok) {
             const data = await response.json();
+            if (typeof data?.tenant?.liffId === 'string' && data.tenant.liffId.trim()) {
+              pos.currentTenantLiffId = data.tenant.liffId.trim();
+            }
             if (Array.isArray(data?.tenant?.operatingShifts)) pos.storeOperatingShifts = data.tenant.operatingShifts;
             if (data?.tenant?.operatingHours) pos.storeOperatingHours = data.tenant.operatingHours;
             if (Array.isArray(data?.tenant?.qrChannels)) pos.storeQrChannels = data.tenant.qrChannels;

@@ -1681,6 +1681,51 @@ function getLiffLoginRedirectUri() {
 }
 window.getLiffLoginRedirectUri = getLiffLoginRedirectUri;
 
+function isLineInAppBrowser() {
+    if (typeof navigator === 'undefined' || typeof navigator.userAgent !== 'string') return false;
+    return /\bLine\//i.test(navigator.userAgent);
+}
+
+function getLineIabLiffRedirectUrl(tenantConfig, tenantId) {
+    if (window.isStaffOrderMode) return null;
+    const liffId = typeof tenantConfig?.liffId === 'string' ? tenantConfig.liffId.trim() : '';
+    if (!liffId || !tenantId || tenantConfig?.tenantId !== tenantId) return null;
+    if (!isLineInAppBrowser()) return null;
+
+    try {
+        const current = new URL(window.location.href);
+        const params = current.searchParams;
+        if (params.has('skip_liff') || params.has('guest') || params.has('bypass_liff') || params.has('payment_id')) {
+            return null;
+        }
+        const hasOAuthOrLiffCallback = [...params.keys()].some(key =>
+            key === 'code' || key === 'state' || key === 'access_token' ||
+            key === 'liffClientId' || key === 'liffRedirectUri' || key.startsWith('liff.')
+        );
+        if (hasOAuthOrLiffCallback) return null;
+
+        const target = new URL(`https://liff.line.me/${encodeURIComponent(liffId)}`);
+        const businessKeys = [
+            'mode', 'order_key', 'key', 'parent_order_key', 'parent_display_key',
+            'display_key', 'table', 'table_number', 'takeaway', 'lang',
+            'collection', 'shift', 'shift_id', 'ch', 'channel', 'tag',
+            'order_id', 'round'
+        ];
+        const hashParams = new URLSearchParams(current.hash.replace(/^#/, ''));
+        businessKeys.forEach(key => {
+            const value = params.get(key) ?? hashParams.get(key);
+            if (value !== null) target.searchParams.set(key, value);
+        });
+        if (tenantConfig.customerOrderDomain === 'legacy') {
+            target.searchParams.set('tenant_id', tenantId);
+        }
+        return target.toString();
+    } catch (e) {
+        return null;
+    }
+}
+window.getLineIabLiffRedirectUrl = getLineIabLiffRedirectUrl;
+
 function isCurrentLiffEndpoint(endpoint) {
     const target = new URL(endpoint);
     const current = new URL(window.location.href);
@@ -1755,6 +1800,24 @@ function ensureLiffReady() {
                 }
             } finally {
                 if (typeof clearTimeout === 'function') clearTimeout(initTimer);
+            }
+            const inLiffClient = typeof liff.isInClient === 'function' ? Boolean(liff.isInClient()) : false;
+            if (!inLiffClient) {
+                const liffHandoffUrl = getLineIabLiffRedirectUrl(tenantConfig, tenantId);
+                if (liffHandoffUrl) {
+                    const handoffKey = `benmi_liff_iab_handoff:${tenantId}`;
+                    let recentHandoff = false;
+                    try {
+                        const prevTs = Number(sessionStorage.getItem(handoffKey) || 0);
+                        recentHandoff = Boolean(prevTs && (Date.now() - prevTs) < 30000);
+                        if (!recentHandoff) sessionStorage.setItem(handoffKey, String(Date.now()));
+                    } catch (e) {}
+                    if (!recentHandoff) {
+                        window.__ORDER_DOMAIN_HANDOFF = true;
+                        window.location.replace(liffHandoffUrl);
+                        return null;
+                    }
+                }
             }
             isLiffInitialized = true;
             console.log(`[LIFF] Initialized successfully for tenant [${tenantId}] with ID:`, liffId);
@@ -1869,6 +1932,7 @@ async function updateDesktopAuthUI() {
 
     try {
         await ensureLiffReady();
+        if (window.__ORDER_DOMAIN_HANDOFF) return;
     } catch (initErr) {
         console.warn('[LIFF] Desktop initialization notice:', initErr);
     }

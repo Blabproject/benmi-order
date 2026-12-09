@@ -452,6 +452,11 @@ async function loadStoreStatus(options = {}) {
     if (res.ok) {
       const data = await res.json();
       if (getTenantIdFromUrl() !== tenantId) return;
+      if (data.liffId !== undefined) {
+        window.currentTenantLiffId = typeof data.liffId === "string" ? data.liffId.trim() : "";
+        window.__posConfigLiffResolved = true;
+        window.__posLiffTenantId = tenantId;
+      }
       if (data.rawStoreStatus || data.storeStatus) {
         rawStoreStatus = data.rawStoreStatus || data.storeStatus;
         currentStoreStatus = data.storeStatus || rawStoreStatus;
@@ -594,6 +599,11 @@ async function loadOperatingHours() {
     if (res.ok) {
       const data = await res.json();
       if (getTenantIdFromUrl() !== tenantId) return;
+      if (data.liffId !== undefined) {
+        window.currentTenantLiffId = typeof data.liffId === "string" ? data.liffId.trim() : "";
+        window.__posConfigLiffResolved = true;
+        window.__posLiffTenantId = tenantId;
+      }
       storeOperatingHours = ensureParsedOperatingHours(data.operatingHours);
       storeScheduleRevision = data.scheduleRevision;
       storeOperatingShifts = Array.isArray(data.operatingShifts) && data.operatingShifts.length > 0
@@ -2677,13 +2687,44 @@ function openStaffOrderWindow() {
 // =======================================================
 var activeQrModalTable = null;
 
+var _posLiffConfigPromise = null;
+async function ensurePosTenantLiffId() {
+  const tenantId = (typeof getTenantIdFromUrl === "function" && getTenantIdFromUrl()) || "";
+  if (!tenantId) return "";
+  if (window.__posConfigLiffResolved && window.__posLiffTenantId === tenantId) {
+    return window.currentTenantLiffId || "";
+  }
+  if (_posLiffConfigPromise) return _posLiffConfigPromise;
+  _posLiffConfigPromise = (async () => {
+    try {
+      const res = await _settingsApiFetch(`${WORKER_BASE}/api/config?tenant_id=${encodeURIComponent(tenantId)}&_t=${Date.now()}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (getTenantIdFromUrl() === tenantId && data && data.liffId !== undefined) {
+          window.currentTenantLiffId = typeof data.liffId === "string" ? data.liffId.trim() : "";
+          window.__posConfigLiffResolved = true;
+          window.__posLiffTenantId = tenantId;
+          return window.currentTenantLiffId;
+        }
+      }
+    } catch (e) {}
+    return window.currentTenantLiffId || "";
+  })().finally(() => {
+    _posLiffConfigPromise = null;
+  });
+  return _posLiffConfigPromise;
+}
+window.ensurePosTenantLiffId = ensurePosTenantLiffId;
+
 function getOrderPortalBaseUrl() {
   const tenantId = (typeof getTenantIdFromUrl === "function" && getTenantIdFromUrl()) || "";
   const liffId = (typeof currentTenantLiffId !== "undefined" && currentTenantLiffId)
-    || (window.storeConfig && (window.storeConfig.liff_id || window.storeConfig.liffId))
+    || (typeof window !== "undefined" && window.currentTenantLiffId)
+    || (typeof window !== "undefined" && window.posShellBranding && (window.posShellBranding.liffId || window.posShellBranding.liff_id))
+    || (typeof window !== "undefined" && window.storeConfig && (window.storeConfig.liff_id || window.storeConfig.liffId))
     || "";
-  if (liffId) {
-    return `https://liff.line.me/${encodeURIComponent(liffId)}`;
+  if (liffId && String(liffId).trim()) {
+    return `https://liff.line.me/${encodeURIComponent(String(liffId).trim())}`;
   }
   return `https://order.blabfood.app/${encodeURIComponent(tenantId)}`;
 }
@@ -2771,6 +2812,13 @@ function openCollectionQrModal(initialShiftId = "") {
   populateCollectionQrChannelOptions("");
   refreshCollectionQrPreview();
   modal.style.display = "flex";
+  if (!window.__posConfigLiffResolved && !getOrderPortalBaseUrl().startsWith("https://liff.line.me/")) {
+    void ensurePosTenantLiffId().then(resolved => {
+      if (resolved && modal.style.display !== "none" && activeQrModalTable?.id === "collection_qr") {
+        refreshCollectionQrPreview();
+      }
+    });
+  }
 }
 
 function refreshCollectionQrPreview() {
@@ -2934,6 +2982,17 @@ function openChannelQrModal(channel) {
 
   renderModalQrPreview(descriptor.customQrUrl);
   modal.style.display = "flex";
+  if (!window.__posConfigLiffResolved && !getOrderPortalBaseUrl().startsWith("https://liff.line.me/")) {
+    void ensurePosTenantLiffId().then(resolved => {
+      if (resolved && modal.style.display !== "none" && activeQrModalTable?.isChannelQr && activeQrModalTable.fileSlug === descriptor.fileSlug) {
+        const updated = buildChannelQrDescriptor(channel);
+        activeQrModalTable = updated;
+        window.activeQrModalTable = updated;
+        if (inputUrl) inputUrl.value = updated.customQrUrl;
+        renderModalQrPreview(updated.customQrUrl);
+      }
+    });
+  }
 }
 
 function openTableQrModal(tableId) {
@@ -2976,6 +3035,15 @@ function openTableQrModal(tableId) {
 
   renderModalQrPreview(qrUrl);
   modal.style.display = "flex";
+  if (!window.__posConfigLiffResolved && !getOrderPortalBaseUrl().startsWith("https://liff.line.me/")) {
+    void ensurePosTenantLiffId().then(resolved => {
+      if (resolved && modal.style.display !== "none" && activeQrModalTable?.id === table.id) {
+        const updatedUrl = generateTableQrUrl(table.label);
+        if (inputUrl) inputUrl.value = updatedUrl;
+        renderModalQrPreview(updatedUrl);
+      }
+    });
+  }
 }
 
 function closeTableQrModal() {
