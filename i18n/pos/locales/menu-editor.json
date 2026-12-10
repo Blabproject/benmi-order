@@ -1,0 +1,1530 @@
+{
+  "detailOptionGroup": {
+    "zh-TW": "客製化選項",
+    "vi": "Nhóm tùy chọn"
+  },
+  "tabMenu": {
+    "zh-TW": "菜單",
+    "vi": "Thực đơn"
+  },
+  "sidebarMenu": {
+    "zh-TW": "菜單管理",
+    "vi": "Thực đơn"
+  },
+  "pageTitleMenu": {
+    "zh-TW": "菜單管理",
+    "vi": "Quản lý thực đơn"
+  },
+  "itemUnit": {
+    "zh-TW": "品項",
+    "vi": "món"
+  },
+  "modalBlabTitle": {
+    "zh-TW": "BLAB 客服與技術支援",
+    "vi": "Hỗ trợ kỹ thuật & Liên hệ BLAB"
+  },
+  "modalBlabSubtitle": {
+    "zh-TW": "門市系統疑難排解、日常操作協助與餐飲 POS 解決方案諮詢。",
+    "vi": "Hỗ trợ xử lý sự cố, thao tác tại quầy và tư vấn giải pháp POS cho quán."
+  },
+  "modalBlabDesc": {
+    "zh-TW": "系統預設提供近 30 天即時訂單記錄。超過 30 天之歷史資料封存於雲端資料庫，如需查詢或匯出完整財務報表，請聯繫 BLAB 團隊為您處理。",
+    "vi": "Hệ thống hiển thị dữ liệu 30 ngày gần nhất. Dữ liệu trên 30 ngày được lưu trữ an toàn trên đám mây, quý khách cần tra cứu hoặc xuất báo cáo đối soát vui lòng liên hệ đội ngũ BLAB."
+  },
+  "startShiftTitle": {
+    "zh-TW": "開始接收訂單",
+    "vi": "Bắt đầu nhận đơn"
+  },
+  "startShiftDesc": {
+    "zh-TW": "點擊下方按鈕以啟動即時訂單提示音與工作階段，確保第一時間收到顧客點餐通知。",
+    "vi": "Nhấn nút bên dưới để kích hoạt chuông báo và sẵn sàng nhận đơn hàng mới từ khách hàng."
+  },
+  "startShiftStatus": {
+    "zh-TW": "即時連線・就緒接收新訂單",
+    "vi": "Kết nối máy chủ・Sẵn sàng nhận đơn"
+  },
+  "btnStartShift": {
+    "zh-TW": "開始接單 (啟用提示音)",
+    "vi": "Bắt đầu nhận đơn (Bật chuông)"
+  },
+  "customerNoteLabel": {
+    "zh-TW": "顧客備註",
+    "vi": "Ghi chú từ khách"
+  },
+  "customerChangeTitle": {
+    "zh-TW": "顧客換單 / 特殊需求",
+    "vi": "Yêu cầu đổi món / Ghi chú đặc biệt"
+  },
+  "itemPreparedBadge": {
+    "zh-TW": "已完成",
+    "vi": "Đã xong"
+  },
+  "tocSettingsTitle": {
+    "zh-TW": "設定目錄",
+    "vi": "Mục lục cài đặt"
+  },
+  "tocSettingsSub": {
+    "zh-TW": "系統與門市參數",
+    "vi": "Cấu hình hệ thống"
+  },
+  "tocStoreStatus": {
+    "zh-TW": "門市接單狀態",
+    "vi": "Trạng thái nhận đơn"
+  },
+  "tocOrderMode": {
+    "zh-TW": "點餐取餐模式",
+    "vi": "Chế độ nhận đơn"
+  },
+  "tocPayment": {
+    "zh-TW": "付款方式設定",
+    "vi": "Thiết lập thanh toán"
+  },
+  "tocHours": {
+    "zh-TW": "營業時間設定",
+    "vi": "Giờ hoạt động"
+  },
+  "tocStoreInfo": {
+    "zh-TW": "門市基本資訊",
+    "vi": "Thông tin cửa hàng"
+  },
+  "tocAddress": {
+    "zh-TW": "門市地址設定",
+    "vi": "Địa chỉ cửa hàng"
+  },
+  "tocLogo": {
+    "zh-TW": "門市 Logo",
+    "vi": "Logo cửa hàng"
+  },
+  "statusMenuHeader": {
+    "zh-TW": "門市接單狀態",
+    "vi": "Trạng thái nhận đơn"
+  },
+  "modeScheduledTitle": {
+    "zh-TW": "允許預約取餐",
+    "vi": "Bật hẹn giờ lấy món"
+  },
+  "modeScheduledSub": {
+    "zh-TW": "顧客可在點餐頁面自選取餐日期與時間，適合預先排程準備餐點的店家。",
+    "vi": "Khách hàng có thể tự chọn ngày và giờ muốn đến lấy món trên trang đặt hàng. Thích hợp với các quán chuẩn bị theo giờ hẹn của khách."
+  },
+  "modeAsapTitle": {
+    "zh-TW": "僅限現場排隊 / 即刻出餐模式",
+    "vi": "Tắt hẹn giờ - Nhận đơn làm ngay theo thứ tự"
+  },
+  "modeAsapSub": {
+    "zh-TW": "隱藏預約時間選項。顧客送出訂單後，店家將依序即刻製作出餐。",
+    "vi": "Ẩn mục chọn ngày giờ. Khách đặt xong đơn sẽ được tiếp nhận và xử lý làm ngay theo thứ tự vào đơn."
+  },
+  "tocAnnouncement": {
+    "zh-TW": "門市公告設定",
+    "vi": "Thông báo cửa hàng"
+  },
+  "btnAddShift": {
+    "zh-TW": "+ 新增時段",
+    "vi": "+ Thêm khung giờ"
+  },
+  "reviewEmptyMenu": {
+    "zh-TW": "尚無菜單品項",
+    "vi": "Thực đơn chưa có món"
+  },
+  "itemPrepared": {
+    "zh-TW": "已完成",
+    "vi": "Đã hoàn thành"
+  },
+  "menuCatTitle": {
+    "zh-TW": "菜單分類",
+    "vi": "Danh mục thực đơn"
+  },
+  "menuCatSub": {
+    "zh-TW": "點擊左側分類以管理品項",
+    "vi": "Chọn danh mục bên trái để quản lý món"
+  },
+  "menuOrderSections": {
+    "zh-TW": "分類與口味選擇",
+    "vi": "Phân loại và tùy chọn khẩu vị"
+  },
+  "menuOrderFlavorSection": {
+    "zh-TW": "口味選擇",
+    "vi": "Tùy chọn khẩu vị"
+  },
+  "menuOrderGroups": {
+    "zh-TW": "口味選擇內的群組",
+    "vi": "Nhóm trong Tùy chọn khẩu vị"
+  },
+  "menuOrderItems": {
+    "zh-TW": "{name}內的餐點",
+    "vi": "Món trong {name}"
+  },
+  "menuSortBreadcrumbMenu": {
+    "zh-TW": "菜單管理",
+    "vi": "Quản lý thực đơn"
+  },
+  "menuSortBreadcrumbDineTakeaway": {
+    "zh-TW": "內用 / 外帶",
+    "vi": "Bàn / Mang đi"
+  },
+  "sortColSectionsTitle": {
+    "zh-TW": "分類與全單客製化順序",
+    "vi": "THỨ TỰ PHÂN LOẠI & TÙY CHỌN"
+  },
+  "sortColClickToView": {
+    "zh-TW": "點擊查看餐點",
+    "vi": "Bấm để xem món"
+  },
+  "btnOpeningCategory": {
+    "zh-TW": "正在開啟",
+    "vi": "Đang mở"
+  },
+  "customizationOptionsCount": {
+    "zh-TW": "{n} 項客製化",
+    "vi": "{n} mục tùy chọn"
+  },
+  "categoryItemsCount": {
+    "zh-TW": "{n} 道餐點",
+    "vi": "{n} món"
+  },
+  "menuOrderCustomizationsIn": {
+    "zh-TW": "客製化選項：{name}",
+    "vi": "TÙY CHỌN TRONG: {name}"
+  },
+  "menuOrderItemsIn": {
+    "zh-TW": "分類內餐點：{name}",
+    "vi": "MÓN TRONG PHÂN LOẠI: {name}"
+  },
+  "sortColItemsSubtitle": {
+    "zh-TW": "設定顧客先看到的餐點順序",
+    "vi": "Sắp xếp thứ tự hiển thị khách hàng nhìn thấy trước"
+  },
+  "nCustomizationsVisible": {
+    "zh-TW": "{n} 項客製化顯示",
+    "vi": "{n} mục tùy chọn hiển thị"
+  },
+  "optionalOptionBadge": {
+    "zh-TW": "可選",
+    "vi": "Tùy chọn"
+  },
+  "btnAddCategory": {
+    "zh-TW": "新增分類",
+    "vi": "Thêm phân loại"
+  },
+  "btnMenuAddCategory": {
+    "zh-TW": "新增分類",
+    "vi": "Thêm phân loại"
+  },
+  "btnAddCategoryBottom": {
+    "zh-TW": "新增菜單分類",
+    "vi": "Thêm phân loại mới"
+  },
+  "btnCategoryDelete": {
+    "zh-TW": "刪除分類",
+    "vi": "Xóa phân loại"
+  },
+  "btnCategoryRename": {
+    "zh-TW": "重新命名",
+    "vi": "Đổi tên phân loại"
+  },
+  "addCategoryModalTitle": {
+    "zh-TW": "新增菜單分類",
+    "vi": "Thêm phân loại thực đơn mới"
+  },
+  "categoryNameLabel": {
+    "zh-TW": "分類名稱",
+    "vi": "Tên phân loại"
+  },
+  "categoryNamePlaceholder": {
+    "zh-TW": "例: 豆漿 意仁漿, 經典主食",
+    "vi": "VD: Đồ uống, Món chính"
+  },
+  "categoryShortNameLabel": {
+    "zh-TW": "導航簡稱 (選填，手機版頁籤顯示)",
+    "vi": "Tên rút gọn thanh điều hướng (tùy chọn, hiển thị trên tab mobile)"
+  },
+  "categoryShortNamePlaceholder": {
+    "zh-TW": "留空則與分類名稱相同",
+    "vi": "Để trống sẽ lấy theo tên phân loại"
+  },
+  "categoryTypeLabel": {
+    "zh-TW": "分類類型",
+    "vi": "Loại phân loại"
+  },
+  "categoryTypeCatalog": {
+    "zh-TW": "菜單品項 (主餐 / 飲料)",
+    "vi": "Danh mục món (Món chính / Đồ uống)"
+  },
+  "categoryTypeModifier": {
+    "zh-TW": "客製化選項 (加辣 / 加料 / 甜度)",
+    "vi": "Tùy biến chọn kèm (Thêm cay / Topping)"
+  },
+  "categoryTypeCustomization": {
+    "zh-TW": "整單口味與客製化 (例如：口味、鹹度、配料調整)",
+    "vi": "Tùy biến toàn đơn (VD: Khẩu vị, Độ mặn, Gia vị)"
+  },
+  "categoryTypeCatalogBadge": {
+    "zh-TW": "餐點",
+    "vi": "Món ăn"
+  },
+  "confirmDeleteCategory": {
+    "zh-TW": "確定要刪除整個「{name}」分類及其內部所有品項嗎？",
+    "vi": "Bạn có chắc muốn xóa toàn bộ phân loại「{name}」và các món bên trong không?"
+  },
+  "promptCategoryNameEmpty": {
+    "zh-TW": "請輸入有效的分類名稱！",
+    "vi": "Vui lòng nhập tên phân loại hợp lệ!"
+  },
+  "promptCategoryNamePrompt": {
+    "zh-TW": "請輸入新的分類名稱：",
+    "vi": "Nhập tên phân loại mới:"
+  },
+  "customizationSettings": {
+    "zh-TW": "客製化設定",
+    "vi": "Tùy chọn khẩu vị"
+  },
+  "allowCustomizationLabel": {
+    "zh-TW": "允許客製化選項 (加料 / 辣度 / 備註)",
+    "vi": "Cho phép tùy chỉnh món (Topping / Độ cay / Ghi chú)"
+  },
+  "allowCustomizationDesc": {
+    "zh-TW": "開啟後，顧客在點選此分類餐點時可選擇客製化設定",
+    "vi": "Khi bật, khách hàng có thể tùy chỉnh thêm topping, mức cay cho các món trong loại này"
+  },
+  "appliedModifiersTitle": {
+    "zh-TW": "分類預設客製化",
+    "vi": "Tùy biến mặc định của phân loại"
+  },
+  "appliedModifiersDesc": {
+    "zh-TW": "勾選顧客在點選此分類餐點時可使用的客製化選項 (預設為全部勾選)",
+    "vi": "Chọn các tùy biến khách hàng có thể chọn khi gọi món trong loại này (Mặc định chọn tất cả)"
+  },
+  "noModifiersInStore": {
+    "zh-TW": "目前尚未建立任何客製化分類 (如加辣、加料等)",
+    "vi": "Hiện tại quán chưa thiết lập nhóm tùy biến nào (như Thêm cay, Topping...)"
+  },
+  "modifiersEmptyTitle": {
+    "zh-TW": "尚未建立客製化選項群組",
+    "vi": "Chưa có nhóm tùy biến nào trong thực đơn"
+  },
+  "modifiersEmptyDesc": {
+    "zh-TW": "建立加料、甜度、冰塊、辣度等客製化群組，供顧客點餐時自訂選擇。",
+    "vi": "Tạo các nhóm tùy biến (Topping, Mức đường, Đá, Cay...) để khách hàng lựa chọn khi đặt món."
+  },
+  "btnCreateModifierGroup": {
+    "zh-TW": "建立客製化群組",
+    "vi": "Thiết lập nhóm tùy biến mới"
+  },
+  "imageUploadSuccessToast": {
+    "zh-TW": "餐點圖片上傳成功",
+    "vi": "Đã tải lên ảnh món thành công"
+  },
+  "itemModifiersCount": {
+    "zh-TW": "項客製",
+    "vi": "tùy biến"
+  },
+  "appliedModifiersCardDesc": {
+    "zh-TW": "此分類下的所有餐點將預設套用以下客製化群組（亦可在各餐點「設定」中單獨調整）",
+    "vi": "Mọi món trong danh mục này sẽ tự động áp dụng các nhóm tùy biến dưới đây (Có thể tùy chỉnh riêng trong Cài đặt từng món)"
+  },
+  "inheritedCatModifiers": {
+    "zh-TW": "繼承預設",
+    "vi": "Kế thừa mặc định"
+  },
+  "customItemModifiers": {
+    "zh-TW": "項專屬客製",
+    "vi": "tùy biến riêng"
+  },
+  "noModifiersApplied": {
+    "zh-TW": "無客製化",
+    "vi": "Không có tùy biến"
+  },
+  "toggleModifiersCollapse": {
+    "zh-TW": "收合",
+    "vi": "Thu gọn"
+  },
+  "toggleModifiersExpand": {
+    "zh-TW": "展開",
+    "vi": "Mở rộng"
+  },
+  "catalogManageTitle": {
+    "zh-TW": "餐點設定",
+    "vi": "Cài đặt món ăn"
+  },
+  "catalogManageDesc": {
+    "zh-TW": "編輯餐點名稱、價格、供應狀態與詳細設定。",
+    "vi": "Điều chỉnh tên món, giá bán, trạng thái còn món và cài đặt chi tiết."
+  },
+  "menuEditorTitle": {
+    "zh-TW": "分類項目",
+    "vi": "Danh sách món"
+  },
+  "menuEditSub": {
+    "zh-TW": "點擊餐點以編輯；使用「顯示排序」調整順序。",
+    "vi": "Nhấn vào món để chỉnh sửa; dùng Sắp xếp hiển thị để đổi thứ tự."
+  },
+  "btnMenuRestore": {
+    "zh-TW": "恢復預設菜單",
+    "vi": "Khôi phục Menu gốc"
+  },
+  "btnMenuAddItem": {
+    "zh-TW": "新增項目",
+    "vi": "Thêm món mới"
+  },
+  "btnMenuCreateType": {
+    "zh-TW": "建立設定",
+    "vi": "Tạo theo loại"
+  },
+  "btnMenuCreateUnified": {
+    "zh-TW": "建立新項目",
+    "vi": "Thêm mới"
+  },
+  "btnMenuAddCustomGroup": {
+    "zh-TW": "新增客製化分組",
+    "vi": "Thêm nhóm khẩu vị"
+  },
+  "menuSectionCatalogTitle": {
+    "zh-TW": "單品與特惠套餐",
+    "vi": "Thực đơn món & Combo"
+  },
+  "menuSectionComboTitle": {
+    "zh-TW": "特惠套餐",
+    "vi": "Combo & Set ưu đãi"
+  },
+  "menuSectionCustomTitle": {
+    "zh-TW": "口味與客製化",
+    "vi": "Khẩu vị & Tùy chọn"
+  },
+  "btnAddOptionGroupTop": {
+    "zh-TW": "新增客製化分組",
+    "vi": "Thêm nhóm tùy chọn"
+  },
+  "optionsCountUnit": {
+    "zh-TW": "項選擇",
+    "vi": "lựa chọn"
+  },
+  "noOptionGroupsPrompt": {
+    "zh-TW": "尚無客製化分組 (點擊上方按鈕立即建立)",
+    "vi": "Chưa có nhóm tùy chọn nào (nhấn bên trên để tạo)"
+  },
+  "btnAddCatalogCategory": {
+    "zh-TW": "新增餐點分類",
+    "vi": "Thêm phân loại món"
+  },
+  "btnAddComboCategory": {
+    "zh-TW": "新增套餐分類",
+    "vi": "Thêm phân loại Combo"
+  },
+  "createTypeModalTitle": {
+    "zh-TW": "選擇菜單設定類型",
+    "vi": "Chọn loại cấu hình thực đơn"
+  },
+  "createTypeModalSub": {
+    "zh-TW": "請選擇要新增的餐點或客製化類型",
+    "vi": "Chọn phương thức tạo phù hợp cho món ăn hoặc tuỳ chọn"
+  },
+  "createTypeStandardTitle": {
+    "zh-TW": "單品餐點",
+    "vi": "Món đơn (kèm tùy chọn)"
+  },
+  "createTypeStandardDesc": {
+    "zh-TW": "新增單品餐點，設定價格、圖片與推薦標籤，並可隨時配置專屬客製選項。",
+    "vi": "Thêm món ăn/đồ uống vào thực đơn, thiết lập giá, ảnh, nhãn và tùy chọn nâng cao."
+  },
+  "createTypeModifiersTitle": {
+    "zh-TW": "單品含客製選項",
+    "vi": "Món kèm tùy chọn"
+  },
+  "createTypeModifiersDesc": {
+    "zh-TW": "獨立單品，可配置專屬加料、甜度冰塊、辣度等多組選項。",
+    "vi": "Món lẻ có các nhóm tùy chọn riêng: topping, mức đường, đá, độ cay..."
+  },
+  "createType1Title": {
+    "zh-TW": "特惠套餐 (組合選擇)",
+    "vi": "Combo ưu đãi (Chọn món)"
+  },
+  "createType1Desc": {
+    "zh-TW": "顧客必須從指定分類中任選 N 樣餐點，支援重複與單品客製。",
+    "vi": "Bán combo gồm đủ N món từ các danh mục nguồn + tùy chọn đi kèm."
+  },
+  "createType3Title": {
+    "zh-TW": "整單客製化 (全單設定)",
+    "vi": "Tùy chọn toàn đơn"
+  },
+  "createType3Desc": {
+    "zh-TW": "適用於整筆訂單的通用偏好設定 (餐具、整單辣度、通用備註)。",
+    "vi": "Áp dụng chung cho cả đơn: dụng cụ ăn uống, mức cay toàn đơn, dặn dò..."
+  },
+  "btnItemModifiers": {
+    "zh-TW": "客製選項",
+    "vi": "Tùy chọn món"
+  },
+  "itemModifiersModalTitle": {
+    "zh-TW": "設定餐點客製選項",
+    "vi": "Thiết lập tùy chọn cho món"
+  },
+  "itemModifiersModalSub": {
+    "zh-TW": "勾選要套用至此餐點的客製化群組",
+    "vi": "Chọn các nhóm tùy chọn từ Thư viện để áp dụng cho món này"
+  },
+  "itemModAppliesTo": {
+    "zh-TW": "套用餐點",
+    "vi": "Áp dụng cho món"
+  },
+  "itemModDraftNote": {
+    "zh-TW": "完成設定後，請儲存菜單以同步變更。",
+    "vi": "Hoàn tất thiết lập, sau đó lưu thực đơn để đồng bộ thay đổi."
+  },
+  "itemModInheritedHelp": {
+    "zh-TW": "由分類自動套用，不需再次勾選。",
+    "vi": "Tự động áp dụng từ danh mục, không cần chọn lại."
+  },
+  "itemModNoInherited": {
+    "zh-TW": "此分類尚未套用選項群組。",
+    "vi": "Danh mục chưa có nhóm tùy chọn áp dụng sẵn."
+  },
+  "itemModDirectTitle": {
+    "zh-TW": "此餐點的專屬選項",
+    "vi": "Nhóm tùy chọn riêng của món"
+  },
+  "itemModDirectHelp": {
+    "zh-TW": "從共用選項庫勾選要套用的群組。",
+    "vi": "Chọn nhóm từ thư viện để gán riêng cho món này."
+  },
+  "itemModFilterLabel": {
+    "zh-TW": "篩選選項群組",
+    "vi": "Lọc nhóm tùy chọn"
+  },
+  "itemModAllGroups": {
+    "zh-TW": "全部群組",
+    "vi": "Tất cả nhóm"
+  },
+  "itemModSelectedGroups": {
+    "zh-TW": "已選群組",
+    "vi": "Nhóm đã chọn"
+  },
+  "itemModSelectVisible": {
+    "zh-TW": "全選目前結果",
+    "vi": "Chọn kết quả"
+  },
+  "itemModClearVisible": {
+    "zh-TW": "取消選取目前結果",
+    "vi": "Bỏ chọn kết quả"
+  },
+  "itemModSharedHelp": {
+    "zh-TW": "必選／選填為共用群組設定，變更會影響使用此群組的餐點。",
+    "vi": "Bắt buộc / Tùy chọn là thiết lập của nhóm dùng chung; thay đổi sẽ ảnh hưởng các món sử dụng nhóm này."
+  },
+  "itemModNoFilterResults": {
+    "zh-TW": "沒有符合條件的群組。請調整搜尋或切換至全部群組。",
+    "vi": "Không có nhóm phù hợp. Đổi từ khóa hoặc chuyển sang Tất cả nhóm."
+  },
+  "itemModViewOptions": {
+    "zh-TW": "查看選項與加價",
+    "vi": "Xem lựa chọn và phụ thu"
+  },
+  "itemModNoSurcharge": {
+    "zh-TW": "不加價",
+    "vi": "Không phụ thu"
+  },
+  "itemModCreateGroup": {
+    "zh-TW": "建立選項群組",
+    "vi": "Tạo nhóm tùy chọn"
+  },
+  "itemModHubSummary": {
+    "zh-TW": "專屬 {direct} 組 · 分類繼承 {inherited} 組",
+    "vi": "Gán riêng {direct} nhóm · Kế thừa {inherited} nhóm"
+  },
+  "searchModifierGroupsPlaceholder": {
+    "zh-TW": "搜尋客製化群組...",
+    "vi": "Tìm kiếm nhóm tùy chọn..."
+  },
+  "modifierOptionCountUnit": {
+    "zh-TW": "項選項",
+    "vi": "lựa chọn"
+  },
+  "modifierGroupUnit": {
+    "zh-TW": "組",
+    "vi": "nhóm"
+  },
+  "inheritedFromCategoryNotice": {
+    "zh-TW": "✦ 從所屬分類繼承（已自動套用至此分類所有餐點）",
+    "vi": "✦ Kế thừa từ Danh mục (Đã tự động áp dụng cho mọi món trong danh mục)"
+  },
+  "noLibraryModifierGroups": {
+    "zh-TW": "目前客製化庫尚無可選的群組",
+    "vi": "Hiện tại Thư viện tùy biến chưa có nhóm tùy chọn nào"
+  },
+  "noLibraryModifierGroupsSub": {
+    "zh-TW": "請前往客製化庫建立群組後，再為餐點勾選套用。",
+    "vi": "Vui lòng vào Quản lý Tùy chọn để tạo nhóm trước khi gán cho món."
+  },
+  "btnNewModifierGroup": {
+    "zh-TW": "新增選項群組",
+    "vi": "Thêm nhóm tuỳ chọn"
+  },
+  "labelModifierGroupName": {
+    "zh-TW": "群組名稱 (例: 辣度、加料、甜度冰塊)",
+    "vi": "Tên nhóm (VD: Độ cay, Topping, Mức đường đá)"
+  },
+  "labelModifierSelectionType": {
+    "zh-TW": "選擇模式",
+    "vi": "Kiểu chọn"
+  },
+  "optionSingleRadio": {
+    "zh-TW": "單選 (Radio)",
+    "vi": "Chọn 1 (Radio)"
+  },
+  "optionMultipleCheckbox": {
+    "zh-TW": "多選 (Checkbox)",
+    "vi": "Chọn nhiều (Checkbox)"
+  },
+  "labelModifierRequired": {
+    "zh-TW": "是否必選",
+    "vi": "Bắt buộc chọn"
+  },
+  "labelItemCustomizationNotice": {
+    "zh-TW": "此為品項專屬客製化，將與所屬分類繼承選項累加合併（不會被覆蓋）",
+    "vi": "Tùy chọn riêng của món sẽ cộng dồn cùng tùy chọn kế thừa từ danh mục (không bị ghi đè)"
+  },
+  "labelModifierDefault": {
+    "zh-TW": "預設",
+    "vi": "Mặc định"
+  },
+  "btnAddModifierOption": {
+    "zh-TW": "新增選項",
+    "vi": "Thêm lựa chọn"
+  },
+  "noModifierGroups": {
+    "zh-TW": "此品項尚未設定專屬客製選項。點擊上方按鈕開始新增。",
+    "vi": "Món này chưa có nhóm tuỳ chọn nào. Bấm nút phía trên để tạo mới."
+  },
+  "btnSaveModifiers": {
+    "zh-TW": "完成設定",
+    "vi": "Lưu tuỳ chọn"
+  },
+  "optionSectionOrder": {
+    "zh-TW": "整單適用",
+    "vi": "Gán cho toàn cục"
+  },
+  "optionSectionItem": {
+    "zh-TW": "餐點適用",
+    "vi": "Gán cho món"
+  },
+  "optionSectionEmpty": {
+    "zh-TW": "尚無客製化分組",
+    "vi": "Chưa có nhóm tùy chọn"
+  },
+  "scopeCategory": {
+    "zh-TW": "分類套用",
+    "vi": "Theo danh mục"
+  },
+  "scopeCategoryItem": {
+    "zh-TW": "依分類或品項套用",
+    "vi": "Theo danh mục hoặc món"
+  },
+  "scopeCategoryDesc": {
+    "zh-TW": "所選分類下的所有餐點將自動繼承此客製化選項",
+    "vi": "Tất cả món thuộc các phân loại được chọn sẽ tự động kế thừa tùy chọn này"
+  },
+  "inheritedFromCategory": {
+    "zh-TW": "從分類繼承",
+    "vi": "Kế thừa từ phân loại"
+  },
+  "btnMenuSave": {
+    "zh-TW": "儲存變更",
+    "vi": "Lưu thay đổi"
+  },
+  "menuSaved": {
+    "zh-TW": "已儲存",
+    "vi": "Đã lưu"
+  },
+  "menuWorkspaceTitle": {
+    "zh-TW": "菜單管理",
+    "vi": "Quản lý thực đơn"
+  },
+  "menuWorkspaceSub": {
+    "zh-TW": "即時管理餐點項目、售價、客製化選項與庫存供應狀態",
+    "vi": "Quản lý danh sách món ăn, giá bán, cấu hình tùy chọn và trạng thái kho món trong thời gian thực"
+  },
+  "menuSidebarTotalCats": {
+    "zh-TW": "分類總數：{count}",
+    "vi": "Tổng số danh mục: {count}"
+  },
+  "menuSidebarActiveItems": {
+    "zh-TW": "{count} 項餐點供應中",
+    "vi": "{count} món hoạt động"
+  },
+  "menuSearchPlaceholder": {
+    "zh-TW": "搜尋此分類中的餐點...",
+    "vi": "Tìm kiếm món trong phân loại này..."
+  },
+  "menuPriceLabel": {
+    "zh-TW": "售價",
+    "vi": "Giá bán"
+  },
+  "menuServingStatus": {
+    "zh-TW": "正常供應",
+    "vi": "Đang phục vụ"
+  },
+  "menuPausedStatus": {
+    "zh-TW": "暫停供應",
+    "vi": "Tạm ngưng"
+  },
+  "menuFooterShowing": {
+    "zh-TW": "顯示分類【{cat}】中 {showing} / 共 {total} 項餐點",
+    "vi": "Hiển thị {showing} trên tổng {total} món trong phân loại {cat}"
+  },
+  "menuFooterPosSync": {
+    "zh-TW": "POS 即時同步更新",
+    "vi": "Cập nhật đồng bộ POS tức thì"
+  },
+  "menuUploadImage": {
+    "zh-TW": "上傳圖片",
+    "vi": "Tải ảnh"
+  },
+  "menuChangeImage": {
+    "zh-TW": "更換圖片",
+    "vi": "Đổi ảnh"
+  },
+  "btnItemModifiersShort": {
+    "zh-TW": "客製化選項",
+    "vi": "Tùy chọn món"
+  },
+  "menuModeLabel": {
+    "zh-TW": "菜單管理模式",
+    "vi": "Chế độ quản lý thực đơn"
+  },
+  "menuEmptyCategory": {
+    "zh-TW": "此分類尚無餐點，請新增第一道餐點。",
+    "vi": "Danh mục chưa có món. Hãy thêm món đầu tiên."
+  },
+  "menuMoveUp": {
+    "zh-TW": "上移一位",
+    "vi": "Đưa lên một vị trí"
+  },
+  "menuMoveDown": {
+    "zh-TW": "下移一位",
+    "vi": "Đưa xuống một vị trí"
+  },
+  "menuDragSort": {
+    "zh-TW": "拖曳以排序",
+    "vi": "Kéo để đổi thứ tự"
+  },
+  "menuAddBundle": {
+    "zh-TW": "新增套餐",
+    "vi": "Thêm combo"
+  },
+  "menuAddItem": {
+    "zh-TW": "新增餐點",
+    "vi": "Thêm món"
+  },
+  "menuBundleSettings": {
+    "zh-TW": "套餐設定",
+    "vi": "Thiết lập combo"
+  },
+  "itemDetailSub": {
+    "zh-TW": "設定餐點名稱、價格、照片與客製化選項",
+    "vi": "Chỉnh tên món, giá bán, hình ảnh và tùy chọn"
+  },
+  "itemBasicTitle": {
+    "zh-TW": "基本資料",
+    "vi": "Thông tin cơ bản"
+  },
+  "itemAdvancedDesc": {
+    "zh-TW": "設定此餐點的客製化選項與套餐內容",
+    "vi": "Thiết lập tùy chọn riêng và các thành phần của combo"
+  },
+  "menuHelp": {
+    "zh-TW": "編輯說明",
+    "vi": "Hướng dẫn chỉnh sửa"
+  },
+  "menuDiscardConfirm": {
+    "zh-TW": "尚有未儲存的菜單變更。確定放棄變更並離開？取消可繼續編輯。",
+    "vi": "Có thay đổi thực đơn chưa lưu. Bỏ thay đổi và rời đi? Chọn Hủy để tiếp tục chỉnh sửa."
+  },
+  "btnMenuDirty": {
+    "zh-TW": "儲存變更 (尚未儲存 *)",
+    "vi": "Lưu thay đổi (Chưa lưu *)"
+  },
+  "menuSelectPrompt": {
+    "zh-TW": "請先從左側選擇分類",
+    "vi": "Vui lòng chọn danh mục ở bên trái"
+  },
+  "menuLoading": {
+    "zh-TW": "載入菜單中...",
+    "vi": "Đang tải thực đơn..."
+  },
+  "menuItemTotalCount": {
+    "zh-TW": "(全部 {count} 項)",
+    "vi": "(Tất cả {count} món)"
+  },
+  "menuItemUnit": {
+    "zh-TW": "項",
+    "vi": "món"
+  },
+  "modifierPrefix": {
+    "zh-TW": "[客製化]",
+    "vi": "[Tùy biến]"
+  },
+  "customizationPositionHint": {
+    "zh-TW": "可拖曳調整位置",
+    "vi": "Có thể kéo để đổi vị trí"
+  },
+  "menuItemBadgePlaceholder": {
+    "zh-TW": "標籤/推薦 (例: 招牌)",
+    "vi": "Nhãn/Gợi ý (VD: Bán chạy)"
+  },
+  "menuItemPricePlaceholder": {
+    "zh-TW": "價格",
+    "vi": "Giá"
+  },
+  "confirmSaveMenu": {
+    "zh-TW": "確定要儲存所有變更嗎？這會直接即時影響顧客端點餐頁面。",
+    "vi": "Bạn có chắc chắn muốn lưu mọi thay đổi không? Thay đổi sẽ cập nhật ngay lập tức lên trang đặt hàng của khách."
+  },
+  "menuSaving": {
+    "zh-TW": "儲存中...",
+    "vi": "Đang lưu..."
+  },
+  "menuSaveSuccess": {
+    "zh-TW": "菜單儲存成功！",
+    "vi": "Lưu thực đơn thành công!"
+  },
+  "menuSaveFail": {
+    "zh-TW": "儲存失敗：",
+    "vi": "Lưu thất bại: "
+  },
+  "confirmRestoreMenu": {
+    "zh-TW": "您確定要將菜單恢復為原始預設狀態嗎？所有已修改的項目都將被覆蓋！",
+    "vi": "Bạn có chắc chắn muốn KHÔI PHỤC MENU về trạng thái gốc mặc định không? Tất cả các món bạn đã sửa sẽ bị ghi đè!"
+  },
+  "menuLoadFail": {
+    "zh-TW": "無法載入菜單資料：",
+    "vi": "Không thể tải dữ liệu thực đơn: "
+  },
+  "menuIncompleteReload": {
+    "zh-TW": "菜單未完整載入，暫時無法儲存。請重新載入後再編輯。",
+    "vi": "Thực đơn chưa tải đầy đủ nên chưa thể lưu. Vui lòng tải lại trước khi chỉnh sửa."
+  },
+  "menuRetryLoad": {
+    "zh-TW": "重新載入菜單",
+    "vi": "Tải lại thực đơn"
+  },
+  "menuDuplicateItem": {
+    "zh-TW": "同一分類不能有重複的餐點名稱。",
+    "vi": "Tên món trong cùng một danh mục không được trùng nhau."
+  },
+  "imageModalTitle": {
+    "zh-TW": "圖片管理",
+    "vi": "Quản lý hình ảnh"
+  },
+  "imageModalItem": {
+    "zh-TW": "圖片：{name}",
+    "vi": "Ảnh: {name}"
+  },
+  "imageChecking": {
+    "zh-TW": "正在檢查圖片...",
+    "vi": "Đang kiểm tra ảnh..."
+  },
+  "imageHasImage": {
+    "zh-TW": "此品項已有圖片",
+    "vi": "Món này đã có ảnh"
+  },
+  "imageNoImage": {
+    "zh-TW": "此品項尚未設定圖片",
+    "vi": "Món này chưa có ảnh"
+  },
+  "imageLoadFail": {
+    "zh-TW": "載入圖片失敗",
+    "vi": "Lỗi khi tải ảnh"
+  },
+  "imageUploading": {
+    "zh-TW": "正在上傳圖片...",
+    "vi": "Đang tải ảnh lên..."
+  },
+  "imageUploadSuccess": {
+    "zh-TW": "圖片上傳成功！",
+    "vi": "Tải ảnh thành công!"
+  },
+  "imageUploadFail": {
+    "zh-TW": "上傳圖片失敗：",
+    "vi": "Lỗi tải ảnh: "
+  },
+  "imageDeleting": {
+    "zh-TW": "正在刪除圖片...",
+    "vi": "Đang xóa ảnh..."
+  },
+  "imageDeleteFail": {
+    "zh-TW": "刪除圖片失敗：",
+    "vi": "Lỗi xóa ảnh: "
+  },
+  "customizationManageTitle": {
+    "zh-TW": "整單口味與客製化設定",
+    "vi": "Cài đặt khẩu vị & tùy chọn gọi món"
+  },
+  "customizationManageDesc": {
+    "zh-TW": "調整各項客製化選項名稱、加價、缺貨狀態與細項設定。",
+    "vi": "Điều chỉnh tên lựa chọn, phụ thu, trạng thái hết hàng và các nhánh phụ (sub-options)."
+  },
+  "tocDineIn": {
+    "zh-TW": "內用接單模式",
+    "vi": "Thiết lập ăn tại quán"
+  },
+  "tocLanguage": {
+    "zh-TW": "介面語言",
+    "vi": "Ngôn ngữ POS"
+  },
+  "custLangPrimaryTitle": {
+    "zh-TW": "繁體中文（門市預設主語言）",
+    "vi": "Tiếng Trung phồn thể (Ngôn ngữ chính của quán)"
+  },
+  "custLangPrimaryDesc": {
+    "zh-TW": "菜單編輯主語言，顧客端永遠包含此語言",
+    "vi": "Ngôn ngữ gốc của thực đơn, luôn hiển thị cho khách hàng"
+  },
+  "custLangPrimaryBadge": {
+    "zh-TW": "主語言",
+    "vi": "Chính"
+  },
+  "custLangEnTitle": {
+    "zh-TW": "English（英文菜單）",
+    "vi": "English (Thực đơn tiếng Anh)"
+  },
+  "custLangEnDesc": {
+    "zh-TW": "開啟後，顧客可切換英文菜單，POS 與 AI 將支援英文翻譯",
+    "vi": "Khi bật, khách có thể xem thực đơn tiếng Anh và POS hỗ trợ AI dịch tiếng Anh"
+  },
+  "custLangViTitle": {
+    "zh-TW": "Tiếng Việt（越南文菜單）",
+    "vi": "Tiếng Việt (Thực đơn tiếng Việt)"
+  },
+  "custLangViDesc": {
+    "zh-TW": "開啟後，顧客可切換越南文菜單，POS 與 AI 將支援越南文翻譯",
+    "vi": "Khi bật, khách có thể xem thực đơn tiếng Việt và POS hỗ trợ AI dịch tiếng Việt"
+  },
+  "custLangNoneEnabled": {
+    "zh-TW": "目前門市僅使用主語言，未啟用其他翻譯語言。",
+    "vi": "Quán hiện chỉ dùng ngôn ngữ chính, chưa bật ngôn ngữ dịch bổ sung."
+  },
+  "custLangLockedTitle": {
+    "zh-TW": "多語系菜單與 AI 翻譯套件（未啟用）",
+    "vi": "Gói Thực đơn Đa ngôn ngữ & AI Dịch (Chưa kích hoạt)"
+  },
+  "custLangLockedDesc": {
+    "zh-TW": "可為顧客提供多語系菜單切換，並使用 AI 一鍵翻譯餐點與客製選項。歡迎聯繫 BLAB 團隊升級方案。",
+    "vi": "Cho phép khách chuyển đổi ngôn ngữ thực đơn và dùng AI dịch tự động món ăn, tùy chọn. Liên hệ đội ngũ BLAB để nâng cấp gói."
+  },
+  "itemI18nSectionBase": {
+    "zh-TW": "多語系顯示",
+    "vi": "Hiển thị đa ngôn ngữ"
+  },
+  "tocStorePairing": {
+    "zh-TW": "門市終端綁定",
+    "vi": "Điểm bán & Thiết bị"
+  },
+  "modalActivationTitle": {
+    "zh-TW": "門市終端啟用",
+    "vi": "Kích Hoạt Điểm Bán"
+  },
+  "modalActivationSub": {
+    "zh-TW": "請輸入門市代碼與管理 PIN 碼以綁定此終端設備",
+    "vi": "Vui lòng nhập Mã Quán (Tenant ID) và Mã PIN Quản Lý để liên kết thiết bị POS"
+  },
+  "modalBundleTitle": {
+    "zh-TW": "設定套餐組合",
+    "vi": "Thiết Lập Combo Món Ăn"
+  },
+  "modalBundleSub": {
+    "zh-TW": "設定該套餐所包含的自選群組、選菜來源與數量規則",
+    "vi": "Cấu hình các nhóm món tự chọn, nguồn món và quy tắc số lượng cho combo này"
+  },
+  "itemDetailTitle": {
+    "zh-TW": "單品設定",
+    "vi": "Thiết lập món"
+  },
+  "itemDetailTitleNamed": {
+    "zh-TW": "單品設定：{name}",
+    "vi": "Thiết lập món: {name}"
+  },
+  "itemCreateTitle": {
+    "zh-TW": "新增餐點",
+    "vi": "Thêm món mới"
+  },
+  "itemNameLabel": {
+    "zh-TW": "餐點名稱",
+    "vi": "Tên món ăn / đồ uống"
+  },
+  "itemPriceLabel": {
+    "zh-TW": "價格 (NT$)",
+    "vi": "Giá bán (NT$)"
+  },
+  "itemNamePlaceholder": {
+    "zh-TW": "例如：牛肉河粉、波霸奶茶",
+    "vi": "Ví dụ: Phở bò đặc biệt, Trà sữa trân châu"
+  },
+  "itemPhotoTitle": {
+    "zh-TW": "餐點圖片",
+    "vi": "Ảnh minh họa món"
+  },
+  "itemBadgeTitle": {
+    "zh-TW": "餐點標籤",
+    "vi": "Nhãn hiển thị món"
+  },
+  "itemBadgePlaceholder": {
+    "zh-TW": "例如：熱銷、主廚推薦",
+    "vi": "Ví dụ: Bán chạy, Đặc sản"
+  },
+  "itemDescriptionTitle": {
+    "zh-TW": "餐點說明（選填）",
+    "vi": "Mô tả món (tùy chọn)"
+  },
+  "itemDescriptionPlaceholder": {
+    "zh-TW": "顯示於菜單品項名稱下方，例如：含花生、內附醬料…",
+    "vi": "Hiển thị bên dưới tên món trên menu, VD: Thành phần, hương vị..."
+  },
+  "itemRecommendedLabel": {
+    "zh-TW": "標記為推薦餐點 (在線上菜單置頂凸顯)",
+    "vi": "Đánh dấu là món nổi bật (Khuyên dùng)"
+  },
+  "itemAdvancedTitle": {
+    "zh-TW": "進階設定",
+    "vi": "Thiết lập nâng cao"
+  },
+  "cardModifiersTitle": {
+    "zh-TW": "餐點專屬選項",
+    "vi": "Tùy chọn riêng cho món"
+  },
+  "cardModifiersEmpty": {
+    "zh-TW": "尚未設定專屬選項",
+    "vi": "Chưa thiết lập tùy chọn riêng"
+  },
+  "cardModifiersCount": {
+    "zh-TW": "已設定 {count} 組客製化選項",
+    "vi": "Đang áp dụng {count} nhóm tùy chọn"
+  },
+  "btnMenuAiTranslate": {
+    "zh-TW": "AI 一鍵翻譯缺漏",
+    "vi": "AI dịch phần còn thiếu"
+  },
+  "btnMenuAiTranslating": {
+    "zh-TW": "AI 翻譯中…",
+    "vi": "AI đang dịch…"
+  },
+  "menuAiTranslateDone": {
+    "zh-TW": "已完成 {count} 項多語系翻譯並寫入菜單。",
+    "vi": "Đã dịch tự động {count} mục và lưu vào thực đơn."
+  },
+  "menuAiTranslateNothing": {
+    "zh-TW": "目前所有菜單項目皆已完成多語系翻譯。",
+    "vi": "Tất cả mục trong thực đơn đã có đủ bản dịch."
+  },
+  "menuAiTranslateFailed": {
+    "zh-TW": "AI 自動翻譯失敗，請稍後再試。",
+    "vi": "Dịch tự động bằng AI thất bại, vui lòng thử lại."
+  },
+  "itemI18nSectionTitle": {
+    "zh-TW": "多語系顯示（英文 / 越南文）",
+    "vi": "Hiển thị đa ngôn ngữ (Tiếng Anh / Tiếng Việt)"
+  },
+  "itemI18nEnName": {
+    "zh-TW": "英文名稱 (EN)",
+    "vi": "Tên tiếng Anh (EN)"
+  },
+  "itemI18nEnBadge": {
+    "zh-TW": "英文標籤 (EN)",
+    "vi": "Nhãn tiếng Anh (EN)"
+  },
+  "itemI18nEnDescription": {
+    "zh-TW": "英文說明 (EN)",
+    "vi": "Mô tả tiếng Anh (EN)"
+  },
+  "itemI18nViName": {
+    "zh-TW": "越南文名稱 (VI)",
+    "vi": "Tên tiếng Việt (VI)"
+  },
+  "itemI18nViBadge": {
+    "zh-TW": "越南文標籤 (VI)",
+    "vi": "Nhãn tiếng Việt (VI)"
+  },
+  "itemI18nViDescription": {
+    "zh-TW": "越南文說明 (VI)",
+    "vi": "Mô tả tiếng Việt (VI)"
+  },
+  "menuShiftsTitle": {
+    "zh-TW": "餐點供應時段",
+    "vi": "Ca bán món"
+  },
+  "menuShiftsManage": {
+    "zh-TW": "管理供餐時段",
+    "vi": "Quản lý ca bán món"
+  },
+  "shiftCoverageHint": {
+    "zh-TW": "供餐時段必須完全位於門市營業時間內。",
+    "vi": "Giờ ca phải nằm hoàn toàn trong giờ mở cửa của quán."
+  },
+  "shiftCoverageError": {
+    "zh-TW": "以下供餐時段超出營業時間：",
+    "vi": "Ca nằm ngoài giờ mở cửa:"
+  },
+  "shiftCoverageReasonOpen": {
+    "zh-TW": "{shift} · {days}（{start}–{end}）：門市僅營業 {hours}",
+    "vi": "{shift} · {days} ({start}–{end}): quán chỉ mở cửa {hours}"
+  },
+  "shiftCoverageReasonClosed": {
+    "zh-TW": "{shift} · {days}（{start}–{end}）：門市公休",
+    "vi": "{shift} · {days} ({start}–{end}): quán nghỉ"
+  },
+  "shiftCoverageEditHoursBtn": {
+    "zh-TW": "調整營業時間",
+    "vi": "Chỉnh giờ mở cửa"
+  },
+  "shiftInvalidTime": {
+    "zh-TW": "請輸入有效的星期與時間。",
+    "vi": "Vui lòng nhập ngày và giờ hợp lệ."
+  },
+  "shiftEditorClose": {
+    "zh-TW": "關閉編輯",
+    "vi": "Đóng trình sửa ca"
+  },
+  "shiftDiscardBtn": {
+    "zh-TW": "放棄變更",
+    "vi": "Hủy thay đổi"
+  },
+  "shiftDeleteConfirm": {
+    "zh-TW": "刪除此時段也會移除其分類與餐點連結，確定繼續？",
+    "vi": "Xóa ca cũng gỡ liên kết danh mục và món thuộc ca. Tiếp tục?"
+  },
+  "shiftSaveAssignmentsFirst": {
+    "zh-TW": "請先儲存或放棄餐點時段分配，再編輯供餐時段。",
+    "vi": "Hãy lưu hoặc bỏ thay đổi phân món trước khi chỉnh ca."
+  },
+  "shiftLeaveConfirm": {
+    "zh-TW": "供餐時段尚未儲存，確定放棄變更？",
+    "vi": "Ca chưa được lưu. Bỏ các thay đổi?"
+  },
+  "shiftDirtyLockHint": {
+    "zh-TW": "有未儲存的供餐時段變更，請先儲存或放棄變更後再調整上方分時段菜單。",
+    "vi": "Đang có thay đổi ca bán món chưa lưu — hãy bấm «Lưu ca bán món» hoặc «Hủy thay đổi» để tiếp tục chỉnh bảng phân ca phía trên."
+  },
+  "btnSaveMenuShifts": {
+    "zh-TW": "儲存供餐時段",
+    "vi": "Lưu ca bán món"
+  },
+  "shiftSectionHint": {
+    "zh-TW": "供餐時段僅控制分類與餐點的供應，不會變更顧客看到的營業時間。",
+    "vi": "Ca chỉ quy định thời gian bán của danh mục và món, không thay đổi giờ hoạt động khách nhìn thấy."
+  },
+  "shiftGuideTitle": {
+    "zh-TW": "快速設定說明（2 步驟）",
+    "vi": "Hướng dẫn nhanh (2 bước)"
+  },
+  "shiftGuideStep1": {
+    "zh-TW": "1. 在下方新增各個時段並勾選星期與時間（例：午餐 11:00–13:30、晚餐 16:30–19:00）。",
+    "vi": "1. Tạo các ca bên dưới, chọn thứ & khung giờ (VD: Ca trưa 11:00–13:30, Ca tối 16:30–19:00)."
+  },
+  "shiftGuideStep2": {
+    "zh-TW": "2. 儲存供餐時段後，前往「分時段菜單」勾選各分類與餐點的供應時段。",
+    "vi": "2. Lưu ca bán món, rồi vào Menu theo ca để chọn ca cho từng danh mục và món."
+  },
+  "btnAddNamedShift": {
+    "zh-TW": "+ 新增時段",
+    "vi": "+ Thêm ca / khung giờ"
+  },
+  "shiftDeleteBtn": {
+    "zh-TW": "刪除時段",
+    "vi": "Xóa ca này"
+  },
+  "shiftDefaultNamePrefix": {
+    "zh-TW": "時段",
+    "vi": "Ca phục vụ"
+  },
+  "shiftNameLabel": {
+    "zh-TW": "時段名稱（例如：午餐、晚餐）",
+    "vi": "Tên ca (VD: Ca trưa, Ca tối)"
+  },
+  "shiftTypeOperating": {
+    "zh-TW": "餐點供應時段",
+    "vi": "Ca bán món"
+  },
+  "shiftTypeOperatingDesc": {
+    "zh-TW": "設定指定分類與餐點的供應時間；門市營業時間由上方獨立設定。",
+    "vi": "Quy định giờ bán cho danh mục và món được chọn. Giờ hoạt động của quán được cài riêng ở trên."
+  },
+  "shiftTypeMenuWindow": {
+    "zh-TW": "僅限定餐點時段（不單獨開店）",
+    "vi": "Khung giờ phụ (chỉ để lọc món)"
+  },
+  "shiftTypeMenuWindowDesc": {
+    "zh-TW": "僅用來限制特定餐點（如宵夜/優惠），須落在主要營業時間內才可下單。",
+    "vi": "Dùng làm mốc lọc món đặc biệt (VD: Happy Hour 17:00–18:00), KHÔNG tự mở cửa quán nếu ngoài giờ mở cửa chính."
+  },
+  "shiftAddWeekdayWindow": {
+    "zh-TW": "+ 新增其他星期時間",
+    "vi": "+ Thêm khung giờ khác trong tuần"
+  },
+  "shiftEmptyHint": {
+    "zh-TW": "尚未建立任何時段，請點擊下方「新增時段」。",
+    "vi": "Chưa có ca nào. Nhấn \"+ Thêm ca / khung giờ\" bên dưới để bắt đầu."
+  },
+  "shiftOpenVisualMapBtn": {
+    "zh-TW": "前往分時段菜單 →",
+    "vi": "Thiết lập menu theo ca →"
+  },
+  "catScheduleTitle": {
+    "zh-TW": "分類供應時段",
+    "vi": "Khung giờ phục vụ danh mục"
+  },
+  "catScheduleAllShifts": {
+    "zh-TW": "所有營業時段皆供應",
+    "vi": "Bán mọi ca mở cửa"
+  },
+  "catScheduleSelectedShifts": {
+    "zh-TW": "僅於指定時段供應",
+    "vi": "Chỉ bán ở các ca đã chọn"
+  },
+  "catSchedulePickShiftsHint": {
+    "zh-TW": "勾選可供應此時段的分類：",
+    "vi": "Chọn các ca được phép gọi món:"
+  },
+  "catScheduleNoShiftsConfigured": {
+    "zh-TW": "尚未在「分時段菜單 → 管理供餐時段」建立時段。",
+    "vi": "Chưa có ca trong Menu theo ca → Quản lý ca bán món."
+  },
+  "catScheduleHideWhenUnavailable": {
+    "zh-TW": "非供應時段對顧客完全隱藏此分類",
+    "vi": "Ẩn hoàn toàn danh mục này khỏi menu khách ngoài giờ phục vụ"
+  },
+  "catScheduleOpenCanvasBtn": {
+    "zh-TW": "設定分時段菜單 →",
+    "vi": "Thiết lập menu theo ca →"
+  },
+  "menuScheduleNavBtn": {
+    "zh-TW": "進階設定",
+    "vi": "Thiết lập nâng cao"
+  },
+  "menuSchedulePageTitle": {
+    "zh-TW": "分時段菜單",
+    "vi": "Menu theo ca"
+  },
+  "menuSchedulePageSub": {
+    "zh-TW": "勾選分類或餐點可供應的時段，點擊箭頭可個別設定餐點。",
+    "vi": "Tick ca mà danh mục hoặc món được bán. Bấm mũi tên để chỉnh riêng từng món."
+  },
+  "menuScheduleBackBtn": {
+    "zh-TW": "返回菜單管理",
+    "vi": "Quay lại Thực đơn"
+  },
+  "menuScheduleOpenSettingsBtn": {
+    "zh-TW": "門市營業時間",
+    "vi": "Giờ mở cửa của quán"
+  },
+  "menuScheduleSaveBtn": {
+    "zh-TW": "儲存",
+    "vi": "Lưu"
+  },
+  "menuScheduleUnsavedPill": {
+    "zh-TW": "有未儲存變更",
+    "vi": "Có thay đổi chưa lưu"
+  },
+  "menuScheduleSavedPill": {
+    "zh-TW": "已儲存",
+    "vi": "Đã lưu"
+  },
+  "menuScheduleGuideText": {
+    "zh-TW": "提示：拖曳分類圓點至供餐時段，或依序點選分類圓點與時段，即可連線。未連線的分類於所有營業時段供應；點擊連線或時段標籤旁的移除按鈕即可解除。",
+    "vi": "Mẹo: Kéo từ chấm tròn của danh mục sang ca phục vụ, hoặc chạm lần lượt vào hai chấm để nối. Danh mục không nối dây sẽ bán trong mọi ca mở cửa. Chạm vào dây hoặc nút gỡ cạnh tên danh mục để xóa liên kết."
+  },
+  "menuScheduleCategoriesCol": {
+    "zh-TW": "菜單分類",
+    "vi": "Danh mục thực đơn"
+  },
+  "menuScheduleShiftsCol": {
+    "zh-TW": "營業與供餐時段",
+    "vi": "Các ca mở cửa & khung giờ"
+  },
+  "menuScheduleModeAll": {
+    "zh-TW": "全營業時段皆可點",
+    "vi": "Bán mọi ca mở cửa"
+  },
+  "menuScheduleModeSelected": {
+    "zh-TW": "僅於已連線時段供應",
+    "vi": "Chỉ bán ở các ca đã nối"
+  },
+  "menuScheduleResetAllBtn": {
+    "zh-TW": "解除連線",
+    "vi": "Gỡ liên kết"
+  },
+  "menuScheduleHideLabel": {
+    "zh-TW": "非供應時段隱藏此分類",
+    "vi": "Ẩn danh mục khi ngoài giờ phục vụ"
+  },
+  "menuScheduleUnlinkHint": {
+    "zh-TW": "點擊連線或標籤「×」即可解除綁定",
+    "vi": "Chạm vào dây nối hoặc nút × để gỡ liên kết"
+  },
+  "menuScheduleTapPickHint": {
+    "zh-TW": "已選取「{name}」，請點選供餐時段以連線；按 Esc 或關閉按鈕可取消。",
+    "vi": "Đã chọn \"{name}\" — chạm vào ca phục vụ để nối. Nhấn Esc hoặc nút đóng để hủy."
+  },
+  "menuScheduleEmptyShifts": {
+    "zh-TW": "尚未建立供餐時段，請於下方「餐點供應時段」新增。",
+    "vi": "Chưa có ca nào. Hãy tạo ca ở mục «Ca bán món» bên dưới."
+  },
+  "menuScheduleEmptyCats": {
+    "zh-TW": "目前尚無菜單分類。",
+    "vi": "Chưa có danh mục thực đơn nào."
+  },
+  "menuScheduleSaveSuccess": {
+    "zh-TW": "菜單時段分配已儲存並同步至前台。",
+    "vi": "Đã lưu phân ca thực đơn và đồng bộ lên menu khách."
+  },
+  "menuScheduleSaveFail": {
+    "zh-TW": "儲存失敗：",
+    "vi": "Lưu thất bại: "
+  },
+  "menuScheduleUnsavedLeave": {
+    "zh-TW": "時段設定尚未儲存，確定要捨棄變更並離開嗎？",
+    "vi": "Bỏ thay đổi menu theo ca chưa lưu và rời trang?"
+  },
+  "menuScheduleItemCountUnit": {
+    "zh-TW": "道餐點",
+    "vi": "món"
+  },
+  "menuScheduleShowItemsBtn": {
+    "zh-TW": "展開單品微調",
+    "vi": "Chỉnh riêng từng món"
+  },
+  "menuScheduleHideItemsBtn": {
+    "zh-TW": "收合單品",
+    "vi": "Thu gọn món"
+  },
+  "menuScheduleItemModeInherit": {
+    "zh-TW": "跟隨分類設定",
+    "vi": "Theo cài đặt danh mục"
+  },
+  "menuScheduleItemModeAll": {
+    "zh-TW": "永遠開放（覆寫分類）",
+    "vi": "Luôn bán mọi ca"
+  },
+  "menuScheduleItemModeSelected": {
+    "zh-TW": "單品獨立時段",
+    "vi": "Chọn ca riêng cho món"
+  },
+  "menuScheduleConnectPortAria": {
+    "zh-TW": "拖曳或點擊以連接時段",
+    "vi": "Kéo hoặc chạm để nối ca"
+  },
+  "menuScheduleVisualTag": {
+    "zh-TW": "視覺連線",
+    "vi": "Kéo thả liên kết"
+  },
+  "menuScheduleHelp": {
+    "zh-TW": "操作說明",
+    "vi": "Hướng dẫn"
+  },
+  "menuScheduleDismissHelp": {
+    "zh-TW": "關閉操作提示",
+    "vi": "Đóng gợi ý"
+  },
+  "menuScheduleCancelConnection": {
+    "zh-TW": "取消連線",
+    "vi": "Hủy nối ca"
+  },
+  "menuScheduleFiltersAria": {
+    "zh-TW": "篩選菜單分類",
+    "vi": "Lọc danh mục thực đơn"
+  },
+  "shiftDisplayModeLabel": {
+    "zh-TW": "顧客端顯示方式",
+    "vi": "Hiển thị trên menu khách"
+  },
+  "shiftDisplayModeSwitcher": {
+    "zh-TW": "顯示於菜單切換列",
+    "vi": "Hiện nút chuyển trên thanh menu"
+  },
+  "shiftDisplayModeScheduleOnly": {
+    "zh-TW": "僅依時段自動顯示",
+    "vi": "Chỉ lọc ngầm theo khung giờ"
+  },
+  "shiftDisplayModeQrOnly": {
+    "zh-TW": "僅限 QR / 專屬連結開啟",
+    "vi": "Ẩn — chỉ mở qua QR / link riêng"
+  },
+  "shiftDiningPolicyLabel": {
+    "zh-TW": "用餐方式限制",
+    "vi": "Chính sách dùng bữa"
+  },
+  "shiftDiningPolicyInherit": {
+    "zh-TW": "依門市預設",
+    "vi": "Theo cài đặt mặc định của quán"
+  },
+  "shiftDiningPolicyBoth": {
+    "zh-TW": "內用 / 外帶皆可",
+    "vi": "Cho phép cả tại quán & mang đi"
+  },
+  "shiftDiningPolicyTakeawayOnly": {
+    "zh-TW": "僅限外帶",
+    "vi": "Chỉ cho phép mang đi"
+  },
+  "shiftDiningPolicyDineInOnly": {
+    "zh-TW": "僅限內用",
+    "vi": "Chỉ cho phép ăn tại quán"
+  },
+  "menuScheduleQrBtn": {
+    "zh-TW": "專屬 QR",
+    "vi": "Tạo mã QR"
+  },
+  "menuScheduleChannelsQrBtn": {
+    "zh-TW": "菜單與客群 QR",
+    "vi": "QR Menu & Nhóm khách"
+  },
+  "scheduleScreenTabMenu": {
+    "zh-TW": "畫面 1 · 時段菜單",
+    "vi": "Màn 1 · Menu theo ca"
+  },
+  "scheduleScreenTabQr": {
+    "zh-TW": "畫面 2 · QR 與點餐入口",
+    "vi": "Màn 2 · QR và Điểm vào"
+  },
+  "menuScheduleSearchPlaceholder": {
+    "zh-TW": "搜尋分類或餐點…",
+    "vi": "Tìm danh mục hoặc món…"
+  },
+  "menuScheduleFilterAll": {
+    "zh-TW": "全部",
+    "vi": "Tất cả"
+  },
+  "menuScheduleFilterAlways": {
+    "zh-TW": "全時段",
+    "vi": "Bán mọi ca"
+  },
+  "menuScheduleFilterSelected": {
+    "zh-TW": "指定時段",
+    "vi": "Giới hạn ca"
+  },
+  "menuScheduleSelectedCount": {
+    "zh-TW": "僅於 {count} 個連線時段供應",
+    "vi": "Chỉ bán ở {count} ca đã nối"
+  },
+  "menuScheduleLinkCount": {
+    "zh-TW": "共 {count} 個時段連線",
+    "vi": "Đang nối {count} liên kết ca"
+  },
+  "menuScheduleResetDefault": {
+    "zh-TW": "恢復預設",
+    "vi": "Đặt lại mặc định"
+  },
+  "menuScheduleResetConfirm": {
+    "zh-TW": "解除所有分類的時段連線，恢復為全營業時段供應？單品的獨立時段設定將保留。",
+    "vi": "Gỡ liên kết ca của tất cả danh mục để bán trong mọi ca mở cửa? Cài đặt riêng từng món được giữ nguyên."
+  },
+  "menuScheduleNoResults": {
+    "zh-TW": "找不到符合的分類，請調整搜尋或篩選條件。",
+    "vi": "Không có danh mục phù hợp. Hãy đổi từ khóa hoặc bộ lọc."
+  },
+  "menuScheduleCategoryHint": {
+    "zh-TW": "拖曳或點選圓點以連接時段",
+    "vi": "Kéo hoặc chạm chấm tròn để nối ca"
+  },
+  "menuScheduleShiftCount": {
+    "zh-TW": "每週 {count} 個啟用時段",
+    "vi": "{count} ca hoạt động trong tuần"
+  },
+  "menuScheduleLinkedCategories": {
+    "zh-TW": "指定供應分類：",
+    "vi": "Danh mục giới hạn:"
+  },
+  "menuScheduleEnabled": {
+    "zh-TW": "已開啟",
+    "vi": "Đang bật"
+  },
+  "menuScheduleDisabled": {
+    "zh-TW": "已關閉",
+    "vi": "Đang tắt"
+  },
+  "menuScheduleOperating": {
+    "zh-TW": "營業時段・接單",
+    "vi": "Ca chính · Nhận đơn"
+  },
+  "menuScheduleMenuWindow": {
+    "zh-TW": "餐點供應時段",
+    "vi": "Khung giờ phục vụ món"
+  },
+  "menuScheduleInactive": {
+    "zh-TW": "已停用",
+    "vi": "Đã tắt"
+  },
+  "menuScheduleNoWindows": {
+    "zh-TW": "尚未設定供應時間",
+    "vi": "Chưa có khung giờ phục vụ"
+  },
+  "menuScheduleConnectCategoryAria": {
+    "zh-TW": "拖曳或點選以設定「{name}」的供餐時段",
+    "vi": "Kéo hoặc chạm để nối ca phục vụ cho {name}"
+  },
+  "menuScheduleConnectShiftAria": {
+    "zh-TW": "將選取的分類連接至「{name}」",
+    "vi": "Nối danh mục đang chọn vào {name}"
+  },
+  "menuScheduleUnlinkAria": {
+    "zh-TW": "解除「{category}」與「{shift}」的連線",
+    "vi": "Gỡ {category} khỏi {shift}"
+  },
+  "menuScheduleNameColumn": {
+    "zh-TW": "分類／餐點",
+    "vi": "Danh mục / Món"
+  },
+  "menuScheduleTableLabel": {
+    "zh-TW": "各供餐時段的分類與餐點設定",
+    "vi": "Bảng menu theo ca cho danh mục và từng món"
+  },
+  "menuScheduleAvailableCount": {
+    "zh-TW": "{count}/{total} 道餐點",
+    "vi": "{count}/{total} món"
+  },
+  "menuScheduleCopyFrom": {
+    "zh-TW": "複製自…",
+    "vi": "Sao chép từ…"
+  },
+  "menuScheduleCopyAria": {
+    "zh-TW": "複製其他時段的設定至「{name}」",
+    "vi": "Sao chép thiết lập từ ca khác vào {name}"
+  },
+  "menuScheduleCategoryCell": {
+    "zh-TW": "分類「{name}」於「{shift}」供應",
+    "vi": "Bán toàn danh mục {name} trong {shift}"
+  },
+  "menuScheduleItemCell": {
+    "zh-TW": "餐點「{name}」於「{shift}」供應",
+    "vi": "Bán món {name} trong {shift}"
+  },
+  "menuScheduleOutsideTitle": {
+    "zh-TW": "非供應時段的餐點",
+    "vi": "Món ngoài ca"
+  },
+  "menuScheduleOutsideSub": {
+    "zh-TW": "顧客在餐點尚未供應時看到的內容",
+    "vi": "Khách thấy gì khi món chưa tới giờ bán"
+  },
+  "menuScheduleOutsideHide": {
+    "zh-TW": "完全隱藏",
+    "vi": "Ẩn hẳn"
+  },
+  "menuScheduleOutsideShow": {
+    "zh-TW": "淡化顯示＋供應時間",
+    "vi": "Hiện mờ + giờ mở bán"
+  },
+  "menuScheduleOutsideMixed": {
+    "zh-TW": "目前依各分類的個別設定顯示",
+    "vi": "Đang dùng thiết lập riêng theo danh mục"
+  },
+  "menuScheduleConflict": {
+    "zh-TW": "其他裝置已更新時段設定。請保留本次變更，重新載入最新菜單後再確認。",
+    "vi": "Thiết lập ca đã được cập nhật trên thiết bị khác. Bản nháp được giữ lại; hãy tải menu mới và kiểm tra lại trước khi lưu."
+  },
+  "menuScheduleLoading": {
+    "zh-TW": "正在載入時段菜單…",
+    "vi": "Đang tải menu theo ca…"
+  },
+  "menuScheduleSaveMenuFirst": {
+    "zh-TW": "請先儲存新增的分類或餐點，再設定供餐時段。",
+    "vi": "Hãy lưu danh mục hoặc món mới trước khi thiết lập ca."
+  }
+}

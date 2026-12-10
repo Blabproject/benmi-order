@@ -1,0 +1,230 @@
+{
+  "changeTabSoldout": {
+    "zh-TW": "該口味已售完",
+    "vi": "Đã hết món"
+  },
+  "changeTabSoldoutSub": {
+    "zh-TW": "選擇已售完的品項",
+    "vi": "Chọn món đã hết hàng"
+  },
+  "soldoutTitle": {
+    "zh-TW": "點擊選擇已售完品項:",
+    "vi": "Chọn các món đã hết:"
+  },
+  "soldoutClear": {
+    "zh-TW": "取消全選",
+    "vi": "Bỏ chọn tất cả"
+  },
+  "alertSelectSoldout": {
+    "zh-TW": "請至少選擇一項已售完的品項！",
+    "vi": "Vui lòng chọn ít nhất một món đã hết hàng!"
+  },
+  "colStock": {
+    "zh-TW": "供應狀態",
+    "vi": "Trạng thái"
+  },
+  "filterInStock": {
+    "zh-TW": "供應中",
+    "vi": "Còn món"
+  },
+  "filterOutOfStock": {
+    "zh-TW": "已售完",
+    "vi": "Hết hàng"
+  },
+  "stockStatusInStock": {
+    "zh-TW": "正常供應",
+    "vi": "Còn món"
+  },
+  "stockStatusOutOfStock": {
+    "zh-TW": "暫時售完",
+    "vi": "Hết hàng"
+  },
+  "batchStockSelect": {
+    "zh-TW": "多選餐點",
+    "vi": "Chọn nhiều"
+  },
+  "batchStockDone": {
+    "zh-TW": "完成選取",
+    "vi": "Xong"
+  },
+  "batchStockSearch": {
+    "zh-TW": "搜尋餐點名稱",
+    "vi": "Tìm tên món"
+  },
+  "batchStockAll": {
+    "zh-TW": "全部",
+    "vi": "Tất cả"
+  },
+  "batchStockChooseAll": {
+    "zh-TW": "選取全部 {count} 個結果",
+    "vi": "Chọn tất cả {count} kết quả"
+  },
+  "batchStockClear": {
+    "zh-TW": "取消選取",
+    "vi": "Bỏ chọn"
+  },
+  "batchStockCount": {
+    "zh-TW": "已選取 {count} 道餐點",
+    "vi": "Đã chọn {count} món"
+  },
+  "batchStockPause": {
+    "zh-TW": "標記售完",
+    "vi": "Báo hết hàng"
+  },
+  "batchStockRestore": {
+    "zh-TW": "恢復供應",
+    "vi": "Mở bán lại"
+  },
+  "batchStockApply": {
+    "zh-TW": "套用至 {count} 道餐點",
+    "vi": "Áp dụng cho {count} món"
+  },
+  "batchStockApplyRestore": {
+    "zh-TW": "恢復供應 {count} 道餐點",
+    "vi": "Mở bán lại {count} món"
+  },
+  "batchStockHint": {
+    "zh-TW": "確認餐點與時限後，按下方按鈕套用。",
+    "vi": "Kiểm tra món và thời hạn, rồi bấm áp dụng bên dưới."
+  },
+  "batchStockRestoreHint": {
+    "zh-TW": "確認後，所選餐點將恢復供應。",
+    "vi": "Các món đã chọn sẽ được mở bán lại sau khi áp dụng."
+  },
+  "batchStockNew": {
+    "zh-TW": "請先儲存餐點",
+    "vi": "Lưu món trước"
+  },
+  "batchStockLimit": {
+    "zh-TW": "每次最多選取 100 道餐點，請縮小篩選範圍。",
+    "vi": "Mỗi lần chọn tối đa 100 món. Hãy thu hẹp bộ lọc."
+  },
+  "batchStockRemoved": {
+    "zh-TW": "已移除 {count} 道不在目前範圍內的餐點。",
+    "vi": "Đã bỏ chọn {count} món ngoài phạm vi hiện tại."
+  },
+  "batchStockSuccess": {
+    "zh-TW": "已更新 {changed} 道餐點，{unchanged} 道原已符合設定。",
+    "vi": "Đã cập nhật {changed} món; {unchanged} món đã có cùng thiết lập."
+  },
+  "batchStockFailed": {
+    "zh-TW": "無法確認是否已儲存。請檢查連線，再以相同設定重試。",
+    "vi": "Chưa xác nhận được kết quả lưu. Kiểm tra kết nối rồi thử lại với cùng thiết lập."
+  },
+  "batchStockMissing": {
+    "zh-TW": "部分餐點已變更或移除，請重新載入菜單後再選取。",
+    "vi": "Một số món đã thay đổi hoặc bị xóa. Tải lại thực đơn rồi chọn lại."
+  },
+  "batchStockCache": {
+    "zh-TW": "供應狀態已儲存，顧客菜單更新稍有延遲。",
+    "vi": "Đã lưu trạng thái. Thực đơn khách cập nhật chậm hơn một chút."
+  },
+  "batchStockSaving": {
+    "zh-TW": "正在更新 {count} 道餐點…",
+    "vi": "Đang cập nhật {count} món…"
+  },
+  "batchStockTime": {
+    "zh-TW": "恢復供應時間：{time}（UTC+7）",
+    "vi": "Mở bán lại lúc {time} (UTC+7)"
+  },
+  "batchStockDetails": {
+    "zh-TW": "查看所選餐點",
+    "vi": "Xem các món đã chọn"
+  },
+  "batchStockLogin": {
+    "zh-TW": "請登入管理帳號後重試。",
+    "vi": "Đăng nhập quản lý rồi thử lại."
+  },
+  "stockModalTitle": {
+    "zh-TW": "供應狀態",
+    "vi": "Trạng thái bán"
+  },
+  "stockModalItem": {
+    "zh-TW": "庫存設定：{name}",
+    "vi": "Cài đặt kho: {name}"
+  },
+  "stockLabelStatus": {
+    "zh-TW": "狀態：",
+    "vi": "Trạng thái:"
+  },
+  "stockOptInStock": {
+    "zh-TW": "正常供應",
+    "vi": "Đang bán"
+  },
+  "stockOptOutOfStock": {
+    "zh-TW": "暫停供應",
+    "vi": "Tạm ngừng bán"
+  },
+  "stockLabelDuration": {
+    "zh-TW": "暫停供應至",
+    "vi": "Tạm ngừng bán đến"
+  },
+  "stockOptToday": {
+    "zh-TW": "今日結束",
+    "vi": "Hết hôm nay"
+  },
+  "stockOptMultipleDays": {
+    "zh-TW": "指定日期",
+    "vi": "Ngày cụ thể"
+  },
+  "stockOptIndefinite": {
+    "zh-TW": "手動恢復前",
+    "vi": "Khi mở bán lại"
+  },
+  "stockLabelDate": {
+    "zh-TW": "恢復供應日期",
+    "vi": "Ngày mở bán lại"
+  },
+  "btnStockSave": {
+    "zh-TW": "套用",
+    "vi": "Áp dụng"
+  },
+  "stockDrawerHint": {
+    "zh-TW": "選擇售完時限後立即儲存。",
+    "vi": "Chọn thời hạn để lưu ngay trạng thái hết món."
+  },
+  "stockInstantHint": {
+    "zh-TW": "變更會立即套用至顧客菜單。",
+    "vi": "Thay đổi áp dụng ngay trên thực đơn khách."
+  },
+  "stockTodayHint": {
+    "zh-TW": "明日凌晨 4:00 自動恢復供應",
+    "vi": "Tự mở bán lại lúc 4 giờ sáng mai"
+  },
+  "stockDateChoiceHint": {
+    "zh-TW": "選擇恢復供應日期",
+    "vi": "Chọn ngày mở bán lại"
+  },
+  "stockIndefiniteHint": {
+    "zh-TW": "準備好後，再手動恢復供應",
+    "vi": "Mở bán lại thủ công khi món sẵn sàng"
+  },
+  "stockDateHint": {
+    "zh-TW": "所選日期凌晨 4:00 恢復供應",
+    "vi": "Mở bán lại lúc 4 giờ sáng ngày đã chọn"
+  },
+  "stockLinkedNotice": {
+    "zh-TW": "此變更會套用至所有使用此選項的餐點。",
+    "vi": "Thay đổi áp dụng cho mọi món dùng lựa chọn này."
+  },
+  "stockRestore": {
+    "zh-TW": "恢復供應",
+    "vi": "Mở bán lại ngay"
+  },
+  "stockRetry": {
+    "zh-TW": "重試",
+    "vi": "Thử lại"
+  },
+  "stockSaveError": {
+    "zh-TW": "尚未儲存。請檢查網路連線後重試。",
+    "vi": "Chưa lưu được. Kiểm tra kết nối rồi thử lại."
+  },
+  "stockDateInvalid": {
+    "zh-TW": "請選擇明日或之後的日期。",
+    "vi": "Chọn ngày từ ngày mai trở đi."
+  },
+  "stockUpdateFail": {
+    "zh-TW": "庫存狀態更新失敗：",
+    "vi": "Lỗi cập nhật trạng thái kho: "
+  }
+}

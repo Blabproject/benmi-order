@@ -1,0 +1,482 @@
+{
+  "paymentWorkspace": {
+    "zh-TW": "付款管理",
+    "vi": "Thanh toán"
+  },
+  "paymentWorkspaceIntro": {
+    "zh-TW": "查詢付款、追蹤退款並處理需要確認的交易。",
+    "vi": "Tra cứu thanh toán, theo dõi hoàn tiền và kiểm tra giao dịch cần chú ý."
+  },
+  "paymentNeedsReview": {
+    "zh-TW": "待確認",
+    "vi": "Cần kiểm tra"
+  },
+  "paymentHistory": {
+    "zh-TW": "交易紀錄",
+    "vi": "Lịch sử"
+  },
+  "paymentRefresh": {
+    "zh-TW": "重新整理",
+    "vi": "Làm mới"
+  },
+  "paymentToday": {
+    "zh-TW": "今天",
+    "vi": "Hôm nay"
+  },
+  "paymentSevenDays": {
+    "zh-TW": "近 7 天",
+    "vi": "7 ngày"
+  },
+  "paymentThirtyDays": {
+    "zh-TW": "近 30 天",
+    "vi": "30 ngày"
+  },
+  "paymentFrom": {
+    "zh-TW": "開始日期",
+    "vi": "Từ ngày"
+  },
+  "paymentTo": {
+    "zh-TW": "結束日期",
+    "vi": "Đến ngày"
+  },
+  "paymentStatus": {
+    "zh-TW": "付款狀態",
+    "vi": "Trạng thái thanh toán"
+  },
+  "paymentSearch": {
+    "zh-TW": "訂單編號或交易編號",
+    "vi": "Mã đơn hoặc mã giao dịch"
+  },
+  "paymentApplyFilters": {
+    "zh-TW": "查詢",
+    "vi": "Tra cứu"
+  },
+  "paymentAllStatuses": {
+    "zh-TW": "所有狀態",
+    "vi": "Tất cả trạng thái"
+  },
+  "paymentDateHint": {
+    "zh-TW": "依交易建立日期篩選，每次最多 31 天，時區為台灣時間。",
+    "vi": "Lọc theo ngày tạo giao dịch, tối đa 31 ngày mỗi lần, theo giờ Đài Loan."
+  },
+  "paymentSummaryHint": {
+    "zh-TW": "依區間內實際收款與退款時間統計，不受搜尋或狀態篩選影響。",
+    "vi": "Tính theo thời điểm thu và hoàn tiền trong kỳ, không phụ thuộc tìm kiếm hay bộ lọc trạng thái."
+  },
+  "paymentSummaryPeriod": {
+    "zh-TW": "收款與退款統計：{from} 至 {to}（台灣時間）",
+    "vi": "Thu và hoàn tiền: {from} đến {to} (giờ Đài Loan)"
+  },
+  "paymentCollectedLabel": {
+    "zh-TW": "已收款",
+    "vi": "Đã thu"
+  },
+  "paymentRefundedLabel": {
+    "zh-TW": "已退款",
+    "vi": "Đã hoàn"
+  },
+  "paymentNetLabel": {
+    "zh-TW": "淨收款",
+    "vi": "Thu ròng"
+  },
+  "paymentOrder": {
+    "zh-TW": "訂單",
+    "vi": "Đơn hàng"
+  },
+  "paymentCreated": {
+    "zh-TW": "建立時間",
+    "vi": "Thời điểm tạo"
+  },
+  "paymentAmount": {
+    "zh-TW": "金額",
+    "vi": "Số tiền"
+  },
+  "paymentAttentionReason": {
+    "zh-TW": "待確認原因",
+    "vi": "Lý do cần kiểm tra"
+  },
+  "paymentActions": {
+    "zh-TW": "操作",
+    "vi": "Thao tác"
+  },
+  "paymentLoadMore": {
+    "zh-TW": "載入更多",
+    "vi": "Xem thêm"
+  },
+  "paymentTransactionDetail": {
+    "zh-TW": "交易明細",
+    "vi": "Chi tiết giao dịch"
+  },
+  "paymentClose": {
+    "zh-TW": "關閉",
+    "vi": "Đóng"
+  },
+  "paymentViewDetail": {
+    "zh-TW": "查看明細",
+    "vi": "Xem chi tiết"
+  },
+  "paymentTransactionId": {
+    "zh-TW": "LINE Pay 交易編號",
+    "vi": "Mã giao dịch LINE Pay"
+  },
+  "paymentProviderOrderId": {
+    "zh-TW": "付款參考編號",
+    "vi": "Mã tham chiếu thanh toán"
+  },
+  "paymentPaidAt": {
+    "zh-TW": "收款時間",
+    "vi": "Thời điểm thu tiền"
+  },
+  "paymentRefundedAt": {
+    "zh-TW": "退款時間",
+    "vi": "Thời điểm hoàn tiền"
+  },
+  "paymentRefundRequestedAt": {
+    "zh-TW": "申請退款時間",
+    "vi": "Yêu cầu hoàn tiền lúc"
+  },
+  "paymentResultCode": {
+    "zh-TW": "回應代碼",
+    "vi": "Mã phản hồi"
+  },
+  "paymentRefundStatus": {
+    "zh-TW": "退款處理狀態",
+    "vi": "Trạng thái xử lý hoàn tiền"
+  },
+  "paymentRefundTransactionId": {
+    "zh-TW": "退款交易編號",
+    "vi": "Mã giao dịch hoàn tiền"
+  },
+  "paymentAlertCount": {
+    "zh-TW": "有 {count} 筆 LINE Pay 交易需要確認",
+    "vi": "Có {count} giao dịch LINE Pay cần kiểm tra"
+  },
+  "paymentCountStale": {
+    "zh-TW": "LINE Pay：尚未更新",
+    "vi": "LINE Pay: chưa cập nhật"
+  },
+  "paymentNotConfigured": {
+    "zh-TW": "此門市尚未設定 LINE Pay。",
+    "vi": "Điểm bán chưa cấu hình LINE Pay."
+  },
+  "paymentConfigLoading": {
+    "zh-TW": "正在確認 LINE Pay 設定…",
+    "vi": "Đang kiểm tra cấu hình LINE Pay…"
+  },
+  "paymentWorkspaceLocked": {
+    "zh-TW": "請驗證管理 PIN 碼以查看金額、交易明細及進行操作。",
+    "vi": "Xác thực PIN quản lý để xem số tiền, chi tiết giao dịch và thực hiện thao tác."
+  },
+  "paymentWorkspaceStale": {
+    "zh-TW": "資料尚未更新，請檢查連線後重新整理。",
+    "vi": "Dữ liệu chưa được cập nhật. Vui lòng kiểm tra kết nối và làm mới."
+  },
+  "paymentHistoryEmpty": {
+    "zh-TW": "此條件下沒有交易。可調整日期、搜尋或狀態。",
+    "vi": "Không có giao dịch phù hợp. Hãy điều chỉnh ngày, từ khóa hoặc trạng thái."
+  },
+  "paymentAttentionEmpty": {
+    "zh-TW": "目前沒有需要確認的交易。系統會自動追蹤處理中的付款與退款。",
+    "vi": "Không có giao dịch cần kiểm tra. Hệ thống tự theo dõi thanh toán và hoàn tiền đang xử lý."
+  },
+  "paymentLoading": {
+    "zh-TW": "正在載入…",
+    "vi": "Đang tải…"
+  },
+  "paymentInvalidRange": {
+    "zh-TW": "請選擇有效日期，每次最多查詢 31 天。",
+    "vi": "Chọn khoảng ngày hợp lệ, tối đa 31 ngày mỗi lần tra cứu."
+  },
+  "paymentCheckedStatus": {
+    "zh-TW": "已完成查詢。目前狀態：{status}。",
+    "vi": "Đã kiểm tra. Trạng thái hiện tại: {status}."
+  },
+  "paymentChecking": {
+    "zh-TW": "正在確認…",
+    "vi": "Đang kiểm tra…"
+  },
+  "paymentContactSupport": {
+    "zh-TW": "聯繫支援",
+    "vi": "Liên hệ hỗ trợ"
+  },
+  "paymentRefundFailedHelp": {
+    "zh-TW": "退款未成功。請提供交易編號及回應代碼聯繫支援；此處不會再次送出退款。",
+    "vi": "Hoàn tiền chưa thành công. Cung cấp mã giao dịch và mã phản hồi cho bộ phận hỗ trợ; chức năng này không gửi lại lệnh hoàn tiền."
+  },
+  "paymentReasonREFUND_FAILED": {
+    "zh-TW": "退款失敗，需人工確認",
+    "vi": "Hoàn tiền thất bại, cần kiểm tra thủ công"
+  },
+  "paymentReasonPAID_CANCELLED": {
+    "zh-TW": "已收款，但有取消要求或訂單已取消／拒絕／逾期",
+    "vi": "Đã thu tiền nhưng có yêu cầu hủy hoặc đơn đã hủy, từ chối hay hết hạn"
+  },
+  "paymentReasonREFUND_DELAYED": {
+    "zh-TW": "退款等待結果已超過 5 分鐘",
+    "vi": "Hoàn tiền chờ kết quả quá 5 phút"
+  },
+  "paymentReasonCANCEL_DELAYED": {
+    "zh-TW": "取消付款等待確認已超過 5 分鐘",
+    "vi": "Hủy thanh toán chờ xác nhận quá 5 phút"
+  },
+  "paymentReasonPAYMENT_UNCERTAIN": {
+    "zh-TW": "付款結果等待確認已超過 5 分鐘",
+    "vi": "Kết quả thanh toán chưa được xác nhận quá 5 phút"
+  },
+  "paymentREQUESTING": {
+    "zh-TW": "建立付款中",
+    "vi": "Đang tạo thanh toán"
+  },
+  "paymentPENDING": {
+    "zh-TW": "等待顧客付款",
+    "vi": "Chờ khách thanh toán"
+  },
+  "paymentCONFIRMING": {
+    "zh-TW": "確認付款中",
+    "vi": "Đang xác nhận thanh toán"
+  },
+  "paymentCANCELLED": {
+    "zh-TW": "已取消付款",
+    "vi": "Đã hủy thanh toán"
+  },
+  "paymentFAILED": {
+    "zh-TW": "付款失敗",
+    "vi": "Thanh toán thất bại"
+  },
+  "paymentRefundStatePENDING": {
+    "zh-TW": "等待處理",
+    "vi": "Chờ xử lý"
+  },
+  "paymentRefundStatePROCESSING": {
+    "zh-TW": "處理中",
+    "vi": "Đang xử lý"
+  },
+  "paymentRefundStateUNKNOWN": {
+    "zh-TW": "等待確認結果",
+    "vi": "Chờ xác nhận kết quả"
+  },
+  "paymentRefundStateSUCCEEDED": {
+    "zh-TW": "退款成功",
+    "vi": "Hoàn tiền thành công"
+  },
+  "paymentRefundStateFAILED": {
+    "zh-TW": "退款失敗",
+    "vi": "Hoàn tiền thất bại"
+  },
+  "paymentViewRefundFailure": {
+    "zh-TW": "查看原因",
+    "vi": "Xem lỗi"
+  },
+  "paymentViewRefund": {
+    "zh-TW": "退款",
+    "vi": "Hoàn tiền"
+  },
+  "paymentViewCheck": {
+    "zh-TW": "確認交易",
+    "vi": "Kiểm tra"
+  },
+  "paymentInvalidPIN": {
+    "zh-TW": "PIN 碼不正確，請使用目前門市與環境的管理 PIN 碼。",
+    "vi": "PIN không đúng. Hãy dùng PIN quản lý hiện tại của đúng quán và môi trường."
+  },
+  "paymentDefaultPIN": {
+    "zh-TW": "目前仍使用預設 PIN 碼。請設定門市專用 PIN 碼，再使用付款管理功能。",
+    "vi": "Quán đang dùng PIN mặc định. Hãy đặt PIN riêng để sử dụng quản lý thanh toán."
+  },
+  "paymentChangePinContinue": {
+    "zh-TW": "變更 PIN 碼以繼續",
+    "vi": "Đổi PIN để tiếp tục"
+  },
+  "paymentLoginNewPin": {
+    "zh-TW": "使用新 PIN 碼驗證",
+    "vi": "Xác thực PIN mới"
+  },
+  "paymentPinChangedLogin": {
+    "zh-TW": "PIN 碼已變更。請使用新 PIN 碼驗證，以繼續管理付款。",
+    "vi": "Đã đổi PIN thành công. Xác thực bằng PIN mới để tiếp tục quản lý thanh toán."
+  },
+  "paymentSessionExpired": {
+    "zh-TW": "驗證已過期，請重新輸入門市管理 PIN 碼。",
+    "vi": "Phiên xác thực đã hết hạn. Vui lòng nhập lại PIN quản lý quán."
+  },
+  "paymentRateLimited": {
+    "zh-TW": "驗證次數過多，請稍候一分鐘再試。",
+    "vi": "Bạn đã thử quá nhiều lần. Vui lòng chờ một phút rồi thử lại."
+  },
+  "paymentLoginHint": {
+    "zh-TW": "請使用目前門市的管理 PIN 碼。",
+    "vi": "Sử dụng PIN quản lý hiện tại của quán."
+  },
+  "paymentCollected": {
+    "zh-TW": "今日實收",
+    "vi": "Đã thu hôm nay"
+  },
+  "paymentRefundedTotal": {
+    "zh-TW": "今日退款",
+    "vi": "Đã hoàn hôm nay"
+  },
+  "paymentNet": {
+    "zh-TW": "今日淨收",
+    "vi": "Thu ròng hôm nay"
+  },
+  "paymentPAID": {
+    "zh-TW": "已付款",
+    "vi": "Đã thanh toán"
+  },
+  "paymentREFUND_PENDING": {
+    "zh-TW": "退款處理中",
+    "vi": "Đang hoàn tiền"
+  },
+  "paymentREFUNDED": {
+    "zh-TW": "已退款",
+    "vi": "Đã hoàn tiền"
+  },
+  "paymentREFUND_FAILED": {
+    "zh-TW": "退款失敗，待處理",
+    "vi": "Hoàn tiền thất bại, cần xử lý"
+  },
+  "paymentUNKNOWN": {
+    "zh-TW": "付款待確認",
+    "vi": "Đang xác minh thanh toán"
+  },
+  "paymentRefund": {
+    "zh-TW": "LINE Pay 全額退款",
+    "vi": "Hoàn toàn bộ tiền LINE Pay"
+  },
+  "paymentUnrefunded": {
+    "zh-TW": "訂單已取消，尚未退款",
+    "vi": "Đã hủy — chưa hoàn tiền"
+  },
+  "paymentUnrefundedTitle": {
+    "zh-TW": "訂單已取消 — 尚未退款",
+    "vi": "Đơn đã hủy — Chưa hoàn tiền"
+  },
+  "paymentUnrefundedDesc": {
+    "zh-TW": "顧客已透過 LINE Pay 付款。請點擊退款按鈕將款項退還顧客。",
+    "vi": "Khách đã thanh toán qua LINE Pay. Vui lòng bấm hoàn tiền để trả lại tiền cho khách."
+  },
+  "paymentRefundTarget": {
+    "zh-TW": "退款金額",
+    "vi": "Số tiền hoàn"
+  },
+  "paymentRefundNotice": {
+    "zh-TW": "款項將立即退還至顧客的 LINE Pay 帳戶。",
+    "vi": "Khoản tiền sẽ được hoàn trả ngay lập tức về tài khoản LINE Pay của khách hàng."
+  },
+  "paymentRefundReasonPlaceholder": {
+    "zh-TW": "請輸入退款原因或點選上方常用選項...",
+    "vi": "Nhập lý do hoàn tiền hoặc chọn nhanh ở trên..."
+  },
+  "paymentReasonOutStock": {
+    "zh-TW": "售完缺貨",
+    "vi": "Hết món"
+  },
+  "paymentReasonCustomerCancelled": {
+    "zh-TW": "顧客要求取消",
+    "vi": "Khách yêu cầu hủy"
+  },
+  "paymentReasonStoreBusy": {
+    "zh-TW": "門市忙碌無法製作",
+    "vi": "Quán quá tải không kịp làm"
+  },
+  "paymentReasonOther": {
+    "zh-TW": "其他原因",
+    "vi": "Lý do khác"
+  },
+  "paymentRefundProcessing": {
+    "zh-TW": "正在處理退款...",
+    "vi": "Đang xử lý hoàn tiền..."
+  },
+  "paymentReason": {
+    "zh-TW": "退款原因",
+    "vi": "Lý do hoàn tiền"
+  },
+  "paymentCancel": {
+    "zh-TW": "取消",
+    "vi": "Hủy"
+  },
+  "paymentConfirm": {
+    "zh-TW": "確認",
+    "vi": "Xác nhận"
+  },
+  "paymentError": {
+    "zh-TW": "操作未完成，請確認登入狀態後重新查詢。請勿重複付款或退款。",
+    "vi": "Thao tác chưa hoàn tất. Kiểm tra đăng nhập rồi tra cứu lại. Vui lòng chưa thu hoặc hoàn lại."
+  },
+  "paymentLogin": {
+    "zh-TW": "驗證門市權限",
+    "vi": "Xác thực quyền của quán"
+  },
+  "paymentPIN": {
+    "zh-TW": "管理 PIN 碼",
+    "vi": "Mã PIN quản lý"
+  },
+  "paymentReviewHint": {
+    "zh-TW": "交易待確認，請至付款待處理清單查詢。",
+    "vi": "Giao dịch cần xác minh. Xem danh sách thanh toán cần xử lý."
+  },
+  "paymentAttention": {
+    "zh-TW": "LINE Pay 待處理",
+    "vi": "LINE Pay cần xử lý"
+  },
+  "paymentNone": {
+    "zh-TW": "目前無待處理交易",
+    "vi": "Không có giao dịch cần xử lý"
+  },
+  "paymentCheck": {
+    "zh-TW": "重新查詢",
+    "vi": "Kiểm tra lại"
+  },
+  "paymentSettingsTitle": {
+    "zh-TW": "付款方式設定",
+    "vi": "Thiết lập phương thức thanh toán"
+  },
+  "paymentSettingsSub": {
+    "zh-TW": "自訂顧客在線上點餐時可使用的付款選項",
+    "vi": "Tùy chỉnh các phương thức thanh toán khách có thể sử dụng khi đặt món"
+  },
+  "paymentOptLinePayTitle": {
+    "zh-TW": "LINE Pay (線上付款)",
+    "vi": "LINE Pay (Thanh toán trực tuyến)"
+  },
+  "paymentOptLinePaySub": {
+    "zh-TW": "顧客可在點餐頁直接以 LINE Pay 完成線上結帳，款項即時入帳。",
+    "vi": "Khách hàng thanh toán trực tiếp qua ví LINE Pay khi đặt món, tiền về ngay."
+  },
+  "paymentOptCashTitle": {
+    "zh-TW": "取餐時付款 / 現場結帳（訂單先送出）",
+    "vi": "Đặt rồi trả sau (Thanh toán tại quầy khi nhận món)"
+  },
+  "paymentOptCashSub": {
+    "zh-TW": "允許顧客先下單，待抵達門市取餐時再以現金或其他臨櫃方式結帳。",
+    "vi": "Cho phép khách đặt trước món ăn và thanh toán tiền mặt/quẹt thẻ khi tới lấy hàng."
+  },
+  "paymentSettingsHint": {
+    "zh-TW": "提示：若僅勾選「LINE Pay」，顧客在點餐頁送出訂單前必須先完成線上付款；若同時勾選「取餐時付款」，顧客可自行選擇線上支付或到店付款。",
+    "vi": "Lưu ý: Nếu chỉ chọn «LINE Pay», khách bắt buộc phải thanh toán online trước khi gửi đơn; nếu chọn cả hai, khách có thể linh hoạt chọn trả trước qua LINE Pay hoặc trả sau tại quầy."
+  },
+  "paymentBadgeActive": {
+    "zh-TW": "已啟用",
+    "vi": "Đang bật"
+  },
+  "paymentBadgeInactive": {
+    "zh-TW": "未啟用",
+    "vi": "Chưa bật"
+  },
+  "paymentSettingsUnavailableHint": {
+    "zh-TW": "此店家尚未啟用 LINE Pay，付款方式固定為「取餐時付款」。",
+    "vi": "Quán chưa kích hoạt LINE Pay. Phương thức thanh toán được cố định là Đặt rồi trả sau."
+  },
+  "paymentMinOneRequired": {
+    "zh-TW": "請至少選擇一種付款方式！",
+    "vi": "Vui lòng chọn ít nhất một phương thức thanh toán!"
+  },
+  "paymentSettingsSaved": {
+    "zh-TW": "已成功儲存付款方式設定！",
+    "vi": "Đã lưu thiết lập phương thức thanh toán thành công!"
+  },
+  "paymentSettingsBtn": {
+    "zh-TW": "付款方式設定",
+    "vi": "Thiết lập thanh toán"
+  }
+}

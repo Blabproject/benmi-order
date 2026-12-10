@@ -1,0 +1,490 @@
+{
+  "takeawayAddOnPair": {
+    "zh-TW": "配對加點收銀裝置",
+    "vi": "Ghép thiết bị xử lý gọi thêm"
+  },
+  "takeawayAddOnPairPrompt": {
+    "zh-TW": "貼上管理員提供的裝置配對連結",
+    "vi": "Dán liên kết ghép thiết bị do quản trị viên cấp"
+  },
+  "takeawayAddOnPairDesc": {
+    "zh-TW": "請貼上管理員提供的裝置配對連結或配對碼，完成後即可接收與處理外帶加點。",
+    "vi": "Dán liên kết hoặc mã ghép thiết bị do quản trị viên cấp để xem, duyệt và in món gọi thêm mang đi."
+  },
+  "takeawayAddOnPairPlaceholder": {
+    "zh-TW": "貼上 #takeaway-pair=... 連結或 64 位配對碼",
+    "vi": "Dán liên kết #takeaway-pair=... hoặc mã 64 ký tự"
+  },
+  "takeawayAddOnPairSubmit": {
+    "zh-TW": "完成配對",
+    "vi": "Xác nhận ghép"
+  },
+  "takeawayAddOnPairHint": {
+    "zh-TW": "此裝置尚未配對外帶加點權限，請先完成配對才能檢視並審核顧客加點。",
+    "vi": "Thiết bị này chưa được ghép quyền xử lý món thêm mang đi. Hãy ghép thiết bị để xem và duyệt yêu cầu."
+  },
+  "takeawayAddOnPairFailed": {
+    "zh-TW": "無法完成配對，請確認連結仍然有效。",
+    "vi": "Chưa ghép được thiết bị. Hãy kiểm tra liên kết còn hiệu lực."
+  },
+  "takeawayAddOnPaired": {
+    "zh-TW": "已完成裝置配對",
+    "vi": "Đã ghép thiết bị"
+  },
+  "takeawayAddOnPending": {
+    "zh-TW": "加點待確認",
+    "vi": "Món thêm chờ duyệt"
+  },
+  "takeawayAddOnPendingCount": {
+    "zh-TW": "{n} 筆加點待確認",
+    "vi": "{n} đợt gọi thêm chờ duyệt"
+  },
+  "takeawayAddOnAcceptAll": {
+    "zh-TW": "全部接受",
+    "vi": "Nhận tất cả"
+  },
+  "takeawayAddOnPendingRoundIndex": {
+    "zh-TW": "第 {n} 筆待確認",
+    "vi": "Đợt chờ #{n}"
+  },
+  "takeawayAddOnTitle": {
+    "zh-TW": "加點餐點",
+    "vi": "Món gọi thêm"
+  },
+  "takeawayAddOnPrinting": {
+    "zh-TW": "列印加點中",
+    "vi": "Đang in phiếu món thêm"
+  },
+  "takeawayAddOnDeclineConfirm": {
+    "zh-TW": "確認拒絕",
+    "vi": "Xác nhận từ chối"
+  },
+  "takeawayAddOnPrintUnknown": {
+    "zh-TW": "請確認加點列印結果",
+    "vi": "Cần kiểm tra phiếu bếp"
+  },
+  "takeawayAddOnPrintQueued": {
+    "zh-TW": "加點待列印",
+    "vi": "Món thêm chờ in"
+  },
+  "takeawayAddOnPrintRoundTitle": {
+    "zh-TW": "加點 · 第 {n} 輪",
+    "vi": "Món thêm · Lượt {n}"
+  },
+  "takeawayAddOnReprintTitle": {
+    "zh-TW": "確認重印加點單",
+    "vi": "Xác nhận in lại phiếu món thêm"
+  },
+  "takeawayAddOnRefresh": {
+    "zh-TW": "訂單已更新，請重新確認。",
+    "vi": "Đơn đã cập nhật. Hãy kiểm tra lại."
+  },
+  "takeawayAddOnResolveBeforeReady": {
+    "zh-TW": "確認或拒絕加點後，即可標記餐點已備妥。",
+    "vi": "Hãy duyệt hoặc từ chối món thêm trước khi đánh dấu sẵn sàng."
+  },
+  "takeawayAddOnUnavailable": {
+    "zh-TW": "加點品項目前無法供應",
+    "vi": "Món gọi thêm hiện không còn phục vụ"
+  },
+  "takeawayAddOnAcceptBaseFirst": {
+    "zh-TW": "請先接收原訂單，再確認加點。",
+    "vi": "Hãy nhận đơn gốc trước khi duyệt món thêm."
+  },
+  "takeawayAddOnTotal": {
+    "zh-TW": "加點金額",
+    "vi": "Tiền gọi thêm"
+  },
+  "takeawayAddOnReason": {
+    "zh-TW": "拒絕原因",
+    "vi": "Lý do từ chối"
+  },
+  "takeawayAddOnPickupTooSoon": {
+    "zh-TW": "來不及在原取餐時間完成",
+    "vi": "Không kịp giờ nhận"
+  },
+  "takeawayAddOnAccept": {
+    "zh-TW": "接受加點",
+    "vi": "Nhận món thêm"
+  },
+  "takeawayAddOnDecline": {
+    "zh-TW": "拒絕加點",
+    "vi": "Từ chối"
+  },
+  "takeawayAddOnReprint": {
+    "zh-TW": "重印加點",
+    "vi": "In lại phiếu món thêm"
+  },
+  "takeawayAddOnReprintConfirm": {
+    "zh-TW": "確認廚房未收到原加點聯後，再執行重印。",
+    "vi": "Kiểm tra bếp chưa nhận phiếu cũ trước khi in lại."
+  },
+  "takeawayAddOnPrint": {
+    "zh-TW": "列印加點",
+    "vi": "In phiếu món thêm"
+  },
+  "detailRound": {
+    "zh-TW": "第 {n} 輪",
+    "vi": "Đợt {n}"
+  },
+  "detailOriginalRound": {
+    "zh-TW": "原訂單",
+    "vi": "Đơn gốc"
+  },
+  "detailPortion": {
+    "zh-TW": "第 {n} 份",
+    "vi": "Phần {n}"
+  },
+  "detailLegacy": {
+    "zh-TW": "原始訂單內容",
+    "vi": "Nội dung đơn cũ"
+  },
+  "detailPortionNote": {
+    "zh-TW": "備註",
+    "vi": "Ghi chú"
+  },
+  "detailItemNote": {
+    "zh-TW": "餐點備註",
+    "vi": "Ghi chú món"
+  },
+  "detailRoundNote": {
+    "zh-TW": "本輪備註",
+    "vi": "Ghi chú đợt"
+  },
+  "completedOrdersSub": {
+    "zh-TW": "已完成 / 已結帳",
+    "vi": "Đã xong / Đã thanh toán"
+  },
+  "liveMobileTabsLabel": {
+    "zh-TW": "訂單狀態",
+    "vi": "Trạng thái đơn hàng"
+  },
+  "badgeNewOrder": {
+    "zh-TW": "新訂單",
+    "vi": "ĐƠN MỚI"
+  },
+  "badgeModifiedOrder": {
+    "zh-TW": "已更換品項",
+    "vi": "Đã đổi món"
+  },
+  "orderUnit": {
+    "zh-TW": "單",
+    "vi": "đơn"
+  },
+  "badgeRejected": {
+    "zh-TW": "已取消",
+    "vi": "ĐÃ HỦY"
+  },
+  "btnReview": {
+    "zh-TW": "查看訂單",
+    "vi": "Xem đơn"
+  },
+  "pickupLabel": {
+    "zh-TW": "取餐:",
+    "vi": "Lấy:"
+  },
+  "etaArrived": {
+    "zh-TW": "已到 / {min} 分鐘前",
+    "vi": "Đã đến / {min} phút trước"
+  },
+  "etaArrivedDays": {
+    "zh-TW": "已到 / {d} 天前",
+    "vi": "Đã đến / {d} ngày trước"
+  },
+  "etaArrivedWeeks": {
+    "zh-TW": "已到 / {w} 週前",
+    "vi": "Đã đến / {w} tuần trước"
+  },
+  "etaMinutes": {
+    "zh-TW": "剩 {min} 分鐘",
+    "vi": "Còn {min} phút"
+  },
+  "etaDays": {
+    "zh-TW": "剩 {d} 天",
+    "vi": "Còn {d} ngày"
+  },
+  "etaWeeks": {
+    "zh-TW": "剩 {w} 週",
+    "vi": "Còn {w} tuần"
+  },
+  "alertTitleAppend": {
+    "zh-TW": "{count} 單 現場加點",
+    "vi": "{count} Đơn gọi thêm món"
+  },
+  "alertTitleTakeawayAppend": {
+    "zh-TW": "{count} 單 加點申請",
+    "vi": "{count} Đơn gọi thêm món"
+  },
+  "alertTitleTakeawayCombined": {
+    "zh-TW": "{newCount} 單新訂單，{appendCount} 單加點申請",
+    "vi": "{newCount} đơn mới, {appendCount} đơn gọi thêm"
+  },
+  "alertSubAppend": {
+    "zh-TW": "桌號：{tables} 剛加點新品項，請盡速製作",
+    "vi": "Bàn: {tables} vừa gọi thêm món, vui lòng chuẩn bị"
+  },
+  "alertSubTakeawayAppend": {
+    "zh-TW": "訂單：{orders} 有加點申請，點擊「審核訂單」查看並處理",
+    "vi": "Đơn {orders} có món gọi thêm chờ duyệt, nhấn “Xem đơn” để xử lý"
+  },
+  "alertBtnReview": {
+    "zh-TW": "審核訂單",
+    "vi": "Xem đơn"
+  },
+  "reviewTitle": {
+    "zh-TW": "訂單詳情",
+    "vi": "Chi tiết đơn hàng"
+  },
+  "reviewTitleNew": {
+    "zh-TW": "審核訂單",
+    "vi": "Duyệt đơn hàng"
+  },
+  "labelOrder": {
+    "zh-TW": "訂單編號",
+    "vi": "Mã đơn"
+  },
+  "labelPickup": {
+    "zh-TW": "取餐時間",
+    "vi": "Giờ lấy"
+  },
+  "labelEta": {
+    "zh-TW": "剩餘時間",
+    "vi": "Thời gian còn"
+  },
+  "labelOrderItems": {
+    "zh-TW": "餐點明細",
+    "vi": "Danh sách món"
+  },
+  "statusPillRejected": {
+    "zh-TW": "已取消",
+    "vi": "Đã hủy"
+  },
+  "viewRawOrder": {
+    "zh-TW": "查看原始訂單內容",
+    "vi": "Xem toàn văn đơn gốc"
+  },
+  "hideRawOrder": {
+    "zh-TW": "收起原始內容",
+    "vi": "Thu gọn đơn gốc"
+  },
+  "rawOrderTitle": {
+    "zh-TW": "原始訂單文字（Raw Data）",
+    "vi": "Dữ liệu đơn hàng gốc (Raw Data)"
+  },
+  "btnReject": {
+    "zh-TW": "無法接單",
+    "vi": "Từ chối đơn"
+  },
+  "btnCancelOrder": {
+    "zh-TW": "取消訂單",
+    "vi": "Hủy đơn"
+  },
+  "confirmCancelOrder": {
+    "zh-TW": "確定要取消此訂單嗎？客戶將不會收到通知。",
+    "vi": "Bạn có chắc muốn hủy đơn này? Khách sẽ KHÔNG nhận được thông báo."
+  },
+  "confirmForceCancel": {
+    "zh-TW": "客戶無回應，確定要強制取消此訂單嗎？",
+    "vi": "Khách không phản hồi, bạn có chắc muốn hủy đơn này?"
+  },
+  "changeTitle": {
+    "zh-TW": "需要更改",
+    "vi": "Yêu cầu thay đổi"
+  },
+  "changeTabTime": {
+    "zh-TW": "時間太趕，需延後",
+    "vi": "Thời gian quá gấp"
+  },
+  "changeTabTimeSub": {
+    "zh-TW": "建議延後取餐時間",
+    "vi": "Đề xuất dời giờ lấy món"
+  },
+  "changeTimeTitle": {
+    "zh-TW": "⏰ 建議新取餐時間:",
+    "vi": "⏰ Đề xuất giờ lấy mới:"
+  },
+  "changeTimeSub": {
+    "zh-TW": "輸入新時間或點擊下方快速加分",
+    "vi": "Nhập giờ mới hoặc chọn nhanh cộng phút bên dưới"
+  },
+  "changeTimePlaceholder": {
+    "zh-TW": "例: 11:30",
+    "vi": "VD: 11:30"
+  },
+  "changeQuickSelect": {
+    "zh-TW": "點擊快速選擇延後時間:",
+    "vi": "Chọn nhanh mốc dời giờ:"
+  },
+  "rejectTitle": {
+    "zh-TW": "無法接單",
+    "vi": "Không thể nhận đơn"
+  },
+  "rejectR1Title": {
+    "zh-TW": "今日已售完",
+    "vi": "Hôm nay đã bán hết"
+  },
+  "rejectR1Sub": {
+    "zh-TW": "所有餐點已全數售完",
+    "vi": "Tất cả các món đã bán hết hôm nay"
+  },
+  "rejectR2Title": {
+    "zh-TW": "訂單過多，暫不接單",
+    "vi": "Đơn quá tải, tạm ngưng"
+  },
+  "rejectR2Sub": {
+    "zh-TW": "現場製作繁忙，暫停接單",
+    "vi": "Quán đang quá tải, tạm dừng nhận đơn"
+  },
+  "rejectR3Title": {
+    "zh-TW": "已過營業時間",
+    "vi": "Đã qua giờ mở cửa"
+  },
+  "rejectR3Sub": {
+    "zh-TW": "目前非營業時段",
+    "vi": "Hiện tại ngoài khung giờ hoạt động"
+  },
+  "rejectR4Title": {
+    "zh-TW": "取消並不回復客戶",
+    "vi": "Hủy không báo khách"
+  },
+  "rejectR4Sub": {
+    "zh-TW": "直接取消且不發送訊息",
+    "vi": "Hủy trực tiếp không gửi tin nhắn"
+  },
+  "btnConfirmReject": {
+    "zh-TW": "確認拒絕",
+    "vi": "Xác nhận từ chối"
+  },
+  "prepTimeTitle": {
+    "zh-TW": "門市預估備餐時間",
+    "vi": "Thời gian chuẩn bị món"
+  },
+  "prepTimeSub": {
+    "zh-TW": "當顧客選擇「盡快取餐」時，系統將依此時間預估完成時間。店家可視現場忙碌狀況隨時調整",
+    "vi": "Khi khách chọn 'Lấy hàng sớm nhất', hệ thống sẽ dựa vào thời gian này để ước tính thời gian hoàn thành. Quán có thể linh hoạt điều chỉnh theo tình hình thực tế."
+  },
+  "prepTimeMin": {
+    "zh-TW": "{n} 分鐘",
+    "vi": "{n} phút"
+  },
+  "prepTimeSaved": {
+    "zh-TW": "已更新備餐時間為 {n} 分鐘",
+    "vi": "Đã cập nhật thời gian chuẩn bị món thành {n} phút"
+  },
+  "prepTimePrompt": {
+    "zh-TW": "請輸入預估出餐時間（分鐘，0-180）:",
+    "vi": "Vui lòng nhập thời gian chuẩn bị món (phút, 0-180):"
+  },
+  "prepTimeInvalid": {
+    "zh-TW": "請輸入 0 至 180 之間的有效分鐘數",
+    "vi": "Vui lòng nhập số phút hợp lệ từ 0 đến 180"
+  },
+  "prepTimeCustom": {
+    "zh-TW": "自訂",
+    "vi": "Tùy chỉnh"
+  },
+  "prepTimeMinShort": {
+    "zh-TW": "分",
+    "vi": "p"
+  },
+  "orderModeTitle": {
+    "zh-TW": "點餐模式 / 取餐時間設定",
+    "vi": "Chế độ nhận đơn & Hẹn giờ"
+  },
+  "orderModeSub": {
+    "zh-TW": "自訂允許顧客預約取餐時間或依序即刻製作",
+    "vi": "Tùy chỉnh cho phép khách hẹn giờ lấy hoặc nhận đơn làm ngay theo thứ tự"
+  },
+  "confirmDeleteLogo": {
+    "zh-TW": "確定要刪除門市 Logo 嗎？",
+    "vi": "Bạn có chắc muốn xóa Logo cửa hàng không?"
+  },
+  "btnPrintFullOrder": {
+    "zh-TW": "整單全印",
+    "vi": "In cả đơn"
+  },
+  "reviewPrintFullSummary": {
+    "zh-TW": "1 張明細 + {n} 張標籤",
+    "vi": "1 bill + {n} tem"
+  },
+  "reviewTable": {
+    "zh-TW": "桌號 {table}",
+    "vi": "Bàn {table}"
+  },
+  "reviewItemInOrder": {
+    "zh-TW": "本單",
+    "vi": "Có trong đơn"
+  },
+  "orderStatusUncertain": {
+    "zh-TW": "尚未收到更新結果，正在重新同步訂單。請確認最新狀態後再操作。",
+    "vi": "Chưa nhận được kết quả cập nhật. Đang đồng bộ lại đơn; hãy kiểm tra trạng thái mới trước khi thao tác tiếp."
+  },
+  "badgeScopeOrder": {
+    "zh-TW": "全單",
+    "vi": "Toàn đơn"
+  },
+  "wholeOrderMasterTitle": {
+    "zh-TW": "口味與客製化選擇",
+    "vi": "Tùy chọn khẩu vị"
+  },
+  "scopeOrder": {
+    "zh-TW": "整單適用",
+    "vi": "Toàn đơn"
+  },
+  "scopeOrderDesc": {
+    "zh-TW": "適用於整筆訂單結帳時的選項（如餐具、全單辣度）",
+    "vi": "Áp dụng cho toàn bộ đơn hàng tại bước thanh toán (như dụng cụ, độ cay cả đơn)"
+  },
+  "confirmDeleteItem": {
+    "zh-TW": "確定要刪除這個項目嗎？",
+    "vi": "Bạn có chắc muốn xóa món này không?"
+  },
+  "confirmDeleteImage": {
+    "zh-TW": "確定要刪除這張圖片嗎？",
+    "vi": "Bạn có chắc muốn xóa ảnh này không?"
+  },
+  "confirmDeleteCustomGroup": {
+    "zh-TW": "確定要刪除此客製化分組及其所有選項嗎？",
+    "vi": "Bạn có chắc muốn xóa nhóm tùy chọn này cùng tất cả lựa chọn bên trong?"
+  },
+  "takeaway": {
+    "zh-TW": "外帶",
+    "vi": "Mang đi"
+  },
+  "filterTakeaway": {
+    "zh-TW": "外帶",
+    "vi": "Mang đi"
+  },
+  "badgeTakeaway": {
+    "zh-TW": "外帶",
+    "vi": "Mang đi"
+  },
+  "badgeAppendRound": {
+    "zh-TW": "第 {n} 輪",
+    "vi": "Đợt {n}"
+  },
+  "badgeAppendShort": {
+    "zh-TW": "加點",
+    "vi": "Gọi thêm"
+  },
+  "roundBlockTitle": {
+    "zh-TW": "第 {n} 輪餐點",
+    "vi": "Đợt {n}"
+  },
+  "roundBlockLatest": {
+    "zh-TW": "最新加點",
+    "vi": "Mới gọi thêm"
+  },
+  "roundBlockInitial": {
+    "zh-TW": "第 1 輪 (最初點餐)",
+    "vi": "Đợt 1 (Đơn ban đầu)"
+  },
+  "alertNewAppended": {
+    "zh-TW": "🔔 桌號 {table} (單號 {key}) 有新加點餐點！",
+    "vi": "🔔 Bàn {table} (Đơn {key}) vừa gọi thêm món mới!"
+  },
+  "confirmRemoveBundleConfig": {
+    "zh-TW": "確定要解除此餐點的組合設定嗎？解除後將變回一般單點品項（原有選菜規則將被清除）。",
+    "vi": "Bạn có chắc muốn gỡ bỏ cấu hình Combo cho món này? Món sẽ trở thành món đơn bán lẻ thông thường (toàn bộ quy tắc chọn nhóm sẽ bị xóa)."
+  }
+}

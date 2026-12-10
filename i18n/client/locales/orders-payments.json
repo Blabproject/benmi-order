@@ -1,0 +1,587 @@
+{
+  "my_orders_title": {
+    "zh-TW": "我的訂單",
+    "en": "My orders",
+    "vi": "Đơn hàng của tôi"
+  },
+  "my_orders_close": {
+    "zh-TW": "關閉我的訂單",
+    "en": "Close my orders",
+    "vi": "Đóng đơn hàng của tôi"
+  },
+  "my_orders_close_shortcuts": {
+    "zh-TW": "關閉訂單選單",
+    "en": "Close order shortcuts",
+    "vi": "Đóng menu đơn hàng"
+  },
+  "my_orders_active_count": {
+    "zh-TW": "{n} 筆進行中",
+    "en": "{n} orders in progress",
+    "vi": "{n} đơn đang xử lý"
+  },
+  "my_orders_menu": {
+    "zh-TW": "返回菜單",
+    "en": "Back to menu",
+    "vi": "Quay lại menu"
+  },
+  "my_orders_addon_start": {
+    "zh-TW": "加點",
+    "en": "Add items",
+    "vi": "Gọi thêm món"
+  },
+  "my_orders_original_order_section": {
+    "zh-TW": "原訂單",
+    "en": "Original order",
+    "vi": "Đơn gốc"
+  },
+  "my_orders_addon_section": {
+    "zh-TW": "第 {n} 次加點",
+    "en": "Add-on {n}",
+    "vi": "Lượt gọi thêm {n}"
+  },
+  "my_orders_addon_send": {
+    "zh-TW": "送出加點申請",
+    "en": "Request added items",
+    "vi": "Gửi yêu cầu gọi thêm"
+  },
+  "my_orders_addon_add_now": {
+    "zh-TW": "加入訂單",
+    "en": "Add to order",
+    "vi": "Thêm vào đơn"
+  },
+  "my_orders_addon_review": {
+    "zh-TW": "查看加點明細",
+    "en": "Review add-on",
+    "vi": "Xem món thêm"
+  },
+  "my_orders_addon_direct_help": {
+    "zh-TW": "店家接單前，加點會直接加入原訂單。",
+    "en": "These items go into your order before the store accepts it.",
+    "vi": "Khi quán chưa nhận đơn, món thêm được đưa thẳng vào đơn gốc."
+  },
+  "my_orders_addon_merged": {
+    "zh-TW": "已加入原訂單",
+    "en": "Added to your order",
+    "vi": "Đã thêm vào đơn gốc"
+  },
+  "my_orders_addon_cancel": {
+    "zh-TW": "取消加點",
+    "en": "Cancel add-on",
+    "vi": "Hủy gọi thêm"
+  },
+  "my_orders_addon_cancel_confirm": {
+    "zh-TW": "確定要取消這次加點並清除已選餐點嗎？",
+    "en": "Discard your added items and exit add-on mode?",
+    "vi": "Hủy gọi thêm và bỏ các món vừa chọn?"
+  },
+  "my_orders_addon_cancel_keep": {
+    "zh-TW": "繼續加點",
+    "en": "Keep editing",
+    "vi": "Tiếp tục chọn"
+  },
+  "my_orders_addon_cart": {
+    "zh-TW": "本次加點",
+    "en": "Items to add",
+    "vi": "Món gọi thêm"
+  },
+  "my_orders_addon_total": {
+    "zh-TW": "加點小計",
+    "en": "Add-on subtotal",
+    "vi": "Tạm tính món thêm"
+  },
+  "my_orders_addon_total_pending_note": {
+    "zh-TW": "加點金額待店家確認後才會計入訂單總計。",
+    "en": "Pending add-on items are excluded from the order total until confirmed.",
+    "vi": "Tiền món thêm chỉ được cộng vào tổng đơn sau khi quán xác nhận."
+  },
+  "my_orders_addon_list_pending": {
+    "zh-TW": "加點待店家確認 · +{amount}",
+    "en": "Add-on awaiting confirmation · +{amount}",
+    "vi": "Món thêm chờ quán xác nhận · +{amount}"
+  },
+  "my_orders_addon_list_pending_multi": {
+    "zh-TW": "{n} 筆加點待店家確認 · +{amount}",
+    "en": "{n} pending add-ons · +{amount}",
+    "vi": "{n} lượt gọi thêm chờ xác nhận · +{amount}"
+  },
+  "my_orders_addon_list_declined": {
+    "zh-TW": "上次加點未接受",
+    "en": "Last add-on declined",
+    "vi": "Lượt gọi thêm trước bị từ chối"
+  },
+  "my_orders_base_total": {
+    "zh-TW": "原訂單金額",
+    "en": "Original order",
+    "vi": "Tiền đơn gốc"
+  },
+  "my_orders_pending_addon_amount": {
+    "zh-TW": "待確認加點",
+    "en": "Pending add-on",
+    "vi": "Gọi thêm chờ duyệt"
+  },
+  "my_orders_estimated_total": {
+    "zh-TW": "預計總金額（尚未確認）",
+    "en": "Est. total (unconfirmed)",
+    "vi": "Tổng dự kiến (chưa xác nhận)"
+  },
+  "my_orders_addon_confirmation": {
+    "zh-TW": "加點經店家確認後才會加入原訂單。",
+    "en": "The store must accept these items before they are added to your order.",
+    "vi": "Món thêm sẽ được tính vào đơn sau khi quán xác nhận."
+  },
+  "my_orders_addon_empty": {
+    "zh-TW": "請先選擇餐點。",
+    "en": "Choose items first.",
+    "vi": "Hãy chọn món trước."
+  },
+  "my_orders_addon_busy": {
+    "zh-TW": "請先完成目前的點餐。",
+    "en": "Finish your current checkout first.",
+    "vi": "Vui lòng hoàn tất thao tác đặt món đang mở."
+  },
+  "my_orders_addon_pending": {
+    "zh-TW": "加點待店家確認",
+    "en": "Added items awaiting confirmation",
+    "vi": "Món thêm chờ quán xác nhận"
+  },
+  "my_orders_addon_accepted": {
+    "zh-TW": "店家已接受加點",
+    "en": "Add-on accepted",
+    "vi": "Quán đã nhận món thêm"
+  },
+  "my_orders_addon_declined": {
+    "zh-TW": "店家未接受加點",
+    "en": "Add-on declined",
+    "vi": "Quán đã từ chối món thêm"
+  },
+  "my_orders_addon_reason_PICKUP_TOO_SOON": {
+    "zh-TW": "來不及在原取餐時間完成",
+    "en": "Cannot prepare by the original pickup time",
+    "vi": "Không kịp giờ nhận"
+  },
+  "my_orders_addon_reason_UNAVAILABLE": {
+    "zh-TW": "加點品項目前無法供應",
+    "en": "Added items are unavailable",
+    "vi": "Món gọi thêm hiện không còn phục vụ"
+  },
+  "my_orders_addon_reason_ORDER_CHANGED": {
+    "zh-TW": "原訂單狀態已變更",
+    "en": "The original order status changed",
+    "vi": "Trạng thái đơn gốc đã thay đổi"
+  },
+  "my_orders_addon_repriced": {
+    "zh-TW": "加點金額已更新為 {amount}，請再次確認。",
+    "en": "The add-on total is now {amount}. Please confirm again.",
+    "vi": "Tiền gọi thêm đổi thành {amount}. Vui lòng xác nhận lại."
+  },
+  "my_orders_addon_conflict": {
+    "zh-TW": "訂單已更新，請再次確認。",
+    "en": "The order changed. Please confirm again.",
+    "vi": "Đơn đã cập nhật. Vui lòng xác nhận lại."
+  },
+  "my_orders_addon_limit_reached": {
+    "zh-TW": "待確認加點已達上限，請等候店家確認後再試。",
+    "en": "Too many pending add-on requests. Wait for confirmation.",
+    "vi": "Đã đạt số lượt gọi thêm chờ xác nhận tối đa, vui lòng đợi quán phản hồi."
+  },
+  "my_orders_addon_locked": {
+    "zh-TW": "這筆訂單目前無法加點。",
+    "en": "This order no longer accepts added items.",
+    "vi": "Hiện không thể gọi thêm vào đơn này."
+  },
+  "my_orders_addon_invalid": {
+    "zh-TW": "部分品項或選項已變更，請檢查購物車。",
+    "en": "Some items or options changed. Check your cart.",
+    "vi": "Một số món hoặc tùy chọn đã thay đổi. Vui lòng kiểm tra giỏ."
+  },
+  "my_orders_addon_retry": {
+    "zh-TW": "無法確認是否送出，請重試。",
+    "en": "Could not confirm your request. Try again.",
+    "vi": "Chưa xác nhận được yêu cầu đã gửi. Vui lòng thử lại."
+  },
+  "my_orders_back": {
+    "zh-TW": "返回訂單",
+    "en": "Back to orders",
+    "vi": "Quay lại danh sách đơn"
+  },
+  "my_orders_current": {
+    "zh-TW": "進行中",
+    "en": "In progress",
+    "vi": "Đơn hiện tại"
+  },
+  "my_orders_history": {
+    "zh-TW": "歷史訂單",
+    "en": "Order history",
+    "vi": "Lịch sử đơn"
+  },
+  "my_orders_loading": {
+    "zh-TW": "正在載入訂單…",
+    "en": "Loading orders…",
+    "vi": "Đang tải đơn hàng…"
+  },
+  "my_orders_login": {
+    "zh-TW": "請登入 LINE 以查看您的訂單。",
+    "en": "Sign in with LINE to view your orders.",
+    "vi": "Đăng nhập LINE để xem đơn của bạn."
+  },
+  "my_orders_login_button": {
+    "zh-TW": "登入 LINE",
+    "en": "Sign in with LINE",
+    "vi": "Đăng nhập LINE"
+  },
+  "my_orders_error": {
+    "zh-TW": "無法更新訂單，請稍後再試。",
+    "en": "Could not update your orders. Please try again.",
+    "vi": "Chưa cập nhật được đơn. Vui lòng thử lại."
+  },
+  "my_orders_retry": {
+    "zh-TW": "重新整理",
+    "en": "Try again",
+    "vi": "Thử lại"
+  },
+  "my_orders_more": {
+    "zh-TW": "載入更多",
+    "en": "Load more",
+    "vi": "Xem thêm"
+  },
+  "my_orders_empty_current": {
+    "zh-TW": "目前沒有進行中的訂單。",
+    "en": "You have no current orders.",
+    "vi": "Bạn chưa có đơn đang xử lý."
+  },
+  "my_orders_empty_history": {
+    "zh-TW": "目前沒有歷史訂單。",
+    "en": "You have no past orders.",
+    "vi": "Bạn chưa có đơn trong lịch sử."
+  },
+  "my_orders_state": {
+    "zh-TW": "目前訂單狀態",
+    "en": "Order status",
+    "vi": "Trạng thái đơn hàng"
+  },
+  "my_orders_pending": {
+    "zh-TW": "等待店家確認",
+    "en": "Waiting for confirmation",
+    "vi": "Đang chờ quán xác nhận"
+  },
+  "my_orders_pending_hint": {
+    "zh-TW": "店家已收到訂單，正在確認。",
+    "en": "The store has received your order and is reviewing it.",
+    "vi": "Quán đã nhận được đơn và đang xác nhận."
+  },
+  "my_orders_accepted": {
+    "zh-TW": "已接單",
+    "en": "Accepted",
+    "vi": "Đã nhận đơn"
+  },
+  "my_orders_preparing": {
+    "zh-TW": "餐點製作中",
+    "en": "Preparing your order",
+    "vi": "Đang chuẩn bị món"
+  },
+  "my_orders_preparing_hint": {
+    "zh-TW": "店家正在準備您的餐點。",
+    "en": "The store is preparing your food.",
+    "vi": "Quán đang chuẩn bị món của bạn."
+  },
+  "my_orders_ready": {
+    "zh-TW": "餐點已備妥",
+    "en": "Your food is ready",
+    "vi": "Món đã sẵn sàng"
+  },
+  "my_orders_ready_hint": {
+    "zh-TW": "請攜帶取餐號碼前往取餐。",
+    "en": "Bring your pickup number when you collect your order.",
+    "vi": "Vui lòng dùng mã lấy món khi đến quán."
+  },
+  "my_orders_ready_dinein_hint": {
+    "zh-TW": "餐點已備妥，請依店家指示取餐。",
+    "en": "Your food is ready. Please follow the store’s instructions.",
+    "vi": "Món đã sẵn sàng. Vui lòng làm theo hướng dẫn của quán."
+  },
+  "my_orders_ready_delivery_hint": {
+    "zh-TW": "餐點已備妥，請留意店家的外送通知。",
+    "en": "Your food is ready. Look out for a delivery update from the store.",
+    "vi": "Món đã sẵn sàng. Vui lòng theo dõi thông báo giao hàng từ quán."
+  },
+  "my_orders_pickup_stage": {
+    "zh-TW": "待取餐",
+    "en": "Ready",
+    "vi": "Chờ lấy món"
+  },
+  "my_orders_finish_stage": {
+    "zh-TW": "已備妥",
+    "en": "Ready",
+    "vi": "Đã chuẩn bị xong"
+  },
+  "my_orders_completed": {
+    "zh-TW": "已完成",
+    "en": "Completed",
+    "vi": "Đã hoàn thành"
+  },
+  "my_orders_canceled": {
+    "zh-TW": "已取消",
+    "en": "Canceled",
+    "vi": "Đã hủy"
+  },
+  "my_orders_change": {
+    "zh-TW": "等待確認更換品項",
+    "en": "Item change pending",
+    "vi": "Chờ xác nhận đổi món"
+  },
+  "my_orders_reject": {
+    "zh-TW": "等待確認取消",
+    "en": "Cancellation pending",
+    "vi": "Chờ xác nhận hủy đơn"
+  },
+  "my_orders_check_line": {
+    "zh-TW": "請在 LINE 查看店家通知。",
+    "en": "Check LINE for a message from the store.",
+    "vi": "Vui lòng xem thông báo của quán trên LINE."
+  },
+  "my_orders_pickup_code": {
+    "zh-TW": "取餐號碼",
+    "en": "Pickup number",
+    "vi": "Mã lấy món"
+  },
+  "my_orders_placed": {
+    "zh-TW": "下單時間",
+    "en": "Ordered at",
+    "vi": "Thời gian đặt"
+  },
+  "my_orders_total": {
+    "zh-TW": "訂單金額",
+    "en": "Order total",
+    "vi": "Tổng tiền"
+  },
+  "my_orders_pickup_time": {
+    "zh-TW": "預計取餐時間",
+    "en": "Scheduled pickup",
+    "vi": "Giờ lấy món dự kiến"
+  },
+  "my_orders_delivery_time": {
+    "zh-TW": "預計送達時間",
+    "en": "Scheduled delivery",
+    "vi": "Giờ giao dự kiến"
+  },
+  "my_orders_table": {
+    "zh-TW": "桌號",
+    "en": "Table",
+    "vi": "Số bàn"
+  },
+  "my_orders_details": {
+    "zh-TW": "查看訂單明細",
+    "en": "Order details",
+    "vi": "Xem chi tiết đơn"
+  },
+  "my_orders_order_count": {
+    "zh-TW": "共 {n} 份",
+    "en": "{n} items",
+    "vi": "{n} phần"
+  },
+  "my_orders_auto": {
+    "zh-TW": "訂單狀態將自動更新",
+    "en": "Status updates automatically",
+    "vi": "Trạng thái được cập nhật tự động"
+  },
+  "my_orders_reorder": {
+    "zh-TW": "再次訂購",
+    "en": "Order again",
+    "vi": "Đặt lại"
+  },
+  "my_orders_reorder_loading": {
+    "zh-TW": "正在確認目前的餐點及價格…",
+    "en": "Checking current items and prices…",
+    "vi": "Đang kiểm tra món và giá hiện tại…"
+  },
+  "my_orders_reorder_title": {
+    "zh-TW": "確認再次訂購",
+    "en": "Review your reorder",
+    "vi": "Xác nhận đặt lại"
+  },
+  "my_orders_reorder_manual": {
+    "zh-TW": "這筆訂單的部分餐點或選項需要重新選擇。請返回菜單重新挑選。",
+    "en": "Some items or choices need to be selected again. Return to the menu to choose them.",
+    "vi": "Một số món hoặc tùy chọn cần chọn lại. Hãy quay lại menu để chọn."
+  },
+  "my_orders_reorder_unavailable": {
+    "zh-TW": "這筆訂單的餐點已無法依原內容加入。請到菜單查看目前供應的餐點。",
+    "en": "An item, choice or quantity is unavailable. Check the current menu.",
+    "vi": "Có món, tùy chọn hoặc số lượng không còn phù hợp. Vui lòng kiểm tra menu hiện tại."
+  },
+  "my_orders_reorder_locked": {
+    "zh-TW": "請先完成目前的結帳或訂單變更。",
+    "en": "Finish your current payment or order change first.",
+    "vi": "Hãy hoàn tất thanh toán hoặc thay đổi đơn đang thực hiện."
+  },
+  "my_orders_reorder_changed": {
+    "zh-TW": "購物車或菜單已更新，請重新確認。",
+    "en": "Your cart or menu changed. Please review again.",
+    "vi": "Giỏ hàng hoặc menu đã thay đổi. Vui lòng kiểm tra lại."
+  },
+  "my_orders_reorder_total": {
+    "zh-TW": "更新後的購物車總計",
+    "en": "New cart total",
+    "vi": "Tổng giỏ hàng sau khi thêm"
+  },
+  "my_orders_reorder_add": {
+    "zh-TW": "加入購物車",
+    "en": "Add to cart",
+    "vi": "Thêm vào giỏ hàng"
+  },
+  "my_orders_reorder_cancel": {
+    "zh-TW": "返回訂單明細",
+    "en": "Back to order details",
+    "vi": "Về chi tiết đơn"
+  },
+  "my_orders_reorder_price": {
+    "zh-TW": "原價 {old}，目前 {new}",
+    "en": "Was {old} · now {new}",
+    "vi": "Giá cũ {old} · giá hiện tại {new}"
+  },
+  "my_orders_placed_title": {
+    "zh-TW": "訂單已送出成功！",
+    "en": "Order Placed!",
+    "vi": "Đặt đơn thành công!"
+  },
+  "my_orders_placed_subtitle": {
+    "zh-TW": "店家已收到您的訂單，正在為您確認。",
+    "en": "The store has received your order.",
+    "vi": "Quán đã nhận được đơn hàng của bạn."
+  },
+  "my_orders_placed_countdown": {
+    "zh-TW": "將於 {n} 秒後自動顯示訂單內容…",
+    "en": "Showing order details in {n}s…",
+    "vi": "Tự động chuyển sang chi tiết đơn sau {n} giây…"
+  },
+  "my_orders_placed_view_now": {
+    "zh-TW": "立即查看訂單內容",
+    "en": "View Order Details",
+    "vi": "Xem chi tiết đơn ngay"
+  },
+  "banner_append_title": {
+    "zh-TW": "正在加點餐點",
+    "en": "Adding Items to Order",
+    "vi": "Đang gọi thêm món"
+  },
+  "banner_append_desc": {
+    "zh-TW": "正在為 <strong id=\"append-mode-table\">{table}</strong> (<span id=\"append-mode-key\">{key}</span>) 加點",
+    "en": "Adding to <strong id=\"append-mode-table\">{table}</strong> (<span id=\"append-mode-key\">{key}</span>)",
+    "vi": "Gọi thêm cho <strong id=\"append-mode-table\">{table}</strong> (<span id=\"append-mode-key\">{key}</span>)"
+  },
+  "banner_append_new_btn": {
+    "zh-TW": "✕ 建立新單",
+    "en": "New Order",
+    "vi": "Đơn mới"
+  },
+  "payment_delivery_title": {
+    "zh-TW": "現金付款",
+    "en": "Cash payment",
+    "vi": "Thanh toán tiền mặt"
+  },
+  "payment_delivery_description": {
+    "zh-TW": "外送付款方式以店家通知為準。",
+    "en": "Follow the store’s instructions for payment on delivery.",
+    "vi": "Thanh toán khi giao hàng theo hướng dẫn của quán."
+  },
+  "payment_method_title": {
+    "zh-TW": "付款方式",
+    "en": "Payment Method",
+    "vi": "Phương thức thanh toán"
+  },
+  "payment_linepay_description": {
+    "zh-TW": "線上付款",
+    "en": "Pay online",
+    "vi": "Thanh toán trực tuyến"
+  },
+  "payment_counter_title": {
+    "zh-TW": "現場櫃台結帳",
+    "en": "Pay at the Counter",
+    "vi": "Thanh toán tại quầy"
+  },
+  "payment_counter_description": {
+    "zh-TW": "用餐完畢後至櫃台結帳",
+    "en": "Pay at the counter after your meal.",
+    "vi": "Thanh toán tại quầy sau khi dùng bữa"
+  },
+  "payment_pickup_description": {
+    "zh-TW": "領取餐點時再付款",
+    "en": "Pay when you pick up your order.",
+    "vi": "Thanh toán tại quầy khi nhận món"
+  },
+  "btn_pay_with_linepay": {
+    "zh-TW": "前往 LINE Pay 付款",
+    "en": "Pay with LINE Pay",
+    "vi": "Đến LINE Pay thanh toán"
+  },
+  "btn_submit_append": {
+    "zh-TW": "確認加點",
+    "en": "Add Items",
+    "vi": "Xác nhận gọi thêm"
+  },
+  "btn_append_submitted": {
+    "zh-TW": "加點已送出",
+    "en": "Items Added",
+    "vi": "Đã gửi gọi thêm"
+  },
+  "btn_linepay_pending": {
+    "zh-TW": "處理待確認付款",
+    "en": "Payment pending",
+    "vi": "Xử lý thanh toán đang chờ"
+  },
+  "alert_linepay_new_takeaway_only": {
+    "zh-TW": "LINE Pay 僅支援新的外帶訂單。",
+    "en": "LINE Pay is only supported for new takeaway orders.",
+    "vi": "LINE Pay chỉ hỗ trợ đơn mang về mới."
+  },
+  "alert_append_oos_partial_body": {
+    "zh-TW": "抱歉，以下加點餐點目前已售完，已自動自購物車移除：",
+    "en": "The following add-on items sold out and were removed:",
+    "vi": "Các món gọi thêm sau đã hết hàng và được gỡ bỏ:"
+  },
+  "alert_append_oos_partial_footer": {
+    "zh-TW": "金額已重新計算，請確認後再次點擊送出加點。",
+    "en": "Your total has been updated. Please submit again.",
+    "vi": "Tổng tiền đã cập nhật, vui lòng xác nhận gọi thêm lại."
+  },
+  "alert_append_oos_all_body": {
+    "zh-TW": "抱歉，您加點的餐點目前已全數售完：",
+    "en": "Your add-on items have sold out:",
+    "vi": "Các món gọi thêm của bạn đã hết hàng:"
+  },
+  "alert_append_success_title": {
+    "zh-TW": "現場加點已送出！",
+    "en": "Add-on Sent!",
+    "vi": "Đã gửi món gọi thêm!"
+  },
+  "alert_append_success_body": {
+    "zh-TW": "您的現場加點已成功送達廚房製作！<br>總共加點 ${total}",
+    "en": "Your extra items were sent to the kitchen.<br>Added total: ${total}",
+    "vi": "Bếp đã nhận được món gọi thêm của bạn!<br>Tổng gọi thêm: ${total}"
+  },
+  "alert_edit_delta_refund": {
+    "zh-TW": "店家退還差額 ${delta}",
+    "en": "Refund difference: ${delta}",
+    "vi": "Quán hoàn lại ${delta}"
+  },
+  "edit_round_select_aria": {
+    "zh-TW": "選擇修改輪次",
+    "en": "Select round to edit",
+    "vi": "Chọn đợt cần sửa"
+  },
+  "edit_round_label": {
+    "zh-TW": "第 {n} 輪",
+    "en": "Round {n}",
+    "vi": "Đợt {n}"
+  },
+  "edit_round_switch_confirm": {
+    "zh-TW": "切換輪次並放棄目前修改？",
+    "en": "Switch round and discard current edits?",
+    "vi": "Chuyển đợt và bỏ bản nháp đang chỉnh?"
+  },
+  "err_linepay_generic": {
+    "zh-TW": "請重新確認付款",
+    "en": "Please check payment status",
+    "vi": "Vui lòng kiểm tra lại thanh toán"
+  }
+}

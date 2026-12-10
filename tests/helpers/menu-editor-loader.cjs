@@ -33,14 +33,16 @@ function getNewestMtime() {
     }
   };
   for (const filePath of EXTRA_WATCHED) check(filePath);
-  try {
-    for (const entry of fs.readdirSync(MENU_DIR)) {
-      if (entry.endsWith('.ts') || entry.endsWith('.tsx')) {
-        check(path.join(MENU_DIR, entry));
+  for (const dirPath of [MENU_DIR, path.join(ROOT, 'frontend', 'shared', 'i18n', 'pos')]) {
+    try {
+      for (const entry of fs.readdirSync(dirPath)) {
+        if (entry.endsWith('.ts') || entry.endsWith('.tsx')) {
+          check(path.join(dirPath, entry));
+        }
       }
+    } catch {
+      // Ignore missing directory.
     }
-  } catch {
-    // Ignore missing directory.
   }
   return max;
 }

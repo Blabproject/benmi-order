@@ -1,0 +1,870 @@
+{
+  "aiTitle": {
+    "zh-TW": "AI 設定",
+    "vi": "Cài đặt AI"
+  },
+  "aiIntro": {
+    "zh-TW": "集中管理 LINE 自動回覆，包含關鍵字規則與 AI 判斷。",
+    "vi": "Quản lý trả lời tự động trên LINE, bao gồm quy tắc từ khóa và nhận diện bằng AI."
+  },
+  "aiMaster": {
+    "zh-TW": "自動回覆顧客訊息",
+    "vi": "Tự động trả lời tin nhắn"
+  },
+  "aiMasterHint": {
+    "zh-TW": "關閉後，以下所有對話自動回覆都會暫停；各項選擇會保留。",
+    "vi": "Tắt để tạm dừng toàn bộ luồng hội thoại bên dưới. Các lựa chọn riêng vẫn được giữ lại."
+  },
+  "aiBehaviors": {
+    "zh-TW": "回覆行為",
+    "vi": "Các luồng trả lời"
+  },
+  "aiBehaviorsHint": {
+    "zh-TW": "依門市需求，選擇系統可以自動回覆的內容。",
+    "vi": "Chọn những nội dung hệ thống được phép tự động phản hồi."
+  },
+  "aiAddress": {
+    "zh-TW": "門市地址",
+    "vi": "Địa chỉ cửa hàng"
+  },
+  "aiAddressHint": {
+    "zh-TW": "顧客詢問地址或位置時，回覆門市資料中的地址。",
+    "vi": "Trả lời địa chỉ trong thông tin quán khi khách hỏi địa chỉ hoặc vị trí."
+  },
+  "aiHours": {
+    "zh-TW": "營業時間",
+    "vi": "Giờ mở cửa"
+  },
+  "aiHoursHint": {
+    "zh-TW": "顧客詢問幾點開門或打烊時，回覆已設定的營業時間。",
+    "vi": "Trả lời lịch hoạt động đã cài đặt khi khách hỏi giờ mở hoặc đóng cửa."
+  },
+  "aiDelivery": {
+    "zh-TW": "外送資訊",
+    "vi": "Thông tin giao hàng"
+  },
+  "aiDeliveryHint": {
+    "zh-TW": "顧客詢問外送或運費時，回覆門市的外送政策。",
+    "vi": "Trả lời chính sách giao hàng của quán khi khách hỏi giao hàng hoặc phí giao."
+  },
+  "aiCustom": {
+    "zh-TW": "自訂關鍵字回覆",
+    "vi": "Trả lời theo từ khóa tùy chỉnh"
+  },
+  "aiCustomHint": {
+    "zh-TW": "使用門市已設定的關鍵字與回覆內容。此處僅控制啟用狀態。",
+    "vi": "Dùng từ khóa và nội dung trả lời đã cấu hình cho quán. Tại đây chỉ bật hoặc tắt luồng này."
+  },
+  "aiRedirect": {
+    "zh-TW": "引導線上點餐",
+    "vi": "Hướng dẫn đặt món trực tuyến"
+  },
+  "aiRedirectHint": {
+    "zh-TW": "AI 判斷顧客想點餐時，傳送線上點餐連結，包含先前對話草稿。",
+    "vi": "Gửi đường dẫn đặt món khi AI nhận diện khách muốn đặt hàng, kể cả hội thoại có bản nháp trước đó."
+  },
+  "aiOrderStatus": {
+    "zh-TW": "文字查詢訂單進度",
+    "vi": "Tra cứu tiến độ qua tin nhắn"
+  },
+  "aiOrderStatusHint": {
+    "zh-TW": "顧客以文字詢問進度時，自動回覆目前訂單狀態。",
+    "vi": "Tự động trả lời trạng thái đơn khi khách nhắn tin hỏi tiến độ."
+  },
+  "aiPending": {
+    "zh-TW": "處理改單與取消的文字回覆",
+    "vi": "Xử lý tin nhắn đổi hoặc hủy đơn"
+  },
+  "aiPendingHint": {
+    "zh-TW": "依規則或 AI 解讀顧客對改單、改時間或取消的回應。關閉後由人員接手，系統不會依文字自動更新訂單。",
+    "vi": "Dùng quy tắc hoặc AI để hiểu phản hồi đổi món, đổi giờ, hủy đơn. Khi tắt, nhân viên tiếp nhận; hệ thống không tự cập nhật đơn theo tin nhắn."
+  },
+  "aiEnabledSummary": {
+    "zh-TW": "自動回覆已啟用，僅處理下方開啟的行為。",
+    "vi": "Đang tự trả lời theo các luồng được bật bên dưới."
+  },
+  "aiDisabledSummary": {
+    "zh-TW": "自動回覆已暫停，請由人員回覆顧客。",
+    "vi": "Đã tạm dừng trả lời tự động. Nhân viên cần phản hồi khách."
+  },
+  "aiAutoSave": {
+    "zh-TW": "切換後自動儲存，套用到此門市的所有裝置。",
+    "vi": "Tự lưu khi chuyển công tắc, áp dụng cho mọi thiết bị của quán."
+  },
+  "aiLoading": {
+    "zh-TW": "正在載入 AI 設定…",
+    "vi": "Đang tải cài đặt AI…"
+  },
+  "aiSaving": {
+    "zh-TW": "正在儲存…",
+    "vi": "Đang lưu…"
+  },
+  "aiSaved": {
+    "zh-TW": "已儲存，後續收到的訊息會依新設定處理。",
+    "vi": "Đã lưu. Tin nhắn nhận tiếp theo sẽ dùng cài đặt mới."
+  },
+  "aiLoadError": {
+    "zh-TW": "無法載入設定，請重試。",
+    "vi": "Không tải được cài đặt. Vui lòng thử lại."
+  },
+  "aiSaveError": {
+    "zh-TW": "儲存失敗，已還原原本設定。請重新切換。",
+    "vi": "Lưu thất bại, đã khôi phục cài đặt trước đó. Vui lòng chuyển lại công tắc."
+  },
+  "aiRetry": {
+    "zh-TW": "重新載入",
+    "vi": "Tải lại"
+  },
+  "aiGuide": {
+    "zh-TW": "自動回覆如何運作？",
+    "vi": "Hệ thống tự trả lời như thế nào?"
+  },
+  "aiGuideIntro": {
+    "zh-TW": "先開啟總開關，再選擇允許的回覆行為；若符合已關閉的項目，系統會保持安靜，由人員回覆。",
+    "vi": "Bật công tắc tổng, rồi chọn từng luồng được phép trả lời. Nếu tin nhắn khớp mục đã tắt, hệ thống giữ im lặng để nhân viên tiếp nhận."
+  },
+  "aiStepMessage": {
+    "zh-TW": "收到顧客訊息",
+    "vi": "Nhận tin nhắn của khách"
+  },
+  "aiStepCheck": {
+    "zh-TW": "檢查總開關與對應行為",
+    "vi": "Kiểm tra công tắc tổng và luồng tương ứng"
+  },
+  "aiStepReply": {
+    "zh-TW": "允許才自動回覆",
+    "vi": "Được phép mới trả lời"
+  },
+  "aiExampleOn": {
+    "zh-TW": "地址回覆：開啟",
+    "vi": "Trả lời địa chỉ: Bật"
+  },
+  "aiExampleOff": {
+    "zh-TW": "地址回覆：關閉",
+    "vi": "Trả lời địa chỉ: Tắt"
+  },
+  "aiExampleQuestion": {
+    "zh-TW": "請問門市在哪裡？",
+    "vi": "Cho mình hỏi quán ở đâu?"
+  },
+  "aiExampleAnswer": {
+    "zh-TW": "回覆門市已設定的地址",
+    "vi": "Trả lời địa chỉ đã cấu hình của quán"
+  },
+  "aiExampleSilent": {
+    "zh-TW": "不自動回覆，由人員接手",
+    "vi": "Không tự trả lời, nhân viên tiếp nhận"
+  },
+  "aiExampleHint": {
+    "zh-TW": "以上為示意。關閉地址回覆後，即使訊息符合自訂關鍵字，也不會改由其他自動回覆處理。",
+    "vi": "Ví dụ minh họa. Khi tắt trả lời địa chỉ, tin nhắn hỏi địa chỉ cũng không được chuyển sang luồng từ khóa khác để tự trả lời."
+  },
+  "aiScopeTitle": {
+    "zh-TW": "訂單通知與按鈕操作",
+    "vi": "Thông báo đơn hàng và nút trên LINE"
+  },
+  "aiScopeHint": {
+    "zh-TW": "這裡控制的是對話自動回覆。點餐成功、加點、修改訂單的收據與門市主動發出的訂單通知仍會送出；顧客點選 LINE 訂單卡片按鈕，也會照常處理。",
+    "vi": "Các công tắc quản lý trả lời hội thoại. Biên nhận đặt món, gọi thêm, sửa đơn và thông báo đơn do quán gửi vẫn hoạt động; thao tác khách bấm nút trên thẻ đơn LINE vẫn được xử lý."
+  },
+  "aiDataHint": {
+    "zh-TW": "地址與營業時間取自「門市資訊」與「營業時間設定」。調整回覆開關不會修改這些資料。",
+    "vi": "Địa chỉ và giờ mở cửa lấy từ mục “Thông tin quán” và “Giờ hoạt động”. Công tắc trả lời không thay đổi các dữ liệu này."
+  },
+  "displayTitle": {
+    "zh-TW": "顯示",
+    "vi": "Hiển thị"
+  },
+  "orientationTitle": {
+    "zh-TW": "螢幕方向",
+    "vi": "Hướng màn hình"
+  },
+  "orientationAuto": {
+    "zh-TW": "自動旋轉",
+    "vi": "Tự động xoay"
+  },
+  "orientationPortrait": {
+    "zh-TW": "鎖定直向",
+    "vi": "Khóa dọc"
+  },
+  "orientationLandscape": {
+    "zh-TW": "鎖定橫向",
+    "vi": "Khóa ngang"
+  },
+  "orientationDeviceHint": {
+    "zh-TW": "立即套用，僅儲存在此裝置，重新開啟應用程式後仍會保留。",
+    "vi": "Áp dụng ngay, chỉ lưu trên thiết bị này và giữ lại khi mở lại app."
+  },
+  "orientationUpdateRequired": {
+    "zh-TW": "請先更新 Android 應用程式，才能調整螢幕方向。",
+    "vi": "Cần cập nhật app Android để điều chỉnh hướng màn hình."
+  },
+  "orientationLoadFailed": {
+    "zh-TW": "無法讀取螢幕方向設定，請重新開啟設定頁面。",
+    "vi": "Không đọc được hướng màn hình. Vui lòng mở lại phần Cài đặt."
+  },
+  "orientationSaveFailed": {
+    "zh-TW": "無法變更螢幕方向，請重試。",
+    "vi": "Không đổi được hướng màn hình. Vui lòng thử lại."
+  },
+  "orientationSaved": {
+    "zh-TW": "已儲存此裝置的螢幕方向。",
+    "vi": "Đã lưu hướng màn hình cho thiết bị này."
+  },
+  "displayTextSize": {
+    "zh-TW": "文字大小",
+    "vi": "Cỡ chữ"
+  },
+  "displayDeviceHint": {
+    "zh-TW": "立即套用，僅儲存在此裝置。",
+    "vi": "Áp dụng ngay, chỉ lưu trên thiết bị này."
+  },
+  "displayAuto": {
+    "zh-TW": "自動",
+    "vi": "Tự động"
+  },
+  "displayAutoHint": {
+    "zh-TW": "寬螢幕使用大字，窄螢幕使用標準字。",
+    "vi": "Màn hình rộng dùng chữ lớn, màn hình hẹp dùng chữ tiêu chuẩn."
+  },
+  "displayStandard": {
+    "zh-TW": "標準",
+    "vi": "Tiêu chuẩn"
+  },
+  "displayLarge": {
+    "zh-TW": "大",
+    "vi": "Lớn"
+  },
+  "displayExtraLarge": {
+    "zh-TW": "特大",
+    "vi": "Rất lớn"
+  },
+  "displayPreview": {
+    "zh-TW": "預覽",
+    "vi": "Xem trước"
+  },
+  "displayPreviewOrder": {
+    "zh-TW": "訂單 #001",
+    "vi": "Đơn hàng #001"
+  },
+  "displayPreviewItem": {
+    "zh-TW": "2 × 招牌餐點",
+    "vi": "2 × Món đặc trưng"
+  },
+  "displayPreviewOptions": {
+    "zh-TW": "客製化：微辣，不加蔥",
+    "vi": "Tùy biến: ít cay, không hành"
+  },
+  "displayPreviewTotal": {
+    "zh-TW": "總金額",
+    "vi": "Tổng tiền"
+  },
+  "tabSettings": {
+    "zh-TW": "設定",
+    "vi": "Cài đặt"
+  },
+  "sidebarSettings": {
+    "zh-TW": "系統設定",
+    "vi": "Cài đặt"
+  },
+  "pageTitleSettings": {
+    "zh-TW": "系統設定",
+    "vi": "Cài đặt hệ thống"
+  },
+  "headerStore": {
+    "zh-TW": "門市: ",
+    "vi": "Quán: "
+  },
+  "blabStatusOnline": {
+    "zh-TW": "線上",
+    "vi": "Trực tuyến"
+  },
+  "blabSupportChannel": {
+    "zh-TW": "專人技術支援・LINE 一對一諮詢",
+    "vi": "Hỗ trợ kỹ thuật trực tiếp · Tư vấn 1-1 qua LINE"
+  },
+  "blabSupportDirectTitle": {
+    "zh-TW": "BLAB 客服團隊",
+    "vi": "Đội ngũ hỗ trợ BLAB"
+  },
+  "blabSupportDirectBadge": {
+    "zh-TW": "一對一支援",
+    "vi": "Hỗ trợ 1-1"
+  },
+  "blabSupportDirectSub": {
+    "zh-TW": "LINE 官方帳號 / 一對一技術支援",
+    "vi": "LINE chính thức / Hỗ trợ kỹ thuật trực tiếp"
+  },
+  "blabSupportDirectDesc": {
+    "zh-TW": "出單機連線異常、列印問題、訂單同步與門市操作協助。",
+    "vi": "Hỗ trợ lỗi kết nối máy in, lỗi in hóa đơn, đồng bộ đơn hàng và thao tác vận hành tại quầy."
+  },
+  "blabUpgradeTitle": {
+    "zh-TW": "功能開通與方案諮詢",
+    "vi": "Tư vấn nâng cấp tính năng & Gói giải pháp"
+  },
+  "blabUpgradeSub": {
+    "zh-TW": "諮詢內用接單、營收報表分析與歷史資料調閱等進階功能。",
+    "vi": "Tư vấn các tính năng nâng cao: nhận đơn tại bàn, báo cáo doanh thu và tra cứu dữ liệu lịch sử."
+  },
+  "blabUpgradeTagDineIn": {
+    "zh-TW": "內用接單",
+    "vi": "Ăn tại quán"
+  },
+  "blabHoursCommitment": {
+    "zh-TW": "服務時間：每日 09:00 - 22:00",
+    "vi": "Khung giờ hỗ trợ: 09:00 - 22:00 hằng ngày"
+  },
+  "blabExportTitle": {
+    "zh-TW": "月度報表 / 雲端匯出服務",
+    "vi": "Báo cáo theo tháng / Dữ liệu đám mây"
+  },
+  "blabExportSub": {
+    "zh-TW": "請聯繫 BLAB 團隊協助調閱歷史資料",
+    "vi": "Vui lòng liên hệ đội ngũ BLAB để được hỗ trợ"
+  },
+  "blabContextUpgradeTitle": {
+    "zh-TW": "方案升級與功能解鎖",
+    "vi": "Mở khóa tính năng & Nâng cấp gói"
+  },
+  "blabContextUpgradeDesc": {
+    "zh-TW": "如需開通「內用接單」或「銷量與營收報表分析」等進階模組，專員將於 5 分鐘內為您提供說明並線上開通。",
+    "vi": "Để kích hoạt các tính năng nâng cao (Ăn tại quán, Báo cáo doanh thu chuyên sâu), chuyên viên BLAB luôn sẵn sàng tư vấn và kích hoạt cho quý quán trong 5 phút."
+  },
+  "blabContextSupportTitle": {
+    "zh-TW": "即時專屬支援管道",
+    "vi": "Kênh kết nối kỹ thuật trực tiếp"
+  },
+  "blabContextSupportDesc": {
+    "zh-TW": "門市營運遇到疑問、出單機連線異常或需要功能協助，歡迎隨時透過下方官方管道與我們聯繫。",
+    "vi": "Quý quán gặp sự cố vận hành, lỗi kết nối máy in hoặc cần hỗ trợ thao tác, vui lòng kết nối ngay với đội ngũ kỹ thuật BLAB."
+  },
+  "etaArrivedHours": {
+    "zh-TW": "已到 / {h} 小時 {m} 分前",
+    "vi": "Đã đến / {h} giờ {m} phút trước"
+  },
+  "etaArrivedHoursOnly": {
+    "zh-TW": "已到 / {h} 小時前",
+    "vi": "Đã đến / {h} giờ trước"
+  },
+  "etaArrivedDaysHours": {
+    "zh-TW": "已到 / {d} 天 {h} 小時前",
+    "vi": "Đã đến / {d} ngày {h} giờ trước"
+  },
+  "etaHours": {
+    "zh-TW": "剩 {h} 小時 {m} 分",
+    "vi": "Còn {h} giờ {m} phút"
+  },
+  "etaHoursOnly": {
+    "zh-TW": "剩 {h} 小時",
+    "vi": "Còn {h} giờ"
+  },
+  "etaDaysHours": {
+    "zh-TW": "剩 {d} 天 {h} 小時",
+    "vi": "Còn {d} ngày {h} giờ"
+  },
+  "dineInElapsedJustNow": {
+    "zh-TW": "剛剛下單",
+    "vi": "Vừa gửi đơn"
+  },
+  "dineInElapsedMinutes": {
+    "zh-TW": "{min} 分鐘前下單",
+    "vi": "Gửi đơn {min} phút trước"
+  },
+  "dineInElapsedHours": {
+    "zh-TW": "{h} 小時 {m} 分前下單",
+    "vi": "Gửi đơn {h} giờ {m} phút trước"
+  },
+  "dineInElapsedHoursOnly": {
+    "zh-TW": "{h} 小時前下單",
+    "vi": "Gửi đơn {h} giờ trước"
+  },
+  "dineInElapsedDays": {
+    "zh-TW": "{d} 天前下單",
+    "vi": "Gửi đơn {d} ngày trước"
+  },
+  "dineInElapsedDaysHours": {
+    "zh-TW": "{d} 天 {h} 小時前下單",
+    "vi": "Gửi đơn {d} ngày {h} giờ trước"
+  },
+  "dineInElapsedWeeks": {
+    "zh-TW": "{w} 週前下單",
+    "vi": "Gửi đơn {w} tuần trước"
+  },
+  "dineInAppendedJustNow": {
+    "zh-TW": "剛剛加點",
+    "vi": "Vừa gọi thêm"
+  },
+  "dineInAppendedMinutes": {
+    "zh-TW": "{min} 分鐘前加點",
+    "vi": "Gọi thêm {min} phút trước"
+  },
+  "dineInAppendedHours": {
+    "zh-TW": "{h} 小時 {m} 分前加點",
+    "vi": "Gọi thêm {h} giờ {m} phút trước"
+  },
+  "dineInAppendedHoursOnly": {
+    "zh-TW": "{h} 小時前加點",
+    "vi": "Gọi thêm {h} giờ trước"
+  },
+  "dineInAppendedDays": {
+    "zh-TW": "{d} 天前加點",
+    "vi": "Gọi thêm {d} ngày trước"
+  },
+  "dineInAppendedDaysHours": {
+    "zh-TW": "{d} 天 {h} 小時前加點",
+    "vi": "Gọi thêm {d} ngày {h} giờ trước"
+  },
+  "dineInAppendedWeeks": {
+    "zh-TW": "{w} 週前加點",
+    "vi": "Gọi thêm {w} tuần trước"
+  },
+  "dineInTimeLabel": {
+    "zh-TW": "點餐時間",
+    "vi": "Thời gian gửi đơn"
+  },
+  "dineInAppendedTimeLabel": {
+    "zh-TW": "加點時間",
+    "vi": "Thời gian gọi thêm"
+  },
+  "dineInElapsedHeader": {
+    "zh-TW": "下單進度",
+    "vi": "Thời gian đã qua"
+  },
+  "settingStoreInfoTitle": {
+    "zh-TW": "門市基本資訊",
+    "vi": "Thông tin cơ bản cửa hàng"
+  },
+  "settingStoreInfoSub": {
+    "zh-TW": "管理門市標誌 (Logo)、跑馬燈公告與門市聯絡地址",
+    "vi": "Quản lý Logo thương hiệu, thông báo chạy chữ và địa chỉ liên hệ"
+  },
+  "btnSaveAllStoreInfo": {
+    "zh-TW": "儲存全部資訊",
+    "vi": "Lưu tất cả thông tin"
+  },
+  "settingStoreStatusTitle": {
+    "zh-TW": "門市接單狀態",
+    "vi": "Trạng thái nhận đơn"
+  },
+  "settingStoreStatusSub": {
+    "zh-TW": "隨時切換一般營業、繁忙延後或暫停接單模式",
+    "vi": "Chuyển đổi linh hoạt giữa Mở quán, Đang bận (+1h) hoặc Tạm dừng nhận đơn"
+  },
+  "settingPrepTimeTitle": {
+    "zh-TW": "門市預估備餐時間",
+    "vi": "Thời gian chuẩn bị món"
+  },
+  "settingPrepTimeSub": {
+    "zh-TW": "當顧客選擇「盡快取餐」時，系統將依此時間預估完成時間。店家可視現場忙碌狀況隨時調整",
+    "vi": "Khi khách chọn 'Lấy hàng sớm nhất', hệ thống sẽ dựa vào thời gian này để ước tính thời gian hoàn thành. Quán có thể linh hoạt điều chỉnh theo tình hình thực tế."
+  },
+  "btnSaveSetting": {
+    "zh-TW": "儲存設定",
+    "vi": "Lưu thiết lập"
+  },
+  "btnSavePaymentSetting": {
+    "zh-TW": "儲存設定",
+    "vi": "Lưu thiết lập"
+  },
+  "hoursTitle": {
+    "zh-TW": "營業時間設定",
+    "vi": "Giờ hoạt động"
+  },
+  "hoursSub": {
+    "zh-TW": "設定每日營業時段與公休日",
+    "vi": "Cài đặt khung giờ mở cửa và ngày nghỉ định kỳ"
+  },
+  "btnSaveHours": {
+    "zh-TW": "儲存時間",
+    "vi": "Lưu thời gian"
+  },
+  "settingAddressTitle": {
+    "zh-TW": "門市地址",
+    "vi": "Địa chỉ cửa hàng"
+  },
+  "settingAddressSub": {
+    "zh-TW": "顯示於顧客點餐頁面與 LINE 官方帳號回覆",
+    "vi": "Hiển thị trên trang đặt món của khách và tin nhắn tự động LINE"
+  },
+  "settingAddressPlaceholder": {
+    "zh-TW": "請輸入門市地址",
+    "vi": "Nhập địa chỉ cửa hàng"
+  },
+  "settingAnnouncementTitle": {
+    "zh-TW": "門市公告設定",
+    "vi": "Thông báo của quán"
+  },
+  "settingAnnouncementSub": {
+    "zh-TW": "顯示於顧客點餐頁面 Header 最下方，留空則自動隱藏",
+    "vi": "Hiển thị dưới cùng của Header trên trang đặt món của khách, để trống sẽ tự động ẩn"
+  },
+  "settingAnnouncementPlaceholder": {
+    "zh-TW": "請輸入門市公告（例如：今日特餐全面 9 折 / 國定假日公休公告...）",
+    "vi": "Nhập thông báo cửa hàng (ví dụ: Hôm nay có món mới / Nghỉ lễ 2/9...)"
+  },
+  "settingStoreNoticeTitle": {
+    "zh-TW": "彈出公告",
+    "vi": "Công cáo"
+  },
+  "settingStoreNoticeSub": {
+    "zh-TW": "顧客開啟點餐頁面時以彈出視窗顯示，顧客勾選「已讀」後不再顯示；內容變更後會再次顯示",
+    "vi": "Hiển thị dạng cửa sổ nổi khi khách mở trang đặt món. Khách đánh dấu Đã xem sẽ không hiện lại; khi đổi nội dung, công cáo sẽ hiện lại"
+  },
+  "storeNoticeEnable": {
+    "zh-TW": "啟用",
+    "vi": "Bật"
+  },
+  "storeNoticeTitleLabel": {
+    "zh-TW": "標題",
+    "vi": "Tiêu đề"
+  },
+  "storeNoticeTitlePlaceholder": {
+    "zh-TW": "例如：國定假日營業時間調整",
+    "vi": "Ví dụ: Thay đổi giờ mở cửa dịp lễ"
+  },
+  "storeNoticeBodyLabel": {
+    "zh-TW": "內容",
+    "vi": "Nội dung"
+  },
+  "storeNoticeBodyPlaceholder": {
+    "zh-TW": "請輸入公告內容",
+    "vi": "Nhập nội dung công cáo"
+  },
+  "storeNoticeBold": {
+    "zh-TW": "粗體",
+    "vi": "In đậm"
+  },
+  "storeNoticeList": {
+    "zh-TW": "項目清單",
+    "vi": "Danh sách"
+  },
+  "storeNoticeBoldSample": {
+    "zh-TW": "重點文字",
+    "vi": "nội dung quan trọng"
+  },
+  "storeNoticeFormatHint": {
+    "zh-TW": "**文字** 為粗體，行首「- 」為項目清單",
+    "vi": "**chữ** để in đậm, đầu dòng «- » để tạo danh sách"
+  },
+  "storeNoticePreview": {
+    "zh-TW": "顧客端預覽",
+    "vi": "Xem trước phía khách"
+  },
+  "storeNoticePreviewEmpty": {
+    "zh-TW": "尚未設定彈出公告，顧客端不會顯示",
+    "vi": "Chưa có công cáo, trang khách sẽ không hiển thị"
+  },
+  "btnSaveStoreNotice": {
+    "zh-TW": "儲存彈出公告",
+    "vi": "Lưu công cáo"
+  },
+  "settingLogoTitle": {
+    "zh-TW": "門市 Logo",
+    "vi": "Logo cửa hàng"
+  },
+  "settingLogoSub": {
+    "zh-TW": "顯示於顧客點餐頁面頂部與 POS 系統",
+    "vi": "Hiển thị ở đầu trang đặt món của khách và hệ thống POS"
+  },
+  "closedDay": {
+    "zh-TW": "公休",
+    "vi": "Nghỉ"
+  },
+  "reviewCompleteDineIn": {
+    "zh-TW": "已完成",
+    "vi": "Đã xong"
+  },
+  "scopeSettingsTitle": {
+    "zh-TW": "設定套用分類與範圍",
+    "vi": "Thiết lập phân loại áp dụng"
+  },
+  "dineIn": {
+    "zh-TW": "內用",
+    "vi": "Ăn tại quán"
+  },
+  "filterDineIn": {
+    "zh-TW": "內用",
+    "vi": "Ăn tại quán"
+  },
+  "deliveryDetails": {
+    "zh-TW": "外送資訊",
+    "vi": "Thông tin giao hàng"
+  },
+  "deliveryRecipient": {
+    "zh-TW": "收件人",
+    "vi": "Người nhận"
+  },
+  "deliveryPhone": {
+    "zh-TW": "聯絡電話",
+    "vi": "Số điện thoại"
+  },
+  "deliveryAddress": {
+    "zh-TW": "外送地址",
+    "vi": "Địa chỉ giao hàng"
+  },
+  "deliveryTaxId": {
+    "zh-TW": "統一編號",
+    "vi": "Mã số thuế"
+  },
+  "deliveryDetailsLoading": {
+    "zh-TW": "正在載入外送資訊…",
+    "vi": "Đang tải thông tin giao hàng…"
+  },
+  "deliveryDetailsError": {
+    "zh-TW": "無法讀取外送資訊。",
+    "vi": "Không tải được thông tin giao hàng."
+  },
+  "deliveryTimeLabel": {
+    "zh-TW": "外送時間",
+    "vi": "Giờ giao hàng"
+  },
+  "badgeDineIn": {
+    "zh-TW": "內用",
+    "vi": "Ăn tại quán"
+  },
+  "settingDineInTitle": {
+    "zh-TW": "內用接單設定",
+    "vi": "Thiết lập ăn tại quán"
+  },
+  "settingDineInSub": {
+    "zh-TW": "自訂是否允許顧客選擇「內用」或僅接受「外帶」",
+    "vi": "Bật/tắt tùy chọn ăn tại quán hoặc chỉ bán mang đi"
+  },
+  "settingDineInTrueTitle": {
+    "zh-TW": "開啟內用與外帶 (預設)",
+    "vi": "Mở cả Ăn tại quán & Mang đi (Mặc định)"
+  },
+  "settingDineInTrueSub": {
+    "zh-TW": "顧客可在點餐頁面自由切換「外帶」或「內用」模式。",
+    "vi": "Khách có thể tự do chuyển đổi giữa Ăn tại quán và Mang đi."
+  },
+  "settingDineInFalseTitle": {
+    "zh-TW": "僅限外帶 (關閉內用)",
+    "vi": "Chỉ bán mang đi (Tắt ăn tại quán)"
+  },
+  "settingDineInFalseSub": {
+    "zh-TW": "隱藏內用選項，所有訂單一律為外帶自取。",
+    "vi": "Ẩn tùy chọn ăn tại quán trên menu, tất cả đơn hàng đều là mang đi."
+  },
+  "btnSaveDineInSetting": {
+    "zh-TW": "儲存設定",
+    "vi": "Lưu thiết lập"
+  },
+  "dineInSaveSuccess": {
+    "zh-TW": "內用設定已成功儲存！",
+    "vi": "Đã lưu thiết lập ăn tại quán thành công!"
+  },
+  "dineInSaveFail": {
+    "zh-TW": "內用設定儲存失敗：",
+    "vi": "Lưu thiết lập thất bại: "
+  },
+  "settingLangTitle": {
+    "zh-TW": "系統介面語言",
+    "vi": "Ngôn ngữ hiển thị POS"
+  },
+  "settingLangSub": {
+    "zh-TW": "設定 POS 系統的操作與顯示語言",
+    "vi": "Cài đặt ngôn ngữ hiển thị và thao tác của hệ thống POS"
+  },
+  "settingCustLangTitle": {
+    "zh-TW": "顧客菜單與 AI 翻譯語言",
+    "vi": "Ngôn ngữ thực đơn khách & AI dịch"
+  },
+  "settingCustLangSub": {
+    "zh-TW": "選擇顧客端菜單顯示語言切換，以及 AI 自動翻譯的目標語言",
+    "vi": "Chọn ngôn ngữ hiển thị cho thực đơn khách và ngôn ngữ đích khi dùng AI dịch"
+  },
+  "btnBackToSettings": {
+    "zh-TW": "← 返回設定",
+    "vi": "← Quay lại Cài đặt"
+  },
+  "settingPairingTitle": {
+    "zh-TW": "門市終端與設備綁定",
+    "vi": "Điểm Bán & Thiết Bị POS"
+  },
+  "settingPairingSub": {
+    "zh-TW": "管理此平板電腦與雲端門市之連線設定",
+    "vi": "Quản lý kết nối giữa máy tính bảng này và điểm bán trên hệ thống đám mây"
+  },
+  "pairingTenantLabel": {
+    "zh-TW": "當前綁定門市代碼",
+    "vi": "Mã điểm bán hiện tại"
+  },
+  "pairingStatusLabel": {
+    "zh-TW": "終端連線狀態",
+    "vi": "Trạng thái kết nối"
+  },
+  "pairingStatusConnected": {
+    "zh-TW": "已連線運作中",
+    "vi": "Đã kết nối và hoạt động"
+  },
+  "pinChangeTitle": {
+    "zh-TW": "變更管理 PIN 碼",
+    "vi": "Đổi mã PIN quản lý"
+  },
+  "pinChangeDescription": {
+    "zh-TW": "此 PIN 碼適用於整間門市。變更後，員工需重新登入。",
+    "vi": "Mã PIN dùng chung cho điểm bán. Sau khi đổi, nhân viên cần đăng nhập lại."
+  },
+  "pinCurrent": {
+    "zh-TW": "目前 PIN 碼",
+    "vi": "PIN hiện tại"
+  },
+  "pinNew": {
+    "zh-TW": "新 PIN 碼",
+    "vi": "PIN mới"
+  },
+  "pinConfirm": {
+    "zh-TW": "確認新 PIN 碼",
+    "vi": "Xác nhận PIN mới"
+  },
+  "pinFormatHint": {
+    "zh-TW": "請輸入 4–8 位數字，可使用 0 開頭。",
+    "vi": "Nhập 4–8 chữ số, có thể bắt đầu bằng số 0."
+  },
+  "pinShow": {
+    "zh-TW": "顯示",
+    "vi": "Hiện"
+  },
+  "pinHide": {
+    "zh-TW": "隱藏",
+    "vi": "Ẩn"
+  },
+  "pinChange": {
+    "zh-TW": "變更 PIN 碼",
+    "vi": "Đổi PIN"
+  },
+  "pinClear": {
+    "zh-TW": "清除內容",
+    "vi": "Xóa nội dung"
+  },
+  "pinSaving": {
+    "zh-TW": "正在儲存…",
+    "vi": "Đang lưu…"
+  },
+  "pinRequired": {
+    "zh-TW": "請填寫此欄位。",
+    "vi": "Vui lòng nhập trường này."
+  },
+  "pinInvalidFormat": {
+    "zh-TW": "新 PIN 碼必須為 4–8 位數字。",
+    "vi": "PIN mới phải gồm 4–8 chữ số."
+  },
+  "pinMismatch": {
+    "zh-TW": "兩次輸入的新 PIN 碼不一致。",
+    "vi": "Hai mã PIN mới chưa trùng khớp."
+  },
+  "pinWrongCurrent": {
+    "zh-TW": "目前 PIN 碼不正確，請重新輸入。",
+    "vi": "PIN hiện tại không đúng. Vui lòng nhập lại."
+  },
+  "pinSaveError": {
+    "zh-TW": "無法儲存 PIN 碼，請稍後再試。",
+    "vi": "Chưa lưu được mã PIN. Vui lòng thử lại sau."
+  },
+  "pinNetworkError": {
+    "zh-TW": "無法確認變更結果。請檢查網路連線，並嘗試使用新 PIN 碼登入。",
+    "vi": "Không xác nhận được kết quả đổi PIN. Vui lòng kiểm tra kết nối và thử đăng nhập bằng PIN mới."
+  },
+  "pinTenantRequired": {
+    "zh-TW": "請先綁定有效的門市，再變更 PIN 碼。",
+    "vi": "Vui lòng liên kết với điểm bán hợp lệ trước khi đổi PIN."
+  },
+  "pinChangeSuccess": {
+    "zh-TW": "PIN 碼已變更。員工需使用新 PIN 碼重新登入。",
+    "vi": "Đã đổi mã PIN. Nhân viên cần đăng nhập lại bằng PIN mới."
+  },
+  "pinPaymentContext": {
+    "zh-TW": "正在設定付款管理使用的 PIN 碼。儲存後將返回付款管理，再以新 PIN 碼驗證。",
+    "vi": "Đang thiết lập PIN để quản lý thanh toán. Sau khi lưu, bạn sẽ quay lại Thanh toán để xác thực bằng PIN mới."
+  },
+  "pinPaymentDefaultNotAllowed": {
+    "zh-TW": "請使用不同於預設值的 PIN 碼，以啟用付款管理。",
+    "vi": "Hãy chọn PIN khác mã mặc định để sử dụng quản lý thanh toán."
+  },
+  "pinBackToPayments": {
+    "zh-TW": "返回付款管理",
+    "vi": "Quay lại Thanh toán"
+  },
+  "btnUnlinkStore": {
+    "zh-TW": "切換門市 / 解除綁定",
+    "vi": "Đổi Quán / Hủy Ghép Đôi"
+  },
+  "posWebLoginTitle": {
+    "zh-TW": "登入門市 POS",
+    "vi": "Đăng nhập POS"
+  },
+  "posWebLoginSub": {
+    "zh-TW": "請輸入門市管理 PIN 碼以解鎖並管理訂單",
+    "vi": "Vui lòng nhập mã PIN quản lý để mở khóa và xử lý đơn hàng"
+  },
+  "activationPinOnlyPlaceholder": {
+    "zh-TW": "請輸入管理 PIN 碼",
+    "vi": "Nhập mã PIN quản lý"
+  },
+  "posLoginPinRequired": {
+    "zh-TW": "請輸入管理 PIN 碼。",
+    "vi": "Vui lòng nhập mã PIN quản lý."
+  },
+  "posPinShowAria": {
+    "zh-TW": "顯示 PIN 碼",
+    "vi": "Hiện mã PIN"
+  },
+  "posPinHideAria": {
+    "zh-TW": "隱藏 PIN 碼",
+    "vi": "Ẩn mã PIN"
+  },
+  "activationTenantLabel": {
+    "zh-TW": "門市代碼 (Tenant ID)",
+    "vi": "Mã Điểm Bán (Tenant ID)"
+  },
+  "activationTenantPlaceholder": {
+    "zh-TW": "例如: bsc, benmi...",
+    "vi": "Ví dụ: bsc, benmi..."
+  },
+  "activationPinLabel": {
+    "zh-TW": "管理 PIN 碼",
+    "vi": "Mã PIN Quản Lý"
+  },
+  "activationPinPlaceholder": {
+    "zh-TW": "預設 88888888",
+    "vi": "Mặc định 88888888"
+  },
+  "btnSubmitActivation": {
+    "zh-TW": "啟用終端並開始接單",
+    "vi": "Kích Hoạt Điểm Bán & Bắt Đầu"
+  },
+  "activationErrorInvalid": {
+    "zh-TW": "門市代碼或管理 PIN 碼錯誤，請重新確認。",
+    "vi": "Mã quán hoặc mã PIN quản lý không chính xác. Vui lòng kiểm tra lại."
+  },
+  "activationErrorTenantNotFound": {
+    "zh-TW": "門市代碼不存在或已停用，請重新確認。",
+    "vi": "Mã điểm bán không tồn tại hoặc đã ngưng hoạt động. Vui lòng kiểm tra lại."
+  },
+  "activationErrorWrongPin": {
+    "zh-TW": "管理 PIN 碼錯誤，請重新確認。",
+    "vi": "Mã PIN quản lý không chính xác. Vui lòng kiểm tra lại."
+  },
+  "activationErrorRequired": {
+    "zh-TW": "請完整填寫門市代碼與管理 PIN 碼。",
+    "vi": "Vui lòng nhập đầy đủ mã quán và mã PIN quản lý."
+  },
+  "activationErrorNetwork": {
+    "zh-TW": "連線驗證失敗，請檢查網路連線後重試。",
+    "vi": "Kết nối xác thực thất bại. Vui lòng kiểm tra lại đường truyền mạng."
+  },
+  "promptUnlinkPin": {
+    "zh-TW": "請輸入門市管理 PIN 碼以解除綁定：",
+    "vi": "Vui lòng nhập mã PIN quản lý của quán để hủy ghép đôi:"
+  },
+  "unlinkWrongPin": {
+    "zh-TW": "管理 PIN 碼錯誤，無法解除綁定。",
+    "vi": "Mã PIN quản lý không đúng. Không thể hủy ghép đôi."
+  },
+  "btnItemSettings": {
+    "zh-TW": "設定",
+    "vi": "Cài đặt"
+  }
+}

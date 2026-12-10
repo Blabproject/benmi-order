@@ -1,0 +1,558 @@
+{
+  "takeawayAddOnPrinterRequired": {
+    "zh-TW": "請先設定廚房印表機。",
+    "vi": "Hãy cấu hình máy in bếp."
+  },
+  "langBtn": {
+    "zh-TW": "Tiếng Việt",
+    "vi": "Tiếng Việt"
+  },
+  "tabPrinter": {
+    "zh-TW": "印表機",
+    "vi": "Máy in"
+  },
+  "sidebarPrinter": {
+    "zh-TW": "出單印表機",
+    "vi": "Máy in"
+  },
+  "printToolsLabel": {
+    "zh-TW": "出單與列印工具",
+    "vi": "In ấn & tem nhãn"
+  },
+  "btnPrintStickerShort": {
+    "zh-TW": "印貼紙",
+    "vi": "In tem"
+  },
+  "printerSavedLocally": {
+    "zh-TW": "印表機設定已儲存於此裝置（變更會自動儲存）。",
+    "vi": "Đã lưu cài đặt máy in trên thiết bị này (thay đổi được tự động lưu)."
+  },
+  "printerSaveFailed": {
+    "zh-TW": "無法儲存印表機設定，請確認此裝置的儲存空間後重試。",
+    "vi": "Không lưu được cài đặt máy in. Kiểm tra bộ nhớ thiết bị rồi thử lại."
+  },
+  "printerAutoSaveHint": {
+    "zh-TW": "設定變更會自動儲存於此裝置，也可按下儲存按鈕立即儲存。",
+    "vi": "Thay đổi tự lưu trên thiết bị này; bạn cũng có thể bấm Lưu để lưu ngay."
+  },
+  "printerFeedBeforeCut": {
+    "zh-TW": "裁切前進紙／底部留白 (mm)",
+    "vi": "Đẩy giấy / chừa khoảng trắng trước khi cắt (mm)"
+  },
+  "tocPrinter": {
+    "zh-TW": "出單與印表機",
+    "vi": "Máy in & Xuất vé"
+  },
+  "settingPrinterTitle": {
+    "zh-TW": "出單與印表機",
+    "vi": "Máy in & xuất vé"
+  },
+  "settingPrinterSub": {
+    "zh-TW": "設定 Wi-Fi / LAN 區域網路熱感應出單機 (Port 9100) 與自動列印模式",
+    "vi": "Cấu hình máy in mạng LAN / Wi-Fi (Cổng 9100) và chế độ tự động in"
+  },
+  "printerAutoPrintTitle": {
+    "zh-TW": "確認接單後自動列印",
+    "vi": "Tự động in sau khi xác nhận"
+  },
+  "printerAutoPrintDesc": {
+    "zh-TW": "店員確認接單成功後，自動列印至已啟用的印表機",
+    "vi": "Tự động in ra các máy đã bật sau khi nhân viên xác nhận nhận đơn thành công"
+  },
+  "printerCashierTitle": {
+    "zh-TW": "收據印表機（ESC/POS）",
+    "vi": "Máy in Bill (ESC/POS)"
+  },
+  "printerCashierDesc": {
+    "zh-TW": "出明細發票、含金額、客製化與 QR Code",
+    "vi": "In hóa đơn chi tiết, hiển thị giá tiền, tùy biến và mã QR"
+  },
+  "printerKitchenTitle": {
+    "zh-TW": "貼紙印表機（TSPL）",
+    "vi": "Máy in Tem (TSPL)"
+  },
+  "printerKitchenDesc": {
+    "zh-TW": "列印單品或整單標籤，可調整 X／Y 位置。",
+    "vi": "In tem từng món hoặc tem tổng đơn, căn vị trí bằng X/Y."
+  },
+  "printerInterfaceLabel": {
+    "zh-TW": "連線方式",
+    "vi": "Hình thức kết nối"
+  },
+  "printerInterfaceNetwork": {
+    "zh-TW": "區域網路 / Wi-Fi (TCP/IP)",
+    "vi": "Mạng nội bộ / Wi-Fi (TCP/IP)"
+  },
+  "printerInterfaceBluetooth": {
+    "zh-TW": "藍牙無線 (Bluetooth SPP)",
+    "vi": "Bluetooth không dây (SPP)"
+  },
+  "printerEnableLabel": {
+    "zh-TW": "啟用",
+    "vi": "Kích hoạt"
+  },
+  "printerStatusConnected": {
+    "zh-TW": "已連線印表機",
+    "vi": "Đã kết nối máy in"
+  },
+  "printerStatusNone": {
+    "zh-TW": "未連線印表機",
+    "vi": "Chưa kết nối máy in"
+  },
+  "printerDisabled": {
+    "zh-TW": "已停用",
+    "vi": "Đã tắt"
+  },
+  "printerNotConfigured": {
+    "zh-TW": "未設定連線",
+    "vi": "Chưa thiết lập"
+  },
+  "printerStationCashierShort": {
+    "zh-TW": "櫃檯",
+    "vi": "Thu ngân"
+  },
+  "printerStationKitchenShort": {
+    "zh-TW": "廚房",
+    "vi": "Bếp"
+  },
+  "printerTypeBluetooth": {
+    "zh-TW": "藍牙",
+    "vi": "Bluetooth"
+  },
+  "printerTypeLAN": {
+    "zh-TW": "區網",
+    "vi": "Mạng LAN"
+  },
+  "printerBtDeviceLabel": {
+    "zh-TW": "已配對藍牙裝置",
+    "vi": "Thiết bị Bluetooth đã ghép đôi"
+  },
+  "printerBtSelectPlaceholder": {
+    "zh-TW": "-- 請選擇已配對的藍牙印表機 --",
+    "vi": "-- Chọn máy in Bluetooth đã ghép đôi --"
+  },
+  "printerBtDevicePlaceholder": {
+    "zh-TW": "-- 請選擇已配對的藍牙印表機 --",
+    "vi": "-- Vui lòng chọn máy in Bluetooth đã kết nối --"
+  },
+  "printerBtRefreshBtn": {
+    "zh-TW": "重新整理",
+    "vi": "Quét lại"
+  },
+  "printerBtNoDevices": {
+    "zh-TW": "未發現已配對裝置，請先至 Android 設定中完成配對",
+    "vi": "Chưa tìm thấy máy in Bluetooth nào. Vui lòng ghép đôi trong Cài đặt Android trước"
+  },
+  "printerIpLabel": {
+    "zh-TW": "IP 位址 (LAN / Wi-Fi)",
+    "vi": "Địa chỉ IP (LAN / Wi-Fi)"
+  },
+  "printerPortLabel": {
+    "zh-TW": "Port 端口",
+    "vi": "Cổng Port"
+  },
+  "printerPaperLabel": {
+    "zh-TW": "紙張規格",
+    "vi": "Khổ giấy"
+  },
+  "printerPaper80": {
+    "zh-TW": "80mm (標準大票)",
+    "vi": "80mm (Khổ tiêu chuẩn)"
+  },
+  "printerPaper58": {
+    "zh-TW": "58mm (小票)",
+    "vi": "58mm (Khổ nhỏ)"
+  },
+  "printerProtocolLabel": {
+    "zh-TW": "列印指令協定 (Protocol)",
+    "vi": "Giao thức lệnh in (Protocol)"
+  },
+  "printerOptEscPos": {
+    "zh-TW": "ESC/POS (收據/小票 58-80mm)",
+    "vi": "ESC/POS (Hóa đơn cuộn 58-80mm)"
+  },
+  "printerOptTspl": {
+    "zh-TW": "TSPL (貼紙/標籤機 如 Aimo D520BT, Xprinter)",
+    "vi": "TSPL (Máy in tem nhãn/decal như Aimo D520BT, Xprinter)"
+  },
+  "printerTsplSizeLabel": {
+    "zh-TW": "標籤紙張尺寸",
+    "vi": "Kích thước nhãn/decal"
+  },
+  "printerOptTspl100x150": {
+    "zh-TW": "100 x 150 mm (4x6\" 貨運/大袋貼紙)",
+    "vi": "100 x 150 mm (4x6\" Tem dán túi/thùng lớn)"
+  },
+  "printerOptTspl76x130": {
+    "zh-TW": "76 x 130 mm (3x5\" 訂單明細貼紙)",
+    "vi": "76 x 130 mm (3x5\" Tem đơn hàng trung bình)"
+  },
+  "printerOptTspl50x30": {
+    "zh-TW": "50 x 30 mm (餐盒/單品標籤)",
+    "vi": "50 x 30 mm (Tem hộp/món chuẩn)"
+  },
+  "printerOptTspl40x30": {
+    "zh-TW": "40 x 30 mm (飲料杯貼/單品標籤)",
+    "vi": "40 x 30 mm (Tem dán ly/phiếu chế biến)"
+  },
+  "printerOptTsplCustom": {
+    "zh-TW": "自訂尺寸 (Custom mm)",
+    "vi": "Kích thước tùy chỉnh (Custom mm)"
+  },
+  "printerTsplWidthLabel": {
+    "zh-TW": "寬度 (mm)",
+    "vi": "Chiều rộng (mm)"
+  },
+  "printerTsplHeightLabel": {
+    "zh-TW": "高度 (mm)",
+    "vi": "Chiều cao (mm)"
+  },
+  "printerTsplModeLabel": {
+    "zh-TW": "標籤列印模式",
+    "vi": "Chế độ in tem nhãn"
+  },
+  "printerOptTsplModeSummary": {
+    "zh-TW": "訂單總表貼紙 (1張/每張訂單)",
+    "vi": "Tem tổng đơn hàng (1 tem/mỗi đơn)"
+  },
+  "printerOptTsplModeItems": {
+    "zh-TW": "單品/杯貼標籤 (1張/每份餐點)",
+    "vi": "Tem dán từng ly/từng món (1 tem/mỗi món)"
+  },
+  "printerTsplDpiLabel": {
+    "zh-TW": "解析度 (DPI)",
+    "vi": "Độ phân giải (DPI)"
+  },
+  "printerOptTsplDpi203": {
+    "zh-TW": "203 DPI (8 dots/mm - 標準)",
+    "vi": "203 DPI (8 dots/mm - Tiêu chuẩn)"
+  },
+  "printerOptTsplDpi300": {
+    "zh-TW": "300 DPI (11.8 dots/mm - 高解析度)",
+    "vi": "300 DPI (11.8 dots/mm - Siêu nét)"
+  },
+  "printerTsplXOffsetLabel": {
+    "zh-TW": "水平邊距 X (mm)",
+    "vi": "Lề ngang X (mm)"
+  },
+  "printerTsplYOffsetLabel": {
+    "zh-TW": "垂直邊距 Y (mm)",
+    "vi": "Lề dọc Y (mm)"
+  },
+  "btnSavePrinterSettings": {
+    "zh-TW": "儲存印表機設定",
+    "vi": "Lưu Cấu Hình Máy In"
+  },
+  "printModeTitle": {
+    "zh-TW": "列印出單模式",
+    "vi": "Chế độ xuất vé / in"
+  },
+  "printModeSub": {
+    "zh-TW": "選擇新訂單進來時的列印行為",
+    "vi": "Tùy chỉnh hành vi in khi hệ thống tiếp nhận đơn hàng mới"
+  },
+  "printModeAutoTitle": {
+    "zh-TW": "確認後自動列印",
+    "vi": "Tự động in sau khi xác nhận"
+  },
+  "printModeAutoDesc": {
+    "zh-TW": "收到新訂單時先發出提示音，店員確認接單成功後，才自動列印明細與餐點貼紙。",
+    "vi": "Đơn mới chỉ phát chuông thông báo. Sau khi nhân viên xác nhận nhận đơn thành công, hệ thống mới tự động in hóa đơn và tem món."
+  },
+  "printModeAutoAcceptTitle": {
+    "zh-TW": "自動接單並列印",
+    "vi": "Tự nhận và in ngay"
+  },
+  "printModeAutoAcceptDesc": {
+    "zh-TW": "自動接受待確認的新訂單，接單成功後立即列印至已設定的印表機。",
+    "vi": "POS tự nhận đơn mới đang chờ duyệt và in ngay trên các máy in đã cấu hình."
+  },
+  "printModeManualTitle": {
+    "zh-TW": "手動列印模式 (Manual-print)",
+    "vi": "Chế độ In thủ công (Manual-print)"
+  },
+  "printModeManualDesc": {
+    "zh-TW": "店員須在螢幕點選 [整單全印] 機器才會出單。適合需要先核對確認訂單的門市。",
+    "vi": "Nhân viên phải bấm nút [ IN CẢ ĐƠN ] trên màn hình thì máy mới in. Thích hợp cho quán muốn kiểm tra lại đơn trước khi nhận."
+  },
+  "printDisabledBill": {
+    "zh-TW": "請先啟用並設定 Bill 印表機",
+    "vi": "Vui lòng bật và thiết lập máy in Bill"
+  },
+  "printDisabledStickers": {
+    "zh-TW": "請先啟用並設定貼紙印表機",
+    "vi": "Vui lòng bật và thiết lập máy in Tem"
+  },
+  "printDisabledFull": {
+    "zh-TW": "整單列印需要同時啟用 Bill 與貼紙印表機",
+    "vi": "In cả đơn cần bật cả máy in Bill và máy in Tem"
+  },
+  "printingInProgress": {
+    "zh-TW": "正在出單列印中，請稍候...",
+    "vi": "Đang truyền lệnh in, vui lòng chờ..."
+  },
+  "printerBusyQueued": {
+    "zh-TW": "⏳ 已加入列印排程，將依序出單...",
+    "vi": "⏳ Đã thêm vào hàng đợi in, sẽ in lần lượt..."
+  },
+  "autoAcceptFailed": {
+    "zh-TW": "自動接單失敗。請確認訂單狀態後，在訂單列表處理。",
+    "vi": "Tự nhận đơn thất bại. Hãy kiểm tra trạng thái và xử lý đơn trong danh sách."
+  },
+  "printReportOrder": {
+    "zh-TW": "訂單 {code} · 列印狀態",
+    "vi": "Đơn {code} · Trạng thái in"
+  },
+  "printStationBill": {
+    "zh-TW": "收銀明細",
+    "vi": "Hóa đơn thu ngân"
+  },
+  "printStationStickers": {
+    "zh-TW": "餐點貼紙",
+    "vi": "Tem món"
+  },
+  "printState_queued": {
+    "zh-TW": "等待列印",
+    "vi": "Chờ in"
+  },
+  "printState_sending": {
+    "zh-TW": "正在傳送",
+    "vi": "Đang gửi"
+  },
+  "printState_sent": {
+    "zh-TW": "已傳送至印表機",
+    "vi": "Đã gửi tới máy in"
+  },
+  "printState_failed": {
+    "zh-TW": "尚未傳送，請重試連線",
+    "vi": "Chưa gửi được, cần kết nối lại"
+  },
+  "printState_uncertain": {
+    "zh-TW": "需要檢查紙張，可能已印出部分內容",
+    "vi": "Cần kiểm tra giấy, có thể đã in một phần"
+  },
+  "printRetryPart": {
+    "zh-TW": "補印此部分",
+    "vi": "In lại phần này"
+  },
+  "printVerifyPart": {
+    "zh-TW": "已確認紙張齊全",
+    "vi": "Đã kiểm tra đủ giấy"
+  },
+  "printVerifyConfirm": {
+    "zh-TW": "已檢查「{part}」的紙張，確認內容完整？此操作不會再次列印。",
+    "vi": "Bạn đã kiểm tra và xác nhận “{part}” in đầy đủ? Thao tác này không gửi lệnh in lại."
+  },
+  "printState_verified": {
+    "zh-TW": "店員已確認紙張齊全",
+    "vi": "Nhân viên đã xác nhận in đủ"
+  },
+  "printRetryConfirm": {
+    "zh-TW": "請先確認紙張。只會重印「{part}」，此部分已印出的內容可能重複。是否繼續？",
+    "vi": "Hãy kiểm tra giấy trước. Chỉ in lại “{part}”; nội dung đã in trong phần này có thể bị trùng. Tiếp tục?"
+  },
+  "printOrderUnavailable": {
+    "zh-TW": "請在即時訂單或歷史紀錄開啟此訂單後再補印。",
+    "vi": "Hãy mở đơn trong danh sách hiện tại hoặc lịch sử rồi in lại."
+  },
+  "printPartResult": {
+    "zh-TW": "{part}：{state}",
+    "vi": "{part}: {state}"
+  },
+  "printSingleItemSuccess": {
+    "zh-TW": "已列印「{name}」貼紙！",
+    "vi": "Đã in tem món \"{name}\"!"
+  },
+  "printPortionsPrinting": {
+    "zh-TW": "正在列印「{name}」{count} 張貼紙...",
+    "vi": "Đang in {count} tem cho \"{name}\"..."
+  },
+  "printPortionsSuccess": {
+    "zh-TW": "已列印「{name}」{count} 張貼紙！",
+    "vi": "Đã in {count} tem cho \"{name}\"!"
+  },
+  "quickStickerModalTitle": {
+    "zh-TW": "補印客製標籤 (緊急貼紙)",
+    "vi": "In tem tùy chọn / Tem chữa cháy"
+  },
+  "quickStickerModalSub": {
+    "zh-TW": "點擊下方常見選項，立即列印 1 張獨立備註貼紙粘貼於餐點上：",
+    "vi": "Chạm các tùy chọn bên dưới để xả ngay 1 tem ghi chú dán lên món:"
+  },
+  "quickStickerCustomLabel": {
+    "zh-TW": "或輸入自訂備註文字：",
+    "vi": "Hoặc nhập ghi chú tùy ý cần in:"
+  },
+  "quickStickerCustomPlaceholder": {
+    "zh-TW": "輸入自訂備註 (例如：少冰、不要酸菜)...",
+    "vi": "Nhập ghi chú tùy ý (ví dụ: Ít đá, Bàn 2 thêm thìa)..."
+  },
+  "quickStickerCustomPrintBtn": {
+    "zh-TW": "列印此備註",
+    "vi": "In ghi chú này"
+  },
+  "quickStickerPrinting": {
+    "zh-TW": "正在列印備註貼紙...",
+    "vi": "Đang in tem ghi chú..."
+  },
+  "quickStickerSuccess": {
+    "zh-TW": "已出標籤: 「{text}」！",
+    "vi": "Đã in tem: \"{text}\"!"
+  },
+  "quickStickerLoading": {
+    "zh-TW": "正在載入選項...",
+    "vi": "Đang tải danh sách tùy chọn..."
+  },
+  "quickStickerGroupSpice": {
+    "zh-TW": "辣度選項",
+    "vi": "Gia vị cay"
+  },
+  "quickStickerGroupVeggie": {
+    "zh-TW": "蔥花與香菜",
+    "vi": "Rau gia vị"
+  },
+  "quickStickerGroupIceSugar": {
+    "zh-TW": "甜度與冰量",
+    "vi": "Đá & Đường"
+  },
+  "quickStickerGroupKitchen": {
+    "zh-TW": "出餐與分裝",
+    "vi": "Ghi chú bếp"
+  },
+  "printerGuideTitle": {
+    "zh-TW": "出單與印表機功能使用指南",
+    "vi": "Hướng dẫn sử dụng chức năng In ấn POS"
+  },
+  "printerGuideSub": {
+    "zh-TW": "深入了解自動出單、單據規格與 3 段式列印操作技巧",
+    "vi": "Tìm hiểu chi tiết cơ chế in tự động, quy cách tem nhãn và thao tác in 3 cấp độ"
+  },
+  "btnPrinterGuide": {
+    "zh-TW": "出單指南",
+    "vi": "Hướng dẫn in"
+  },
+  "btnViewPrinterGuide": {
+    "zh-TW": "查看完整指南",
+    "vi": "Xem hướng dẫn"
+  },
+  "printerGuideStripTitle": {
+    "zh-TW": "需要了解自動出單、雙機搭配或 3 段式列印技巧？",
+    "vi": "Tìm hiểu chế độ in tự động, phối hợp 2 máy in hoặc mẹo in 3 cấp độ?"
+  },
+  "printerGuideModeTitle": {
+    "zh-TW": "1. 列印出單模式",
+    "vi": "1. Các chế độ in đơn"
+  },
+  "printerGuideModeAutoTitle": {
+    "zh-TW": "確認後自動列印",
+    "vi": "Tự động in sau khi xác nhận"
+  },
+  "printerGuideModeAutoDesc": {
+    "zh-TW": "客人送出訂單後，系統先發出提示音。店員檢查內容並確認接單成功後，才自動列印「1 張收銀明細」與「全部餐點貼紙」。店員自行建立的訂單，送出即視為確認。",
+    "vi": "Khi khách gửi đơn, hệ thống chỉ phát chuông thông báo. Nhân viên kiểm tra nội dung và xác nhận nhận đơn thành công thì hệ thống mới tự động in 1 hóa đơn thu ngân và toàn bộ tem món. Với đơn do nhân viên tạo, gửi đơn được xem là xác nhận."
+  },
+  "printerGuideModeAutoAcceptDesc": {
+    "zh-TW": "啟用並設定至少一台印表機後，系統會自動接受並列印待確認的新訂單。加點或已修改的訂單仍由店員確認。",
+    "vi": "Khi có ít nhất một máy in đã bật và cấu hình, POS tự nhận và in các đơn mới đang chờ duyệt. Đơn gọi thêm món hoặc đã chỉnh sửa vẫn do nhân viên xác nhận."
+  },
+  "printerGuideModeManualTitle": {
+    "zh-TW": "手動列印模式 (Manual-print)",
+    "vi": "Chế độ In thủ công (Manual-print)"
+  },
+  "printerGuideModeManualDesc": {
+    "zh-TW": "收到新單時僅發出通知音，店員需點進訂單詳細頁確認餐點內容後，點選 [整單全印] 才會出單。適合需先確認庫存或客製化說明的門市。",
+    "vi": "Khi có đơn mới hệ thống chỉ báo chuông. Nhân viên bấm mở đơn kiểm tra rồi nhấn [IN CẢ ĐƠN] máy mới in. Phù hợp quán cần kiểm tra lại món hoặc xác nhận với khách trước khi làm."
+  },
+  "printerGuideLevelsTitle": {
+    "zh-TW": "2. 訂單詳細頁 3 段式列印控制",
+    "vi": "2. Thao tác in 3 cấp độ trong chi tiết đơn hàng"
+  },
+  "printerGuideLevelFullTitle": {
+    "zh-TW": "整單全印 (明細+標籤）",
+    "vi": "IN CẢ ĐƠN (1 Receipt + N Label)"
+  },
+  "printerGuideLevelFullDesc": {
+    "zh-TW": "一鍵送出：1 張櫃檯明細 (給客人或留底) + N 張廚房貼紙 (每份餐點 1 張獨立杯貼/盒貼)。",
+    "vi": "1 chạm xuất đầy đủ: 1 Receipt thu ngân cho khách + N Label nhãn cho quầy bar/bếp (mỗi ly/phần ăn 1 label dán riêng)."
+  },
+  "printerGuideLevelBillTitle": {
+    "zh-TW": "僅印收銀明細",
+    "vi": "IN RECEIPT THU NGÂN"
+  },
+  "printerGuideLevelBillDesc": {
+    "zh-TW": "僅出單張收據小票，適合結帳找零、補開客人明細或退換貨核對。",
+    "vi": "Chỉ in 1 phiếu Receipt tính tiền, dùng khi thanh toán, kẹp hoá đơn bàn giao cho khách hoặc lưu sổ sách."
+  },
+  "printerGuideLevelSingleTitle": {
+    "zh-TW": "單品貼紙補印",
+    "vi": "In Label từng món"
+  },
+  "printerGuideLevelSingleDesc": {
+    "zh-TW": "每道餐點右側設有 [印貼紙] 鈕，遇卡紙或貼紙破損時可單獨補印該品項，方便又快速。",
+    "vi": "Mỗi dòng món ăn có nút [In label món] cho phép in lại đúng món đó khi rách label hoặc kẹt giấy, thao tác nhanh gọn tại quầy."
+  },
+  "printerGuideLevelCustomTitle": {
+    "zh-TW": "補印客製/緊急貼紙",
+    "vi": "IN LABEL TÙY CHỌN (Label chữa cháy)"
+  },
+  "printerGuideLevelCustomDesc": {
+    "zh-TW": "點開可快選常見備註 (如：不要香菜、去冰、微辣) 或手動輸入特殊要求，立即印出獨立小貼紙貼在餐盒上。",
+    "vi": "Bấm mở popup để chạm nhanh các tùy biến (Không hành, Ít đá, Cay vừa...) hoặc nhập chữ tự do để xả ngay 1 label ghi chú dán chữa cháy lên ly/hộp."
+  },
+  "printerGuideHardwareTitle": {
+    "zh-TW": "3. 雙印表機 (Dual-Station) 建議設定",
+    "vi": "3. Cấu hình khuyến nghị cho mô hình 2 máy in (Dual-Station)"
+  },
+  "printerGuideAlignTitle": {
+    "zh-TW": "4. 列印位置與裁切",
+    "vi": "4. Vị trí in và cắt giấy"
+  },
+  "printerGuideAlignBillHeading": {
+    "zh-TW": "RECEIPT · 收據列印",
+    "vi": "RECEIPT · HÓA ĐƠN NHIỆT"
+  },
+  "printerGuideAlignLabelHeading": {
+    "zh-TW": "LABEL · 貼紙列印",
+    "vi": "LABEL · NHÃN DÁN"
+  },
+  "printerGuideAlignReceipt": {
+    "zh-TW": "收據請選 ESC/POS 與實際紙寬（58／80 mm）。系統會在內容印完後進紙再裁切；X／Y 是貼紙定位，不能修正收據裁切。更新 Android 應用程式後，請連續試印兩張，確認總計及頁尾完整。",
+    "vi": "Receipt: chọn ESC/POS và đúng khổ giấy (58/80 mm). Hệ thống in hết nội dung rồi đẩy giấy trước khi cắt. X/Y dùng để căn vị trí label, không sửa lỗi cắt receipt. Sau khi cập nhật ứng dụng Android, in thử hai receipt liên tiếp và kiểm tra đủ tổng tiền, lời cảm ơn."
+  },
+  "printerGuideAlignLabel": {
+    "zh-TW": "貼紙先選正確尺寸與 DPI，再調整 X／Y（毫米）。X 增加向右移，Y 增加向下移；目前負值視為 0。每次調整 0.5–1 mm 後試印，過大的位移可能超出紙張。位置正常時維持 0 即可。",
+    "vi": "Label: chọn đúng kích thước và DPI trước khi chỉnh X/Y (mm). Tăng X để dịch phải, tăng Y để dịch xuống; hiện giá trị âm được xử lý như 0. Chỉnh từng 0,5–1 mm rồi in thử; dịch quá nhiều có thể vượt mép giấy. Nếu đã in đúng vị trí, giữ 0."
+  },
+  "printerGuideAlignReceiptCaption": {
+    "zh-TW": "收據：內容 → 留白 → 裁切",
+    "vi": "Receipt: nội dung → khoảng trống → đường cắt"
+  },
+  "printerGuideAlignLabelCaption": {
+    "zh-TW": "貼紙：X 向右，Y 向下",
+    "vi": "Label: X sang phải, Y xuống dưới"
+  },
+  "printerGuideHwCashier": {
+    "zh-TW": "• 櫃檯印表機：建議使用 ESC/POS 協定熱感應小票機 (80mm 或 58mm)，連接 Wi-Fi (Port 9100) 或藍牙。",
+    "vi": "• Máy in thu ngân: Dùng máy in hoá đơn nhiệt ESC/POS (khổ 80mm hoặc 58mm), kết nối mạng Wi-Fi LAN (Port 9100) hoặc Bluetooth."
+  },
+  "printerGuideHwKitchen": {
+    "zh-TW": "• 廚房/吧台印表機：建議使用 TSPL 協定標籤貼紙機 (如 Aimo, Xprinter 40x30mm / 50x30mm)，模式選「單品/杯貼標籤」。",
+    "vi": "• Máy in bếp/pha chế: Dùng máy in Label nhãn TSPL (như Aimo, Xprinter khổ 40x30mm hoặc 50x30mm), chọn chế độ in \"Đơn từng món/ly\"."
+  },
+  "printerGuideHwTest": {
+    "zh-TW": "• 每日開班前建議點選「測試列印」確認連線通暢。",
+    "vi": "• Đầu mỗi ca bán hàng, nên bấm nút \"Kiểm tra in (Test Print)\" để đảm bảo kết nối thông suốt."
+  },
+  "printDineIn": {
+    "zh-TW": "【內用】",
+    "vi": "【ĂN TẠI QUÁN】"
+  },
+  "printTakeaway": {
+    "zh-TW": "【外帶】",
+    "vi": "【MANG ĐI】"
+  },
+  "tableNoPrinterConfigured": {
+    "zh-TW": "尚未設定出單機，請至「出單與印表機」設定後再行列印",
+    "vi": "Chưa cấu hình máy in, vui lòng thiết lập trong mục Xuất đơn & Máy in"
+  }
+}

@@ -6,6 +6,8 @@
 benmi-worker-official/worker-configuration.d.ts
 wasm/pricing-engine/
 js/qrcode.min.js
+js/orders-i18n.js
+js/client-i18n.js
 dist/
 node_modules/
 .wrangler/

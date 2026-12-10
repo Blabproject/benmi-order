@@ -1,0 +1,1106 @@
+{
+  "posLoginTitle": {
+    "zh-TW": "登入門市管理",
+    "vi": "Đăng nhập quản lý quán"
+  },
+  "posLoginHint": {
+    "zh-TW": "輸入管理 PIN 碼以操作訂單。",
+    "vi": "Nhập PIN quản lý để thao tác đơn hàng."
+  },
+  "posLoginPIN": {
+    "zh-TW": "管理 PIN 碼",
+    "vi": "PIN quản lý"
+  },
+  "posLoginSubmit": {
+    "zh-TW": "登入",
+    "vi": "Đăng nhập"
+  },
+  "posLoginCancel": {
+    "zh-TW": "取消",
+    "vi": "Hủy"
+  },
+  "posLoginFailed": {
+    "zh-TW": "登入失敗，請確認 PIN 碼後重試。",
+    "vi": "Đăng nhập thất bại. Kiểm tra PIN và thử lại."
+  },
+  "posLoginLimited": {
+    "zh-TW": "嘗試次數過多，請稍後再試。",
+    "vi": "Đã thử quá nhiều lần. Vui lòng thử lại sau."
+  },
+  "brandTitle": {
+    "zh-TW": "🥖 Benmi Dashboard",
+    "vi": "Benmi Dashboard"
+  },
+  "brandSub": {
+    "zh-TW": "即時訂單",
+    "vi": "Đơn hàng trực tiếp"
+  },
+  "tabLive": {
+    "zh-TW": "即時",
+    "vi": "Trực tiếp"
+  },
+  "tabSound": {
+    "zh-TW": "測試音效",
+    "vi": "Thử âm thanh"
+  },
+  "sidebarLive": {
+    "zh-TW": "即時訂單",
+    "vi": "Đơn hàng"
+  },
+  "sidebarSupport": {
+    "zh-TW": "技術支援",
+    "vi": "Hỗ trợ kỹ thuật"
+  },
+  "pageTitleLive": {
+    "zh-TW": "訂單",
+    "vi": "Đơn hàng"
+  },
+  "headerSwitch": {
+    "zh-TW": "(切換)",
+    "vi": "(Đổi)"
+  },
+  "rangeToday": {
+    "zh-TW": "今天",
+    "vi": "Hôm nay"
+  },
+  "range7d": {
+    "zh-TW": "近 7 天",
+    "vi": "7 ngày qua"
+  },
+  "range30d": {
+    "zh-TW": "近 30 天",
+    "vi": "30 ngày qua"
+  },
+  "revenueSub": {
+    "zh-TW": "餐點銷售總額",
+    "vi": "Doanh thu món bán"
+  },
+  "extraIngredientLabel": {
+    "zh-TW": "配料",
+    "vi": "Topping"
+  },
+  "portionUnit": {
+    "zh-TW": "份",
+    "vi": "phần"
+  },
+  "panelLeftTitle": {
+    "zh-TW": "待處理",
+    "vi": "Chờ xử lý"
+  },
+  "panelLeftSub": {
+    "zh-TW": "近 → 遠 (依取餐時間)",
+    "vi": "Gần → xa (theo giờ lấy)"
+  },
+  "panelRightTitle": {
+    "zh-TW": "待取餐",
+    "vi": "Chờ lấy món"
+  },
+  "panelRightSub": {
+    "zh-TW": "製作中與等待取餐",
+    "vi": "Đang làm & Chờ khách lấy"
+  },
+  "loading": {
+    "zh-TW": "載入中...",
+    "vi": "Đang tải..."
+  },
+  "empty": {
+    "zh-TW": "無訂單",
+    "vi": "Chưa có đơn"
+  },
+  "emptyLivePendingTitle": {
+    "zh-TW": "目前沒有待處理訂單",
+    "vi": "Không có đơn chờ xử lý"
+  },
+  "emptyLivePendingSub": {
+    "zh-TW": "新進訂單將即時推播並顯示於此",
+    "vi": "Đơn mới sẽ tự động hiển thị và đổ chuông tại đây"
+  },
+  "emptyLiveAcceptedTitle": {
+    "zh-TW": "目前無製作中訂單",
+    "vi": "Không có đơn đang thực hiện"
+  },
+  "emptyLiveAcceptedSub": {
+    "zh-TW": "已接單的餐點將在此顯示製作進度",
+    "vi": "Các đơn đã nhận sẽ hiển thị tiến độ tại đây"
+  },
+  "btnClearFilter": {
+    "zh-TW": "清除篩選",
+    "vi": "Xóa bộ lọc"
+  },
+  "btnExpandAll": {
+    "zh-TW": "展開全部",
+    "vi": "Mở tất cả"
+  },
+  "btnCollapseAll": {
+    "zh-TW": "收合全部",
+    "vi": "Thu gọn"
+  },
+  "todayTag": {
+    "zh-TW": "今天",
+    "vi": "Hôm nay"
+  },
+  "btnContactBlab": {
+    "zh-TW": "聯繫 BLAB",
+    "vi": "Liên hệ BLAB"
+  },
+  "btnModalBlabLine": {
+    "zh-TW": "開啟 LINE 支援",
+    "vi": "Mở LINE hỗ trợ"
+  },
+  "btnModalBlabUpgrade": {
+    "zh-TW": "聯繫諮詢",
+    "vi": "Liên hệ tư vấn"
+  },
+  "btnModalBlabExport": {
+    "zh-TW": "聯絡 BLAB",
+    "vi": "Liên hệ BLAB"
+  },
+  "btnModalBlabClose": {
+    "zh-TW": "關閉",
+    "vi": "Đóng"
+  },
+  "badgeNew": {
+    "zh-TW": "新訂單",
+    "vi": "MỚI"
+  },
+  "badgeDoing": {
+    "zh-TW": "製作中",
+    "vi": "ĐANG LÀM"
+  },
+  "badgeReady": {
+    "zh-TW": "已完成",
+    "vi": "ĐÃ XONG"
+  },
+  "badgeWaiting": {
+    "zh-TW": "等客戶確認",
+    "vi": "CHỜ KHÁCH"
+  },
+  "badgePicked": {
+    "zh-TW": "已取餐",
+    "vi": "ĐÃ LẤY"
+  },
+  "badgePaid": {
+    "zh-TW": "已完成",
+    "vi": "ĐÃ HOÀN TẤT"
+  },
+  "btnReady": {
+    "zh-TW": "準備好了",
+    "vi": "Đã xong"
+  },
+  "btnPickedUp": {
+    "zh-TW": "已取餐",
+    "vi": "Đã lấy"
+  },
+  "btnPaid": {
+    "zh-TW": "結束用餐",
+    "vi": "Kết thúc bàn"
+  },
+  "btnWaitingReply": {
+    "zh-TW": "等待客戶回覆",
+    "vi": "Chờ khách phản hồi"
+  },
+  "btnView": {
+    "zh-TW": "查看",
+    "vi": "Xem"
+  },
+  "defaultCustomer": {
+    "zh-TW": "顧客",
+    "vi": "Khách"
+  },
+  "processing": {
+    "zh-TW": "處理中...",
+    "vi": "Đang xử lý..."
+  },
+  "processFail": {
+    "zh-TW": "處理失敗，請稍後再試。",
+    "vi": "Xử lý thất bại, vui lòng thử lại sau."
+  },
+  "tileItemCount": {
+    "zh-TW": "{count} 項",
+    "vi": "{count} món"
+  },
+  "alertTitle": {
+    "zh-TW": "{count} 單 新訂單",
+    "vi": "{count} Đơn hàng mới"
+  },
+  "alertTitleCombined": {
+    "zh-TW": "{newCount} 單新訂單，{appendCount} 單現場加點",
+    "vi": "{newCount} đơn mới, {appendCount} đơn gọi thêm"
+  },
+  "alertSub": {
+    "zh-TW": "點擊「審核訂單」查看詳情並接單",
+    "vi": "Nhấn “Xem đơn” để xem chi tiết và nhận đơn"
+  },
+  "alertBtnDismiss": {
+    "zh-TW": "暫時隱藏",
+    "vi": "Tạm ẩn"
+  },
+  "labelCustomer": {
+    "zh-TW": "LINE 顧客",
+    "vi": "Khách LINE"
+  },
+  "labelTotal": {
+    "zh-TW": "總金額",
+    "vi": "Tổng tiền"
+  },
+  "labelSubtotal": {
+    "zh-TW": "小計",
+    "vi": "Tạm tính"
+  },
+  "labelGrandtotal": {
+    "zh-TW": "總計",
+    "vi": "Tổng cộng"
+  },
+  "labelDiscount": {
+    "zh-TW": "折抵優惠",
+    "vi": "Giảm giá"
+  },
+  "labelStatus": {
+    "zh-TW": "狀態",
+    "vi": "Trạng thái"
+  },
+  "labelDiningOption": {
+    "zh-TW": "用餐方式",
+    "vi": "Hình thức"
+  },
+  "statusPillNew": {
+    "zh-TW": "待處理",
+    "vi": "Chờ xử lý"
+  },
+  "statusPillAccepted": {
+    "zh-TW": "製作中",
+    "vi": "Đang làm"
+  },
+  "statusPillDone": {
+    "zh-TW": "待取餐",
+    "vi": "Chờ lấy"
+  },
+  "statusPillPicked": {
+    "zh-TW": "已取餐",
+    "vi": "Đã lấy"
+  },
+  "statusPillPaid": {
+    "zh-TW": "已完成",
+    "vi": "Đã hoàn tất"
+  },
+  "statusPillWaiting": {
+    "zh-TW": "待客人確認",
+    "vi": "Chờ khách xác nhận"
+  },
+  "flavorTitle": {
+    "zh-TW": "口味與客製設定",
+    "vi": "Tùy chọn hương vị & Khẩu vị"
+  },
+  "btnCopy": {
+    "zh-TW": "複製",
+    "vi": "Sao chép"
+  },
+  "copySuccess": {
+    "zh-TW": "已複製",
+    "vi": "Đã sao chép"
+  },
+  "btnPrintAllPortionsShort": {
+    "zh-TW": "印全{n}張",
+    "vi": "In cả {n} tem"
+  },
+  "btnAccept": {
+    "zh-TW": "接單",
+    "vi": "Nhận đơn"
+  },
+  "btnChange": {
+    "zh-TW": "需要更改",
+    "vi": "Yêu cầu thay đổi"
+  },
+  "btnClose": {
+    "zh-TW": "關閉",
+    "vi": "Đóng"
+  },
+  "origTimeLabel": {
+    "zh-TW": "客戶原定取餐時間",
+    "vi": "Khách hẹn ban đầu"
+  },
+  "calcFromNowSub": {
+    "zh-TW": "（以現在/原定時間計算）",
+    "vi": "（Tính từ giờ hẹn hoặc hiện tại）"
+  },
+  "btnSendSuggest": {
+    "zh-TW": "傳送建議",
+    "vi": "Gửi đề xuất"
+  },
+  "btnCancel": {
+    "zh-TW": "取消",
+    "vi": "Hủy"
+  },
+  "btnConfirm": {
+    "zh-TW": "確認",
+    "vi": "Xác nhận"
+  },
+  "alertInputTime": {
+    "zh-TW": "請輸入建議的新取餐時間 (例: 11:30)！",
+    "vi": "Vui lòng nhập giờ đề xuất mới (Ví dụ: 11:30)!"
+  },
+  "btnBack": {
+    "zh-TW": "返回",
+    "vi": "Quay lại"
+  },
+  "boxOpenTitle": {
+    "zh-TW": "正常營業",
+    "vi": "Mở quán"
+  },
+  "boxOpenDesc": {
+    "zh-TW": "立即接單，優先於今日營業時間與公休日",
+    "vi": "Nhận đơn ngay, ưu tiên hơn giờ hoạt động và ngày nghỉ hôm nay"
+  },
+  "boxBusyTitle": {
+    "zh-TW": "門市繁忙 (+1小時)",
+    "vi": "Đang bận (+1 giờ)"
+  },
+  "boxBusyDesc": {
+    "zh-TW": "新訂單自動延長 1 小時製作時間",
+    "vi": "Tự động cộng thêm 1 giờ cho mỗi đơn mới"
+  },
+  "boxPausedTitle": {
+    "zh-TW": "暫停接單",
+    "vi": "Tạm dừng nhận đơn"
+  },
+  "boxPausedDesc": {
+    "zh-TW": "暫停接收新訂單，顧客端無法下單",
+    "vi": "Tạm dừng nhận đơn mới, khách không thể gửi đơn"
+  },
+  "boxClosedTitle": {
+    "zh-TW": "今日打烊",
+    "vi": "Đóng cửa hôm nay"
+  },
+  "boxClosedDesc": {
+    "zh-TW": "今日停止接單，下個營業日自動恢復",
+    "vi": "Dừng nhận đơn hôm nay, tự động mở lại vào ngày mở quán tiếp theo"
+  },
+  "statusOpen": {
+    "zh-TW": "營業中",
+    "vi": "Đang mở quán"
+  },
+  "statusBusy": {
+    "zh-TW": "繁忙中 (+1小時)",
+    "vi": "Đang bận (+1 giờ)"
+  },
+  "statusPaused": {
+    "zh-TW": "暫停接單",
+    "vi": "Tạm dừng nhận đơn"
+  },
+  "statusClosed": {
+    "zh-TW": "今日打烊",
+    "vi": "Đóng cửa hôm nay"
+  },
+  "statusOptOpenTitle": {
+    "zh-TW": "營業中",
+    "vi": "Mở quán"
+  },
+  "statusOptOpenDesc": {
+    "zh-TW": "立即接單，優先於今日營業時間與公休日",
+    "vi": "Nhận đơn ngay, ưu tiên hơn giờ hoạt động và ngày nghỉ hôm nay"
+  },
+  "statusOptBusyTitle": {
+    "zh-TW": "繁忙中 (+1小時)",
+    "vi": "Đang bận (+1 giờ)"
+  },
+  "statusOptBusyDesc": {
+    "zh-TW": "新訂單製作時間自動延長 1 小時",
+    "vi": "Quán đang bận, tự động kéo dài thời gian làm thêm 1 tiếng cho mỗi đơn mới"
+  },
+  "statusOptPausedTitle": {
+    "zh-TW": "暫停接單",
+    "vi": "Tạm dừng nhận đơn"
+  },
+  "statusOptPausedDesc": {
+    "zh-TW": "暫停接收新訂單，顧客端無法下單",
+    "vi": "Tạm dừng nhận đơn mới, khách hàng không thể gửi đơn"
+  },
+  "statusOptClosedTitle": {
+    "zh-TW": "今日打烊",
+    "vi": "Đóng cửa hôm nay"
+  },
+  "statusOptClosedDesc": {
+    "zh-TW": "今日停止接單，下個營業日自動恢復",
+    "vi": "Dừng nhận đơn hôm nay, tự động mở lại vào ngày mở quán tiếp theo"
+  },
+  "autoReopenTitle": {
+    "zh-TW": "今日打烊自動恢復時間",
+    "vi": "Thời gian tự động mở lại nhận đơn"
+  },
+  "autoReopenSub": {
+    "zh-TW": "設定在下個營業日開始前多久自動恢復營業接單（預設 1 小時）",
+    "vi": "Cài đặt tự động mở lại nhận đơn trước giờ hoạt động của ngày tiếp theo (mặc định 1 tiếng)"
+  },
+  "autoReopen0Min": {
+    "zh-TW": "0 分鐘 (開門即接)",
+    "vi": "Đúng giờ mở cửa (0 phút)"
+  },
+  "autoReopen30Min": {
+    "zh-TW": "30 分鐘",
+    "vi": "30 phút"
+  },
+  "autoReopen60Min": {
+    "zh-TW": "1 小時 (預設)",
+    "vi": "1 tiếng (Mặc định)"
+  },
+  "autoReopen120Min": {
+    "zh-TW": "2 小時",
+    "vi": "2 tiếng"
+  },
+  "autoReopenCustom": {
+    "zh-TW": "自訂",
+    "vi": "Tùy chỉnh"
+  },
+  "autoReopenHourBadge": {
+    "zh-TW": "{n} 小時",
+    "vi": "{n} tiếng"
+  },
+  "autoReopenMinBadge": {
+    "zh-TW": "{n} 分鐘",
+    "vi": "{n} phút"
+  },
+  "autoReopenOnTimeBadge": {
+    "zh-TW": "準時開門",
+    "vi": "Đúng giờ mở"
+  },
+  "autoReopenSaved": {
+    "zh-TW": "已更新自動恢復時間為營業前 {t}",
+    "vi": "Đã cập nhật tự động mở lại nhận đơn trước giờ mở cửa {t}"
+  },
+  "autoReopenPrompt": {
+    "zh-TW": "請輸入營業前多久自動開放接單（分鐘，0-360）:",
+    "vi": "Vui lòng nhập thời gian mở nhận đơn trước giờ hoạt động (phút, 0-360):"
+  },
+  "autoReopenInvalid": {
+    "zh-TW": "請輸入 0 至 360 之間的有效分鐘數",
+    "vi": "Vui lòng nhập số phút hợp lệ từ 0 đến 360"
+  },
+  "btnSaveAddress": {
+    "zh-TW": "儲存地址",
+    "vi": "Lưu địa chỉ"
+  },
+  "btnSaveAnnouncement": {
+    "zh-TW": "儲存公告",
+    "vi": "Lưu thông báo"
+  },
+  "btnChooseLogo": {
+    "zh-TW": "選擇圖片",
+    "vi": "Chọn ảnh"
+  },
+  "logoHint": {
+    "zh-TW": "支援 PNG, JPG, WebP 格式（建議正方形 512x512px 以達最佳效果）",
+    "vi": "Hỗ trợ định dạng PNG, JPG, WebP (Khuyến nghị hình vuông 512x512px)"
+  },
+  "btnSaveLogo": {
+    "zh-TW": "儲存 Logo",
+    "vi": "Lưu Logo"
+  },
+  "btnDeleteLogo": {
+    "zh-TW": "刪除 Logo",
+    "vi": "Xóa Logo"
+  },
+  "logoUploadPrompt": {
+    "zh-TW": "請先選擇要上傳的 Logo 圖片",
+    "vi": "Vui lòng chọn ảnh Logo trước khi lưu"
+  },
+  "logoDeleteSuccess": {
+    "zh-TW": "已成功移除門市 Logo！",
+    "vi": "Đã xóa Logo cửa hàng thành công!"
+  },
+  "saving": {
+    "zh-TW": "儲存中...",
+    "vi": "Đang lưu..."
+  },
+  "saveSuccess": {
+    "zh-TW": "設定儲存成功！",
+    "vi": "Đã lưu thiết lập thành công!"
+  },
+  "saveFail": {
+    "zh-TW": "儲存失敗：",
+    "vi": "Lưu thất bại: "
+  },
+  "btnPrint": {
+    "zh-TW": "列印",
+    "vi": "In phiếu"
+  },
+  "btnReprint": {
+    "zh-TW": "補印",
+    "vi": "In lại"
+  },
+  "btnTestPrint": {
+    "zh-TW": "測試列印 (Test Print)",
+    "vi": "In thử nghiệm (Test Print)"
+  },
+  "posNavigation": {
+    "zh-TW": "導覽選單",
+    "vi": "Menu điều hướng"
+  },
+  "btnPrintBillOnly": {
+    "zh-TW": "僅印收銀明細",
+    "vi": "In bill thu ngân"
+  },
+  "btnPrintCustomOption": {
+    "zh-TW": "補印自訂標籤",
+    "vi": "In bù tem tùy chọn"
+  },
+  "btnPrintSingleItem": {
+    "zh-TW": "印此品項貼紙",
+    "vi": "In tem món"
+  },
+  "markPrepared": {
+    "zh-TW": "標記已出餐",
+    "vi": "Đánh dấu đã hoàn thành"
+  },
+  "btnPrintPortion": {
+    "zh-TW": "印此份貼紙",
+    "vi": "In tem phần này"
+  },
+  "btnCloseGuide": {
+    "zh-TW": "我知道了",
+    "vi": "Đã hiểu"
+  },
+  "btnManageCategories": {
+    "zh-TW": "顯示排序",
+    "vi": "Sắp xếp hiển thị"
+  },
+  "moveDisplayUp": {
+    "zh-TW": "上移",
+    "vi": "Đưa lên"
+  },
+  "moveDisplayDown": {
+    "zh-TW": "下移",
+    "vi": "Đưa xuống"
+  },
+  "manageCategoriesTitle": {
+    "zh-TW": "顯示排序",
+    "vi": "Sắp xếp hiển thị"
+  },
+  "manageCategoriesSub": {
+    "zh-TW": "拖曳或使用上下按鈕調整分類與口味選擇的位置。選取分類可排序餐點；選取口味選擇可排序其中的群組，完成後請儲存變更。",
+    "vi": "Kéo thả hoặc dùng nút lên/xuống để đặt vị trí phân loại và mục Tùy chọn khẩu vị. Chọn phân loại để sắp xếp món; chọn Tùy chọn khẩu vị để sắp xếp các nhóm bên trong, rồi bấm Lưu thay đổi khi hoàn tất."
+  },
+  "posTouchModeBadge": {
+    "zh-TW": "POS 觸控模式",
+    "vi": "Chế độ cảm ứng POS"
+  },
+  "statusAutoSaved": {
+    "zh-TW": "已自動儲存",
+    "vi": "Đã tự động lưu"
+  },
+  "statusUnsaved": {
+    "zh-TW": "未儲存變更",
+    "vi": "Chưa lưu thay đổi"
+  },
+  "btnRevertSort": {
+    "zh-TW": "復原",
+    "vi": "Khôi phục"
+  },
+  "btnSaveSortChanges": {
+    "zh-TW": "儲存變更",
+    "vi": "Lưu thay đổi"
+  },
+  "badgeFoodItem": {
+    "zh-TW": "餐點",
+    "vi": "Món ăn"
+  },
+  "badgeComboItem": {
+    "zh-TW": "套餐搭配餐點",
+    "vi": "Món ăn kèm combo"
+  },
+  "badgeUncategorized": {
+    "zh-TW": "未分類餐點",
+    "vi": "Chưa phân loại cụ thể"
+  },
+  "badgeSelectedState": {
+    "zh-TW": "已選取",
+    "vi": "Đang chọn"
+  },
+  "nItemsVisible": {
+    "zh-TW": "{n} 道餐點顯示",
+    "vi": "{n} món hiển thị"
+  },
+  "dragToReorder": {
+    "zh-TW": "拖曳以調整順序",
+    "vi": "Kéo để sắp xếp"
+  },
+  "requiredOptionBadge": {
+    "zh-TW": "必選",
+    "vi": "Bắt buộc"
+  },
+  "btnCloseManager": {
+    "zh-TW": "關閉",
+    "vi": "Đóng"
+  },
+  "btnSelectAll": {
+    "zh-TW": "全選",
+    "vi": "Chọn tất cả"
+  },
+  "btnUnselectAll": {
+    "zh-TW": "清除 (全不選)",
+    "vi": "Bỏ chọn tất cả"
+  },
+  "tooltipItemPhoto": {
+    "zh-TW": "點擊查看或更換餐點圖片",
+    "vi": "Bấm để xem hoặc đổi ảnh món"
+  },
+  "tooltipDropToUpload": {
+    "zh-TW": "放開以立即上傳餐點圖片",
+    "vi": "Thả ảnh vào đây để tải lên ngay"
+  },
+  "btnMoreActions": {
+    "zh-TW": "更多操作",
+    "vi": "Thao tác khác"
+  },
+  "btnDuplicateItem": {
+    "zh-TW": "複製餐點",
+    "vi": "Sao chép món"
+  },
+  "duplicateSuffix": {
+    "zh-TW": "副本",
+    "vi": "Bản sao"
+  },
+  "newGroupCardTitle": {
+    "zh-TW": "新增客製化分組",
+    "vi": "Tạo nhóm tùy chọn mới"
+  },
+  "newGroupInputPlaceholder": {
+    "zh-TW": "✦ 輸入分組名稱（例：✦ 醬料選擇、✦ 加料選項）",
+    "vi": "✦ Nhập tên nhóm (ví dụ: Chọn nước sốt, Dụng cụ ăn uống...)"
+  },
+  "btnSaveGroup": {
+    "zh-TW": "儲存分組",
+    "vi": "Lưu nhóm"
+  },
+  "segProducts": {
+    "zh-TW": "餐點",
+    "vi": "Món ăn"
+  },
+  "segOptions": {
+    "zh-TW": "客製選項",
+    "vi": "Tùy chọn"
+  },
+  "noCategoriesPrompt": {
+    "zh-TW": "尚無任何客製化分組，請點擊上方按鈕建立",
+    "vi": "Chưa có nhóm tùy chọn nào, vui lòng nhấn nút bên trên để tạo"
+  },
+  "btnCreateComboWizard": {
+    "zh-TW": "建立特惠套餐",
+    "vi": "Tạo Combo mới"
+  },
+  "btnCreateCustomGroup": {
+    "zh-TW": "新增客製化分組",
+    "vi": "Thêm nhóm tùy chọn"
+  },
+  "noComboCategoriesPrompt": {
+    "zh-TW": "尚無套餐分類 (點擊下方立即建立)",
+    "vi": "Chưa có phân loại Combo (bấm bên dưới để tạo)"
+  },
+  "btnCatRename": {
+    "zh-TW": "重新命名",
+    "vi": "Đổi tên phân loại"
+  },
+  "btnCatDelete": {
+    "zh-TW": "刪除分類",
+    "vi": "Xóa phân loại"
+  },
+  "btnManageCustomLibrary": {
+    "zh-TW": "+ 前往客製化庫管理",
+    "vi": "+ Quản lý Thư viện Tùy chọn"
+  },
+  "libraryGroupAvailableBadge": {
+    "zh-TW": "客製化庫（共 {total} 組）",
+    "vi": "Thư viện tùy chọn ({total} nhóm)"
+  },
+  "appliedGroupCountBadge": {
+    "zh-TW": "已套用：{count} 組",
+    "vi": "Đã chọn: {count} nhóm"
+  },
+  "moreOptionsCount": {
+    "zh-TW": "+{count} 項選項",
+    "vi": "+{count} lựa chọn khác"
+  },
+  "noOptionsInGroup": {
+    "zh-TW": "尚未建立選項",
+    "vi": "Chưa có lựa chọn"
+  },
+  "selectionTypeSingle": {
+    "zh-TW": "單選",
+    "vi": "Chọn 1"
+  },
+  "selectionTypeMultiple": {
+    "zh-TW": "多選",
+    "vi": "Chọn nhiều"
+  },
+  "btnAddItemModGroup": {
+    "zh-TW": "+ 新增選項群組",
+    "vi": "+ Thêm nhóm tùy chọn"
+  },
+  "btnOpenModLibrary": {
+    "zh-TW": "+ 從客製化庫選取",
+    "vi": "+ Chọn từ thư viện có sẵn"
+  },
+  "btnItemModSave": {
+    "zh-TW": "完成設定",
+    "vi": "Hoàn tất thiết lập"
+  },
+  "btnImportLibraryMod": {
+    "zh-TW": "加入此餐點",
+    "vi": "Thêm vào món này"
+  },
+  "labelMinSelection": {
+    "zh-TW": "最少選取",
+    "vi": "Tối thiểu"
+  },
+  "labelMaxSelection": {
+    "zh-TW": "最多選取",
+    "vi": "Tối đa"
+  },
+  "labelMultipleBoundsHint": {
+    "zh-TW": "(0 = 不限)",
+    "vi": "(0 = không giới hạn)"
+  },
+  "badgeRequired": {
+    "zh-TW": "必填",
+    "vi": "Bắt buộc"
+  },
+  "badgeOptional": {
+    "zh-TW": "選填",
+    "vi": "Tùy chọn"
+  },
+  "labelOptionName": {
+    "zh-TW": "選項名稱",
+    "vi": "Tên lựa chọn"
+  },
+  "labelOptionPrice": {
+    "zh-TW": "加價 (+$$)",
+    "vi": "Phụ thu (+$$)"
+  },
+  "scopeItem": {
+    "zh-TW": "單品適用",
+    "vi": "Theo món"
+  },
+  "btnSelectCategories": {
+    "zh-TW": "選擇分類",
+    "vi": "Chọn phân loại"
+  },
+  "scopeItemDesc": {
+    "zh-TW": "僅在手動加入個別品項或套餐時適用",
+    "vi": "Chỉ áp dụng khi gán thủ công vào từng món ăn hoặc combo cụ thể"
+  },
+  "labelAppliedCategories": {
+    "zh-TW": "套用分類：",
+    "vi": "Phân loại áp dụng:"
+  },
+  "appliedSummary": {
+    "zh-TW": "已套用至 {catCount} 個分類 (共 {itemCount} 項餐點)",
+    "vi": "Đang áp dụng cho {catCount} phân loại ({itemCount} món ăn)"
+  },
+  "btnAddFromLibrary": {
+    "zh-TW": "從客製化庫選取",
+    "vi": "Thêm từ thư viện tùy chọn"
+  },
+  "libraryModalTitle": {
+    "zh-TW": "從現有客製化庫選取",
+    "vi": "Chọn từ thư viện tùy chọn"
+  },
+  "libraryModalSub": {
+    "zh-TW": "勾選要套用至此餐點的客製化群組或選項",
+    "vi": "Tích chọn các nhóm tùy chọn hoặc lựa chọn cần gắn vào món này"
+  },
+  "btnImportToItem": {
+    "zh-TW": "加入此餐點",
+    "vi": "Thêm vào món"
+  },
+  "noLibraryOptions": {
+    "zh-TW": "目前尚無其他客製化分組可供選取",
+    "vi": "Chưa có nhóm tùy chọn nào khác trong thư viện để chọn"
+  },
+  "toggleRequiredOn": {
+    "zh-TW": "切換為必填",
+    "vi": "Bật bắt buộc"
+  },
+  "toggleRequiredOff": {
+    "zh-TW": "切換為選填",
+    "vi": "Tắt bắt buộc"
+  },
+  "filterAll": {
+    "zh-TW": "全部",
+    "vi": "Tất cả"
+  },
+  "filterLabel": {
+    "zh-TW": "篩選：",
+    "vi": "Lọc theo:"
+  },
+  "btnAddDish": {
+    "zh-TW": "新增餐點",
+    "vi": "Thêm món"
+  },
+  "btnItemImage": {
+    "zh-TW": "圖片",
+    "vi": "Ảnh món"
+  },
+  "btnItemDelete": {
+    "zh-TW": "刪除",
+    "vi": "Xóa"
+  },
+  "newItemPlaceholder": {
+    "zh-TW": "新項目",
+    "vi": "Món mới"
+  },
+  "restoreOnlyBenmi": {
+    "zh-TW": "恢復預設菜單功能目前僅支援 Benmi。",
+    "vi": "Tính năng khôi phục mặc định hiện chỉ áp dụng cho Benmi."
+  },
+  "restoreSuccess": {
+    "zh-TW": "已成功恢復預設菜單！",
+    "vi": "Đã khôi phục menu gốc thành công!"
+  },
+  "restoreFail": {
+    "zh-TW": "恢復菜單失敗：",
+    "vi": "Khôi phục menu thất bại: "
+  },
+  "priceHiddenPlaceholder": {
+    "zh-TW": "隱藏",
+    "vi": "Ẩn"
+  },
+  "btnImageSelect": {
+    "zh-TW": "選擇圖片",
+    "vi": "Chọn ảnh"
+  },
+  "btnImageDelete": {
+    "zh-TW": "刪除圖片",
+    "vi": "Xóa ảnh"
+  },
+  "alertSelectOosDate": {
+    "zh-TW": "請選擇恢復供應日期！",
+    "vi": "Vui lòng chọn ngày khôi phục bán!"
+  },
+  "subOptionsLabel": {
+    "zh-TW": "細項調整：",
+    "vi": "Nhánh phụ:"
+  },
+  "btnAddSubOption": {
+    "zh-TW": "+ 新增細項",
+    "vi": "+ Thêm nhánh"
+  },
+  "btnAddCustomOption": {
+    "zh-TW": "+ 新增選項",
+    "vi": "+ Thêm lựa chọn"
+  },
+  "promptAddSubOption": {
+    "zh-TW": "請輸入細項名稱（例：不加香油、不加胡椒）：",
+    "vi": "Nhập tên nhánh phụ (ví dụ: Không hành, Không tiêu):"
+  },
+  "promptNewOptionName": {
+    "zh-TW": "請輸入新選項名稱：",
+    "vi": "Nhập tên lựa chọn mới:"
+  },
+  "labelSurcharge": {
+    "zh-TW": "加價",
+    "vi": "Phụ thu"
+  },
+  "btnAddCustomGroup": {
+    "zh-TW": "+ 新增客製化分組",
+    "vi": "+ Thêm nhóm tùy chọn mới"
+  },
+  "promptAddCustomGroup": {
+    "zh-TW": "請輸入新分組名稱（例：✦ 醬料選擇、✦ 加料選項）：",
+    "vi": "Nhập tên nhóm tùy chọn (ví dụ: ✦ Chọn nước sốt, ✦ Chọn topping):"
+  },
+  "promptRenameCustomGroup": {
+    "zh-TW": "請輸入新的分組名稱：",
+    "vi": "Nhập tên nhóm tùy chọn mới:"
+  },
+  "toggleGroupTypeSingle": {
+    "zh-TW": "切換為單選 (Radio)",
+    "vi": "Chuyển thành Chọn 1 (Radio)"
+  },
+  "toggleGroupTypeMultiple": {
+    "zh-TW": "切換為多選 (Checkbox)",
+    "vi": "Chuyển thành Chọn nhiều (Checkbox)"
+  },
+  "diningOption": {
+    "zh-TW": "用餐方式",
+    "vi": "Hình thức"
+  },
+  "badgeDelivery": {
+    "zh-TW": "外送",
+    "vi": "Giao hàng"
+  },
+  "featureLockedTitle": {
+    "zh-TW": "進階功能 (未啟用)",
+    "vi": "Tính năng nâng cao (Chưa kích hoạt)"
+  },
+  "featureLockedDesc": {
+    "zh-TW": "此功能為 BLAB 進階模組，如需啟用「內用接單」請聯繫 BLAB 團隊升級方案。",
+    "vi": "Tính năng này thuộc gói mô-đun nâng cao. Để kích hoạt 'Ăn tại quán', vui lòng liên hệ BLAB để nâng cấp gói."
+  },
+  "btnContactUpgrade": {
+    "zh-TW": "聯繫升級方案",
+    "vi": "Liên hệ nâng cấp gói"
+  },
+  "btnSaveCustLang": {
+    "zh-TW": "儲存菜單語言設定",
+    "vi": "Lưu ngôn ngữ thực đơn"
+  },
+  "localeLabel_en": {
+    "zh-TW": "英文",
+    "vi": "Tiếng Anh"
+  },
+  "localeLabel_vi": {
+    "zh-TW": "越南文",
+    "vi": "Tiếng Việt"
+  },
+  "unlinkTitle": {
+    "zh-TW": "解除此設備綁定 / 切換門市",
+    "vi": "Hủy ghép đôi thiết bị / Đổi điểm bán"
+  },
+  "unlinkDesc": {
+    "zh-TW": "解除後此終端機將停止同步該門市訂單，需輸入管理 PIN 碼確認。",
+    "vi": "Sau khi hủy, thiết bị sẽ ngừng đồng bộ đơn của quán này. Cần nhập mã PIN quản lý để xác nhận."
+  },
+  "posLogoutTitle": {
+    "zh-TW": "登出此裝置 POS",
+    "vi": "Đăng xuất POS khỏi thiết bị"
+  },
+  "posLogoutDesc": {
+    "zh-TW": "登出後需重新輸入門市管理 PIN 碼才能存取訂單與設定。",
+    "vi": "Sau khi đăng xuất, cần nhập lại mã PIN quản lý để truy cập đơn hàng và cài đặt."
+  },
+  "btnPosLogout": {
+    "zh-TW": "登出 POS",
+    "vi": "Đăng xuất POS"
+  },
+  "btnSubmitPosLogin": {
+    "zh-TW": "登入 POS",
+    "vi": "Đăng nhập POS"
+  },
+  "posLoginRateLimited": {
+    "zh-TW": "PIN 碼錯誤次數過多，請稍後再試。",
+    "vi": "Nhập sai mã PIN quá nhiều lần. Vui lòng thử lại sau."
+  },
+  "btnVerifying": {
+    "zh-TW": "正在驗證中...",
+    "vi": "Đang xác thực..."
+  },
+  "unlinkSuccess": {
+    "zh-TW": "已成功解除設備綁定！即將返回門市啟用畫面。",
+    "vi": "Đã hủy ghép đôi thiết bị thành công! Đang chuyển về màn hình kích hoạt."
+  },
+  "unpaired": {
+    "zh-TW": "未綁定",
+    "vi": "Chưa liên kết"
+  },
+  "btnSetBundle": {
+    "zh-TW": "設為組合",
+    "vi": "Cấu hình Combo"
+  },
+  "btnEditBundle": {
+    "zh-TW": "編輯組合",
+    "vi": "Sửa Combo"
+  },
+  "btnAddBundleGroup": {
+    "zh-TW": "新增自選分組",
+    "vi": "Thêm nhóm chọn mới"
+  },
+  "btnRemoveBundleConfig": {
+    "zh-TW": "解除組合 (轉為一般單點)",
+    "vi": "Gỡ bỏ Combo (chuyển về món thường)"
+  },
+  "btnBundleSave": {
+    "zh-TW": "儲存設定",
+    "vi": "Lưu cấu hình"
+  },
+  "btnBundleCancel": {
+    "zh-TW": "關閉",
+    "vi": "Đóng"
+  },
+  "btnBundleGuide": {
+    "zh-TW": "套餐說明與範例",
+    "vi": "Hướng dẫn & Ví dụ Combo"
+  },
+  "btnBundleSidebarGuide": {
+    "zh-TW": "查看 Combo 說明與範例",
+    "vi": "Xem Combo là gì & Ví dụ mẫu"
+  },
+  "btnBundleGuideGotIt": {
+    "zh-TW": "我知道了",
+    "vi": "Đã hiểu"
+  },
+  "btnItemCreate": {
+    "zh-TW": "建立餐點",
+    "vi": "Tạo món"
+  },
+  "btnItemCancel": {
+    "zh-TW": "取消",
+    "vi": "Hủy"
+  },
+  "enterItemName": {
+    "zh-TW": "請輸入餐點名稱",
+    "vi": "Vui lòng nhập tên món"
+  },
+  "enterItemNameFirst": {
+    "zh-TW": "請先輸入餐點名稱",
+    "vi": "Vui lòng nhập tên món trước"
+  },
+  "btnUploadPhoto": {
+    "zh-TW": "上傳/更換圖片",
+    "vi": "Tải ảnh lên / Thay đổi"
+  },
+  "btnRemovePhoto": {
+    "zh-TW": "移除圖片",
+    "vi": "Xóa ảnh"
+  },
+  "cardBundleTitle": {
+    "zh-TW": "套餐組合設定",
+    "vi": "Cấu hình combo / suất ăn"
+  },
+  "cardBundleEmpty": {
+    "zh-TW": "一般單品 (未啟用套餐組合)",
+    "vi": "Món tiêu chuẩn (Không phải combo)"
+  },
+  "cardBundleCount": {
+    "zh-TW": "套餐組合 ({count} 個選擇組)",
+    "vi": "Combo {count} nhóm lựa chọn"
+  },
+  "btnDetailDone": {
+    "zh-TW": "完成",
+    "vi": "Hoàn tất"
+  },
+  "quickTagHot": {
+    "zh-TW": "熱銷",
+    "vi": "Bán chạy"
+  },
+  "quickTagRecommend": {
+    "zh-TW": "推薦",
+    "vi": "Khuyên dùng"
+  },
+  "quickTagNew": {
+    "zh-TW": "新品",
+    "vi": "Món mới"
+  },
+  "quickTagSpicy": {
+    "zh-TW": "辣",
+    "vi": "Cay"
+  },
+  "tabTables": {
+    "zh-TW": "桌號管理",
+    "vi": "Quản lý bàn"
+  },
+  "btnItemAiTranslate": {
+    "zh-TW": "AI 一鍵翻譯",
+    "vi": "AI dịch tự động"
+  },
+  "btnItemAiTranslating": {
+    "zh-TW": "AI 翻譯中…",
+    "vi": "AI đang dịch…"
+  },
+  "startTime": {
+    "zh-TW": "開始時間",
+    "vi": "Giờ bắt đầu"
+  },
+  "endTime": {
+    "zh-TW": "結束時間",
+    "vi": "Giờ kết thúc"
+  }
+}

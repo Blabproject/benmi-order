@@ -1,0 +1,534 @@
+{
+  "bundleSelectionsTitle": {
+    "zh-TW": "套餐組合內容",
+    "vi": "Món trong combo"
+  },
+  "bundlePortionPrefix": {
+    "zh-TW": "第 {n} 份",
+    "vi": "Phần {n}"
+  },
+  "bundleGroupFallback": {
+    "zh-TW": "搭配",
+    "vi": "Món kèm"
+  },
+  "bundleBadge": {
+    "zh-TW": "組合",
+    "vi": "Combo"
+  },
+  "bundleGroupUnit": {
+    "zh-TW": "組",
+    "vi": "nhóm"
+  },
+  "comboCreateTitle": {
+    "zh-TW": "建立套餐",
+    "vi": "Tạo combo"
+  },
+  "comboEditTitle": {
+    "zh-TW": "編輯套餐",
+    "vi": "Sửa combo"
+  },
+  "comboClose": {
+    "zh-TW": "關閉",
+    "vi": "Đóng"
+  },
+  "comboBack": {
+    "zh-TW": "上一步",
+    "vi": "Quay lại"
+  },
+  "comboContinue": {
+    "zh-TW": "下一步",
+    "vi": "Tiếp tục"
+  },
+  "comboSave": {
+    "zh-TW": "儲存套餐",
+    "vi": "Lưu combo"
+  },
+  "comboStepsLabel": {
+    "zh-TW": "建立套餐的步驟",
+    "vi": "Các bước tạo combo"
+  },
+  "comboWhatTitle": {
+    "zh-TW": "什麼是套餐？",
+    "vi": "Combo là gì?"
+  },
+  "comboWhatBody": {
+    "zh-TW": "套餐是以一個名稱與基本價格販售的多樣餐點組合。您可以固定內容、讓顧客自選，或混合兩種方式。例如：固定附一份小菜，再讓顧客選主餐與飲料。",
+    "vi": "Combo là một suất gồm nhiều món, được bán dưới một tên và giá cơ bản chung. Bạn có thể chọn sẵn món, cho khách tự chọn, hoặc kết hợp cả hai. Ví dụ: có sẵn một món ăn kèm, khách chọn thêm món chính và nước."
+  },
+  "comboPriceHelp": {
+    "zh-TW": "套餐價格＝基本價格＋餐點加價＋付費客製選項。餐點原本的單點售價不會再加上；不加價的餐點請填 0。",
+    "vi": "Giá khách trả = giá combo + phụ thu món được chọn + tùy chỉnh có phí. Giá bán lẻ của món con không cộng thêm; món đã gồm trong giá có phụ thu bằng 0."
+  },
+  "comboSetupHelp": {
+    "zh-TW": "先填基本資料，再設定餐點內容，最後預覽顧客選餐方式並儲存。",
+    "vi": "Điền thông tin chung → chọn món và quy tắc ở bước Thành phần → xem thử cách khách chọn rồi lưu."
+  },
+  "comboPartsTitle": {
+    "zh-TW": "這份套餐包含什麼？",
+    "vi": "Một suất combo gồm những gì?"
+  },
+  "comboPartsHelp": {
+    "zh-TW": "「固定包含」由您指定餐點與份數；「顧客自選」讓顧客從清單中選足指定數量。同一套餐可同時加入這兩種內容。",
+    "vi": "“Món có sẵn” do bạn chọn món và số phần. “Nhóm tự chọn” cho khách chọn đủ số món từ danh sách bạn cho phép. Một combo có thể dùng cả hai loại."
+  },
+  "comboTemplatesTitle": {
+    "zh-TW": "從範例開始設定",
+    "vi": "Bắt đầu từ một mẫu"
+  },
+  "comboTemplatesHelp": {
+    "zh-TW": "範例只會建立分組，不會自動選入餐點。套用後請從菜單勾選餐點，並調整數量與加價；也可以直接在下方自行新增內容。",
+    "vi": "Mẫu chỉ tạo các nhóm ban đầu, chưa chọn món từ menu. Sau khi dùng mẫu, hãy chọn món, số lượng và phụ thu cho từng nhóm. Bạn cũng có thể tự thêm nhóm ở bên dưới."
+  },
+  "comboTemplateMealHelp": {
+    "zh-TW": "建立兩個自選分組：顧客各選 1 份主餐及 1 杯飲料。",
+    "vi": "Tạo hai nhóm tự chọn: khách chọn 1 món chính và 1 nước."
+  },
+  "comboTemplateMealExample": {
+    "zh-TW": "例如：飯或麵 ＋ 茶或果汁",
+    "vi": "Ví dụ: cơm hoặc mì + trà hoặc nước ép"
+  },
+  "comboTemplateManyHelp": {
+    "zh-TW": "建立一個自選分組，預設選 2 樣且不可重複。數量可再調整。",
+    "vi": "Tạo một nhóm tự chọn, mặc định chọn 2 món khác nhau. Bạn có thể đổi số lượng sau."
+  },
+  "comboTemplateManyExample": {
+    "zh-TW": "例如：從 5 種小菜中任選 2 種",
+    "vi": "Ví dụ: chọn 2 trong 5 món ăn kèm"
+  },
+  "comboTemplateFixedHelp": {
+    "zh-TW": "建立固定內容分組，由您指定餐點與份數，顧客不必重新選餐。",
+    "vi": "Tạo nhóm món có sẵn. Bạn chọn món và số phần; khách không phải chọn lại."
+  },
+  "comboTemplateFixedExample": {
+    "zh-TW": "例如：固定 1 份飯 ＋ 1 碗湯",
+    "vi": "Ví dụ: có sẵn 1 phần cơm + 1 phần canh"
+  },
+  "comboUseTemplate": {
+    "zh-TW": "使用此範例",
+    "vi": "Dùng mẫu này"
+  },
+  "comboChangeTemplate": {
+    "zh-TW": "查看範例／更換分組設定",
+    "vi": "Xem mẫu / đổi cấu trúc nhóm"
+  },
+  "comboReplaceTemplate": {
+    "zh-TW": "使用新範例會取代目前所有分組及已選餐點，名稱與基本價格會保留。要繼續嗎？",
+    "vi": "Dùng mẫu mới sẽ thay toàn bộ nhóm và món đang chọn. Tên và giá combo được giữ nguyên. Tiếp tục?"
+  },
+  "comboFixedHelp": {
+    "zh-TW": "勾選套餐固定附上的餐點，並填寫每份套餐包含的數量。顧客仍可調整餐點允許的客製選項。",
+    "vi": "Đánh dấu món luôn có trong suất và nhập số phần. Khách vẫn được chỉnh các tùy chọn mà món đó cho phép."
+  },
+  "comboChoiceHelp": {
+    "zh-TW": "先設定顧客需選的數量，再勾選可選餐點。加價填 0 表示已包含在套餐價格。",
+    "vi": "Nhập số món khách cần chọn, rồi đánh dấu các món được phép chọn. Phụ thu 0 nghĩa là đã gồm trong giá combo."
+  },
+  "comboStepInfo": {
+    "zh-TW": "基本資料",
+    "vi": "Thông tin"
+  },
+  "comboStepParts": {
+    "zh-TW": "套餐內容",
+    "vi": "Thành phần"
+  },
+  "comboStepPreview": {
+    "zh-TW": "預覽並儲存",
+    "vi": "Xem trước và lưu"
+  },
+  "comboStepInfoSub": {
+    "zh-TW": "設定名稱、價格與分類",
+    "vi": "Thiết lập tên, giá & danh mục"
+  },
+  "comboStepPartsSub": {
+    "zh-TW": "配置分組規則與可選餐點",
+    "vi": "Cấu hình nhóm & món lựa chọn"
+  },
+  "comboStepPreviewSub": {
+    "zh-TW": "檢查顧客選餐並儲存",
+    "vi": "Kiểm tra hiển thị & lưu combo"
+  },
+  "comboStepCompleted": {
+    "zh-TW": "已完成",
+    "vi": "Hoàn thành"
+  },
+  "comboStepCurrent": {
+    "zh-TW": "進行中",
+    "vi": "Đang làm"
+  },
+  "comboStepPending": {
+    "zh-TW": "待設定",
+    "vi": "Chờ thiết lập"
+  },
+  "comboProductName": {
+    "zh-TW": "套餐名稱",
+    "vi": "Tên combo"
+  },
+  "comboBasePrice": {
+    "zh-TW": "套餐基本價格",
+    "vi": "Giá combo"
+  },
+  "comboCategory": {
+    "zh-TW": "顯示分類",
+    "vi": "Danh mục hiển thị"
+  },
+  "comboImage": {
+    "zh-TW": "管理圖片",
+    "vi": "Quản lý ảnh"
+  },
+  "comboImageAfterSave": {
+    "zh-TW": "儲存套餐後即可新增圖片。",
+    "vi": "Có thể thêm ảnh sau khi lưu combo."
+  },
+  "comboTemplateMeal": {
+    "zh-TW": "主餐 + 飲料",
+    "vi": "Món chính + nước"
+  },
+  "comboTemplateMany": {
+    "zh-TW": "任選 N 樣",
+    "vi": "Chọn N món"
+  },
+  "comboTemplateFixed": {
+    "zh-TW": "固定套餐",
+    "vi": "Combo cố định"
+  },
+  "comboFixedGroup": {
+    "zh-TW": "固定包含",
+    "vi": "Món có sẵn"
+  },
+  "comboChoiceGroup": {
+    "zh-TW": "顧客自選",
+    "vi": "Khách tự chọn"
+  },
+  "comboRemove": {
+    "zh-TW": "移除",
+    "vi": "Xóa"
+  },
+  "comboGroupName": {
+    "zh-TW": "分組名稱",
+    "vi": "Tên nhóm"
+  },
+  "comboQuantity": {
+    "zh-TW": "數量",
+    "vi": "Số lượng"
+  },
+  "comboRepeat": {
+    "zh-TW": "允許重複選同一餐點",
+    "vi": "Cho chọn trùng món"
+  },
+  "comboSearch": {
+    "zh-TW": "搜尋餐點",
+    "vi": "Tìm món"
+  },
+  "comboFilterCategory": {
+    "zh-TW": "篩選分類",
+    "vi": "Lọc danh mục"
+  },
+  "comboAllCategories": {
+    "zh-TW": "全部分類",
+    "vi": "Tất cả danh mục"
+  },
+  "comboSurcharge": {
+    "zh-TW": "加價",
+    "vi": "Phụ thu"
+  },
+  "comboWholeCategory": {
+    "zh-TW": "進階：選取整個分類",
+    "vi": "Nâng cao: chọn cả danh mục"
+  },
+  "comboWholeCategoryHelp": {
+    "zh-TW": "此分類將來新增的餐點也會自動加入可選清單。",
+    "vi": "Món mới trong danh mục này sẽ tự được đưa vào combo."
+  },
+  "comboAddChoice": {
+    "zh-TW": "新增自選分組",
+    "vi": "Thêm nhóm tự chọn"
+  },
+  "comboAddFixed": {
+    "zh-TW": "新增固定內容",
+    "vi": "Thêm món có sẵn"
+  },
+  "comboRestoreDraft": {
+    "zh-TW": "找到未完成的套餐草稿，是否繼續編輯？",
+    "vi": "Có bản nháp combo chưa hoàn tất. Tiếp tục chỉnh sửa?"
+  },
+  "comboLeaveDraft": {
+    "zh-TW": "要關閉嗎？草稿會保留，下次可繼續。",
+    "vi": "Đóng trình tạo? Bản nháp sẽ được giữ để chỉnh tiếp."
+  },
+  "comboNeedName": {
+    "zh-TW": "請填寫套餐名稱。",
+    "vi": "Nhập tên combo."
+  },
+  "comboNeedPrice": {
+    "zh-TW": "請填寫有效價格。",
+    "vi": "Nhập giá hợp lệ."
+  },
+  "comboNeedGroup": {
+    "zh-TW": "請加入至少一組內容。",
+    "vi": "Thêm ít nhất một nhóm."
+  },
+  "comboNeedGroupName": {
+    "zh-TW": "請填寫分組名稱。",
+    "vi": "Nhập tên nhóm."
+  },
+  "comboNeedItems": {
+    "zh-TW": "餐點數量不足或選擇的餐點已不存在。",
+    "vi": "Chưa đủ món hợp lệ hoặc món đã bị xóa."
+  },
+  "comboSaveFailed": {
+    "zh-TW": "無法儲存套餐。",
+    "vi": "Không thể lưu combo."
+  },
+  "comboSaved": {
+    "zh-TW": "套餐已儲存。",
+    "vi": "Đã lưu combo."
+  },
+  "comboEmptyGroupsTitle": {
+    "zh-TW": "尚未加入任何分組",
+    "vi": "Chưa có nhóm nào trong combo"
+  },
+  "comboEmptyGroupsHelp": {
+    "zh-TW": "請點擊下方按鈕新增自選分組（讓顧客挑選）或固定內容（套餐隨附）。",
+    "vi": "Chọn nút bên dưới để thêm nhóm tự chọn (cho khách chọn món) hoặc món có sẵn (luôn có trong combo)."
+  },
+  "comboIncluded": {
+    "zh-TW": "已包含在套餐價格",
+    "vi": "Đã gồm trong giá combo"
+  },
+  "comboSelect": {
+    "zh-TW": "選擇",
+    "vi": "Chọn"
+  },
+  "comboPreviewComplete": {
+    "zh-TW": "所有分組已完成",
+    "vi": "Đã hoàn thành mọi nhóm"
+  },
+  "comboPreviewIncomplete": {
+    "zh-TW": "請選完所有分組",
+    "vi": "Hãy chọn đủ các nhóm"
+  },
+  "bundleGroupListTitle": {
+    "zh-TW": "自選分組列表",
+    "vi": "Danh sách nhóm chọn"
+  },
+  "bundleDangerZoneTitle": {
+    "zh-TW": "變更餐點類型",
+    "vi": "Chuyển đổi loại món"
+  },
+  "bundleDangerZoneDesc": {
+    "zh-TW": "此餐點目前已設定為自選組合。若要改為普通單點販售（無需自選配菜），可點擊此處解除組合設定。",
+    "vi": "Món này hiện đang được thiết lập là món Combo tự chọn. Nếu muốn bán như một món đơn lẻ bình thường (không yêu cầu khách chọn nhóm món), bạn có thể gỡ bỏ cấu hình combo tại đây."
+  },
+  "bundleGroupDetailTitle": {
+    "zh-TW": "分組詳細設定",
+    "vi": "Chi tiết nhóm chọn"
+  },
+  "bundleGroupName": {
+    "zh-TW": "分組名稱",
+    "vi": "Tên nhóm chọn"
+  },
+  "bundleGroupNameZh": {
+    "zh-TW": "分組名稱 (繁體中文)",
+    "vi": "Tên nhóm (Tiếng Trung)"
+  },
+  "bundleGroupNameVi": {
+    "zh-TW": "分組名稱 (Tiếng Việt)",
+    "vi": "Tên nhóm (Tiếng Việt)"
+  },
+  "bundleGroupNamePlaceholder": {
+    "zh-TW": "例如：請選擇 6 樣配菜",
+    "vi": "Ví dụ: Chọn 6 món ăn kèm"
+  },
+  "bundleQuantityRule": {
+    "zh-TW": "選菜數量要求",
+    "vi": "Số lượng món yêu cầu"
+  },
+  "bundleQuantityExact": {
+    "zh-TW": "必須恰好選取",
+    "vi": "Bắt buộc chọn đúng"
+  },
+  "bundleAllowRepeat": {
+    "zh-TW": "允許重複選取相同菜色",
+    "vi": "Cho phép chọn trùng món cùng loại"
+  },
+  "bundleAllowRepeatDesc": {
+    "zh-TW": "客人可在該分組中重複點選同一個品項 (如：2 份甜不辣)",
+    "vi": "Khách có thể chọn nhiều phần cùng 1 món (ví dụ: 2 phần bắp ngô)"
+  },
+  "bundleSourceType": {
+    "zh-TW": "選菜來源 (菜品清單)",
+    "vi": "Nguồn món ăn được phép chọn"
+  },
+  "bundleSourceCategory": {
+    "zh-TW": "依全部分類 (自動包含分類內所有菜品)",
+    "vi": "Theo toàn bộ danh mục (tự động gồm các món trong danh mục)"
+  },
+  "bundleSourceCategoryDesc": {
+    "zh-TW": "未來若此分類新增餐點，套餐將自動同步包含",
+    "vi": "Món mới thêm vào danh mục sau này sẽ tự động có trong combo"
+  },
+  "bundleSourceItems": {
+    "zh-TW": "指定個別菜品",
+    "vi": "Chọn lọc từng món cụ thể"
+  },
+  "bundleSelectCategories": {
+    "zh-TW": "勾選適用的菜品分類",
+    "vi": "Chọn các danh mục áp dụng"
+  },
+  "bundleSelectItems": {
+    "zh-TW": "勾選適用的餐點",
+    "vi": "Chọn các món áp dụng"
+  },
+  "bundleEligiblePreview": {
+    "zh-TW": "此組預覽可選菜品總數",
+    "vi": "Tổng số món khả dụng trong nhóm này"
+  },
+  "bundleSaveSuccess": {
+    "zh-TW": "套餐組合設定已成功儲存！",
+    "vi": "Đã lưu cấu hình Combo thành công!"
+  },
+  "bundleSaveFail": {
+    "zh-TW": "儲存套餐組合失敗：",
+    "vi": "Lưu cấu hình Combo thất bại: "
+  },
+  "bundleValidationEmptyGroups": {
+    "zh-TW": "請至少新增 1 個自選分組！",
+    "vi": "Vui lòng thêm ít nhất 1 nhóm chọn!"
+  },
+  "bundleValidationEmptyName": {
+    "zh-TW": "分組名稱不能為空！",
+    "vi": "Tên nhóm không được để trống!"
+  },
+  "bundleValidationEmptySources": {
+    "zh-TW": "請為分組選擇至少一個分類或菜品來源！",
+    "vi": "Vui lòng chọn ít nhất một danh mục hoặc món ăn làm nguồn!"
+  },
+  "bundleDefaultGroupName": {
+    "zh-TW": "任選配菜",
+    "vi": "Món tự chọn"
+  },
+  "bundleItemUnit": {
+    "zh-TW": "樣",
+    "vi": "món"
+  },
+  "bundleSurchargeNotice": {
+    "zh-TW": "包含於套餐內 (如需個別加價請於菜品單價中設定)",
+    "vi": "Đã bao gồm trong giá combo"
+  },
+  "bundleTipTitle": {
+    "zh-TW": "提示說明",
+    "vi": "Mẹo thiết lập"
+  },
+  "bundleTipDesc": {
+    "zh-TW": "顧客在點餐時必須逐一完成每個分組的選擇數量，方可加入購物車。",
+    "vi": "Khách hàng phải hoàn tất đủ số lượng món trong từng nhóm mới có thể thêm vào giỏ hàng."
+  },
+  "bundleGuideModalTitle": {
+    "zh-TW": "套餐組合設定指南與實例",
+    "vi": "Hướng Dẫn Thiết Lập Combo Món Ăn"
+  },
+  "bundleGuideModalSub": {
+    "zh-TW": "深入了解套餐概念、3步驟設定流程與常見餐飲實例",
+    "vi": "Tìm hiểu khái niệm Combo, cách cấu hình theo bước và các mô hình quán thực tế"
+  },
+  "bundleGuideWhatTag": {
+    "zh-TW": "概念",
+    "vi": "Khái niệm"
+  },
+  "bundleGuideWhatTitle": {
+    "zh-TW": "1. 套餐組合 (Combo / Bundle) 是什麼？",
+    "vi": "1. Combo Món Ăn là gì?"
+  },
+  "bundleGuideWhatDesc": {
+    "zh-TW": "套餐組合是將多樣餐點（如：主餐 + 配菜 + 飲料）綁定在一起以固定套餐價販售的功能。顧客在手機（LINE LIFF）或店員於 POS 點餐時，需依各群組規定選滿指定數量方可加入購物車。此功能有助於提高客單價、加快出單與備料流程。",
+    "vi": "Combo (hay Set menu / Bundle) là gói gồm nhiều món thành phần được bán cùng nhau với mức giá trọn gói. Khách khi gọi món trên điện thoại (LINE LIFF) hoặc nhân viên gọi tại POS sẽ được chọn các món theo từng nhóm quy định (ví dụ: chọn món chính, chọn món ăn kèm, chọn đồ uống). Khách phải chọn đủ số lượng yêu cầu mới có thể thêm vào giỏ hàng."
+  },
+  "bundleGuideStepsTag": {
+    "zh-TW": "流程",
+    "vi": "Quy trình"
+  },
+  "bundleGuideStepsTitle": {
+    "zh-TW": "2. 套餐設定 3 步驟",
+    "vi": "2. Cách Tạo Combo Trong 3 Bước"
+  },
+  "bundleGuideStep1Tag": {
+    "zh-TW": "步驟 1",
+    "vi": "BƯỚC 1"
+  },
+  "bundleGuideStep1Title": {
+    "zh-TW": "新增自選分組",
+    "vi": "Thêm Nhóm Chọn"
+  },
+  "bundleGuideStep1Desc": {
+    "zh-TW": "點擊左側「+ 新增自選分組」，設定繁中與越南語名稱（例：請選擇 1 樣主餐、請選擇 6 樣配菜）。",
+    "vi": "Nhấn '+ Thêm nhóm chọn mới' ở cột trái. Nhập tên nhóm bằng tiếng Trung và tiếng Việt (VD: Chọn 1 Món chính, Chọn 6 Món ăn kèm)."
+  },
+  "bundleGuideStep2Tag": {
+    "zh-TW": "步驟 2",
+    "vi": "BƯỚC 2"
+  },
+  "bundleGuideStep2Title": {
+    "zh-TW": "設定數量與重複規則",
+    "vi": "Quy Tắc Số Lượng"
+  },
+  "bundleGuideStep2Desc": {
+    "zh-TW": "使用 [ - ] 和 [ + ] 調整顧客必須選滿的數量。若顧客可重複選相同品項（如：2 份玉米筍），請勾選「允許重複選同一品項」。",
+    "vi": "Dùng nút [ - ] và [ + ] chỉnh số lượng món khách bắt buộc phải chọn. Bật 'Cho phép chọn trùng' nếu khách được lấy nhiều suất cùng 1 món (VD: 2 phần bắp ngô)."
+  },
+  "bundleGuideStep3Tag": {
+    "zh-TW": "步驟 3",
+    "vi": "BƯỚC 3"
+  },
+  "bundleGuideStep3Title": {
+    "zh-TW": "指定選菜來源",
+    "vi": "Nguồn Món Tự Chọn"
+  },
+  "bundleGuideStep3Desc": {
+    "zh-TW": "可選擇「依整個分類自動匯入」（如：所有蔬菜類或飲料類），或切換至「手動勾選特定品項」。",
+    "vi": "Chọn 'Theo toàn bộ danh mục' (như Rau củ, Nước uống) hoặc 'Chọn lọc từng món cụ thể' để chỉ định chính xác các món được chọn trong nhóm."
+  },
+  "bundleGuideExamplesTag": {
+    "zh-TW": "範例",
+    "vi": "Ví dụ mẫu"
+  },
+  "bundleGuideExamplesTitle": {
+    "zh-TW": "3. 常見餐飲實例 (Example Use Cases)",
+    "vi": "3. Ví Dụ Cấu Hình Thực Tế (Example Use Cases)"
+  },
+  "bundleEx1Title": {
+    "zh-TW": "🍗 鹹水雞 / 滷味 / 炸物店實例 (例：蔣姐姐鹹水雞)",
+    "vi": "🍗 Mô hình Quán Gà / Đồ Ăn Vặt (VD: Gà Muối Tiêu 蔣姐姐)"
+  },
+  "bundleEx1Badge": {
+    "zh-TW": "1 組 • 6 樣菜",
+    "vi": "1 Nhóm • 6 Món kèm"
+  },
+  "bundleEx1Desc": {
+    "zh-TW": "<strong>品項：</strong>套餐 A (3隻鹹水雞翅+6樣菜) - $150<br><strong>設定：</strong>建立 1 個自選分組「請選擇 6 樣配菜」，需求數量設為 6，<strong>勾選</strong>「允許重複選同一品項」。選菜來源勾選「海裡」、「時蔬」、「內臟」、「滷味」等分類。",
+    "vi": "<strong>Món:</strong> 套餐 A (3隻鹹水雞翅+6樣菜) - $150<br><strong>Cấu hình:</strong> Tạo 1 nhóm chọn duy nhất: 'Chọn 6 món ăn kèm'. Cài đặt số lượng = 6, <strong>BẬT</strong> 'Cho phép chọn trùng'. Nguồn món: Chọn danh mục 'Hải sản', 'Rau củ', 'Nội tạng', 'Đồ kho'."
+  },
+  "bundleEx2Title": {
+    "zh-TW": "🥖 越式法國麵包 / 早午餐 / 輕食店實例",
+    "vi": "🥖 Mô hình Bánh Mì / Cà Phê / Ăn Sáng"
+  },
+  "bundleEx2Badge": {
+    "zh-TW": "2 組 • 主餐 + 飲料",
+    "vi": "2 Nhóm • Món chính + Nước"
+  },
+  "bundleEx2Desc": {
+    "zh-TW": "<strong>品項：</strong>元氣早午餐特惠套餐 - $99<br><strong>設定：</strong><br>• 分組 1：「選 1 樣主餐麵包」（數量 = 1，來源：法國麵包分類）<br>• 分組 2：「選 1 杯飲品」（數量 = 1，來源：咖啡與茶飲分類）",
+    "vi": "<strong>Món:</strong> Combo Bữa Sáng Năng Lượng - $99<br><strong>Cấu hình:</strong><br>• Nhóm 1: 'Chọn 1 Bánh Mì' (Số lượng = 1, Nguồn: Toàn bộ danh mục Bánh mì)<br>• Nhóm 2: 'Chọn 1 Đồ Uống' (Số lượng = 1, Nguồn: Toàn bộ danh mục Cà phê & Trà)"
+  },
+  "bundleEx3Title": {
+    "zh-TW": "🍲 火鍋 / 燒烤 / 雙人便當店實例",
+    "vi": "🍲 Mô hình Quán Lẩu / Nướng / Cơm Gia Đình"
+  },
+  "bundleEx3Badge": {
+    "zh-TW": "3 組 • 湯底 + 肉品 + 副餐",
+    "vi": "3 Nhóm • Nước lẩu + Thịt + Tinh bột"
+  },
+  "bundleEx3Desc": {
+    "zh-TW": "<strong>品項：</strong>雙人特選火鍋套餐 - $450<br><strong>設定：</strong><br>• 分組 1：「選 1 款湯底」（數量 = 1，來源：原味、麻辣、番茄等）<br>• 分組 2：「選 2 盤肉品」（數量 = 2，允許重複，來源：牛肉片、豬五花、雞腿肉）<br>• 分組 3：「選 2 樣副餐」（數量 = 2，來源：白飯、冬粉、王子麵）",
+    "vi": "<strong>Món:</strong> Set Lẩu Uyên Ương 2 Người - $450<br><strong>Cấu hình:</strong><br>• Nhóm 1: 'Chọn 1 Vị Nước Lẩu' (Số lượng = 1, Nguồn: Lẩu Thái, Lẩu Nấm, Lẩu Kim chi)<br>• Nhóm 2: 'Chọn 2 Đĩa Thịt' (Số lượng = 2, Cho phép chọn trùng: BẬT, Nguồn: Ba chỉ bò, Đùi gà, Bắp hoa)<br>• Nhóm 3: 'Chọn 2 Món Ăn Kèm / Tinh Bột' (Số lượng = 2, Nguồn: Mì tôm, Miến dong, Rau tổng hợp)"
+  }
+}

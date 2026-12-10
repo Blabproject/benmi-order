@@ -49,6 +49,7 @@ graph TD
 - **Bảng Quản Lý POS (`orders.html` / `css/orders.css` / `js/orders-*.js`)**:
   - **Ưu tiên 1 (Tablet / iPad First)**: Mọi nút bấm, checkbox, chip tùy biến phải có kích thước tối thiểu **48px**, dễ thao tác nhanh bằng ngón tay tại quầy.
   - **Chuẩn Đa Ngôn Ngữ (I18N)**: Bắt buộc khai báo đầy đủ key trong cả 2 từ điển `I18N["zh-TW"]` (tiếng Trung phồn thể thuần túy) và `I18N["vi"]` (tiếng Việt chuẩn POS). Tuyệt đối không pha trộn ngôn ngữ.
+    - Nguồn chuẩn (Source of Truth) của I18N nằm theo từng miền tại `i18n/pos/locales/*.json` (POS), `i18n/client/locales/*.json` (Client LIFF), và `frontend/shared/i18n/pos/*.ts` (React POS). Không sửa tay trực tiếp file sinh tự động `js/orders-i18n.js` / `js/client-i18n.js`; sau khi sửa JSON hãy chạy `npm run build:i18n`.
 - **Trang Thực Đơn Khách Hàng (`index.html` / `index.css` / `js/client-checkout.js`)**:
   - **Ưu tiên 1 (Mobile / LINE LIFF First)**: Tối ưu hiển thị 1 cột, thao tác 1 tay thuận tiện, thanh toán và giỏ hàng cố định dưới đáy màn hình.
 - **Phong Cách Tối Giản & Quy Chuẩn Icon (Minimalist Iconography)**:

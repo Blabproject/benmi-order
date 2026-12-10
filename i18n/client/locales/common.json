@@ -1,0 +1,586 @@
+{
+  "page_default_title": {
+    "zh-TW": "線上點餐",
+    "en": "Online Ordering",
+    "vi": "Đặt món trực tuyến"
+  },
+  "page_store_title": {
+    "zh-TW": "{brand} 點餐",
+    "en": "{brand} · Order Online",
+    "vi": "{brand} · Đặt món"
+  },
+  "fallback_brand_generic": {
+    "zh-TW": "線上點餐",
+    "en": "Online Ordering",
+    "vi": "Đặt món trực tuyến"
+  },
+  "fallback_brand_benmi": {
+    "zh-TW": "本米",
+    "en": "Benmi",
+    "vi": "Bản Mễ"
+  },
+  "tenant_unknown_title": {
+    "zh-TW": "無法確認店家",
+    "en": "Store Not Found",
+    "vi": "Không xác định được quán"
+  },
+  "tenant_unknown_desc": {
+    "zh-TW": "請返回原本的店家連結，再次開啟並登入 LINE。",
+    "en": "Please return to the original store link and sign in with LINE again.",
+    "vi": "Vui lòng quay lại liên kết ban đầu của quán và đăng nhập LINE lại."
+  },
+  "edit_loading_title": {
+    "zh-TW": "正在載入訂單內容",
+    "en": "Loading Order",
+    "vi": "Đang tải đơn hàng"
+  },
+  "edit_loading_sub": {
+    "zh-TW": "正在確認剩餘餐點與金額，請稍候...",
+    "en": "Checking available items and total, please wait...",
+    "vi": "Đang kiểm tra món còn và tổng tiền, vui lòng đợi..."
+  },
+  "desktop_guest": {
+    "zh-TW": "顧客",
+    "en": "Guest",
+    "vi": "Khách"
+  },
+  "desktop_logged_in": {
+    "zh-TW": "已登入",
+    "en": "Signed In",
+    "vi": "Đã đăng nhập"
+  },
+  "desktop_login_prompt": {
+    "zh-TW": "請先登入 LINE 帳號以開始選購餐點",
+    "en": "Sign in with your LINE account to start ordering",
+    "vi": "Đăng nhập tài khoản LINE để bắt đầu đặt món"
+  },
+  "desktop_login_btn": {
+    "zh-TW": "LINE 帳號登入",
+    "en": "Sign in with LINE",
+    "vi": "Đăng nhập LINE"
+  },
+  "center_auth_title": {
+    "zh-TW": "請登入 LINE 帳號開始點餐",
+    "en": "Sign in with LINE to Order",
+    "vi": "Đăng nhập LINE để đặt món"
+  },
+  "center_auth_desc": {
+    "zh-TW": "登入後即可自訂餐點口味、加入購物車並即時接收餐點製作與取餐通知。",
+    "en": "Customize your items, build your cart, and receive real-time order updates in LINE.",
+    "vi": "Tùy chỉnh món ăn, thêm vào giỏ và nhận thông báo tiến độ đơn hàng qua LINE."
+  },
+  "center_auth_btn": {
+    "zh-TW": "使用 LINE 帳號一鍵登入",
+    "en": "Continue with LINE",
+    "vi": "Đăng nhập bằng LINE"
+  },
+  "desktop_qr_title": {
+    "zh-TW": "請使用手機 LINE 掃碼點餐",
+    "en": "Please Order via LINE on Mobile",
+    "vi": "Vui lòng quét mã bằng LINE trên điện thoại"
+  },
+  "desktop_qr_desc": {
+    "zh-TW": "為了確保能即時接收製作進度通知與優惠，本門市僅支援手機 LINE 點餐。",
+    "en": "To receive live preparation notifications and member offers, ordering is only available on mobile LINE.",
+    "vi": "Để nhận thông báo tiến độ món và ưu đãi, quán chỉ hỗ trợ đặt qua LINE di động."
+  },
+  "status_open": {
+    "zh-TW": "營業中",
+    "en": "Open",
+    "vi": "Đang mở"
+  },
+  "status_closed": {
+    "zh-TW": "休息中",
+    "en": "Closed",
+    "vi": "Đang nghỉ"
+  },
+  "status_today_closed": {
+    "zh-TW": "今日打烊",
+    "en": "Closed Today",
+    "vi": "Hết giờ hôm nay"
+  },
+  "status_paused": {
+    "zh-TW": "暫停接單",
+    "en": "Paused",
+    "vi": "Tạm ngưng"
+  },
+  "status_busy": {
+    "zh-TW": "繁忙中 (+1h)",
+    "en": "Busy (+1h)",
+    "vi": "Đang đông (+1h)"
+  },
+  "waiting_ahead": {
+    "zh-TW": "前方排隊：",
+    "en": "Queue: ",
+    "vi": "Đang chờ: "
+  },
+  "waiting_orders_unit": {
+    "zh-TW": " 單",
+    "en": " orders",
+    "vi": " đơn"
+  },
+  "hours_label": {
+    "zh-TW": "營業時間",
+    "en": "Hours",
+    "vi": "Giờ mở cửa"
+  },
+  "lang_label": {
+    "zh-TW": "語言",
+    "en": "Language",
+    "vi": "Ngôn ngữ"
+  },
+  "lang_select_aria": {
+    "zh-TW": "選擇介面與菜單語言",
+    "en": "Select display language",
+    "vi": "Chọn ngôn ngữ hiển thị"
+  },
+  "hours_loading": {
+    "zh-TW": "載入中...",
+    "en": "Loading...",
+    "vi": "Đang tải..."
+  },
+  "hours_expand": {
+    "zh-TW": "展開",
+    "en": "Show",
+    "vi": "Mở rộng"
+  },
+  "hours_collapse": {
+    "zh-TW": "收合",
+    "en": "Hide",
+    "vi": "Thu gọn"
+  },
+  "hours_today": {
+    "zh-TW": "今日",
+    "en": "Today",
+    "vi": "Hôm nay"
+  },
+  "hours_today_prefix": {
+    "zh-TW": "今天",
+    "en": "Today",
+    "vi": "Hôm nay"
+  },
+  "hours_tomorrow": {
+    "zh-TW": "明天",
+    "en": "Tomorrow",
+    "vi": "Ngày mai"
+  },
+  "hours_day_after": {
+    "zh-TW": "後天",
+    "en": "In 2 days",
+    "vi": "Ngày kia"
+  },
+  "hours_tomorrow_short": {
+    "zh-TW": "明日",
+    "en": "Tomorrow",
+    "vi": "Ngày mai"
+  },
+  "hours_off": {
+    "zh-TW": "公休",
+    "en": "Closed",
+    "vi": "Nghỉ"
+  },
+  "hours_today_off": {
+    "zh-TW": "今日公休",
+    "en": "Closed Today",
+    "vi": "Hôm nay nghỉ"
+  },
+  "hours_shop_off": {
+    "zh-TW": "店休",
+    "en": "Closed",
+    "vi": "Nghỉ"
+  },
+  "hours_shop_closed_short": {
+    "zh-TW": "已打烊",
+    "en": "Ended",
+    "vi": "Đóng cửa"
+  },
+  "hours_next_day": {
+    "zh-TW": "隔日",
+    "en": "+1d",
+    "vi": "Qua ngày"
+  },
+  "hours_reserved_badge": {
+    "zh-TW": "預約",
+    "en": "Booked",
+    "vi": "Đặt trước"
+  },
+  "days_short": {
+    "zh-TW": [
+      "週日",
+      "週一",
+      "週二",
+      "週三",
+      "週四",
+      "週五",
+      "週六"
+    ],
+    "en": [
+      "Sun",
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat"
+    ],
+    "vi": [
+      "CN",
+      "T2",
+      "T3",
+      "T4",
+      "T5",
+      "T6",
+      "T7"
+    ]
+  },
+  "banner_paused_title": {
+    "zh-TW": "店家目前暫停接單中",
+    "en": "Orders Temporarily Paused",
+    "vi": "Quán tạm ngưng nhận đơn"
+  },
+  "banner_paused_desc": {
+    "zh-TW": "目前門市暫不接受新訂單，敬請見諒！",
+    "en": "This store is not accepting new orders right now. Thank you for your patience.",
+    "vi": "Hiện quán chưa nhận đơn mới. Mong quý khách thông cảm!"
+  },
+  "banner_closed_desc": {
+    "zh-TW": "店家今日已打烊，暫不接受新訂單",
+    "en": "This store is closed for today and not accepting new orders.",
+    "vi": "Quán đã đóng cửa hôm nay, tạm ngưng nhận đơn mới."
+  },
+  "banner_busy_title": {
+    "zh-TW": "門市繁忙中（製作時間 +1 小時）",
+    "en": "High Volume (+1h Prep Time)",
+    "vi": "Quán đang rất đông (+1 tiếng)"
+  },
+  "banner_busy_desc": {
+    "zh-TW": "現場訂單較多，新訂單取餐時間預計延長 1 小時，感謝您的體諒！",
+    "en": "Due to busy kitchen volume, new pickup times are extended by about 1 hour.",
+    "vi": "Hiện đơn tại quầy khá đông, thời gian chuẩn bị dự kiến kéo dài thêm 1 giờ."
+  },
+  "banner_table_label": {
+    "zh-TW": "內用桌號：",
+    "en": "Table:",
+    "vi": "Số bàn:"
+  },
+  "banner_table_desc": {
+    "zh-TW": "掃碼點餐專屬通道，餐點將送至您的座位",
+    "en": "Table QR ordering · Items will be served directly to your table",
+    "vi": "Đặt món tại bàn · Món sẽ được phục vụ tận bàn của bạn"
+  },
+  "banner_edit_title": {
+    "zh-TW": "已移除售完餐點",
+    "en": "Sold-Out Items Removed",
+    "vi": "Đã bỏ món hết hàng"
+  },
+  "banner_edit_desc": {
+    "zh-TW": "訂單 <strong id=\"edit-order-mode-key\">{key}</strong> 部分品項售完，請直接調整購物車更換餐點",
+    "en": "Some items in <strong id=\"edit-order-mode-key\">{key}</strong> sold out. Adjust your cart below.",
+    "vi": "Đơn <strong id=\"edit-order-mode-key\">{key}</strong> có món đã hết. Vui lòng chọn lại món thay thế."
+  },
+  "dining_takeaway": {
+    "zh-TW": "外帶自取",
+    "en": "Takeaway",
+    "vi": "Mang về"
+  },
+  "dining_dinein": {
+    "zh-TW": "店內用餐",
+    "en": "Dine-in",
+    "vi": "Ăn tại quán"
+  },
+  "dining_method_label": {
+    "zh-TW": "用餐方式",
+    "en": "Dining Option",
+    "vi": "Hình thức"
+  },
+  "order_time_title": {
+    "zh-TW": "點餐時間",
+    "en": "Order Time",
+    "vi": "Giờ đặt món"
+  },
+  "table_number_label": {
+    "zh-TW": "用餐桌號",
+    "en": "Table Number",
+    "vi": "Số bàn"
+  },
+  "table_required_badge": {
+    "zh-TW": "必填",
+    "en": "Required",
+    "vi": "Bắt buộc"
+  },
+  "table_placeholder": {
+    "zh-TW": "請選擇桌號",
+    "en": "Select a table",
+    "vi": "Chọn bàn"
+  },
+  "asap_mode_title": {
+    "zh-TW": "即時排隊製作模式",
+    "en": "Live Queue Mode",
+    "vi": "Chế độ xếp đơn trực tiếp"
+  },
+  "asap_mode_badge": {
+    "zh-TW": "現場排單",
+    "en": "In Queue",
+    "vi": "Làm ngay"
+  },
+  "asap_mode_time_label": {
+    "zh-TW": "預計下單時間：",
+    "en": "Submitted At:",
+    "vi": "Giờ đặt dự kiến:"
+  },
+  "asap_mode_note": {
+    "zh-TW": "※ 訂單送出後將以當前時間排單，門市人員會依序儘速為您新鮮現做。",
+    "en": "* Prepared freshly in queue order as soon as your order is placed.",
+    "vi": "* Đơn sẽ vào hàng chờ theo giờ hiện tại và được làm tươi theo thứ tự."
+  },
+  "asap_busy_suffix": {
+    "zh-TW": "{time}（門市繁忙：約 1 小時後完成）",
+    "en": "{time} (Busy: ~1 hr wait)",
+    "vi": "{time} (Quán đông: khoảng 1 giờ xong)"
+  },
+  "other_requests_title": {
+    "zh-TW": "其他要求",
+    "en": "Order Note",
+    "vi": "Ghi chú đơn"
+  },
+  "powered_by_tagline": {
+    "zh-TW": "LINE 智慧點餐系統 ↗",
+    "en": "LINE Smart Ordering ↗",
+    "vi": "Hệ thống đặt món LINE ↗"
+  },
+  "btn_submit_order": {
+    "zh-TW": "確認下單",
+    "en": "Place Order",
+    "vi": "Xác nhận đặt món"
+  },
+  "btn_select_items_first": {
+    "zh-TW": "請先選擇餐點",
+    "en": "Select items",
+    "vi": "Hãy chọn món"
+  },
+  "btn_store_paused": {
+    "zh-TW": "店家目前暫停接單",
+    "en": "Store Paused",
+    "vi": "Quán tạm dừng nhận đơn"
+  },
+  "btn_store_closed": {
+    "zh-TW": "今日已打烊",
+    "en": "Closed Today",
+    "vi": "Hết giờ hôm nay"
+  },
+  "btn_validating": {
+    "zh-TW": "驗證餐點中...",
+    "en": "Checking availability...",
+    "vi": "Đang kiểm tra món..."
+  },
+  "btn_order_submitted": {
+    "zh-TW": "訂單已送出",
+    "en": "Order Placed",
+    "vi": "Đã gửi đơn"
+  },
+  "btn_edit_updated": {
+    "zh-TW": "品項已更新",
+    "en": "Order Updated",
+    "vi": "Đã cập nhật đơn"
+  },
+  "btn_edit_loading": {
+    "zh-TW": "載入訂單中...",
+    "en": "Loading order...",
+    "vi": "Đang tải đơn..."
+  },
+  "btn_edit_failed": {
+    "zh-TW": "訂單載入失敗，請重新整理",
+    "en": "Failed to load order",
+    "vi": "Tải đơn thất bại, hãy tải lại"
+  },
+  "btn_confirm": {
+    "zh-TW": "確定",
+    "en": "OK",
+    "vi": "Xác nhận"
+  },
+  "btn_cancel": {
+    "zh-TW": "取消",
+    "en": "Cancel",
+    "vi": "Hủy"
+  },
+  "btn_close": {
+    "zh-TW": "關閉",
+    "en": "Close",
+    "vi": "Đóng"
+  },
+  "btn_done": {
+    "zh-TW": "完成",
+    "en": "Done",
+    "vi": "Xong"
+  },
+  "btn_next": {
+    "zh-TW": "下一步",
+    "en": "Next",
+    "vi": "Tiếp theo"
+  },
+  "btn_back": {
+    "zh-TW": "返回",
+    "en": "Back",
+    "vi": "Quay lại"
+  },
+  "notice_modal_title": {
+    "zh-TW": "門市公告",
+    "en": "Store Notice",
+    "vi": "Thông báo của quán"
+  },
+  "notice_ack_label": {
+    "zh-TW": "已閱讀，下次不再顯示",
+    "en": "Don't show this again",
+    "vi": "Đã đọc, không hiện lại lần sau"
+  },
+  "notice_ok_btn": {
+    "zh-TW": "我知道了",
+    "en": "Got it",
+    "vi": "Đã hiểu"
+  },
+  "customizable": {
+    "zh-TW": "客製選項",
+    "en": "Options",
+    "vi": "Tùy chọn"
+  },
+  "copy_prev_choice": {
+    "zh-TW": "複製上一份的選擇",
+    "en": "Copy previous selection",
+    "vi": "Sao chép lựa chọn phần trước"
+  },
+  "copy_prev_same": {
+    "zh-TW": "與上一份相同",
+    "en": "Same as previous",
+    "vi": "Giống phần trước"
+  },
+  "individual_note": {
+    "zh-TW": "個別備註",
+    "en": "Item Note",
+    "vi": "Ghi chú riêng"
+  },
+  "finish_setup": {
+    "zh-TW": "完成設定",
+    "en": "Save Options",
+    "vi": "Hoàn tất"
+  },
+  "finish_setup_extra": {
+    "zh-TW": "完成設定 (+${extra})",
+    "en": "Save Options (+${extra})",
+    "vi": "Hoàn tất (+${extra})"
+  },
+  "wizard_steps_aria": {
+    "zh-TW": "選擇步驟",
+    "en": "Selection steps",
+    "vi": "Các bước lựa chọn"
+  },
+  "table_prefix": {
+    "zh-TW": "桌號 {table}",
+    "en": "Table {table}",
+    "vi": "Bàn {table}"
+  },
+  "global_flavor_section_title": {
+    "zh-TW": "口味選擇",
+    "en": "Taste & Options",
+    "vi": "Tùy chọn khẩu vị"
+  },
+  "custom_panel_lock_title": {
+    "zh-TW": "請先登入 LINE 帳號以自訂餐點口味",
+    "en": "Sign in with LINE to customize options",
+    "vi": "Vui lòng đăng nhập LINE để tùy chỉnh món"
+  },
+  "custom_panel_lock_btn": {
+    "zh-TW": "使用 LINE 登入",
+    "en": "Sign in with LINE",
+    "vi": "Đăng nhập LINE"
+  },
+  "uoc_pick_exact": {
+    "zh-TW": "選擇 {min} 樣",
+    "en": "Choose {min}",
+    "vi": "Chọn {min}"
+  },
+  "uoc_pick_range": {
+    "zh-TW": "選擇 {min}–{max} 樣",
+    "en": "Choose {min}–{max}",
+    "vi": "Chọn {min}–{max}"
+  },
+  "uoc_complete_required": {
+    "zh-TW": "請完成必選項目",
+    "en": "Complete required",
+    "vi": "Cần chọn đủ"
+  },
+  "uoc_decrease": {
+    "zh-TW": "減少",
+    "en": "Decrease",
+    "vi": "Giảm"
+  },
+  "uoc_increase": {
+    "zh-TW": "增加",
+    "en": "Increase",
+    "vi": "Tăng"
+  },
+  "uoc_select": {
+    "zh-TW": "選擇",
+    "en": "Select",
+    "vi": "Chọn"
+  },
+  "uoc_unavailable": {
+    "zh-TW": "已無法選擇",
+    "en": "Unavailable",
+    "vi": "Không còn khả dụng"
+  },
+  "uoc_remove": {
+    "zh-TW": "移除",
+    "en": "Remove",
+    "vi": "Gỡ"
+  },
+  "uoc_selected_prefix": {
+    "zh-TW": "已選",
+    "en": "Selected",
+    "vi": "Đã chọn"
+  },
+  "hours_open_fallback": {
+    "zh-TW": "開店",
+    "en": "opening",
+    "vi": "giờ mở cửa"
+  },
+  "outside_schedule_badge": {
+    "zh-TW": "非供應時段",
+    "en": "Unavailable now",
+    "vi": "Ngoài giờ bán"
+  },
+  "schedule_window_badge": {
+    "zh-TW": "{label} 供應",
+    "en": "Served: {label}",
+    "vi": "Phục vụ: {label}"
+  },
+  "collection_all_label": {
+    "zh-TW": "全部菜單",
+    "en": "All Menus",
+    "vi": "Tất cả món"
+  },
+  "collection_all_sub": {
+    "zh-TW": "依目前時段",
+    "en": "Available now",
+    "vi": "Theo giờ hiện tại"
+  },
+  "collection_takeaway_only_hint": {
+    "zh-TW": "此時段僅供外帶自取",
+    "en": "Takeaway only during this menu period",
+    "vi": "Khung giờ này chỉ phục vụ mang đi"
+  },
+  "collection_scheduled_hint": {
+    "zh-TW": "此時段供應時間為 {window}，已自動切換為預約時段",
+    "en": "Served {window}. Switched to scheduled pickup.",
+    "vi": "Thực đơn phục vụ lúc {window}. Đã chuyển sang hẹn giờ lấy."
+  },
+  "collection_preview_hint": {
+    "zh-TW": "此時段供應時間為 {window}（目前僅供瀏覽）",
+    "en": "Served {window} (preview only)",
+    "vi": "Thực đơn phục vụ lúc {window} (chỉ xem trước)"
+  },
+  "qr_channel_banner_prefix": {
+    "zh-TW": "Tag：",
+    "en": "Tag: ",
+    "vi": "Tag: "
+  }
+}

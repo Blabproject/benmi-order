@@ -1,0 +1,357 @@
+{
+  "btn_sold_out": {
+    "zh-TW": "餐點已售完",
+    "en": "Sold Out",
+    "vi": "Đã hết món"
+  },
+  "sold_out": {
+    "zh-TW": "已售完",
+    "en": "Sold Out",
+    "vi": "Hết món"
+  },
+  "sold_out_badge": {
+    "zh-TW": "售完",
+    "en": "Sold Out",
+    "vi": "Hết"
+  },
+  "customize_btn": {
+    "zh-TW": "客製化",
+    "en": "Customize",
+    "vi": "Tùy chỉnh"
+  },
+  "customize_group_fallback": {
+    "zh-TW": "口味",
+    "en": "Options",
+    "vi": "Tùy chọn"
+  },
+  "combo_btn": {
+    "zh-TW": "選擇組合搭配",
+    "en": "Build Combo",
+    "vi": "Chọn combo"
+  },
+  "option_required": {
+    "zh-TW": "必選",
+    "en": "Required",
+    "vi": "Bắt buộc"
+  },
+  "option_required_badge": {
+    "zh-TW": "*必選",
+    "en": "*Required",
+    "vi": "*Bắt buộc"
+  },
+  "option_required_min": {
+    "zh-TW": "必選 (至少 {min} 項)",
+    "en": "Required (min {min})",
+    "vi": "Bắt buộc (ít nhất {min})"
+  },
+  "option_min_badge": {
+    "zh-TW": "至少 {min} 項",
+    "en": "Min {min}",
+    "vi": "Ít nhất {min}"
+  },
+  "option_max_badge": {
+    "zh-TW": "最多 {max} 項",
+    "en": "Max {max}",
+    "vi": "Tối đa {max}"
+  },
+  "option_range_badge": {
+    "zh-TW": "選 {min}~{max} 項",
+    "en": "Pick {min}-{max}",
+    "vi": "Chọn {min}-{max}"
+  },
+  "option_optional": {
+    "zh-TW": "可選",
+    "en": "Optional",
+    "vi": "Tùy chọn"
+  },
+  "option_optional_max": {
+    "zh-TW": "可選 (最多 {max} 項)",
+    "en": "Optional (max {max})",
+    "vi": "Tùy chọn (tối đa {max})"
+  },
+  "option_min_spend": {
+    "zh-TW": "滿${amount}可選",
+    "en": "Min ${amount}",
+    "vi": "Từ ${amount}"
+  },
+  "sub_option_title_prefix": {
+    "zh-TW": "↳ {opt} - 規格 / 配料:",
+    "en": "↳ {opt} - Style / Add-ons:",
+    "vi": "↳ {opt} - Topping / Quy cách:"
+  },
+  "sub_option_hint": {
+    "zh-TW": "點擊{opt}查看配料",
+    "en": "Tap {opt} to choose toppings",
+    "vi": "Chạm {opt} để chọn thêm"
+  },
+  "portion_n": {
+    "zh-TW": "第 {n} 份",
+    "en": "Item #{n}",
+    "vi": "Phần {n}"
+  },
+  "portion_add_new": {
+    "zh-TW": "+ 新增一份",
+    "en": "+ Add another",
+    "vi": "+ Thêm một phần"
+  },
+  "portion_add_nth": {
+    "zh-TW": "+ 加點第 {n} 份",
+    "en": "+ Add #{n}",
+    "vi": "+ Thêm phần {n}"
+  },
+  "portion_editing": {
+    "zh-TW": "編輯第 {n} 份",
+    "en": "Editing #{n}",
+    "vi": "Sửa phần {n}"
+  },
+  "portion_base_price": {
+    "zh-TW": "基本售價 ${price}",
+    "en": "Base ${price}",
+    "vi": "Giá gốc ${price}"
+  },
+  "loading_options": {
+    "zh-TW": "載入選項中…",
+    "en": "Loading options…",
+    "vi": "Đang tải tùy chọn…"
+  },
+  "opt_err_check_required_oos": {
+    "zh-TW": "請檢查必選項目與已售完的選項",
+    "en": "Please check required selections and sold-out options.",
+    "vi": "Vui lòng kiểm tra lựa chọn bắt buộc và lựa chọn đã hết món."
+  },
+  "opt_err_complete": {
+    "zh-TW": "請完成餐點選項",
+    "en": "Please complete required options.",
+    "vi": "Vui lòng chọn đủ tùy chọn."
+  },
+  "opt_err_all_oos": {
+    "zh-TW": "「{name}」選項已全數售完，暫時無法點選",
+    "en": "All options in \"{name}\" are sold out.",
+    "vi": "Nhóm \"{name}\" hiện đã hết toàn bộ lựa chọn."
+  },
+  "opt_err_choose": {
+    "zh-TW": "請選擇「{name}」",
+    "en": "Please select \"{name}\"",
+    "vi": "Vui lòng chọn \"{name}\""
+  },
+  "opt_err_min": {
+    "zh-TW": "「{name}」至少需選擇 {min} 項",
+    "en": "\"{name}\" requires at least {min} selection(s)",
+    "vi": "\"{name}\" cần chọn ít nhất {min} mục"
+  },
+  "opt_err_max": {
+    "zh-TW": "「{name}」最多只能選擇 {max} 項",
+    "en": "\"{name}\" allows at most {max} selection(s)",
+    "vi": "\"{name}\" chỉ được chọn tối đa {max} mục"
+  },
+  "opt_err_need_complete_bundle": {
+    "zh-TW": "{item} · 第 {n} 份：請完成「{group}」",
+    "en": "{item} · #{n}: Please complete \"{group}\"",
+    "vi": "{item} · Phần {n}: Vui lòng chọn \"{group}\""
+  },
+  "bundle_title_default": {
+    "zh-TW": "套餐名稱",
+    "en": "Combo Meal",
+    "vi": "Combo"
+  },
+  "bundle_prompt_default": {
+    "zh-TW": "請選擇配菜",
+    "en": "Select items",
+    "vi": "Chọn món kèm"
+  },
+  "bundle_count_label": {
+    "zh-TW": "已選 <strong id=\"bundle-modal-current-count\">{current}</strong>/<span id=\"bundle-modal-max-count\">{max}</span> 樣",
+    "en": "Selected <strong id=\"bundle-modal-current-count\">{current}</strong>/<span id=\"bundle-modal-max-count\">{max}</span>",
+    "vi": "Đã chọn <strong id=\"bundle-modal-current-count\">{current}</strong>/<span id=\"bundle-modal-max-count\">{max}</span>"
+  },
+  "bundle_quota_full": {
+    "zh-TW": "已選滿",
+    "en": "Done",
+    "vi": "Đủ rồi"
+  },
+  "bundle_quota_done": {
+    "zh-TW": "已完成",
+    "en": "Done",
+    "vi": "Hoàn tất"
+  },
+  "bundle_quota_pending": {
+    "zh-TW": "待選擇",
+    "en": "Required",
+    "vi": "Chưa chọn"
+  },
+  "bundle_price_changed_btn": {
+    "zh-TW": "價格已變更，查看並套用新價格",
+    "en": "Price updated · Review & apply",
+    "vi": "Giá đã thay đổi · Xem và áp dụng"
+  },
+  "bundle_addons_tab": {
+    "zh-TW": "自訂選項",
+    "en": "Add-ons",
+    "vi": "Tùy chọn"
+  },
+  "bundle_addons_title": {
+    "zh-TW": "自訂餐點選項 / 加料 / 口味",
+    "en": "Customize Options / Add-ons",
+    "vi": "Tùy chỉnh món / Topping / Khẩu vị"
+  },
+  "bundle_addons_step_label": {
+    "zh-TW": "自訂餐點選項與加料",
+    "en": "Options & Add-ons",
+    "vi": "Tùy chỉnh món & Topping"
+  },
+  "bundle_step_prompt": {
+    "zh-TW": "請選擇 {max} 樣{label}",
+    "en": "Select {max} {label}",
+    "vi": "Chọn {max} {label}"
+  },
+  "bundle_cat_all": {
+    "zh-TW": "全部",
+    "en": "All",
+    "vi": "Tất cả"
+  },
+  "bundle_fallback_label": {
+    "zh-TW": "配菜",
+    "en": "Items",
+    "vi": "Món kèm"
+  },
+  "bundle_mod_pending": {
+    "zh-TW": "需選擇客製化",
+    "en": "Options required",
+    "vi": "Cần chọn tùy chỉnh"
+  },
+  "bundle_mod_optional": {
+    "zh-TW": "可自選客製化",
+    "en": "Optional add-ons",
+    "vi": "Có thể tùy chỉnh"
+  },
+  "bundle_included": {
+    "zh-TW": "已包含",
+    "en": "Included",
+    "vi": "Đã bao gồm"
+  },
+  "bundle_unavailable_remove": {
+    "zh-TW": "已無法選擇，請移除",
+    "en": "Unavailable, please remove",
+    "vi": "Không khả dụng, hãy bỏ"
+  },
+  "bundle_empty_choices": {
+    "zh-TW": "目前沒有可選餐點",
+    "en": "No items available",
+    "vi": "Hiện chưa có món khả dụng"
+  },
+  "bundle_btn_remain": {
+    "zh-TW": "還需選擇 {remain} 樣{label} <span style=\"font-size: 13px; font-weight: 600; opacity: 0.85; margin-left: 4px;\">(未完成)</span>",
+    "en": "Select {remain} more {label} <span style=\"font-size: 13px; font-weight: 600; opacity: 0.85; margin-left: 4px;\">(Incomplete)</span>",
+    "vi": "Cần chọn thêm {remain} {label} <span style=\"font-size: 13px; font-weight: 600; opacity: 0.85; margin-left: 4px;\">(Chưa xong)</span>"
+  },
+  "bundle_btn_remain_count": {
+    "zh-TW": "還需選擇 {remain} 樣{label} <span style=\"font-size: 13px; font-weight: 600; opacity: 0.85; margin-left: 4px;\">(已選 {current}/{max})</span>",
+    "en": "Select {remain} more {label} <span style=\"font-size: 13px; font-weight: 600; opacity: 0.85; margin-left: 4px;\">({current}/{max})</span>",
+    "vi": "Cần chọn thêm {remain} {label} <span style=\"font-size: 13px; font-weight: 600; opacity: 0.85; margin-left: 4px;\">({current}/{max})</span>"
+  },
+  "bundle_btn_choose_addon": {
+    "zh-TW": "請選擇「{name}」 <span style=\"font-size: 13px; font-weight: 600; opacity: 0.85; margin-left: 4px;\">(套餐選項)</span>",
+    "en": "Select \"{name}\" <span style=\"font-size: 13px; font-weight: 600; opacity: 0.85; margin-left: 4px;\">(Combo Option)</span>",
+    "vi": "Chọn \"{name}\" <span style=\"font-size: 13px; font-weight: 600; opacity: 0.85; margin-left: 4px;\">(Tùy chọn combo)</span>"
+  },
+  "bundle_btn_confirm_ready": {
+    "zh-TW": "確認套餐組合 <span style=\"font-size: 13px; font-weight: 600; opacity: 0.9; margin-left: 4px;\">(全部完成)</span>",
+    "en": "Confirm Combo <span style=\"font-size: 13px; font-weight: 600; opacity: 0.9; margin-left: 4px;\">(Ready)</span>",
+    "vi": "Xác nhận combo <span style=\"font-size: 13px; font-weight: 600; opacity: 0.9; margin-left: 4px;\">(Hoàn tất)</span>"
+  },
+  "bundle_btn_confirm_label": {
+    "zh-TW": "確認{label}{price}",
+    "en": "Confirm {label}{price}",
+    "vi": "Xác nhận {label}{price}"
+  },
+  "bundle_err_max_selected": {
+    "zh-TW": "已選滿 {max} 樣{label}",
+    "en": "Maximum {max} {label} selected",
+    "vi": "Đã chọn tối đa {max} {label}"
+  },
+  "bundle_err_min_selected": {
+    "zh-TW": "請至少選擇 {min} 樣{label}",
+    "en": "Please select at least {min} {label}",
+    "vi": "Vui lòng chọn ít nhất {min} {label}"
+  },
+  "bundle_err_portion_incomplete": {
+    "zh-TW": "「{item}」尚有第 {n} 份未完成{label}選擇，請點擊「+」或「調整」完成搭配",
+    "en": "\"{item}\" #{n} is missing {label}. Tap \"+\" or \"Adjust\" to complete.",
+    "vi": "\"{item}\" phần {n} chưa chọn xong {label}. Nhấn \"+\" hoặc \"Điều chỉnh\" để hoàn tất."
+  },
+  "bundle_err_portion_group": {
+    "zh-TW": "「{item}」第 {n} 份尚未完成{label}選擇",
+    "en": "\"{item}\" #{n} has not completed {label}",
+    "vi": "\"{item}\" phần {n} chưa hoàn tất {label}"
+  },
+  "bundle_err_portion_remain": {
+    "zh-TW": "「{item}」第 {n} 份的{label}還需選擇 {remain} 樣",
+    "en": "\"{item}\" #{n} needs {remain} more for {label}",
+    "vi": "\"{item}\" phần {n} cần chọn thêm {remain} {label}"
+  },
+  "bundle_back_select": {
+    "zh-TW": "← 返回選擇",
+    "en": "← Back",
+    "vi": "← Quay lại"
+  },
+  "item_limit_badge": {
+    "zh-TW": "限購{max}份",
+    "en": "Limit {max}",
+    "vi": "Giới hạn {max}"
+  },
+  "customize_card_label": {
+    "zh-TW": "客製化（加料 / 辣度 / 備註）",
+    "en": "Customize (Add-ons / Spice / Note)",
+    "vi": "Tùy chỉnh (Topping / Cay / Ghi chú)"
+  },
+  "sold_out_today": {
+    "zh-TW": "今日已售完",
+    "en": "Sold Out",
+    "vi": "Hết món hôm nay"
+  },
+  "bundle_v3_option_btn": {
+    "zh-TW": "選項",
+    "en": "Options",
+    "vi": "Tùy chọn"
+  },
+  "bundle_adjust_label_addons": {
+    "zh-TW": "調整{label} / 加料",
+    "en": "Edit {label} / Add-ons",
+    "vi": "Đổi {label} / Topping"
+  },
+  "bundle_adjust_combo": {
+    "zh-TW": "調整搭配 / 加料",
+    "en": "Edit Combo / Add-ons",
+    "vi": "Đổi combo / Topping"
+  },
+  "bundle_adjust_label": {
+    "zh-TW": "調整{label}",
+    "en": "Edit {label}",
+    "vi": "Đổi {label}"
+  },
+  "bundle_adjust_sides": {
+    "zh-TW": "調整套餐配菜",
+    "en": "Edit Combo Sides",
+    "vi": "Đổi món kèm combo"
+  },
+  "item_category_fallback": {
+    "zh-TW": "餐點",
+    "en": "Item",
+    "vi": "Món"
+  },
+  "uoc_not_customized": {
+    "zh-TW": "尚未自訂",
+    "en": "Not customized",
+    "vi": "Chưa tùy chỉnh"
+  },
+  "uoc_empty_options": {
+    "zh-TW": "目前沒有可選項目",
+    "en": "No options available",
+    "vi": "Chưa có lựa chọn"
+  },
+  "portion_suffix": {
+    "zh-TW": "（第 {n} 份）",
+    "en": " (#{n})",
+    "vi": " (Phần {n})"
+  }
+}

@@ -1,0 +1,754 @@
+{
+  "tabHistory": {
+    "zh-TW": "歷史",
+    "vi": "Lịch sử"
+  },
+  "tabReports": {
+    "zh-TW": "報表",
+    "vi": "Báo cáo"
+  },
+  "tabStaffOrder": {
+    "zh-TW": "桌邊點餐",
+    "vi": "Nhận đơn tại bàn"
+  },
+  "sidebarHistory": {
+    "zh-TW": "歷史訂單",
+    "vi": "Lịch sử đơn"
+  },
+  "pageTitleHistory": {
+    "zh-TW": "歷史訂單",
+    "vi": "Lịch sử đơn"
+  },
+  "pageTitleReports": {
+    "zh-TW": "營業報表",
+    "vi": "Báo cáo doanh thu"
+  },
+  "reportsTitle": {
+    "zh-TW": "餐點銷量與營收分析",
+    "vi": "Phân tích doanh số & Doanh thu món"
+  },
+  "reportsSub": {
+    "zh-TW": "即時統計門市各品項銷售數據與加料偏好",
+    "vi": "Thống kê thời gian thực doanh số từng món và tùy biến"
+  },
+  "kpiTopItem": {
+    "zh-TW": "熱銷第一名",
+    "vi": "Top 1 Bán chạy nhất"
+  },
+  "kpiTotalSold": {
+    "zh-TW": "總銷售份數",
+    "vi": "Tổng phần đã bán"
+  },
+  "kpiTotalRevenue": {
+    "zh-TW": "餐點總營收",
+    "vi": "Tổng doanh thu món"
+  },
+  "kpiTotalOrders": {
+    "zh-TW": "成交訂單數",
+    "vi": "Tổng đơn thành công"
+  },
+  "tableTitle": {
+    "zh-TW": "品項銷售明細排行榜",
+    "vi": "Bảng xếp hạng chi tiết món bán"
+  },
+  "colRank": {
+    "zh-TW": "排名",
+    "vi": "Hạng"
+  },
+  "colItem": {
+    "zh-TW": "品項名稱",
+    "vi": "Tên món"
+  },
+  "colCategory": {
+    "zh-TW": "分類",
+    "vi": "Danh mục"
+  },
+  "colQuantity": {
+    "zh-TW": "銷量",
+    "vi": "Số lượng"
+  },
+  "colSales": {
+    "zh-TW": "營收",
+    "vi": "Doanh thu"
+  },
+  "colRatio": {
+    "zh-TW": "佔比",
+    "vi": "Tỷ trọng"
+  },
+  "colOptions": {
+    "zh-TW": "熱門加料與選項",
+    "vi": "Tùy chọn / Topping chọn nhiều"
+  },
+  "emptyReports": {
+    "zh-TW": "此期間尚無銷售數據",
+    "vi": "Không có dữ liệu bán hàng trong khoảng thời gian này"
+  },
+  "emptyHistory": {
+    "zh-TW": "尚無歷史訂單",
+    "vi": "Chưa có lịch sử đơn hàng"
+  },
+  "historyTitle": {
+    "zh-TW": "訂單歷史",
+    "vi": "Lịch sử đơn hàng"
+  },
+  "historySub": {
+    "zh-TW": "近 30 天訂單紀錄 (依日期分組)",
+    "vi": "Đơn hàng 30 ngày gần nhất (theo ngày)"
+  },
+  "historySearchPlaceholder": {
+    "zh-TW": "搜尋訂單編號 / 顧客姓名 / 桌號...",
+    "vi": "Tìm mã đơn / tên khách / số bàn..."
+  },
+  "historyFilterAll": {
+    "zh-TW": "全部",
+    "vi": "Tất cả"
+  },
+  "historyFilterDineIn": {
+    "zh-TW": "內用",
+    "vi": "Tại bàn"
+  },
+  "historyFilterTakeaway": {
+    "zh-TW": "外帶",
+    "vi": "Mang về"
+  },
+  "historyNoSearchResults": {
+    "zh-TW": "查無符合條件的訂單",
+    "vi": "Không tìm thấy đơn hàng phù hợp"
+  },
+  "historyNoSearchResultsSub": {
+    "zh-TW": "請嘗試更換關鍵字或清除篩選條件",
+    "vi": "Vui lòng thử từ khóa khác hoặc xóa bộ lọc"
+  },
+  "historyOlderTitle": {
+    "zh-TW": "查看 30 天前的歷史訂單",
+    "vi": "Xem đơn hàng trên 30 ngày"
+  },
+  "historyOlderSub": {
+    "zh-TW": "如需調閱更早歷史紀錄或匯出月報表，請聯繫 BLAB 團隊",
+    "vi": "Quý khách cần xuất báo cáo hoặc tra cứu lịch sử vui lòng liên hệ đội ngũ BLAB"
+  },
+  "blabUpgradeTagReports": {
+    "zh-TW": "營收報表",
+    "vi": "Báo cáo doanh thu"
+  },
+  "blabUpgradeTagHistory": {
+    "zh-TW": "歷史資料",
+    "vi": "Dữ liệu lịch sử"
+  },
+  "blabContextHistoryTitle": {
+    "zh-TW": "歷史訂單進階調閱",
+    "vi": "Tra cứu dữ liệu lịch sử > 30 ngày"
+  },
+  "blabContextHistoryDesc": {
+    "zh-TW": "系統預設提供近 30 天即時訂單記錄。超過 30 天之歷史資料封存於雲端資料庫，如需查詢或匯出完整財務報表，請透過下方管道聯繫技術團隊為您處理。",
+    "vi": "Hệ thống hiển thị dữ liệu 30 ngày gần nhất. Dữ liệu trên 30 ngày được lưu trữ an toàn trên đám mây, quý khách cần tra cứu hoặc xuất báo cáo đối soát vui lòng liên hệ chuyên viên qua kênh dưới đây."
+  },
+  "staffOrderAlertCount": {
+    "zh-TW": "有 {count} 筆新訂單待審核",
+    "vi": "Có {count} đơn mới đang chờ duyệt"
+  },
+  "staffOrderAlertReview": {
+    "zh-TW": "查看",
+    "vi": "Xem ngay"
+  },
+  "tabletSortTipLabel": {
+    "zh-TW": "平板排序提示：",
+    "vi": "Mẹo sắp xếp cho Tablet:"
+  },
+  "tabletSortTipDesc": {
+    "zh-TW": "長按拖曳把手 ⠿ 或使用箭頭按鈕 ▲ ▼ 調整順序。點擊左側卡片即可將該分類餐點載入右側。",
+    "vi": "Chạm và giữ thanh kéo ⠿ hoặc dùng các nút mũi tên ▲ ▼ để định vị món. Chạm vào thẻ bên trái để trực tiếp tải danh sách món tương ứng sang bên phải."
+  },
+  "colItemPhoto": {
+    "zh-TW": "圖片",
+    "vi": "Hình ảnh"
+  },
+  "colItemName": {
+    "zh-TW": "餐點名稱",
+    "vi": "Món ăn"
+  },
+  "colPrice": {
+    "zh-TW": "售價",
+    "vi": "Giá bán"
+  },
+  "colModifiers": {
+    "zh-TW": "客製化群組",
+    "vi": "Tùy biến của món"
+  },
+  "colActions": {
+    "zh-TW": "操作",
+    "vi": "Thao tác"
+  },
+  "tableNumber": {
+    "zh-TW": "桌號",
+    "vi": "Số bàn"
+  },
+  "tableNumberLabel": {
+    "zh-TW": "桌號：",
+    "vi": "Số bàn: "
+  },
+  "tocReports": {
+    "zh-TW": "銷量與營收報表",
+    "vi": "Báo cáo doanh thu"
+  },
+  "settingReportsTitle": {
+    "zh-TW": "銷量與營收報表",
+    "vi": "Báo cáo doanh thu & sản lượng món"
+  },
+  "settingReportsSub": {
+    "zh-TW": "查看門市餐點銷售統計、營收排行與加料偏好",
+    "vi": "Xem thống kê bán hàng, doanh thu các món và tùy biến chọn kèm"
+  },
+  "reportsUnlockedName": {
+    "zh-TW": "即時餐點銷量與營收分析",
+    "vi": "Phân tích doanh thu & sản lượng món thời gian thực"
+  },
+  "reportsUnlockedDesc": {
+    "zh-TW": "依時間區間（今日、近7天、近30天）統計門市各品項銷售數量、營收總額及顧客加料分析。",
+    "vi": "Thống kê số lượng bán, tổng doanh thu theo mốc thời gian (Hôm nay, 7 ngày, 30 ngày) và phân tích topping/tùy biến."
+  },
+  "btnOpenReports": {
+    "zh-TW": "查看銷量報表",
+    "vi": "Xem báo cáo doanh thu"
+  },
+  "reportsLockedTitle": {
+    "zh-TW": "進階功能 (未啟用)",
+    "vi": "Tính năng nâng cao (Chưa kích hoạt)"
+  },
+  "reportsLockedDesc": {
+    "zh-TW": "此功能為 BLAB 進階模組，如需啟用「銷量與營收報表分析」請聯繫 BLAB 團隊升級方案。",
+    "vi": "Tính năng thuộc gói BLAB Analytics nâng cao, vui lòng liên hệ đội ngũ BLAB để nâng cấp."
+  },
+  "itemStaffOnlyLabel": {
+    "zh-TW": "僅限店員點餐顯示",
+    "vi": "Chỉ hiển thị ở Staff Order"
+  },
+  "itemStaffOnlyDesc": {
+    "zh-TW": "開啟後顧客端 LINE 點餐頁將隱藏此餐點，僅保留於店員點餐介面。",
+    "vi": "Khi bật, món sẽ ẩn khỏi trang đặt món LIFF của khách và chỉ hiển thị ở giao diện nhân viên."
+  },
+  "staffOnlyBadge": {
+    "zh-TW": "僅店員",
+    "vi": "Chỉ Staff"
+  },
+  "promptStaffPin": {
+    "zh-TW": "請輸入門市管理 PIN 碼：",
+    "vi": "Nhập mã PIN cửa hàng:"
+  },
+  "staffLoading": {
+    "zh-TW": "載入中…",
+    "vi": "Đang tải…"
+  },
+  "staffNeedsPin": {
+    "zh-TW": "請先驗證 PIN 碼。",
+    "vi": "Vui lòng xác thực mã PIN."
+  },
+  "staffRetry": {
+    "zh-TW": "重試",
+    "vi": "Thử lại"
+  },
+  "staffNoTables": {
+    "zh-TW": "尚未新增桌號，請先新增桌號。",
+    "vi": "Chưa có bàn. Hãy thêm bàn mới."
+  },
+  "staffNetworkError": {
+    "zh-TW": "無法連線，請重試。",
+    "vi": "Không thể kết nối. Vui lòng thử lại."
+  },
+  "staffStatusConflict": {
+    "zh-TW": "訂單已更新，請確認最新內容後再操作。",
+    "vi": "Đơn đã thay đổi. Vui lòng kiểm tra lại trước khi thao tác."
+  },
+  "staffFeatureClosed": {
+    "zh-TW": "桌邊點餐尚未啟用",
+    "vi": "Chưa bật nhận đơn tại bàn"
+  },
+  "staffFeatureClosedHelp": {
+    "zh-TW": "此門市尚未開放桌邊點餐權限。",
+    "vi": "Cửa hàng chưa được bật quyền nhận đơn tại bàn."
+  },
+  "staffOrderSubmittedToast": {
+    "zh-TW": "桌號已送出點餐！{key}",
+    "vi": "Bàn đã gửi đơn thành công! {key}"
+  },
+  "staffTakeawayOrderSubmittedToast": {
+    "zh-TW": "外帶訂單已送出成功！{key}",
+    "vi": "Đơn mang đi đã gửi thành công! {key}"
+  },
+  "staffAddRoundSubmittedToast": {
+    "zh-TW": "已為訂單 {key} 加點第 {round} 輪！",
+    "vi": "Đã thêm lượt {round} vào đơn {key}!"
+  },
+  "btnStaffAddRound": {
+    "zh-TW": "加點餐點",
+    "vi": "Gọi thêm món"
+  },
+  "staffContact": {
+    "zh-TW": "聯絡支援",
+    "vi": "Liên hệ hỗ trợ"
+  },
+  "tableDisable": {
+    "zh-TW": "停用",
+    "vi": "Ngừng dùng"
+  },
+  "tableEnable": {
+    "zh-TW": "啟用",
+    "vi": "Kích hoạt"
+  },
+  "tableEditorAddTitle": {
+    "zh-TW": "新增桌號",
+    "vi": "Thêm bàn"
+  },
+  "tableEditorEditTitle": {
+    "zh-TW": "編輯桌號",
+    "vi": "Sửa bàn"
+  },
+  "btnStaffOrder": {
+    "zh-TW": "桌邊點餐",
+    "vi": "Nhận đơn tại bàn"
+  },
+  "btnStaffOrderDesc": {
+    "zh-TW": "開啟專用點餐頁面",
+    "vi": "Mở trang nhận đơn chuyên biệt"
+  },
+  "tableAddBtn": {
+    "zh-TW": "新增桌號",
+    "vi": "Thêm bàn mới"
+  },
+  "tableName": {
+    "zh-TW": "桌號名稱",
+    "vi": "Tên bàn"
+  },
+  "tableNamePlaceholder": {
+    "zh-TW": "例：A-01, 1號桌...",
+    "vi": "Ví dụ: Bàn 01, Tầng 1..."
+  },
+  "tableSort": {
+    "zh-TW": "排序",
+    "vi": "Thứ tự"
+  },
+  "tableSortPlaceholder": {
+    "zh-TW": "數字越小排越前",
+    "vi": "Số nhỏ hiển thị trước"
+  },
+  "tableStatus": {
+    "zh-TW": "狀態",
+    "vi": "Trạng thái"
+  },
+  "tableStatusActive": {
+    "zh-TW": "啟用中",
+    "vi": "Đang sử dụng"
+  },
+  "tableStatusDisabled": {
+    "zh-TW": "已停用",
+    "vi": "Ngừng sử dụng"
+  },
+  "tableAction": {
+    "zh-TW": "操作",
+    "vi": "Thao tác"
+  },
+  "tableEdit": {
+    "zh-TW": "編輯",
+    "vi": "Sửa"
+  },
+  "tableSave": {
+    "zh-TW": "儲存",
+    "vi": "Lưu"
+  },
+  "tableCancel": {
+    "zh-TW": "取消",
+    "vi": "Hủy"
+  },
+  "tableOccupied": {
+    "zh-TW": "使用中",
+    "vi": "Có khách"
+  },
+  "tableEmpty": {
+    "zh-TW": "空桌",
+    "vi": "Bàn trống"
+  },
+  "tableHasActiveOrder": {
+    "zh-TW": "該桌尚有未結帳訂單，無法修改或停用",
+    "vi": "Bàn đang có đơn chưa thanh toán, không thể sửa hoặc ngừng sử dụng"
+  },
+  "tableNoWritePermission": {
+    "zh-TW": "您沒有修改桌號的權限。",
+    "vi": "Bạn không có quyền chỉnh sửa bàn."
+  },
+  "tableDisableOccupied": {
+    "zh-TW": "此桌尚有未結帳訂單，暫時無法停用。",
+    "vi": "Bàn đang có đơn chưa thanh toán, chưa thể ngừng dùng."
+  },
+  "tableDeleteDisabledHint": {
+    "zh-TW": "系統保留桌號以維護歷史報表完整性，僅支援停用",
+    "vi": "Hệ thống lưu giữ bàn để bảo toàn lịch sử báo cáo, chỉ hỗ trợ ngừng sử dụng"
+  },
+  "tableConfirmDisable": {
+    "zh-TW": "確定要停用此桌號嗎？",
+    "vi": "Bạn có chắc chắn muốn ngừng sử dụng bàn này?"
+  },
+  "tableSaveSuccess": {
+    "zh-TW": "桌號儲存成功",
+    "vi": "Lưu thông tin bàn thành công"
+  },
+  "tableSaveFail": {
+    "zh-TW": "桌號儲存失敗，請重試",
+    "vi": "Lưu thông tin bàn thất bại, vui lòng thử lại"
+  },
+  "tableQrBtn": {
+    "zh-TW": "桌號 QR",
+    "vi": "Mã QR"
+  },
+  "tableQrTitle": {
+    "zh-TW": "桌號 QR Code",
+    "vi": "Mã QR cho bàn"
+  },
+  "tableQrInstruction": {
+    "zh-TW": "請掃描 QR Code 線上點餐",
+    "vi": "Quét mã QR để đặt món"
+  },
+  "tableQrSubInstruction": {
+    "zh-TW": "掃描上方 QR Code 開啟菜單並送出訂單",
+    "vi": "Quét mã QR phía trên để mở thực đơn và đặt món tại bàn"
+  },
+  "tableQrDineInBadge": {
+    "zh-TW": "內用桌號",
+    "vi": "Bàn ăn"
+  },
+  "tableQrCopyLink": {
+    "zh-TW": "複製連結",
+    "vi": "Sao chép link"
+  },
+  "tableQrCopied": {
+    "zh-TW": "已複製連結至剪貼簿",
+    "vi": "Đã sao chép liên kết vào bộ nhớ tạm"
+  },
+  "tableQrDownloadPng": {
+    "zh-TW": "下載圖片",
+    "vi": "Tải ảnh PNG"
+  },
+  "tableQrPrintPos": {
+    "zh-TW": "出單機列印",
+    "vi": "In tem POS"
+  },
+  "tableQrPrintA4": {
+    "zh-TW": "A4 列印",
+    "vi": "In trang A4"
+  },
+  "tableQrPrintAllA4": {
+    "zh-TW": "列印全部 QR (A4)",
+    "vi": "In tất cả QR (A4)"
+  },
+  "tableBatchAddBtn": {
+    "zh-TW": "批次新增桌號",
+    "vi": "Tạo nhanh nhiều bàn"
+  },
+  "tableBatchAddTitle": {
+    "zh-TW": "批次新增桌號",
+    "vi": "Tạo nhanh nhiều bàn"
+  },
+  "tableBatchPrefix": {
+    "zh-TW": "桌號前綴 (選填)",
+    "vi": "Tiền tố tên bàn (Không bắt buộc)"
+  },
+  "tableBatchPrefixPlaceholder": {
+    "zh-TW": "例：A- 或 桌號",
+    "vi": "Ví dụ: Bàn  hoặc A-"
+  },
+  "tableBatchStart": {
+    "zh-TW": "起始編號",
+    "vi": "Từ số"
+  },
+  "tableBatchEnd": {
+    "zh-TW": "結束編號",
+    "vi": "Đến số"
+  },
+  "tableBatchSort": {
+    "zh-TW": "起始排序",
+    "vi": "Thứ tự bắt đầu"
+  },
+  "tableBatchCreating": {
+    "zh-TW": "正在建立桌號...",
+    "vi": "Đang tạo bàn..."
+  },
+  "tableBatchSuccess": {
+    "zh-TW": "成功新增 {count} 個桌號",
+    "vi": "Đã tạo {count} bàn thành công"
+  },
+  "tableBatchFail": {
+    "zh-TW": "批次建立桌號失敗，請重試",
+    "vi": "Tạo dải bàn thất bại, vui lòng thử lại"
+  },
+  "tableEmptyList": {
+    "zh-TW": "尚未建立任何桌號",
+    "vi": "Chưa có bàn nào trong danh sách"
+  },
+  "tableEmptyListSub": {
+    "zh-TW": "點擊上方「新增桌號」或「批次新增桌號」開始使用",
+    "vi": "Bấm \"Thêm bàn mới\" hoặc \"Tạo nhanh nhiều bàn\" để bắt đầu"
+  },
+  "tableHistoryNotice": {
+    "zh-TW": "提示：為維護營業歷史報表與數據完整性，使用過之桌號僅能停用，不提供硬性刪除。",
+    "vi": "Lưu ý: Để đảm bảo tính toàn vẹn của lịch sử và báo cáo doanh thu, bàn đã từng sử dụng chỉ có thể ngừng dùng, không được xoá vĩnh viễn."
+  },
+  "tablePrinting": {
+    "zh-TW": "正在傳送列印任務...",
+    "vi": "Đang gửi lệnh in tới máy in..."
+  },
+  "tablePrintSuccess": {
+    "zh-TW": "已送出列印任務",
+    "vi": "Đã gửi lệnh in thành công"
+  },
+  "tablePrintFail": {
+    "zh-TW": "列印失敗，請檢查印表機連線",
+    "vi": "Lệnh in thất bại, vui lòng kiểm tra kết nối máy in"
+  },
+  "collectionQrModalTitle": {
+    "zh-TW": "菜單與客群 QR Code",
+    "vi": "Mã QR Menu & Nhóm khách"
+  },
+  "collectionQrBadgeTitle": {
+    "zh-TW": "專屬點餐碼 / Menu QR",
+    "vi": "Mã QR đặt món / Menu QR"
+  },
+  "collectionQrBadgePrefix": {
+    "zh-TW": "專屬菜單",
+    "vi": "Menu riêng"
+  },
+  "collectionQrShiftLabel": {
+    "zh-TW": "菜單集合 / 時段",
+    "vi": "Bộ sưu tập / Ca phục vụ"
+  },
+  "collectionQrAllShiftsOption": {
+    "zh-TW": "全部供應菜單 (自動依時段)",
+    "vi": "Toàn bộ thực đơn (theo khung giờ)"
+  },
+  "collectionQrLangLabel": {
+    "zh-TW": "預設語言",
+    "vi": "Ngôn ngữ mặc định"
+  },
+  "collectionQrLangAuto": {
+    "zh-TW": "依顧客裝置語言",
+    "vi": "Theo thiết bị khách hàng"
+  },
+  "collectionQrChannelLabel": {
+    "zh-TW": "客群 / 歸因渠道",
+    "vi": "Nhóm khách / Kênh thống kê"
+  },
+  "collectionQrChannelDirect": {
+    "zh-TW": "一般連結 (不指定客群)",
+    "vi": "Liên kết chung (không gắn nhóm)"
+  },
+  "collectionQrNewPlaceholder": {
+    "zh-TW": "新增客群名稱 (例如：資訊系、男宿A棟)",
+    "vi": "Tên nhóm mới (VD: Khoa CNTT, KTX Nam)"
+  },
+  "collectionQrAddBtn": {
+    "zh-TW": "建立渠道",
+    "vi": "Tạo kênh QR"
+  },
+  "collectionQrCreatedToast": {
+    "zh-TW": "已建立客群 QR 渠道",
+    "vi": "Đã tạo kênh QR nhóm khách"
+  },
+  "qrScreenTitle": {
+    "zh-TW": "QR 與點餐入口",
+    "vi": "QR và Điểm vào"
+  },
+  "qrScreenSub": {
+    "zh-TW": "每個 QR 碼可預設客群分類與用餐方式",
+    "vi": "Mỗi mã gắn sẵn nhóm khách và loại đơn"
+  },
+  "qrPrintAllBtn": {
+    "zh-TW": "列印全部 QR (A4)",
+    "vi": "In tất cả QR (A4)"
+  },
+  "qrAddBtn": {
+    "zh-TW": "新增 QR 碼",
+    "vi": "Thêm mã QR"
+  },
+  "qrListSectionTitle": {
+    "zh-TW": "客群入口",
+    "vi": "Nhóm khách"
+  },
+  "qrListCountUnit": {
+    "zh-TW": "{count} 個",
+    "vi": "{count} mã"
+  },
+  "qrListEmpty": {
+    "zh-TW": "尚未建立客群 QR 碼，點擊「新增 QR 碼」即可建立。",
+    "vi": "Chưa có mã QR nhóm khách nào. Nhấn \"Thêm mã QR\" để tạo mã đầu tiên."
+  },
+  "qrOrderTypeDineIn": {
+    "zh-TW": "內用",
+    "vi": "Tại chỗ"
+  },
+  "qrOrderTypeTakeaway": {
+    "zh-TW": "外帶",
+    "vi": "Mang đi"
+  },
+  "qrOrderTypeChoice": {
+    "zh-TW": "顧客自選",
+    "vi": "Khách tự chọn"
+  },
+  "qrOrderTypeHelpDineIn": {
+    "zh-TW": "透過此 QR 碼送出的訂單將自動設為內用，適合張貼於內用區或專屬席位。",
+    "vi": "Đơn từ mã này tự động gắn loại Tại chỗ. Dùng cho mã dán cố định tại khu vực ăn tại quán."
+  },
+  "qrOrderTypeHelpTakeaway": {
+    "zh-TW": "透過此 QR 碼送出的訂單將自動設為外帶，適合發放至宿舍、社團或外帶取餐入口。",
+    "vi": "Đơn từ mã này tự động gắn loại Mang đi. Dùng cho ký túc xá, nhóm đặt mang về hoặc câu lạc bộ."
+  },
+  "qrOrderTypeHelpChoice": {
+    "zh-TW": "顧客可在購物車步驟自行選擇內用或外帶，適合張貼於店內點餐牆面或櫃檯。",
+    "vi": "Khách chọn Tại chỗ hoặc Mang đi ở bước giỏ hàng. Dùng cho mã dán ở quán."
+  },
+  "qrMenuModeAuto": {
+    "zh-TW": "依時段自動切換",
+    "vi": "Tự động theo giờ"
+  },
+  "qrStatusDisabled": {
+    "zh-TW": "已停用",
+    "vi": "Đã tắt"
+  },
+  "qrOrderUnit": {
+    "zh-TW": "單",
+    "vi": "đơn"
+  },
+  "qrLast30Days": {
+    "zh-TW": "近 30 天",
+    "vi": "30 ngày"
+  },
+  "qrActionLinkBtn": {
+    "zh-TW": "QR / 連結",
+    "vi": "QR / Link"
+  },
+  "qrActionEditAria": {
+    "zh-TW": "編輯 QR 碼",
+    "vi": "Sửa mã QR"
+  },
+  "qrToggleActiveAria": {
+    "zh-TW": "啟用或停用 QR 碼",
+    "vi": "Bật hoặc tắt mã QR"
+  },
+  "qrFormAddTitle": {
+    "zh-TW": "新增 QR 碼",
+    "vi": "Thêm mã QR"
+  },
+  "qrFormEditTitle": {
+    "zh-TW": "編輯 QR 碼",
+    "vi": "Sửa mã QR"
+  },
+  "qrFormLabelField": {
+    "zh-TW": "客群名稱（顯示於訂單與報表）",
+    "vi": "Tên nhóm khách (hiện trên đơn và báo cáo)"
+  },
+  "qrFormLabelPlaceholder": {
+    "zh-TW": "例如：內用區、資訊系、男宿A棟...",
+    "vi": "Ví dụ: Tại quán, Khoa CNTT, KTX A..."
+  },
+  "qrFormOrderTypeLabel": {
+    "zh-TW": "訂單類型",
+    "vi": "Loại đơn"
+  },
+  "qrFormAdvancedToggle": {
+    "zh-TW": "進階選項",
+    "vi": "Tùy chọn nâng cao"
+  },
+  "qrFormShiftField": {
+    "zh-TW": "指定菜單集合 / 時段",
+    "vi": "Menu / Ca áp dụng"
+  },
+  "qrFormLocaleField": {
+    "zh-TW": "預設語言",
+    "vi": "Ngôn ngữ mặc định"
+  },
+  "qrFormCodeField": {
+    "zh-TW": "網址代碼 (?ch=)（選填）",
+    "vi": "Mã URL (?ch=) (tùy chọn)"
+  },
+  "qrFormCodePlaceholder": {
+    "zh-TW": "留空則自動產生短代碼",
+    "vi": "Để trống để tự tạo mã gọn"
+  },
+  "qrSummaryPrefix": {
+    "zh-TW": "顧客掃碼後將顯示{menu}，訂單自動標記為「{label}」，{policy}。",
+    "vi": "Khách quét mã sẽ thấy menu {menu}, đơn tự gắn nhóm \"{label}\", {policy}."
+  },
+  "qrSummaryMenuAuto": {
+    "zh-TW": "依時段自動切換菜單",
+    "vi": "tự động theo giờ"
+  },
+  "qrSummaryMenuFixed": {
+    "zh-TW": "固定「{shift}」菜單",
+    "vi": "cố định \"{shift}\""
+  },
+  "qrSummaryPolicyDineIn": {
+    "zh-TW": "訂單固定為內用",
+    "vi": "loại đơn cố định Tại chỗ"
+  },
+  "qrSummaryPolicyTakeaway": {
+    "zh-TW": "訂單固定為外帶",
+    "vi": "loại đơn cố định Mang đi"
+  },
+  "qrSummaryPolicyChoice": {
+    "zh-TW": "顧客可於購物車選擇內用或外帶",
+    "vi": "khách tự chọn Tại chỗ hoặc Mang đi ở giỏ hàng"
+  },
+  "qrFormCancelBtn": {
+    "zh-TW": "取消",
+    "vi": "Hủy"
+  },
+  "qrFormSubmitBtn": {
+    "zh-TW": "儲存並產生 QR 碼",
+    "vi": "Lưu và tạo mã"
+  },
+  "qrTablesSectionTitle": {
+    "zh-TW": "桌號管理",
+    "vi": "Bàn"
+  },
+  "qrTablesDisabledTitle": {
+    "zh-TW": "桌號管理目前關閉",
+    "vi": "Quản lý bàn đang tắt"
+  },
+  "qrTablesDisabledDesc": {
+    "zh-TW": "門市採櫃檯自取模式，無需輸入桌號。若日後需要桌邊點餐可隨時開啟。",
+    "vi": "Quán lấy món tại quầy nên không cần số bàn. Bật nếu sau này cần."
+  },
+  "qrTablesEnableBtn": {
+    "zh-TW": "開啟桌號管理",
+    "vi": "Bật quản lý bàn"
+  },
+  "qrTablesEnabledTitle": {
+    "zh-TW": "桌號管理已開啟",
+    "vi": "Quản lý bàn đang bật"
+  },
+  "qrTablesEnabledDesc": {
+    "zh-TW": "顧客內用時可選擇桌號或掃描桌邊 QR 碼。點擊管理桌號可編輯桌號與列印桌邊 QR。",
+    "vi": "Khách đặt tại chỗ có thể chọn bàn hoặc quét mã QR tại bàn. Nhấn Quản lý bàn để chỉnh danh sách và in QR bàn."
+  },
+  "qrTablesOpenSettingsBtn": {
+    "zh-TW": "管理桌號",
+    "vi": "Quản lý bàn"
+  },
+  "qrTablesDisableBtn": {
+    "zh-TW": "關閉（櫃檯自取）",
+    "vi": "Tắt (lấy tại quầy)"
+  },
+  "qrModalTitlePrefix": {
+    "zh-TW": "QR Code",
+    "vi": "Mã QR"
+  },
+  "qrNoActiveChannels": {
+    "zh-TW": "目前無任何已啟用的 QR 碼",
+    "vi": "Chưa có mã QR nào đang bật"
+  },
+  "qrDeleteBtn": {
+    "zh-TW": "刪除",
+    "vi": "Xóa mã"
+  },
+  "qrDeleteConfirm": {
+    "zh-TW": "確定要刪除 QR 碼「{label}」嗎？既有歷史訂單與報表紀錄仍會保留。",
+    "vi": "Xóa mã QR \"{label}\"? Các đơn hàng cũ vẫn giữ nguyên tên nhóm trong báo cáo."
+  }
+}

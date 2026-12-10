@@ -23,13 +23,22 @@ let memoryMaxMtime = 0;
 
 function getNewestMtime() {
   let max = 0;
-  for (const filePath of WATCHED_FILES) {
+  const check = filePath => {
     try {
       const m = fs.statSync(filePath).mtimeMs;
       if (m > max) max = m;
     } catch {
       // ignore missing
     }
+  };
+  for (const filePath of WATCHED_FILES) check(filePath);
+  const posI18nDir = path.join(ROOT, 'frontend', 'shared', 'i18n', 'pos');
+  try {
+    for (const entry of fs.readdirSync(posI18nDir)) {
+      if (entry.endsWith('.ts')) check(path.join(posI18nDir, entry));
+    }
+  } catch {
+    // ignore missing
   }
   return max;
 }

@@ -1,0 +1,692 @@
+{
+  "dining_delivery": {
+    "zh-TW": "外送",
+    "en": "Delivery",
+    "vi": "Giao hàng"
+  },
+  "delivery_details": {
+    "zh-TW": "外送資訊",
+    "en": "Delivery Details",
+    "vi": "Thông tin giao hàng"
+  },
+  "delivery_recipient": {
+    "zh-TW": "收件人姓名",
+    "en": "Recipient name",
+    "vi": "Tên người nhận"
+  },
+  "delivery_phone": {
+    "zh-TW": "聯絡電話",
+    "en": "Phone number",
+    "vi": "Số điện thoại"
+  },
+  "delivery_address": {
+    "zh-TW": "外送地址",
+    "en": "Delivery address",
+    "vi": "Địa chỉ giao hàng"
+  },
+  "delivery_tax_id": {
+    "zh-TW": "統一編號",
+    "en": "Tax ID",
+    "vi": "Mã số thuế"
+  },
+  "delivery_optional": {
+    "zh-TW": "選填",
+    "en": "Optional",
+    "vi": "Không bắt buộc"
+  },
+  "delivery_required": {
+    "zh-TW": "請填寫此欄位。",
+    "en": "Please complete this field.",
+    "vi": "Vui lòng điền thông tin này."
+  },
+  "delivery_invalid_phone": {
+    "zh-TW": "請輸入有效的聯絡電話。",
+    "en": "Enter a valid phone number.",
+    "vi": "Vui lòng nhập số điện thoại hợp lệ."
+  },
+  "delivery_unavailable": {
+    "zh-TW": "此訂購管道目前不提供外送。請重新確認用餐方式。",
+    "en": "Delivery is unavailable for this ordering channel. Please check your order method.",
+    "vi": "Kênh đặt món này hiện chưa hỗ trợ giao hàng. Vui lòng kiểm tra lại hình thức đặt món."
+  },
+  "delivery_invalid_details": {
+    "zh-TW": "請確認外送資訊。",
+    "en": "Please check your delivery details.",
+    "vi": "Vui lòng kiểm tra thông tin giao hàng."
+  },
+  "delivery_time_title": {
+    "zh-TW": "外送時間",
+    "en": "Delivery Time",
+    "vi": "Giờ giao hàng"
+  },
+  "delivery_time_select": {
+    "zh-TW": "選擇外送時間",
+    "en": "Choose a delivery time",
+    "vi": "Chọn giờ giao hàng"
+  },
+  "delivery_time_hint": {
+    "zh-TW": "點擊選擇外送日期與時段",
+    "en": "Tap to choose a delivery date and time",
+    "vi": "Chạm để chọn ngày và giờ giao"
+  },
+  "delivery_slot_primary": {
+    "zh-TW": "{time} 外送",
+    "en": "Delivery at {time}",
+    "vi": "Giao lúc {time}"
+  },
+  "delivery_slots_title": {
+    "zh-TW": "可預約時段",
+    "en": "Available times",
+    "vi": "Khung giờ còn trống"
+  },
+  "delivery_invalid_time": {
+    "zh-TW": "請重新選擇可預約的外送時段。",
+    "en": "Please choose an available delivery time.",
+    "vi": "Vui lòng chọn khung giờ giao hàng còn trống."
+  },
+  "checkout_cart_title": {
+    "zh-TW": "購物車清單",
+    "en": "Your Cart",
+    "vi": "Giỏ hàng của bạn"
+  },
+  "cart_empty": {
+    "zh-TW": "(目前沒有已選商品)",
+    "en": "(No items selected)",
+    "vi": "(Chưa chọn món nào)"
+  },
+  "pickup_time_title": {
+    "zh-TW": "取餐時間",
+    "en": "Pickup Time",
+    "vi": "Giờ lấy món"
+  },
+  "pickup_eta_label": {
+    "zh-TW": "預計取餐時間",
+    "en": "Estimated Pickup",
+    "vi": "Giờ lấy dự kiến"
+  },
+  "pickup_tap_change": {
+    "zh-TW": "點擊修改",
+    "en": "Change",
+    "vi": "Thay đổi"
+  },
+  "pickup_aria_select": {
+    "zh-TW": "選擇取餐時間",
+    "en": "Select pickup time",
+    "vi": "Chọn giờ lấy món"
+  },
+  "pickup_default_primary": {
+    "zh-TW": "最快取餐 (店家即刻製作)",
+    "en": "ASAP (Prepared Right Away)",
+    "vi": "Nhanh nhất (Làm ngay)"
+  },
+  "pickup_default_secondary": {
+    "zh-TW": "今日取餐 · 點擊更改時間",
+    "en": "Today · Tap to change time",
+    "vi": "Hôm nay · Chạm để đổi giờ"
+  },
+  "pickup_select_prompt_primary": {
+    "zh-TW": "請選擇預計取餐時間",
+    "en": "Select pickup time",
+    "vi": "Vui lòng chọn giờ lấy món"
+  },
+  "pickup_select_prompt_secondary": {
+    "zh-TW": "點擊選擇取餐日期與時段",
+    "en": "Tap to choose date & time slot",
+    "vi": "Chạm để chọn ngày và khung giờ"
+  },
+  "pickup_asap_primary": {
+    "zh-TW": "最快取餐 (約 {time})",
+    "en": "ASAP (~{time})",
+    "vi": "Nhanh nhất (~{time})"
+  },
+  "pickup_asap_sec_prep": {
+    "zh-TW": "{day} · 備餐約 {min} 分鐘",
+    "en": "{day} · ~{min} min prep",
+    "vi": "{day} · Chuẩn bị khoảng {min} phút"
+  },
+  "pickup_asap_sec_now": {
+    "zh-TW": "{day} · 店家即刻備餐",
+    "en": "{day} · Prepared immediately",
+    "vi": "{day} · Quán làm ngay"
+  },
+  "pickup_slot_primary": {
+    "zh-TW": "{time} 取餐",
+    "en": "Pickup at {time}",
+    "vi": "Lấy lúc {time}"
+  },
+  "pickup_slot_sec": {
+    "zh-TW": "{day} · 預約時段",
+    "en": "{day} · Scheduled slot",
+    "vi": "{day} · Giờ hẹn trước"
+  },
+  "dinein_live_title": {
+    "zh-TW": "現場內用・即時製作",
+    "en": "Dine-in · Made to Order",
+    "vi": "Ăn tại bàn · Làm ngay"
+  },
+  "dinein_live_badge": {
+    "zh-TW": "現點現做",
+    "en": "Freshly Made",
+    "vi": "Làm mới tại quầy"
+  },
+  "dinein_order_time_label": {
+    "zh-TW": "點餐時間：",
+    "en": "Order Time:",
+    "vi": "Giờ đặt:"
+  },
+  "pickup_open_first": {
+    "zh-TW": "開店首批取餐 (約 {time})",
+    "en": "First batch at open (~{time})",
+    "vi": "Mẻ đầu khi mở cửa (~{time})"
+  },
+  "pickup_eta_busy": {
+    "zh-TW": "門市繁忙：最快約 {min} 分鐘後可取餐 ({time})",
+    "en": "Busy: earliest pickup ~{min} min ({time})",
+    "vi": "Quán đông: sớm nhất sau ~{min} phút ({time})"
+  },
+  "pickup_eta_minutes": {
+    "zh-TW": "預計約 {min} 分鐘後可取餐 ({time})",
+    "en": "Ready in ~{min} min ({time})",
+    "vi": "Dự kiến sau ~{min} phút ({time})"
+  },
+  "pickup_eta_now": {
+    "zh-TW": "即刻取餐 ({time})",
+    "en": "Ready now ({time})",
+    "vi": "Làm ngay ({time})"
+  },
+  "note_placeholder": {
+    "zh-TW": "請填寫您的備注",
+    "en": "Add allergies or special instructions...",
+    "vi": "Nhập ghi chú hoặc yêu cầu riêng..."
+  },
+  "btn_go_checkout": {
+    "zh-TW": "前往結帳",
+    "en": "Review & Order",
+    "vi": "Đến thanh toán"
+  },
+  "empty_cart_hint": {
+    "zh-TW": "請先將餐點加入購物車。",
+    "en": "Add at least one item to your cart to continue.",
+    "vi": "Hãy thêm món vào giỏ hàng để tiếp tục."
+  },
+  "alert_header": {
+    "zh-TW": "提醒",
+    "en": "Notice",
+    "vi": "Thông báo"
+  },
+  "confirm_submit": {
+    "zh-TW": "確認送出",
+    "en": "Confirm Order",
+    "vi": "Xác nhận gửi"
+  },
+  "pickup_modal_title": {
+    "zh-TW": "選擇取餐時間",
+    "en": "Select Pickup Time",
+    "vi": "Chọn giờ lấy món"
+  },
+  "pickup_asap_badge": {
+    "zh-TW": "最快取餐",
+    "en": "ASAP",
+    "vi": "Nhanh nhất"
+  },
+  "pickup_asap_title": {
+    "zh-TW": "店家即刻備餐",
+    "en": "Prepare Immediately",
+    "vi": "Quán làm ngay"
+  },
+  "pickup_asap_default_desc": {
+    "zh-TW": "預計約 15-20 分鐘後可取餐",
+    "en": "Estimated ready in 15-20 min",
+    "vi": "Dự kiến sẵn sàng sau 15-20 phút"
+  },
+  "pickup_slots_title": {
+    "zh-TW": "或選擇指定時間",
+    "en": "Or choose a time slot",
+    "vi": "Hoặc chọn giờ cụ thể"
+  },
+  "pickup_slots_hint": {
+    "zh-TW": "每 15 分鐘為一時段",
+    "en": "15-min intervals",
+    "vi": "Mỗi khung 15 phút"
+  },
+  "pickup_slots_empty_off": {
+    "zh-TW": "本日為門市公休日 (店休)",
+    "en": "Store is closed on this day",
+    "vi": "Hôm nay quán nghỉ"
+  },
+  "pickup_slots_empty_today_closed": {
+    "zh-TW": "本日營業時間已結束，請選擇明日或其他日期",
+    "en": "Operating hours have ended for today. Please choose another date.",
+    "vi": "Hôm nay đã hết giờ mở cửa. Vui lòng chọn ngày khác."
+  },
+  "pickup_slots_empty_none": {
+    "zh-TW": "此日期暫無可預約時段",
+    "en": "No time slots available for this date",
+    "vi": "Không có khung giờ khả dụng trong ngày này"
+  },
+  "pickup_confirm_btn": {
+    "zh-TW": "確認時間",
+    "en": "Confirm Time",
+    "vi": "Xác nhận giờ"
+  },
+  "pickup_confirm_btn_time": {
+    "zh-TW": "確認時間 ({time})",
+    "en": "Confirm ({time})",
+    "vi": "Xác nhận ({time})"
+  },
+  "pickup_more_label": {
+    "zh-TW": "更多",
+    "en": "More",
+    "vi": "Thêm"
+  },
+  "pickup_more_sub": {
+    "zh-TW": "日曆",
+    "en": "Calendar",
+    "vi": "Lịch"
+  },
+  "pickup_more_title": {
+    "zh-TW": "選擇更多日期",
+    "en": "Select another date",
+    "vi": "Chọn ngày khác"
+  },
+  "pickup_period_morning": {
+    "zh-TW": "上午 / 午餐",
+    "en": "Morning / Lunch",
+    "vi": "Sáng / Trưa"
+  },
+  "pickup_period_afternoon": {
+    "zh-TW": "下午茶時段",
+    "en": "Afternoon",
+    "vi": "Buổi chiều"
+  },
+  "pickup_period_evening": {
+    "zh-TW": "晚間 / 晚餐",
+    "en": "Evening / Dinner",
+    "vi": "Buổi tối"
+  },
+  "pickup_period_count": {
+    "zh-TW": "{count} 個時段",
+    "en": "{count} slots",
+    "vi": "{count} khung giờ"
+  },
+  "note_short_placeholder": {
+    "zh-TW": "口味 / 備註",
+    "en": "Special request / Note",
+    "vi": "Khẩu vị / Ghi chú"
+  },
+  "add_to_cart": {
+    "zh-TW": "加入購物車",
+    "en": "Add to Cart",
+    "vi": "Thêm vào giỏ"
+  },
+  "confirm_update": {
+    "zh-TW": "確認修改",
+    "en": "Update Item",
+    "vi": "Cập nhật"
+  },
+  "confirm_with_price": {
+    "zh-TW": "確認 · ${price}",
+    "en": "Confirm · ${price}",
+    "vi": "Xác nhận · ${price}"
+  },
+  "cart_item_removed": {
+    "zh-TW": "已移除",
+    "en": "Removed",
+    "vi": "Đã bỏ"
+  },
+  "cart_custom_settings": {
+    "zh-TW": "客製化設定",
+    "en": "Custom Options",
+    "vi": "Tùy chỉnh món"
+  },
+  "cart_combo_discount": {
+    "zh-TW": "組合特惠",
+    "en": "Combo Savings",
+    "vi": "Ưu đãi combo"
+  },
+  "cart_combo_saved": {
+    "zh-TW": "已享組合優惠，現折 ${amount} 元！",
+    "en": "Combo discount applied: -${amount}!",
+    "vi": "Đã áp dụng ưu đãi combo, giảm $${amount}!"
+  },
+  "cart_combo_more": {
+    "zh-TW": "已選 {selected}/{required} {unit}，再選 {remain} {unit}即可折 ${amount} 元！",
+    "en": "Selected {selected}/{required}: add {remain} more to save ${amount}!",
+    "vi": "Đã chọn {selected}/{required}: thêm {remain} nữa để giảm $${amount}!"
+  },
+  "cart_item_unit": {
+    "zh-TW": "項",
+    "en": "item(s)",
+    "vi": "món"
+  },
+  "cart_no_extra_label": {
+    "zh-TW": "備註：",
+    "en": "Note:",
+    "vi": "Ghi chú:"
+  },
+  "threshold_hint": {
+    "zh-TW": "需滿 ${min} 元 (尚差 ${diff} 元)",
+    "en": "Min spend ${min} (${diff} more)",
+    "vi": "Tối thiểu ${min} (thiếu ${diff})"
+  },
+  "threshold_alert": {
+    "zh-TW": "【{title}】需餐點消費滿 ${min} 元才可勾選（目前金額 $${current} 元，還差 $${diff} 元）",
+    "en": "\"{title}\" requires food subtotal of at least ${min} (current ${current}, add ${diff} more).",
+    "vi": "\"{title}\" yêu cầu tổng tiền món tối thiểu ${min} (hiện ${current}, thiếu ${diff})."
+  },
+  "threshold_submit_alert": {
+    "zh-TW": "您選擇的口味「{name}」需全單消費滿 ${min} 元方可送出（目前金額 $${current} 元，還差 $${diff} 元）",
+    "en": "\"{name}\" requires food subtotal of at least ${min} (current ${current}, add ${diff} more).",
+    "vi": "\"{name}\" yêu cầu tổng tiền món tối thiểu ${min} (hiện ${current}, thiếu ${diff})."
+  },
+  "threshold_subtotal_min_alert": {
+    "zh-TW": "{title}：餐點金額需滿 {min} 元，請調整餐點或選項。",
+    "en": "{title}: Minimum food spend is ${min}. Please adjust your cart.",
+    "vi": "{title}: Tổng tiền món phải đạt tối thiểu ${min}. Vui lòng điều chỉnh giỏ hàng."
+  },
+  "alert_store_paused": {
+    "zh-TW": "店家目前暫停接單中，暫時無法下單，敬請見諒！",
+    "en": "Orders are temporarily paused. Please try again later.",
+    "vi": "Quán tạm ngưng nhận đơn. Vui lòng thử lại sau!"
+  },
+  "alert_cart_empty": {
+    "zh-TW": "請先選擇餐點品項加入購物車",
+    "en": "Please add items to your cart first.",
+    "vi": "Vui lòng chọn món thêm vào giỏ hàng trước."
+  },
+  "alert_cart_all_oos": {
+    "zh-TW": "購物車內餐點已全數售完，請重新挑選其他餐點",
+    "en": "All items in your cart are sold out. Please select other items.",
+    "vi": "Các món trong giỏ hàng đã hết. Vui lòng chọn món khác."
+  },
+  "alert_select_required_global": {
+    "zh-TW": "請選擇【{title}】（此項為必填）",
+    "en": "Please select \"{title}\" (Required)",
+    "vi": "Vui lòng chọn \"{title}\" (bắt buộc)"
+  },
+  "alert_select_required_item": {
+    "zh-TW": "請為【{item}】第 {n} 份選擇【{mod}】（此項為必選）",
+    "en": "Please choose \"{mod}\" for {item} (#{n}).",
+    "vi": "Vui lòng chọn \"{mod}\" cho {item} (Phần {n})."
+  },
+  "alert_max_per_order": {
+    "zh-TW": "【{item}】每單限購 {max} 份，目前已選擇 {qty} 份，請調整數量後再下單。",
+    "en": "\"{item}\" is limited to {max} per order (you have {qty}).",
+    "vi": "\"{item}\" giới hạn {max} phần/đơn (đang chọn {qty})."
+  },
+  "alert_select_table": {
+    "zh-TW": "請選擇您的用餐桌號，方便門市人員為您送餐！",
+    "en": "Please select your table so our staff can serve your order.",
+    "vi": "Vui lòng chọn bàn để nhân viên phục vụ!"
+  },
+  "confirm_closed_title": {
+    "zh-TW": "店家目前休息中",
+    "en": "Store Currently Closed",
+    "vi": "Quán đang ngoài giờ mở cửa"
+  },
+  "confirm_closed_dinein": {
+    "zh-TW": "店家預計於 <b>{day} {time}</b> 開始接單製作。<br>您確定要現在預先送出內用訂單嗎？",
+    "en": "Store opens at <b>{day} {time}</b>.<br>Do you still want to submit a pre-order for dine-in?",
+    "vi": "Quán mở lại vào <b>{day} {time}</b>.<br>Bạn có chắc muốn đặt trước đơn ăn tại bàn ngay bây giờ?"
+  },
+  "confirm_closed_pickup": {
+    "zh-TW": "店家預計於 <b>{day} {time}</b> 開始接單製作。<br>您確定要現在預先送出訂單嗎？",
+    "en": "Store opens at <b>{day} {time}</b>.<br>Do you still want to place a pre-order?",
+    "vi": "Quán mở lại vào <b>{day} {time}</b>.<br>Bạn có chắc muốn đặt trước đơn ngay bây giờ?"
+  },
+  "alert_select_pickup_time": {
+    "zh-TW": "請選擇預計取餐時間",
+    "en": "Please select an estimated pickup time.",
+    "vi": "Vui lòng chọn giờ lấy món dự kiến."
+  },
+  "alert_time_past": {
+    "zh-TW": "取餐時間不能早於當前時間",
+    "en": "Pickup time cannot be earlier than now.",
+    "vi": "Giờ lấy món không được sớm hơn hiện tại."
+  },
+  "alert_time_closed": {
+    "zh-TW": "所選的取餐時間非營業時間，請重新選擇！",
+    "en": "Selected pickup time is outside operating hours. Please choose another slot.",
+    "vi": "Giờ lấy đã chọn nằm ngoài giờ mở cửa. Vui lòng chọn giờ khác!"
+  },
+  "alert_busy_min_time": {
+    "zh-TW": "目前門市繁忙，最快可取餐時間為 {time}（需至少 1 小時後）",
+    "en": "Kitchen is busy. Earliest pickup is {time} (at least 1 hour from now).",
+    "vi": "Quán đang đông, giờ lấy sớm nhất là {time} (sau ít nhất 1 giờ)."
+  },
+  "alert_bootstrap_incomplete": {
+    "zh-TW": "尚未取得完整菜單，購物車已保留，請重試。",
+    "en": "Could not verify the full menu. Your cart is saved; please try again.",
+    "vi": "Chưa tải được thực đơn đầy đủ. Giỏ hàng đã được giữ lại; vui lòng thử lại."
+  },
+  "alert_options_changed_review": {
+    "zh-TW": "購物車選項已依最新菜單更新，請確認後再次送出。",
+    "en": "Some options in your cart changed with the updated menu. Please review and submit again.",
+    "vi": "Tùy chọn trong giỏ hàng đã được cập nhật theo thực đơn. Vui lòng kiểm tra và gửi lại đơn."
+  },
+  "alert_line_login_failed": {
+    "zh-TW": "LINE 登入失敗，請重試",
+    "en": "LINE sign-in failed. Please try again.",
+    "vi": "Đăng nhập LINE thất bại, vui lòng thử lại"
+  },
+  "alert_oos_partial_title": {
+    "zh-TW": "售完品項",
+    "en": "Sold-Out Items",
+    "vi": "Món đã hết hàng"
+  },
+  "alert_oos_partial_body": {
+    "zh-TW": "抱歉，以下餐點目前已售完，已自動自購物車移除：",
+    "en": "The following sold-out items were removed from your cart:",
+    "vi": "Các món đã hết hàng sau vừa được gỡ khỏi giỏ hàng:"
+  },
+  "alert_oos_partial_footer": {
+    "zh-TW": "金額已重新計算，請確認後再次點擊送出訂單。",
+    "en": "Your total has been updated. Review your cart and submit again.",
+    "vi": "Tổng tiền đã được tính lại, vui lòng kiểm tra và gửi lại đơn."
+  },
+  "alert_oos_all_body": {
+    "zh-TW": "抱歉，您選購的餐點目前已全數售完：",
+    "en": "All selected items have sold out:",
+    "vi": "Rất tiếc, các món bạn chọn đều đã hết:"
+  },
+  "alert_oos_all_footer": {
+    "zh-TW": "請回到菜單選擇其他餐點，敬請見諒！",
+    "en": "Please return to the menu to pick other items.",
+    "vi": "Vui lòng quay lại thực đơn để chọn món khác!"
+  },
+  "alert_edit_oos_all_body": {
+    "zh-TW": "抱歉，您選購的更換餐點目前已全數售完：",
+    "en": "All replacement items have sold out:",
+    "vi": "Các món thay thế bạn chọn đã hết hàng:"
+  },
+  "alert_edit_oos_partial_footer": {
+    "zh-TW": "金額已重新計算，請確認後再次點擊送出。",
+    "en": "Total recalculated. Please review and submit again.",
+    "vi": "Tổng tiền đã cập nhật, vui lòng xác nhận lại."
+  },
+  "alert_edit_success_title": {
+    "zh-TW": "品項更換成功！",
+    "en": "Order Updated!",
+    "vi": "Đã cập nhật đơn hàng!"
+  },
+  "alert_edit_no_delta": {
+    "zh-TW": "無差額 ($0)",
+    "en": "No price difference ($0)",
+    "vi": "Không chênh lệch ($0)"
+  },
+  "alert_edit_delta_add": {
+    "zh-TW": "需補差額 ${delta}",
+    "en": "Additional amount: +${delta}",
+    "vi": "Cần bù thêm ${delta}"
+  },
+  "alert_edit_success_body": {
+    "zh-TW": "門市已收到您的更新訂單！<br><strong>新總計：${total}</strong> ({deltaMsg})<br>品項已更新，請在 LINE 查看確認與訂單進度。",
+    "en": "Your updated order has been received.<br><strong>New Total: ${total}</strong> ({deltaMsg})<br>Check LINE for order confirmation and progress.",
+    "vi": "Quán đã nhận đơn cập nhật của bạn!<br><strong>Tổng mới: ${total}</strong> ({deltaMsg})<br>Vui lòng xem chi tiết và tiến độ trong LINE."
+  },
+  "alert_order_success_title": {
+    "zh-TW": "訂單已送出成功！",
+    "en": "Order Placed!",
+    "vi": "Đặt món thành công!"
+  },
+  "alert_order_success_body": {
+    "zh-TW": "店家已收到您的訂單，請在 LINE 查看訂單確認與進度。",
+    "en": "The store received your order. Check LINE for confirmation and status updates.",
+    "vi": "Quán đã nhận được đơn của bạn. Vui lòng kiểm tra xác nhận và tiến độ trên LINE."
+  },
+  "err_option_price_changed": {
+    "zh-TW": "餐點價格已更新，請重新確認選項。",
+    "en": "Item prices changed. Please confirm your selections.",
+    "vi": "Giá món đã thay đổi. Vui lòng xác nhận lại tùy chọn."
+  },
+  "err_option_unavailable": {
+    "zh-TW": "餐點或選項已售完，請重新選擇。",
+    "en": "An item or option sold out. Please select again.",
+    "vi": "Một món hoặc tùy chọn đã hết hàng. Vui lòng chọn lại."
+  },
+  "err_option_min_subtotal": {
+    "zh-TW": "訂單金額未達此選項的最低金額，請重新選擇。",
+    "en": "Order subtotal does not meet the minimum for this option.",
+    "vi": "Giỏ hàng chưa đạt giá trị tối thiểu cho tùy chọn này. Vui lòng chọn lại."
+  },
+  "err_option_generic": {
+    "zh-TW": "餐點選項已更新，請重新確認。",
+    "en": "Item options changed. Please review your selections.",
+    "vi": "Tùy chọn của món đã thay đổi. Vui lòng xác nhận lại."
+  },
+  "err_bundle_changed": {
+    "zh-TW": "套餐內容已變更，請重新確認",
+    "en": "Combo options changed. Please review.",
+    "vi": "Nội dung combo đã thay đổi, vui lòng xác nhận lại"
+  },
+  "err_updated_amount": {
+    "zh-TW": "更新後金額",
+    "en": "Updated amount",
+    "vi": "Số tiền cập nhật"
+  },
+  "err_submit_failed": {
+    "zh-TW": "訂單送出失敗",
+    "en": "Order submission failed",
+    "vi": "Gửi đơn thất bại"
+  },
+  "err_unconfirmed_retry": {
+    "zh-TW": "尚未確認送出結果，購物車已保留，請重試。",
+    "en": "Order status could not be confirmed. Your cart is kept; please try again.",
+    "vi": "Chưa xác nhận được kết quả. Giỏ hàng được giữ lại; vui lòng thử gửi lại."
+  },
+  "err_timeout": {
+    "zh-TW": "連線逾時（網路較慢），請重新點擊送出",
+    "en": "Connection timed out. Please tap submit again.",
+    "vi": "Hết thời gian kết nối, vui lòng bấm gửi lại"
+  },
+  "err_submit_retry_box": {
+    "zh-TW": "訂單送出失敗：<br><br><span style=\"color:#ef4444; font-weight:700;\">{error}</span><br><br>請檢查網路後再次點擊確認下單。",
+    "en": "Order failed:<br><br><span style=\"color:#ef4444; font-weight:700;\">{error}</span><br><br>Check your connection and try again.",
+    "vi": "Gửi đơn thất bại:<br><br><span style=\"color:#ef4444; font-weight:700;\">{error}</span><br><br>Vui lòng kiểm tra mạng và thử lại."
+  },
+  "nav_checkout": {
+    "zh-TW": "結帳",
+    "en": "Checkout",
+    "vi": "Thanh toán"
+  },
+  "threshold_opt_alert": {
+    "zh-TW": "此選項「{name}」需全單商品消費滿 ${min} 元方可選擇（目前金額 ${current} 元，還差 ${diff} 元）",
+    "en": "Option \"{name}\" requires a minimum food subtotal of ${min} (current: ${current}, add ${diff} more).",
+    "vi": "Tùy chọn \"{name}\" yêu cầu tổng món từ ${min} (hiện tại: ${current}, cần thêm ${diff})."
+  },
+  "uoc_min_subtotal_not_met": {
+    "zh-TW": "未達最低餐點金額",
+    "en": "Minimum order not met",
+    "vi": "Chưa đạt giá trị món tối thiểu"
+  },
+  "cart_topping_fallback": {
+    "zh-TW": "配料",
+    "en": "Add-ons",
+    "vi": "Topping"
+  },
+  "cart_note_prefix": {
+    "zh-TW": "備註: {note}",
+    "en": "Note: {note}",
+    "vi": "Ghi chú: {note}"
+  },
+  "cart_drink_prefix": {
+    "zh-TW": "↳ 飲料：{drinks}",
+    "en": "↳ Drink: {drinks}",
+    "vi": "↳ Đồ uống: {drinks}"
+  },
+  "cart_edit_item_aria": {
+    "zh-TW": "調整 {name}",
+    "en": "Edit {name}",
+    "vi": "Chỉnh sửa {name}"
+  },
+  "cart_remove_item_aria": {
+    "zh-TW": "移除 {name}",
+    "en": "Remove {name}",
+    "vi": "Xóa {name}"
+  },
+  "cart_remove_one_aria": {
+    "zh-TW": "移除 1 份 {name}",
+    "en": "Remove 1 {name}",
+    "vi": "Xóa 1 phần {name}"
+  },
+  "cart_all_portions": {
+    "zh-TW": "共 {qty} 份",
+    "en": "All {qty}",
+    "vi": "Tất cả {qty} phần"
+  },
+  "cart_portions_join": {
+    "zh-TW": "第 {list} 份",
+    "en": "#{list}",
+    "vi": "Phần {list}"
+  },
+  "cart_bundle_promo_line": {
+    "zh-TW": "{cat} 組合特惠 ({count}組，已省 ${saved})",
+    "en": "{cat} Bundle ({count}×, saved ${saved})",
+    "vi": "Combo {cat} ({count} nhóm, tiết kiệm ${saved})"
+  },
+  "cart_addon_prefix": {
+    "zh-TW": "+ 加購：{label}",
+    "en": "+ Add-on: {label}",
+    "vi": "+ Thêm: {label}"
+  },
+  "cart_threshold_banner": {
+    "zh-TW": "口味條件未達門檻：{list}，目前餐點金額 ${current} 元，下單前請補足金額或修改口味。",
+    "en": "Minimum order not met for {list}. Current food subtotal is ${current}; add more items or change selection.",
+    "vi": "Chưa đạt mức tối thiểu cho {list}. Tổng món hiện tại là ${current}; vui lòng thêm món hoặc đổi tùy chọn."
+  },
+  "cart_edit_all_oos_note": {
+    "zh-TW": "(購物車內餐點已全數售完，請由上方菜單挑選更換餐點)",
+    "en": "(All items in your order are sold out. Please select replacement items above.)",
+    "vi": "(Tất cả món trong đơn đã hết. Vui lòng chọn món thay thế ở thực đơn bên trên.)"
+  },
+  "cart_edit_delta_line": {
+    "zh-TW": "原金額 ${orig} → 新總計 ${total}",
+    "en": "Original ${orig} → New ${total}",
+    "vi": "Đơn gốc ${orig} → Mới ${total}"
+  },
+  "cart_total_label": {
+    "zh-TW": "總計",
+    "en": "Total",
+    "vi": "Tổng cộng"
+  },
+  "cart_max_limit_short": {
+    "zh-TW": "【{item}】每單限購 {max} 份",
+    "en": "\"{item}\" is limited to {max} per order",
+    "vi": "\"{item}\" giới hạn tối đa {max} phần/đơn"
+  },
+  "dinein_onsite_label": {
+    "zh-TW": "現場內用",
+    "en": "Dine-in",
+    "vi": "Ăn tại quán"
+  },
+  "alert_schedule_items_removed": {
+    "zh-TW": "以下餐點不在所選取餐時段供應，請調整餐點或更換取餐時間：{items}",
+    "en": "These items are not served at your selected pickup time. Please remove them or change pickup time: {items}",
+    "vi": "Các món sau không phục vụ vào giờ nhận đã chọn. Vui lòng bỏ món hoặc đổi giờ nhận: {items}"
+  },
+  "cart_outside_schedule": {
+    "zh-TW": "非所選時段供應",
+    "en": "Not served at selected time",
+    "vi": "Không bán vào giờ đã chọn"
+  }
+}
