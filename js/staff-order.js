@@ -3,6 +3,7 @@ window.StaffOrder = (() => {
   if (!window.isStaffOrderMode) return null;
   let capabilities = null, tables = [], busy = false, initialized = false, activeTabId = '', noteOpen = false;
   let lastComputedTotal = 0, cashierModalOpen = false, catalogSections = [];
+  let appendTarget = null, suppressClearAppendTarget = false;
   const language = () => document.documentElement.lang;
   const text = (zh, vi) => language() === 'vi' ? vi : zh;
   const tenant = () => getTenantIdFromUrl();
@@ -112,6 +113,16 @@ window.StaffOrder = (() => {
   }
 
   function syncCartHeader() {
+    if (appendTarget?.key) {
+      const code = OrderCode.format(appendTarget.displayKey || appendTarget.key);
+      const targetLabel = appendTarget.diningOption === 'dine_in'
+        ? (appendTarget.tableNumber ? `${text('桌號', 'Bàn')} ${appendTarget.tableNumber}` : text('店內用餐', 'Tại bàn'))
+        : appendTarget.diningOption === 'delivery'
+          ? text('外送訂單', 'Giao hàng')
+          : text('外帶自取', 'Mang đi');
+      window.StaffOrderView.cartHeader(appendTarget.customer ? `${appendTarget.customer} · ${targetLabel}` : targetLabel, `${code} · ${text('加點', 'Gọi thêm')}`);
+      return;
+    }
     if (!dineInAllowed() || window.currentDiningOption === 'takeaway') {
       window.StaffOrderView.cartHeader(text('外帶自取', 'Mang đi'), '');
       return;
@@ -126,10 +137,53 @@ window.StaffOrder = (() => {
     window.StaffOrderView.cartHeader(target, round);
   }
 
+  function applyAppendTarget(order) {
+    if (!order || !order.key) return;
+    appendTarget = {
+      key: order.key,
+      orderId: order.orderId || order.key,
+      displayKey: order.displayKey || order.key,
+      diningOption: order.diningOption || 'takeaway',
+      tableId: order.tableId || null,
+      tableNumber: order.tableNumber || '',
+      revision: Number(order.revision || 0),
+      customer: order.customer || '',
+    };
+    const targetDining = appendTarget.diningOption === 'dine_in' && dineInAllowed() ? 'dine_in' : 'takeaway';
+    const picker = select();
+    if (picker) {
+      picker.value = targetDining === 'dine_in' && appendTarget.tableId && tables.some(row => row.id === appendTarget.tableId)
+        ? appendTarget.tableId
+        : '';
+    }
+    if (typeof setCustomerDiningOption === 'function') {
+      suppressClearAppendTarget = true;
+      try {
+        setCustomerDiningOption(targetDining);
+      } finally {
+        suppressClearAppendTarget = false;
+      }
+    }
+    renderTableBar();
+    describeSelection();
+    syncSubmitLabel(
+      Object.values(window.cart || {}).reduce((sum, q) => sum + Number(q || 0), 0),
+      Number(document.getElementById('desktop-total-price')?.textContent) || 0,
+    );
+    const code = OrderCode.format(appendTarget.displayKey || appendTarget.key);
+    message(text(`將加點至 ${code}`, `Gọi thêm vào đơn ${code}`), { toast: true, type: 'info' });
+  }
+
   function selectTable(tableId) {
+    if (!suppressClearAppendTarget) appendTarget = null;
     const picker = select();
     if (picker) picker.value = tableId;
-    setCustomerDiningOption(tableId ? 'dine_in' : 'takeaway');
+    suppressClearAppendTarget = true;
+    try {
+      setCustomerDiningOption(tableId ? 'dine_in' : 'takeaway');
+    } finally {
+      suppressClearAppendTarget = false;
+    }
     updateTotal();
     saveDraft();
   }
@@ -149,6 +203,10 @@ window.StaffOrder = (() => {
 
   function describeSelection() {
     renderTableBar();
+    if (appendTarget?.key) {
+      const code = OrderCode.format(appendTarget.displayKey || appendTarget.key);
+      return message(text(`將加點至 ${code}`, `Gọi thêm vào đơn ${code}`));
+    }
     if (!dineInAllowed() || window.currentDiningOption === 'takeaway') {
       return message(scheduledPickupAllowed()
         ? text('外帶點餐將建立新訂單。', 'Đơn mang đi sẽ tạo đơn mới.')
@@ -470,6 +528,8 @@ window.StaffOrder = (() => {
         label = (deskBtn.querySelector('span')?.textContent || deskBtn.textContent || '').trim();
       } else if (totalQty <= 0) {
         label = text('選擇餐點', 'Chọn món');
+      } else if (appendTarget?.key) {
+        label = `${text('加點送出', 'Gửi thêm món')} · $${computedTotal}`;
       } else {
         const dining = dineInAllowed() && window.currentDiningOption === 'dine_in' ? 'dine_in' : 'takeaway';
         const hasTable = dining === 'takeaway' || Boolean(select()?.value);
@@ -599,7 +659,7 @@ window.StaffOrder = (() => {
       if (!params.get('tenant_id') && !params.get('tenant')) throw new Error('TENANT_REQUIRED');
       document.documentElement.lang = localStorage.getItem(params.get('embedded') === '1' ? 'benmi_lang' : 'staff_order_lang') || 'zh-TW';
       capabilities = await api('/api/staff/capabilities');
-      if (!capabilities.staff_ordering_enabled || (!capabilities.capabilities?.tables_read && !capabilities.capabilities?.create)) throw new Error('FEATURE_DISABLED');
+      if (!capabilities.staff_ordering_enabled || (!capabilities.capabilities?.tables_read && !capabilities.capabilities?.create && !capabilities.capabilities?.append)) throw new Error('FEATURE_DISABLED');
 
       const input = select();
       const picker = document.createElement('select');
@@ -610,6 +670,7 @@ window.StaffOrder = (() => {
       mountCounterLayout();
 
       picker.addEventListener('change', () => {
+        if (!suppressClearAppendTarget) appendTarget = null;
         if (picker.value && dineInAllowed() && window.currentDiningOption !== 'dine_in') {
           setCustomerDiningOption('dine_in');
         }
@@ -637,6 +698,7 @@ window.StaffOrder = (() => {
       const baseSetDining = window.setCustomerDiningOption;
       if (typeof baseSetDining === 'function') {
         window.setCustomerDiningOption = opt => {
+          if (!suppressClearAppendTarget && initialized && !busy) appendTarget = null;
           const targetOpt = dineInAllowed() ? opt : 'takeaway';
           baseSetDining(targetOpt);
           const tableGroup = document.getElementById('dinein-table-input-group');
@@ -678,6 +740,9 @@ window.StaffOrder = (() => {
       updateTotal();
       describeSelection();
       translate();
+      if (parent !== window) {
+        try { parent.postMessage({ type: 'STAFF_IFRAME_READY' }, location.origin); } catch (_) {}
+      }
 
       let queued = false;
       new MutationObserver(() => {
@@ -700,9 +765,12 @@ window.StaffOrder = (() => {
     if (!Object.values(cart).some(q => q > 0)) {
       return message(text('請先選擇餐點。', 'Hãy chọn món.'), { toast: true, type: 'warning' });
     }
-    const dining = dineInAllowed() && window.currentDiningOption === 'dine_in' ? 'dine_in' : 'takeaway';
-    const chosen = dining === 'dine_in' ? tables.find(row => row.id === select().value) : null;
-    if (dining === 'dine_in' && !chosen) {
+    const targetOrder = appendTarget?.key ? { ...appendTarget } : null;
+    const dining = targetOrder
+      ? (targetOrder.diningOption || (dineInAllowed() && window.currentDiningOption === 'dine_in' ? 'dine_in' : 'takeaway'))
+      : (dineInAllowed() && window.currentDiningOption === 'dine_in' ? 'dine_in' : 'takeaway');
+    const chosen = !targetOrder && dining === 'dine_in' ? tables.find(row => row.id === select().value) : null;
+    if (!targetOrder && dining === 'dine_in' && !chosen) {
       const bar = document.getElementById('staff-table-bar');
       if (bar) {
         bar.classList.remove('staff-attention-pulse');
@@ -713,7 +781,7 @@ window.StaffOrder = (() => {
       document.querySelector('[data-staff-table]')?.focus();
       return message(text('請選擇桌號。', 'Hãy chọn bàn.'), { toast: true, type: 'warning' });
     }
-    const before = tableContext();
+    const before = !targetOrder ? tableContext() : '';
     closeCashierModal();
     saveDraft(); busy = true; window.isSubmitting = true;
     const cashierBtn = document.getElementById('staff-cashier-btn');
@@ -728,29 +796,32 @@ window.StaffOrder = (() => {
     document.getElementById('page-body-content').inert = true;
     try {
       const retry = JSON.parse(sessionStorage.getItem(storageKey('pending')) || 'null');
-      const useScheduled = dining === 'takeaway' && scheduledPickupAllowed();
+      const useScheduled = !targetOrder && dining === 'takeaway' && scheduledPickupAllowed();
       if (useScheduled && typeof window.refreshPickupTimeIfStale === 'function') {
         window.refreshPickupTimeIfStale();
       }
       const draftSignature = JSON.stringify({
-        dining, table: dining === 'dine_in' ? chosen?.id : undefined,
+        dining, table: !targetOrder && dining === 'dine_in' ? chosen?.id : undefined,
+        appendKey: targetOrder?.key, appendRev: targetOrder?.revision,
         items: DetailCheckout.items(), groups: DetailCheckout.selections(),
         note: document.getElementById('note').value.trim(), total: updateTotal(),
         date: useScheduled ? document.getElementById('pickup-date')?.value : undefined,
         time: useScheduled ? document.getElementById('pickup-time')?.value : undefined
       });
       const replay = retry?.draftSignature === draftSignature;
-      if (!replay && dining === 'dine_in') await refreshTables();
-      if (!replay && dining === 'dine_in' && before !== tableContext()) {
+      if (!targetOrder && !replay && dining === 'dine_in') await refreshTables();
+      if (!targetOrder && !replay && dining === 'dine_in' && before !== tableContext()) {
         sessionStorage.removeItem(storageKey('pending'));
         return message(text('桌位訂單已變更，請確認後再次送出。', 'Đơn tại bàn đã thay đổi. Kiểm tra lại rồi gửi.'), { toast: true, type: 'warning' });
       }
-      const table = dining === 'dine_in' ? tables.find(row => row.id === chosen?.id) : null;
-      const append = dining === 'dine_in' && !!table?.active_order_key;
+      const table = !targetOrder && dining === 'dine_in' ? tables.find(row => row.id === chosen?.id) : null;
+      const append = Boolean(targetOrder?.key) || (dining === 'dine_in' && !!table?.active_order_key);
       if (!capabilities.capabilities[append ? 'append' : 'create']) throw new Error('FEATURE_DISABLED');
       const payload = {
-        detailVersion: 1, diningOption: dining, tableId: dining === 'dine_in' ? table.id : undefined,
-        expectedRevision: append ? table.active_revision : undefined,
+        detailVersion: 1,
+        diningOption: dining,
+        tableId: targetOrder ? (targetOrder.tableId || undefined) : (dining === 'dine_in' ? table.id : undefined),
+        expectedRevision: targetOrder ? targetOrder.revision : (append ? table.active_revision : undefined),
         items: DetailCheckout.items(), orderSelections: DetailCheckout.selections(), total: updateTotal(),
         note: document.getElementById('note').value.trim()
       };
@@ -760,11 +831,13 @@ window.StaffOrder = (() => {
         if (!date || !time) return message(text('請選擇取餐時間。', 'Hãy chọn giờ nhận món.'), { toast: true, type: 'warning' });
         payload.pickupTime = `${date} ${time}`;
       }
-      const endpoint = append ? `/api/staff/orders/${encodeURIComponent(table.active_order_key)}/rounds` : '/api/staff/orders';
+      const appendKey = targetOrder ? targetOrder.key : table?.active_order_key;
+      const endpoint = append ? `/api/staff/orders/${encodeURIComponent(appendKey)}/rounds` : '/api/staff/orders';
       payload.requestId = createStaffUuid();
       const operation = replay ? retry : { endpoint, payload, draftSignature };
       sessionStorage.setItem(storageKey('pending'), JSON.stringify(operation));
       const result = await api(operation.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(operation.payload) });
+      appendTarget = null;
       sessionStorage.removeItem(storageKey('pending')); sessionStorage.removeItem(storageKey('draft'));
       cart = {}; window.cart = cart; customizeData = {}; window.customizeData = customizeData;
       window.bundleCartData = {}; comboDrinkData = {}; window.comboDrinkData = comboDrinkData;
@@ -777,10 +850,15 @@ window.StaffOrder = (() => {
       await refreshTables().catch(() => {}); select().value = '';
       renderTableBar();
       message(text(`已送出 ${OrderCode.format(result.displayKey || result.orderId)}。`, `Đã gửi đơn ${OrderCode.format(result.displayKey || result.orderId)}.`), { toast: true, type: 'success' });
-      if (parent !== window) parent.postMessage({
-        type: 'STAFF_ORDER_SUBMITTED', orderKey: result.orderKey || result.key,
-        displayKey: result.displayKey, diningOption: dining, roundCount: result.roundCount
-      }, location.origin);
+      if (parent !== window) {
+        parent.postMessage({
+          type: 'STAFF_ORDER_SUBMITTED', orderKey: result.orderKey || result.key,
+          displayKey: result.displayKey, diningOption: result.diningOption || dining, roundCount: result.roundCount
+        }, location.origin);
+        if (targetOrder) {
+          parent.postMessage({ type: 'SWITCH_POS_TAB', tab: 'live' }, location.origin);
+        }
+      }
     } catch (error) {
       if (error.status && error.status < 500) sessionStorage.removeItem(storageKey('pending'));
       if (error.status === 409) {
@@ -808,6 +886,7 @@ window.StaffOrder = (() => {
   window.addEventListener('message', event => {
     if (event.origin !== location.origin || event.source !== window.parent) return;
     if (event.data?.type === 'STAFF_TABLES_REFRESH') syncTables();
+    else if (event.data?.type === 'STAFF_APPEND_ORDER') applyAppendTarget(event.data.order);
   });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {

@@ -1141,7 +1141,7 @@ function updateTotal() {
                 summaryHTML += `<div style="text-align:center; color:#dc2626; font-weight:700; font-size:13px; margin:8px 0;">${escapeCartText(t('cart_edit_all_oos_note', null, '(購物車內餐點已全數售完，請由上方菜單挑選更換餐點)'))}</div>`;
             }
 
-            summaryHTML += `<div style="display:flex; justify-content:space-between; font-weight:900; margin-top:12px; font-size:16px;">
+            summaryHTML += `<div class="cart-summary-total" style="display:flex; justify-content:space-between; font-weight:900; margin-top:12px; font-size:16px;">
                 <div>${escapeCartText(t('cart_total_label', null, '總計'))}</div><div style="color:var(--primary);">$${total}</div>
             </div>`;
             summaryContainer.innerHTML = summaryHTML;

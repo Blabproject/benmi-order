@@ -5,6 +5,7 @@ import type { HistoryOrderDto } from '@shared/contracts/api';
 import { extractOrderChannelLabel, isDeliveryOrder } from '@shared/contracts/history-model';
 import { Button } from '@shared/ui/button';
 import { OrderDetailItems, prepareOrderItems } from './OrderDetailItems';
+import { TakeawayAddOnReview, type AddOnRequest, type TakeawayReviewData } from './TakeawayAddOnReview';
 import { ClockIcon, CloseIcon, ModifyIcon, ReceiptIcon, TagIcon } from '@shared/ui/PosIcons';
 
 interface PrintItem { name?: string; price?: string | number; unitPrice?: string | number; quantity?: number }
@@ -94,13 +95,29 @@ function CheckIcon() {
   return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6" /></svg>;
 }
 
+function PlusIcon({ size = 16 }: { size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>;
+}
+
 function PrintIcon({ size = 16 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><path d="M6 14h12v8H6z" /></svg>;
 }
 
-function DetailActions({ status, dineIn }: { status: string; dineIn: boolean }) {
+function DetailActions({ order, status, dineIn, hasPendingAddOn }: { order: HistoryOrderDto; status: string; dineIn: boolean; hasPendingAddOn?: boolean }) {
   const [active, setActive] = useState('');
   const pending = useRef(false);
+  const posWin = window as Window & {
+    staffOrderingCapabilities?: { append?: boolean };
+    isStaffOrderingEnabled?: boolean;
+    openStaffAddRoundForOrder?: (target: HistoryOrderDto) => void;
+  };
+  const canStaffAddRound = Boolean(
+    !['DONE', 'PICKED_UP', 'PAID', 'CANCELLED', 'REJECTED', 'EXPIRED', 'FORCE_REJECT', 'WAITING_CUSTOMER_CHANGE', 'WAITING_CUSTOMER_REJECT'].includes(status)
+    && !hasPendingAddOn
+    && order.payment?.status !== 'PAID'
+    && (posWin.staffOrderingCapabilities?.append || posWin.isStaffOrderingEnabled || order.source === 'staff')
+    && typeof posWin.openStaffAddRoundForOrder === 'function'
+  );
 
   function action(id: string, label: string, icon: ReactNode, run: () => void | Promise<void>, variant: ActionVariant = 'primary') {
     const style = variant === 'change' ? 'yellow' : variant === 'danger' ? 'danger' : 'primary';
@@ -145,13 +162,47 @@ function DetailActions({ status, dineIn }: { status: string; dineIn: boolean }) 
       </div>;
       break;
   }
-  return <div className="modal-lifecycle-footer">{controls}</div>;
+  return <div className="modal-lifecycle-footer">
+    {controls}
+    {canStaffAddRound && (
+      <Button
+        id="btn-review-add-round"
+        className="btn-staff-add-round"
+        onClick={() => posWin.openStaffAddRoundForOrder?.(order)}
+      >
+        <PlusIcon size={16} /><span>{t('btnStaffAddRound')}</span>
+      </Button>
+    )}
+    {status === 'ACCEPTED' && hasPendingAddOn && (
+      <p className="takeaway-lifecycle-hint"><ClockIcon size={15} aria-hidden="true" /><span>{t('takeawayAddOnResolveBeforeReady')}</span></p>
+    )}
+  </div>;
 }
 
 function OrderDetail({ order, etaOrder, detail }: { order: HistoryOrderDto; etaOrder: HistoryOrderDto; detail: ReturnType<typeof readDetail> }) {
   const dineIn = isOrderDineIn(order);
   const table = getOrderTableNumber(order);
   const channelLabel = extractOrderChannelLabel(order);
+  const takeawayPos = (window as Window & {
+    TakeawayPOS?: { pending: (key: string) => unknown; reviewData?: (order: HistoryOrderDto) => TakeawayReviewData };
+  }).TakeawayPOS;
+  const addOnReview = takeawayPos?.reviewData?.(etaOrder);
+  const hasPendingAddOn = Boolean(etaOrder.takeawayAddOnManaged && takeawayPos?.pending(order.key));
+  const committedRounds = new Set(detail.items.snapshot?.rounds.map(r => r.roundNumber) ?? []);
+  const printRowsByRound = new Map<number, AddOnRequest>();
+  const suppressPrintRowIds = new Set<string>();
+  for (const row of addOnReview?.rows ?? []) {
+    if (row.state !== 'PENDING' && row.roundNumber && committedRounds.has(row.roundNumber)) {
+      printRowsByRound.set(row.roundNumber, row);
+      suppressPrintRowIds.add(row.id);
+    }
+  }
+  const hasTopAddOnCards = Boolean(addOnReview && (
+    addOnReview.needsPairing
+    || addOnReview.rows.some(row => row.state === 'PENDING' || !suppressPrintRowIds.has(row.id))
+  ));
+  const hasMultipleRounds = Boolean(detail.items.snapshot && detail.items.snapshot.rounds.length > 1);
+  const cardMode = hasTopAddOnCards || hasMultipleRounds || printRowsByRound.size > 0;
   const appended = (Number(order.round_count || order.roundCount) || 1) > 1 || Boolean(order.lastAppendedAt || order.last_appended_at);
   const customer = order.customer?.trim();
   const name = customer || t('defaultCustomer');
@@ -178,8 +229,9 @@ function OrderDetail({ order, etaOrder, detail }: { order: HistoryOrderDto; etaO
     </div>
     <div className="order-detail-grid">
       <div className="order-detail-main-col">
-        <div className="order-detail-meta-bar"><span className="order-detail-items-count" id="review-items-count">{t('tileItemCount', { count: detail.itemCount })}</span></div>
-        <OrderDetailItems orderKey={order.key} data={detail.items} showDelivery={delivery} />
+        {!cardMode && <div className="order-detail-meta-bar"><span className="order-detail-items-count" id="review-items-count">{t('tileItemCount', { count: detail.itemCount })}</span></div>}
+        <TakeawayAddOnReview key={order.key} order={etaOrder} review={addOnReview} suppressPrintRowIds={suppressPrintRowIds} />
+        <OrderDetailItems orderKey={order.key} data={detail.items} showDelivery={delivery} cardMode={cardMode} printRowsByRound={printRowsByRound} />
         <div className="order-detail-totals-block">
           {detail.discount > 0 && <>
             <div className="order-detail-total-row subtotal-row" id="review-subtotal-row">
@@ -222,7 +274,7 @@ function OrderDetail({ order, etaOrder, detail }: { order: HistoryOrderDto; etaO
               )}
             </div>
           </div>
-          <DetailActions key={order.key} status={order.status} dineIn={dineIn} />
+          <DetailActions key={order.key} order={order} status={order.status} dineIn={dineIn} hasPendingAddOn={hasPendingAddOn} />
         </div>
         <div className="modal-print-toolbar">
           <div className="printer-reports" data-printer-reports="current" role="status" aria-live="polite" />

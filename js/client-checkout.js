@@ -1945,7 +1945,9 @@ function updateFooterButtonState() {
         emptyHint.hidden = hasItems;
         emptyHint.textContent = _coT('empty_cart_hint', null, '請先將餐點加入購物車。');
     }
-    const checkoutLabel = window.LinePayCheckout?.buttonLabel?.() || _coT('btn_submit_order', null, '確認下單');
+    const isAddOn = Boolean(window.CustomerMyOrders?.addOnActive?.());
+    const checkoutLabel = isAddOn ? ct(window.CustomerMyOrders.addOnDirect() ? 'my_orders_addon_add_now' : 'my_orders_addon_send')
+        : window.LinePayCheckout?.buttonLabel?.() || _coT('btn_submit_order', null, '確認下單');
     for (const button of getAllSubmitButtons()) {
         if (!hasItems) {
             button.dataset.emptyCart = 'true';
@@ -1959,14 +1961,14 @@ function updateFooterButtonState() {
                 button.removeAttribute('aria-describedby');
             }
             if (!button.disabled) button.textContent = button.id === 'btn-submit' && !isCheckoutSectionVisible()
-                ? _coT('btn_go_checkout', null, '前往結帳') : checkoutLabel;
+                ? (isAddOn ? ct('my_orders_addon_review') : _coT('btn_go_checkout', null, '前往結帳')) : checkoutLabel;
         }
     }
 }
 
 // 3. Xử lý hành vi bấm nút chân trang 2 bước
 function handleFooterAction() {
-    if(window.LinePayCheckout?.blocked()){LinePayCheckout.manage();return;}
+    if(!window.CustomerMyOrders?.addOnActive?.() && window.LinePayCheckout?.blocked()){LinePayCheckout.manage();return;}
     if (typeof checkDesktopAuthGuard === 'function' && !checkDesktopAuthGuard()) {
         return;
     }
@@ -2826,6 +2828,7 @@ function validateDineInTableSelection() {
 }
 
 async function submitOrder() {
+    if (window.CustomerMyOrders?.addOnActive?.()) return window.CustomerMyOrders.submitAddOn();
     if (window.isStaffOrderMode) return StaffOrder.submit();
     if(window.LinePayCheckout?.blocked()){LinePayCheckout.manage();return;}
     if (isSubmitting) return;
@@ -3618,11 +3621,13 @@ async function doSubmitOrderExecution(dateInput, timeInput) {
             return;
         }
 
+        const takeawayToken = window.liff?.getAccessToken?.() || null;
         const res = await fetch(`${WORKER_BASE}/api/create?tenant_id=${tenantId}`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
-                "X-Tenant-ID": tenantId
+                "X-Tenant-ID": tenantId,
+                ...(takeawayToken ? { Authorization: `Bearer ${takeawayToken}` } : {})
             },
             body: JSON.stringify(typeof DetailCheckout !== 'undefined' ? await DetailCheckout.prepare(orderPayload) : orderPayload),
             signal: abortController.signal

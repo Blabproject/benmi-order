@@ -5,7 +5,9 @@
     if (!dialog || !headerButton || window.isStaffOrderMode) return;
 
     const content = document.getElementById('my-orders-content');
+    const footer = document.getElementById('my-orders-footer');
     const back = document.getElementById('my-orders-back');
+    const closeButton = document.getElementById('my-orders-close');
     const backLabel = document.getElementById('my-orders-back-label');
     const announcement = document.getElementById('my-orders-announcement');
     const headerStatus = document.getElementById('my-orders-header-status');
@@ -22,10 +24,13 @@
     let activeOrder = null;
     let lastDetail = null;
     let navigating = false;
-    let account = null;
-    let refreshing = false;
+    let fromList = false;
     let returnToMenuTop = false;
     let placedTimer = null;
+    let addOnDraft = null;
+    let pendingAddOnEntryId = null;
+    let account = null;
+    let refreshing = false;
     const detailCache = new Map();
     const openDetails = new Set();
 
@@ -41,22 +46,55 @@
         delete dialog.dataset.mode;
     }
 
-    function checkCircleIcon() {
+    function svgIcon(size, paths, strokeWidth = 2) {
         const ns = 'http://www.w3.org/2000/svg';
         const svg = document.createElementNS(ns, 'svg');
         svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('width', '30');
-        svg.setAttribute('height', '30');
+        svg.setAttribute('width', String(size));
+        svg.setAttribute('height', String(size));
         svg.setAttribute('fill', 'none');
         svg.setAttribute('stroke', 'currentColor');
-        svg.setAttribute('stroke-width', '2.5');
+        svg.setAttribute('stroke-width', String(strokeWidth));
         svg.setAttribute('stroke-linecap', 'round');
         svg.setAttribute('stroke-linejoin', 'round');
         svg.setAttribute('aria-hidden', 'true');
-        const poly = document.createElementNS(ns, 'polyline');
-        poly.setAttribute('points', '20 6 9 17 4 12');
-        svg.append(poly);
+        for (const spec of paths) {
+            const shape = document.createElementNS(ns, spec.tag || 'path');
+            for (const [attr, val] of Object.entries(spec)) {
+                if (attr !== 'tag') shape.setAttribute(attr, String(val));
+            }
+            svg.append(shape);
+        }
         return svg;
+    }
+
+    const checkCircleIcon = () => svgIcon(30, [{ tag: 'polyline', points: '20 6 9 17 4 12' }], 2.5);
+    const clockIcon = () => svgIcon(16, [{ tag: 'circle', cx: 12, cy: 12, r: 10 }, { tag: 'polyline', points: '12 6 12 12 16 14' }]);
+    const calendarIcon = () => svgIcon(14, [
+        { tag: 'rect', x: 3, y: 4, width: 18, height: 18, rx: 2, ry: 2 },
+        { tag: 'line', x1: 16, y1: 2, x2: 16, y2: 6 },
+        { tag: 'line', x1: 8, y1: 2, x2: 8, y2: 6 },
+        { tag: 'line', x1: 3, y1: 10, x2: 21, y2: 10 },
+    ]);
+    const placedIcon = () => svgIcon(14, [
+        { d: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z' },
+        { tag: 'polyline', points: '14 2 14 8 20 8' },
+        { tag: 'line', x1: 16, y1: 13, x2: 8, y2: 13 },
+        { tag: 'line', x1: 16, y1: 17, x2: 8, y2: 17 },
+    ]);
+    const plusIcon = () => svgIcon(18, [{ d: 'M12 5v14' }, { d: 'M5 12h14' }], 2.4);
+
+    function syncBackControl() {
+        const canGoBack = Boolean(selected && fromList && dialog.dataset.mode !== 'placed');
+        if (closeButton) back.hidden = !canGoBack;
+        backLabel.dataset.i18n = canGoBack ? 'my_orders_back' : 'my_orders_menu';
+        backLabel.textContent = tx(canGoBack ? 'back' : 'menu');
+    }
+
+    function clearFooter() {
+        if (!footer) return;
+        footer.hidden = true;
+        footer.replaceChildren();
     }
 
     function node(tag, className, value) {
@@ -93,7 +131,7 @@
         }).finally(timeout.clear);
         const result = await response.json().catch(() => ({}));
         if (token !== accessToken() || tenant !== getTenantIdFromUrl()) throw new Error('LINE_LOGIN_REQUIRED');
-        if (!response.ok) throw new Error(result.code || 'ORDERS_UNAVAILABLE');
+        if (!response.ok) throw Object.assign(new Error(result.code || 'ORDERS_UNAVAILABLE'), { result });
         return result;
     }
 
@@ -114,14 +152,22 @@
     const money = value => 'NT$' + new Intl.NumberFormat(document.documentElement.lang).format(Number(value) || 0);
     const code = order => order.displayKey ? OrderCode.format(order.displayKey) : '';
 
-    function date(raw) {
-        if (!raw) return '';
-        const utc = raw.replace(' ', 'T');
-        const value = new Date(/Z$|[+-]\d\d:\d\d$/.test(utc) ? utc : utc + 'Z');
-        return Number.isFinite(value.valueOf()) ? new Intl.DateTimeFormat(document.documentElement.lang, {
+    function orderDate(raw) {
+        if (typeof raw === 'number') return new Date(raw);
+        const utc = raw?.replace(' ', 'T') || '';
+        return new Date(/Z$|[+-]\d\d:\d\d$/.test(utc) ? utc : utc + 'Z');
+    }
+
+    function formatOrderDate(value) {
+        return new Intl.DateTimeFormat(document.documentElement.lang, {
             timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit',
             hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-        }).format(value) : '';
+        }).format(value);
+    }
+
+    function date(raw) {
+        const value = orderDate(raw);
+        return Number.isFinite(value.valueOf()) ? formatOrderDate(value) : '';
     }
 
     function syncActive(data) {
@@ -143,6 +189,7 @@
     }
 
     function message(label, button, handler) {
+        clearFooter();
         const empty = node('section', 'my-orders-card my-orders-empty');
         empty.append(node('p', '', tx(label)));
         if (handler) empty.append(action(button, handler));
@@ -153,7 +200,11 @@
         if (error.message === 'LINE_LOGIN_REQUIRED') {
             message('login', !accessToken() ? 'login_button' : 'retry', () => {
                 if (accessToken()) return retry();
-                try { sessionStorage.setItem('my_orders_tab:' + getTenantIdFromUrl(), tab); } catch {}
+                const tenant = getTenantIdFromUrl();
+                try {
+                    if (pendingAddOnEntryId) sessionStorage.setItem('my_orders_addon:' + tenant, pendingAddOnEntryId);
+                    else sessionStorage.setItem('my_orders_tab:' + tenant, tab);
+                } catch {}
                 close();
                 void triggerDesktopLineLogin();
             });
@@ -182,7 +233,7 @@
             card.append(node('p', 'my-orders-muted my-orders-summary', summary));
         }
         const actions = node('div', 'my-orders-actions');
-        actions.append(action('details', () => loadDetail(order.id)),
+        actions.append(action('details', () => loadDetail(order.id, { fromList: true })),
             action('reorder', () => preview(order.id)));
         card.append(actions);
         return card;
@@ -197,23 +248,26 @@
         return raw;
     }
 
+    function renderRound(rows, round) {
+        if (round.legacyContent) rows.append(node('p', 'my-orders-muted', round.legacyContent));
+        for (const line of OrderDetailView.lines({ schemaVersion: 1, rounds: [round] })) {
+            const item = node('div', 'my-orders-round-item');
+            const header = node('div', 'my-orders-row');
+            header.append(node('strong', '', line.quantity + ' × ' + line.name), node('span', '', money(line.subtotal)));
+            item.append(header);
+            for (const option of line.options) item.append(node('p', 'my-orders-round-option', option.choice));
+            if (line.note) item.append(node('p', 'my-orders-round-option', line.note));
+            rows.append(item);
+        }
+        for (const choice of OrderDetailView.choices(round.groups)) {
+            rows.append(node('p', 'my-orders-muted', choice.label + ' · ' + choice.value));
+        }
+        if (round.note) rows.append(node('p', 'my-orders-muted', round.note));
+    }
+
     function detailItems(detail) {
         const rows = node('div');
-        if (detail.snapshot) {
-            for (const round of detail.snapshot.rounds) {
-                if (round.legacyContent) rows.append(node('p', 'my-orders-muted', round.legacyContent));
-                const snapshot = { ...detail.snapshot, rounds: [round] };
-                for (const line of OrderDetailView.lines(snapshot)) {
-                    rows.append(node('p', '', line.quantity + ' × ' + line.name + ' · ' + money(line.subtotal)));
-                    for (const option of line.options) rows.append(node('p', 'my-orders-muted', option.choice));
-                    if (line.note) rows.append(node('p', 'my-orders-muted', line.note));
-                }
-                for (const choice of OrderDetailView.choices(round.groups)) {
-                    rows.append(node('p', 'my-orders-muted', choice.label + ' · ' + choice.value));
-                }
-                if (round.note) rows.append(node('p', 'my-orders-muted', round.note));
-            }
-        }
+        for (const round of detail.snapshot?.rounds || []) renderRound(rows, round);
         for (const item of detail.items || []) {
             rows.append(node('p', '', item.quantity + ' × ' + item.name + ' · ' + money(item.subtotal)));
             if (item.options) {
@@ -226,14 +280,241 @@
         return rows;
     }
 
+    function addOnSection(title, time, round, request) {
+        const section = node('section', 'my-orders-order-section');
+        const header = node('header', 'my-orders-section-heading');
+        const line = node('div', 'my-orders-row');
+        const titleWrap = node('div', 'my-orders-section-title');
+        titleWrap.append(node('h3', '', title));
+        if (request) {
+            const state = request.mergedIntoOrder ? 'merged' : request.state.toLowerCase();
+            const pill = node('span', 'my-orders-pill', tx('addon_' + state));
+            pill.dataset.tone = { PENDING: 'waiting', ACCEPTED: 'done', DECLINED: 'declined' }[request.state];
+            titleWrap.append(pill);
+        }
+        line.append(titleWrap, node('strong', '', money(round.total ?? request?.roundTotal)));
+        header.append(line);
+
+        if (Number.isFinite(time.valueOf())) {
+            const meta = node('div', 'my-orders-section-meta');
+            const timestamp = node('time', '', formatOrderDate(time));
+            timestamp.dateTime = time.toISOString();
+            meta.append(timestamp);
+            header.append(meta);
+        }
+        section.append(header);
+        renderRound(section, round);
+        if (request?.reason) section.append(node('p', 'my-orders-addon-reason', tx('addon_reason_' + request.reason)));
+        return section;
+    }
+
+    function orderSections(detail) {
+        const info = detail.addOn;
+        const [original, ...additions] = detail.snapshot?.rounds || [];
+        const requests = info?.requests ?? (info?.request ? [info.request] : []);
+        if (!info || !original || (!additions.length && !requests.length)) return detailItems(detail);
+
+        const rounds = new Map(additions.map(round => [round.roundNumber, round]));
+        const events = [];
+        for (const request of requests) {
+            const confirmed = request.state === 'ACCEPTED' ? rounds.get(request.roundNumber) : undefined;
+            if (confirmed) rounds.delete(request.roundNumber);
+            const round = confirmed || request.round;
+            if (round) events.push({ round, request, time: orderDate(request.submittedAt ?? round.createdAt) });
+        }
+        for (const round of rounds.values()) events.push({ round, time: orderDate(round.createdAt) });
+        events.sort((a, b) => (a.time.valueOf() || 0) - (b.time.valueOf() || 0));
+
+        const groups = node('div', 'my-orders-order-sections');
+        groups.append(addOnSection(tx('original_order_section'), orderDate(detail.order.createdAt), original));
+        events.forEach(({ round, request, time }, index) => {
+            groups.append(addOnSection(tx('addon_section', { n: index + 1 }), time, round, request));
+        });
+        return groups;
+    }
+
+    function checkoutDraft() {
+        return {
+            cart: window.cart, customizeData: window.customizeData,
+            comboDrinkData: window.comboDrinkData, bundleCartData: window.bundleCartData,
+            note: document.getElementById('note')?.value || '',
+            checks: [...document.querySelectorAll('input[name^="opt-"], input.sub-opt-chk')]
+                .map(input => ({ name: input.name, value: input.value, checked: input.checked })),
+        };
+    }
+
+    function redrawDraft() {
+        if (typeof renderDynamicCatalog === 'function') renderDynamicCatalog();
+        updateTotal();
+        updateFooterButtonState();
+    }
+
+    function addOnDirect() {
+        return addOnDraft?.detail.order.status === 'NEW';
+    }
+
+    function syncAddOnMode() {
+        document.body.dataset.takeawayAddon = addOnDirect() ? 'direct' : 'request';
+    }
+
+    function beginAddOn(detail) {
+        if (window.isAppendMode || window.isEditOrderMode || window.LinePayCheckout?.blocked() || addOnDraft) {
+            return customAlert(tx('addon_busy'));
+        }
+        const banner = document.getElementById('takeaway-addon-banner');
+        if (!banner) return;
+        addOnDraft = { detail, regular: checkoutDraft(), token: accessToken(), tenant: getTenantIdFromUrl() };
+        Object.assign(window, { cart: {}, customizeData: {}, comboDrinkData: {}, bundleCartData: {} });
+        const note = document.getElementById('note');
+        if (note) note.value = '';
+        for (const input of document.querySelectorAll('input[name^="opt-"], input.sub-opt-chk')) input.checked = input.defaultChecked;
+        const orderCode = code(detail.order);
+        document.getElementById('takeaway-addon-code').textContent = orderCode;
+        const footerCode = document.getElementById('takeaway-addon-footer-code');
+        if (footerCode) footerCode.textContent = orderCode ? ' · ' + orderCode : '';
+        document.getElementById('takeaway-addon-time').textContent = detail.order.pickupTime || '';
+        document.getElementById('takeaway-addon-pickup').hidden = !detail.order.pickupTime;
+        banner.hidden = false;
+        syncAddOnMode();
+        close();
+        redrawDraft();
+        banner.scrollIntoView({ block: 'nearest' });
+        document.getElementById('takeaway-addon-title').focus({ preventScroll: true });
+    }
+
+    function finishAddOn() {
+        const draft = addOnDraft;
+        if (!draft || draft.submitting) return;
+        const { regular, detail } = draft;
+        addOnDraft = null;
+        Object.assign(window, { cart: regular.cart, customizeData: regular.customizeData,
+            comboDrinkData: regular.comboDrinkData, bundleCartData: regular.bundleCartData });
+        const note = document.getElementById('note');
+        if (note) note.value = regular.note;
+        const saved = new Map(regular.checks.map(input => [JSON.stringify([input.name, input.value]), input.checked]));
+        for (const input of document.querySelectorAll('input[name^="opt-"], input.sub-opt-chk')) {
+            input.checked = saved.get(JSON.stringify([input.name, input.value])) ?? input.defaultChecked;
+        }
+        const banner = document.getElementById('takeaway-addon-banner');
+        banner.hidden = true;
+        const footerCode = document.getElementById('takeaway-addon-footer-code');
+        if (footerCode) footerCode.textContent = '';
+        delete document.body.dataset.takeawayAddon;
+        redrawDraft();
+        open(headerButton, detail.order.id);
+    }
+
+    function requestCancelAddOn() {
+        if (!addOnDraft || addOnDraft.submitting) return;
+        const hasDraftItems = Object.values(window.cart || {}).some(qty => Number(qty) > 0);
+        const cancelDialog = document.getElementById('takeaway-cancel-dialog');
+        if (!hasDraftItems || !cancelDialog || typeof cancelDialog.showModal !== 'function') {
+            return finishAddOn();
+        }
+        document.getElementById('takeaway-cancel-title').textContent = tx('addon_cancel');
+        document.getElementById('takeaway-cancel-desc').textContent = tx('addon_cancel_confirm');
+        document.getElementById('takeaway-cancel-keep').textContent = tx('addon_cancel_keep');
+        document.getElementById('takeaway-cancel-discard').textContent = tx('addon_cancel');
+        cancelDialog.returnValue = '';
+        cancelDialog.addEventListener('close', () => {
+            const shouldDiscard = cancelDialog.returnValue === 'discard';
+            cancelDialog.returnValue = '';
+            if (shouldDiscard) finishAddOn();
+        }, { once: true });
+        cancelDialog.showModal();
+    }
+
+    document.getElementById('takeaway-addon-cancel')?.addEventListener('click', requestCancelAddOn);
+
+    async function submitAddOn() {
+        const draft = addOnDraft;
+        if (!draft || draft.submitting) return;
+        if (draft.token !== accessToken() || draft.tenant !== getTenantIdFromUrl()) {
+            finishAddOn();
+            return customAlert(tx('login'));
+        }
+        const items = DetailCheckout.items();
+        if (!items.length) return customAlert(tx('addon_empty'));
+        const body = { items, orderSelections: DetailCheckout.selections(), note: document.getElementById('note')?.value || '' };
+        const fingerprint = JSON.stringify(body);
+        const total = draft.quote?.fingerprint === fingerprint ? draft.quote.total : updateTotal();
+        const identity = JSON.stringify({ fingerprint, total });
+        if (draft.pending?.identity !== identity) draft.pending = { identity, operationId: crypto.randomUUID() };
+        draft.submitting = true;
+        const buttons = getAllSubmitButtons();
+        buttons.forEach(button => { button.disabled = true; });
+        let submitted = false;
+        try {
+            await request('/' + encodeURIComponent(draft.detail.order.id) + '/add-ons', {}, {
+                ...body, total, expectedRevision: draft.detail.addOn.revision, operationId: draft.pending.operationId,
+            });
+            submitted = true;
+        } catch (error) {
+            if (error.message === 'ORDER_PRICE_CHANGED' && Number.isFinite(error.result?.total)) {
+                draft.quote = { fingerprint, total: error.result.total };
+                customAlert(tx('addon_repriced', { amount: money(error.result.total) }));
+            } else if (['ORDER_CONFLICT', 'ORDER_LOCKED', 'ADD_ON_PENDING', 'ADD_ON_LIMIT_REACHED', 'FEATURE_UNAVAILABLE'].includes(error.message)) {
+                const detail = await request('/detail', { id: draft.detail.order.id }).catch(() => null);
+                if (detail?.addOn) {
+                    draft.detail = detail;
+                    syncAddOnMode();
+                }
+                const noticeKey = error.message === 'ADD_ON_LIMIT_REACHED'
+                    ? 'addon_limit_reached'
+                    : detail?.addOn?.canAppend ? 'addon_conflict' : 'addon_locked';
+                customAlert(tx(noticeKey));
+            } else {
+                const menuIssue = /^(OPTION_|PRODUCT_|ITEM_LIMIT_|INVALID_|MIN_ORDER_)/.test(error.message);
+                customAlert(tx(menuIssue ? 'addon_invalid' : 'addon_retry'));
+            }
+        } finally {
+            draft.submitting = false;
+            buttons.forEach(button => { button.disabled = false; });
+            updateFooterButtonState();
+        }
+        if (submitted) finishAddOn();
+    }
+
+    function heroRow(icon, label, value, bold = false) {
+        const row = node('div', 'my-orders-hero-time');
+        row.append(icon, node('span', '', label + '：'));
+        row.append(bold ? node('strong', '', value) : node('span', '', value));
+        return row;
+    }
+
     function trackingCard(order, detail) {
         const card = node('article', 'my-orders-card');
         card.dataset.orderId = order.id;
+        const state = status(order);
+
+        const hero = node('div', 'my-orders-hero');
+        const main = node('div', 'my-orders-hero-main');
+        const orderCode = order.diningOption !== 'delivery' ? code(order) : '';
+        if (orderCode) {
+            main.append(node('span', 'my-orders-hero-label', tx(order.diningOption === 'dine_in' ? 'table' : 'pickup_code')));
+        }
+        const head = node('div', 'my-orders-hero-head');
+        if (orderCode) {
+            const displayCode = order.diningOption === 'dine_in' && order.tableNumber ? `${orderCode} · ${order.tableNumber}` : orderCode;
+            head.append(node('strong', 'my-orders-code', displayCode));
+        } else if (terminal.has(order.status)) {
+            head.append(node('strong', 'my-orders-code', document.getElementById('store-name')?.textContent || tx('title')));
+        }
+        const statusHeading = node('h2', 'my-orders-state-badge', tx(state.key));
+        statusHeading.dataset.tone = state.tone;
+        head.append(statusHeading);
+        main.append(head);
+
+        const times = node('div', 'my-orders-hero-times');
+        if (order.diningOption !== 'dine_in' && order.pickupTime) {
+            times.append(heroRow(calendarIcon(), tx(order.diningOption === 'delivery' ? 'delivery_time' : 'pickup_time'), order.pickupTime, true));
+        }
+        const placedText = date(order.createdAt);
+        if (placedText) times.append(heroRow(placedIcon(), tx('placed'), placedText));
+        hero.append(main, times);
+        card.append(hero);
+
         if (!terminal.has(order.status)) {
-            const state = status(order);
-            const panel = node('div', 'my-orders-state');
-            panel.dataset.tone = state.tone;
-            panel.append(node('h2', '', tx(state.key)));
             const steps = node('ol', 'my-orders-steps');
             const ready = order.diningOption === 'takeaway' ? 'pickup_stage' : 'finish_stage';
             ['accepted', 'preparing', ready, 'completed'].forEach((key, index) => {
@@ -243,75 +524,118 @@
                 if (index === state.stage) step.setAttribute('aria-current', 'step');
                 steps.append(step);
             });
-            card.append(panel, steps);
-        } else {
-            const row = node('div', 'my-orders-row');
-            row.append(node('strong', '', document.getElementById('store-name')?.textContent || tx('title')), badge(order));
-            card.append(row);
+            card.append(steps);
+            const detailPending = (detail?.addOn?.requests || []).filter(r => r.state === 'PENDING');
+            const detailPendingTotal = Number.isFinite(detail?.addOn?.pendingTotal)
+                ? Number(detail.addOn.pendingTotal)
+                : detailPending.reduce((sum, r) => sum + (Number(r.roundTotal) || 0), 0);
+            const summary = order.addOnSummary || (detailPending.length
+                ? { state: 'PENDING', roundTotal: detailPendingTotal, count: detailPending.length }
+                : detail?.addOn?.request?.state === 'DECLINED'
+                    ? { state: 'DECLINED', roundTotal: detail.addOn.request.roundTotal }
+                    : null);
+            if (summary && (summary.state === 'DECLINED' || (!detail && summary.state === 'PENDING'))) {
+                const statusRow = node('div', 'my-orders-addon-status-row');
+                const banner = node('div', 'my-orders-addon-banner');
+                banner.dataset.tone = summary.state === 'PENDING' ? 'waiting' : 'declined';
+                const pendingText = Number(summary.count) > 1
+                    ? tx('addon_list_pending_multi', { n: summary.count, amount: money(summary.roundTotal) })
+                    : tx('addon_list_pending', { amount: money(summary.roundTotal) });
+                banner.append(clockIcon(), node('span', '', summary.state === 'PENDING'
+                    ? pendingText
+                    : tx('addon_list_declined')));
+                statusRow.append(banner);
+                card.append(statusRow);
+            }
+        }
+
+        if (detail) {
+            card.append(orderSections(detail));
+            return card;
         }
 
         const meta = node('dl', 'my-orders-meta');
-        function metric(label, value, style) {
-            if (!value) return;
-            const entry = node('div', 'my-orders-row');
-            entry.append(node('dt', '', tx(label)), node('dd', style, value));
-            meta.append(entry);
-        }
-        if (order.diningOption !== 'delivery') metric('pickup_code', code(order), 'my-orders-code');
-        metric('placed', date(order.createdAt));
-        if (order.diningOption !== 'dine_in') metric(order.diningOption === 'delivery' ? 'delivery_time' : 'pickup_time', order.pickupTime);
-        metric('total', money(order.total), 'my-orders-total');
+        const totalRow = node('div', 'my-orders-row');
+        totalRow.append(node('dt', '', tx('total')), node('dd', 'my-orders-total', money(order.total)));
+        meta.append(totalRow);
         card.append(meta);
 
-        const cachedDetail = detail || detailCache.get(order.id) || null;
-        if (cachedDetail) detailCache.set(order.id, cachedDetail);
-        const details = node('details', 'my-orders-details');
-        details.open = Boolean(detail) || openDetails.has(order.id);
-        const summary = node('summary', '', tx('details'));
-        const body = node('div', 'my-orders-details-body');
-        if (cachedDetail) body.append(detailItems(cachedDetail));
-        let loadingInline = false;
-        async function loadInlineDetail() {
-            if (loadingInline) return;
-            loadingInline = true;
-            const generation = view;
-            body.replaceChildren(node('p', 'my-orders-muted', tx('loading')));
-            try {
-                const fetched = await request('/detail', { id: order.id });
-                if (generation !== view) return;
-                detailCache.set(order.id, fetched);
-                if (details.isConnected) body.replaceChildren(detailItems(fetched));
-            } catch (error) {
-                if (generation !== view) return;
-                if (error.message === 'LINE_LOGIN_REQUIRED') {
-                    showError(error, () => loadList(tab));
-                } else if (details.isConnected) {
-                    body.replaceChildren(node('p', 'my-orders-muted', tx('error')), action('retry', loadInlineDetail));
-                }
-            } finally {
-                loadingInline = false;
-            }
-        }
-        details.addEventListener('toggle', () => {
-            if (details.open) {
-                openDetails.add(order.id);
-                if (!detailCache.has(order.id) && !detail) void loadInlineDetail();
-            } else {
-                openDetails.delete(order.id);
-            }
-        });
-        if (details.open && !cachedDetail) void loadInlineDetail();
-        details.append(summary, body);
-        card.append(details);
-
-        if (detail) {
-            if (terminal.has(order.status)) card.append(action('reorder', () => preview(order.id)));
-            else if (returnToMenuTop) card.append(action('menu', close));
-        }
+        const actions = node('div', 'my-orders-actions');
+        actions.append(action('details', () => loadDetail(order.id, { fromList: true }), false));
+        card.append(actions);
         return card;
     }
 
+    function renderFooter(detail) {
+        if (!footer || !detail) return clearFooter();
+        const order = detail.order;
+        const pendingRounds = (detail.addOn?.requests || []).filter(r => r.state === 'PENDING');
+        if (!pendingRounds.length && detail.addOn?.request?.state === 'PENDING') {
+            pendingRounds.push(detail.addOn.request);
+        }
+        if (pendingRounds.length) {
+            const pendingTotal = Number.isFinite(detail.addOn?.pendingTotal)
+                ? Number(detail.addOn.pendingTotal)
+                : pendingRounds.reduce((sum, r) => sum + (Number(r.roundTotal) || 0), 0);
+            const split = node('div', 'my-orders-footer-split');
+            const baseStat = node('div', 'my-orders-footer-stat');
+            baseStat.append(node('span', '', tx('base_total')), node('strong', 'my-orders-total', money(order.total)));
+            const pendingStat = node('div', 'my-orders-footer-stat');
+            pendingStat.append(node('span', '', tx('pending_addon_amount')), node('strong', 'my-orders-pending-amt', '+' + money(pendingTotal)));
+            const estimate = node('div', 'my-orders-footer-estimate');
+            const estimatedTotal = (Number(order.total) || 0) + pendingTotal;
+            estimate.append(node('span', '', tx('estimated_total')), node('strong', 'my-orders-estimate-total', money(estimatedTotal)));
+            split.append(baseStat, pendingStat, estimate);
+            if (detail.addOn?.canAppend) {
+                const addBtn = action('addon_start', () => beginAddOn(detail), true);
+                addBtn.prepend(plusIcon());
+                addBtn.classList.add('my-orders-footer-split-action');
+                const wrap = node('div', 'my-orders-footer-pending-wrap');
+                wrap.append(split, addBtn);
+                footer.replaceChildren(wrap);
+            } else {
+                footer.replaceChildren(split);
+            }
+            footer.hidden = false;
+            return;
+        }
+
+        const bar = node('div', 'my-orders-footer-bar');
+        const summary = node('div', 'my-orders-footer-summary');
+        summary.append(node('span', '', tx('total')), node('strong', 'my-orders-total', money(order.total)));
+        const actions = node('div', 'my-orders-footer-actions');
+        if (detail.addOn?.canAppend) {
+            const addBtn = action('addon_start', () => beginAddOn(detail), true);
+            addBtn.prepend(plusIcon());
+            actions.append(addBtn);
+        } else if (terminal.has(order.status)) {
+            actions.append(action('reorder', () => preview(order.id), true));
+        }
+        if (returnToMenuTop && !terminal.has(order.status)) {
+            const menuBtn = action('menu', close, false);
+            menuBtn.classList.add('my-orders-action--secondary');
+            actions.append(menuBtn);
+        }
+        bar.append(summary);
+        if (actions.childElementCount) bar.append(actions);
+        footer.replaceChildren(bar);
+        footer.hidden = false;
+    }
+
+    function orderChanged(current, previous) {
+        return !current || current.status !== previous.status || Number(current.total) !== Number(previous.total)
+            || current.revision !== previous.revision;
+    }
+
+    function discardStaleDetails(orders) {
+        for (const order of orders) {
+            const cached = detailCache.get(order.id);
+            if (cached && orderChanged(order, cached.order)) detailCache.delete(order.id);
+        }
+    }
+
     function renderList(data, append) {
+        clearFooter();
         if (!append) {
             content.replaceChildren();
             content.dataset.ordersSignature = JSON.stringify(data.orders);
@@ -331,11 +655,13 @@
 
     async function loadList(next, append = false) {
         exitPlacedMode();
+        clearFooter();
         const generation = ++view;
         setTab(next);
         selected = lastDetail = null;
-        backLabel.dataset.i18n = 'my_orders_menu';
-        backLabel.textContent = tx('menu');
+        pendingAddOnEntryId = null;
+        fromList = false;
+        syncBackControl();
         if (!append) {
             cursor = null;
             message('loading');
@@ -347,13 +673,13 @@
             if (generation !== view) return;
             cursor = data.nextCursor;
             if (tab === 'current' && !append) {
-                data.orders.forEach(order => {
-                    const cached = detailCache.get(order.id);
-                    if (cached && (cached.order?.status !== order.status || Number(cached.order?.total) !== Number(order.total))) {
-                        detailCache.delete(order.id);
-                    }
-                });
+                discardStaleDetails(data.orders);
                 syncActive(data);
+                if (data.orders.length === 1 && !data.nextCursor) {
+                    navigating = false;
+                    await loadDetail(data.orders[0].id, { fromList: false });
+                    return;
+                }
             }
             renderList(data, append);
         } catch (error) {
@@ -364,17 +690,20 @@
     }
 
     function renderDetail(detail) {
+        syncBackControl();
         content.replaceChildren(trackingCard(detail.order, detail));
         if (!terminal.has(detail.order.status)) content.append(node('p', 'my-orders-refresh', tx('auto')));
+        renderFooter(detail);
     }
 
-    async function loadDetail(id) {
+    async function loadDetail(id, options = {}) {
         exitPlacedMode();
+        clearFooter();
         const generation = ++view;
         selected = id;
         lastDetail = null;
-        backLabel.dataset.i18n = 'my_orders_back';
-        backLabel.textContent = tx('back');
+        fromList = Boolean(options.fromList);
+        syncBackControl();
         message('loading');
         content.scrollTop = 0;
         navigating = true;
@@ -385,7 +714,7 @@
             lastDetail = detail;
             renderDetail(detail);
         } catch (error) {
-            if (generation === view) showError(error, () => loadDetail(id));
+            if (generation === view) showError(error, () => loadDetail(id, options));
         } finally {
             if (generation === view) navigating = false;
         }
@@ -452,19 +781,20 @@
         const total = node('p', 'my-orders-row');
         total.append(node('span', '', tx('reorder_total')), node('strong', '', money(quote.total)));
         const actions = node('div', 'my-orders-actions');
-        actions.append(action('reorder_cancel', () => loadDetail(id)), action('reorder_add', confirm, true));
+        actions.append(action('reorder_cancel', () => loadDetail(id, { fromList })), action('reorder_add', confirm, true));
         card.append(items, total, actions);
+        clearFooter();
         content.replaceChildren(card);
     }
 
     async function preview(id, expected = null, fingerprint = '') {
         exitPlacedMode();
+        clearFooter();
         const generation = ++view;
         selected = id;
         lastDetail = null;
         navigating = true;
-        backLabel.dataset.i18n = 'my_orders_back';
-        backLabel.textContent = tx('back');
+        syncBackControl();
         message('reorder_loading');
         try {
             if (reorderBlocked()) throw new Error('REORDER_LOCKED');
@@ -522,11 +852,15 @@
 
     function closed() {
         exitPlacedMode();
+        clearFooter();
         view++;
         selected = lastDetail = null;
+        pendingAddOnEntryId = null;
+        fromList = false;
         navigating = false;
         detailCache.clear();
         openDetails.clear();
+        syncBackControl();
         content.replaceChildren();
         if (trigger?.offsetWidth) trigger.focus({ preventScroll: true });
         trigger = null;
@@ -541,9 +875,9 @@
             if (typeof dialog.showModal !== 'function') return false;
             trigger = opener;
             dialog.showModal();
-            back.focus();
+            ((back.hidden && closeButton) ? closeButton : back).focus();
         }
-        if (id) void loadDetail(id);
+        if (id) void loadDetail(id, { fromList: false });
         else if (accessToken()) void loadList(next);
         else {
             setTab(next);
@@ -575,32 +909,35 @@
             if (!dialog.open || tab !== 'current' || navigating) return;
             if (selected && lastDetail) {
                 const current = data.orders.find(order => order.id === selected);
-                if (!current || current.status !== lastDetail.order.status || current.total !== lastDetail.order.total) {
+                const hasPendingDetail = Boolean(
+                    lastDetail.addOn?.pendingCount
+                    || lastDetail.addOn?.request?.state === 'PENDING'
+                    || lastDetail.addOn?.requests?.some(r => r.state === 'PENDING')
+                );
+                if (hasPendingDetail || orderChanged(current, lastDetail.order)) {
                     const detail = await request('/detail', { id: selected });
                     if (generation !== view) return;
                     const wasTerminal = terminal.has(lastDetail.order.status);
-                    if (terminal.has(detail.order.status)) setTab('history');
+                    if (terminal.has(detail.order.status)) {
+                        setTab('history');
+                        fromList = true;
+                    }
                     if (!wasTerminal || detail.order.status !== lastDetail.order.status) announcement.textContent = tx(status(detail.order).key);
                     lastDetail = detail;
                     renderDetail(detail);
                 }
+            } else if (!selected && tab === 'current' && !cursor && !data.nextCursor && data.orders.length === 1) {
+                await loadDetail(data.orders[0].id, { fromList: false });
             } else if (!selected && content.querySelector('[data-orders-tail]') && !cursor && !data.nextCursor) {
                 const cards = content.querySelectorAll('article');
                 const signature = JSON.stringify(data.orders);
-                const focusedId = document.activeElement?.closest('article[data-order-id]')?.dataset?.orderId;
-                const focusedSummary = document.activeElement?.tagName === 'SUMMARY' && focusedId;
-                if (signature !== content.dataset.ordersSignature && (focusedSummary || !Array.from(cards).some(card => card.contains(document.activeElement)))) {
-                    data.orders.forEach(order => {
-                        const cached = detailCache.get(order.id);
-                        if (cached && (cached.order?.status !== order.status || Number(cached.order?.total) !== Number(order.total))) {
-                            detailCache.delete(order.id);
-                        }
-                    });
+                if (signature !== content.dataset.ordersSignature && !Array.from(cards).some(card => card.contains(document.activeElement))) {
+                    discardStaleDetails(data.orders);
                     renderList(data, false);
-                    if (focusedSummary) content.querySelector(`article[data-order-id="${CSS.escape(focusedId)}"] summary`)?.focus({ preventScroll: true });
                 }
             } else if (!selected && !cursor && data.orders.length && content.querySelector('.my-orders-empty')) {
-                renderList(data, false);
+                if (data.orders.length === 1 && !data.nextCursor) await loadDetail(data.orders[0].id, { fromList: false });
+                else renderList(data, false);
             }
         } catch (error) {
             if (error.message === 'LINE_LOGIN_REQUIRED' && generation === view) {
@@ -625,13 +962,14 @@
         }
         returnToMenuTop = true;
         exitPlacedMode();
+        clearFooter();
         const generation = ++view;
         selected = id;
         lastDetail = null;
+        fromList = false;
         navigating = false;
         dialog.dataset.mode = 'placed';
-        backLabel.dataset.i18n = 'my_orders_menu';
-        backLabel.textContent = tx('menu');
+        syncBackControl();
         announcement.textContent = tx('placed_title');
 
         let prefetched = null;
@@ -669,14 +1007,13 @@
                 view++;
                 selected = id;
                 lastDetail = prefetched;
-                backLabel.dataset.i18n = 'my_orders_back';
-                backLabel.textContent = tx('back');
+                fromList = false;
                 setTab(terminal.has(prefetched.order.status) ? 'history' : 'current');
                 renderDetail(prefetched);
                 content.scrollTop = 0;
                 return;
             }
-            void loadDetail(id);
+            void loadDetail(id, { fromList: false });
         };
 
         const viewNowBtn = action('placed_view_now', transitionToDetail, true);
@@ -714,7 +1051,8 @@
     }
 
     headerButton.addEventListener('click', () => open(headerButton));
-    back.addEventListener('click', () => (selected && dialog.dataset.mode !== 'placed') ? loadList(tab) : close());
+    back.addEventListener('click', () => (selected && fromList && dialog.dataset.mode !== 'placed') ? loadList(tab) : close());
+    closeButton?.addEventListener('click', close);
     tabs.forEach(button => button.addEventListener('click', () => loadList(button.dataset.ordersTab)));
     dialog.addEventListener('close', closed);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });
@@ -723,6 +1061,10 @@
 
     window.CustomerMyOrders = {
         setBrowserMode,
+        addOnActive: () => Boolean(addOnDraft),
+        addOnDirect,
+        addOnPickup: () => addOnDraft?.detail.order.pickupTime,
+        submitAddOn,
         track(result) {
             const id = result?.orderId || result?.key;
             if (!id || !accessToken()) return false;
@@ -730,20 +1072,83 @@
         },
     };
 
+    async function enterAddOnFromDeepLink(id) {
+        if (!id || dialog.open || addOnDraft) return;
+        pendingAddOnEntryId = id;
+        if (!accessToken()) {
+            open(null, id);
+            return;
+        }
+        try {
+            const detail = await request('/detail', { id });
+            if (dialog.open || addOnDraft) return;
+            if (detail?.addOn?.canAppend && !window.isAppendMode && !window.isEditOrderMode && !window.LinePayCheckout?.blocked?.()) {
+                pendingAddOnEntryId = null;
+                beginAddOn(detail);
+                return;
+            }
+            if (detail?.order) {
+                pendingAddOnEntryId = null;
+                if (typeof dialog.showModal !== 'function') return;
+                trigger = null;
+                dialog.showModal();
+                view++;
+                selected = id;
+                lastDetail = detail;
+                fromList = false;
+                setTab(terminal.has(detail.order.status) ? 'history' : 'current');
+                renderDetail(detail);
+                content.scrollTop = 0;
+                ((back.hidden && closeButton) ? closeButton : back).focus();
+                return;
+            }
+        } catch {
+            pendingAddOnEntryId = null;
+            if (!dialog.open) open(null, id);
+            return;
+        }
+        pendingAddOnEntryId = null;
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
+        const urlParams = typeof window.getClientUrlParams === 'function'
+            ? window.getClientUrlParams()
+            : new URLSearchParams(location.search);
         const deepLink = location.hash.match(/^#my-orders(?:\/([a-zA-Z0-9_-]{1,160}))?$/);
-        ensureLiffReady().catch(() => {}).then(() => {
+        const paramOrderId = (urlParams.get('order_id') || '').trim();
+        const addOnEntryId = urlParams.get('mode') === 'add_on' && /^[a-zA-Z0-9_-]{1,160}$/.test(paramOrderId)
+            ? paramOrderId : null;
+        if (addOnEntryId) {
+            try {
+                const cleanUrl = new URL(location.href);
+                cleanUrl.searchParams.delete('order_id');
+                if (cleanUrl.searchParams.get('mode') === 'add_on') cleanUrl.searchParams.delete('mode');
+                history.replaceState(history.state, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+            } catch {}
+        }
+        Promise.allSettled([
+            ensureLiffReady(),
+            window.menuPromise || Promise.resolve(),
+        ]).then(async () => {
+            await Promise.resolve();
             const token = accessToken();
+            const tenant = getTenantIdFromUrl();
             let savedTab;
+            let savedAddOnId;
             if (token) {
-                const key = 'my_orders_tab:' + getTenantIdFromUrl();
+                const tabKey = 'my_orders_tab:' + tenant;
+                const addOnKey = 'my_orders_addon:' + tenant;
                 try {
-                    savedTab = sessionStorage.getItem(key);
-                    sessionStorage.removeItem(key);
+                    savedTab = sessionStorage.getItem(tabKey);
+                    sessionStorage.removeItem(tabKey);
+                    savedAddOnId = sessionStorage.getItem(addOnKey);
+                    sessionStorage.removeItem(addOnKey);
                 } catch {}
             }
-            if (!dialog.open) {
-                if (deepLink) open(null, token ? deepLink[1] : null);
+            const targetAddOnId = addOnEntryId || savedAddOnId;
+            if (!dialog.open && !addOnDraft) {
+                if (targetAddOnId) await enterAddOnFromDeepLink(targetAddOnId);
+                else if (deepLink) open(null, token ? deepLink[1] : null);
                 else if (savedTab === 'current' || savedTab === 'history') open(headerButton, null, savedTab);
             }
             void refresh();

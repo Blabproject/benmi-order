@@ -9,7 +9,7 @@
 
   <script src="/js/order-code.js?v=20261109_order_code_v1"></script>
   <script src="js/orders-display.js?v=20261121_settings_react_v1"></script>
-  <link rel="stylesheet" href="css/orders.css?v=20261205_pos_live_startup_v1" />
+  <link rel="stylesheet" href="css/orders.css?v=20261209_remove_toolbar_v1" />
   <link rel="stylesheet" href="css/orders-stock.css?v=20261107_stock_drawer_v1" />
   <link rel="stylesheet" href="css/orders-menu.css?v=20261206_menu_ui_polish_v1" />
     <script>
@@ -434,6 +434,41 @@
   <div id="quickStickerModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="order-sticker-title" style="display:none;"></div>
   <div id="changeModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="order-change-title"></div>
   <div id="rejectModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="order-reject-title"></div>
+
+  <dialog id="takeaway-pair-dialog" class="takeaway-pos-dialog" aria-labelledby="takeaway-pair-title">
+    <form class="takeaway-pos-dialog-form" id="takeaway-pair-form">
+      <div class="takeaway-pos-dialog-header">
+        <h2 id="takeaway-pair-title">配對加點收銀裝置</h2>
+        <button type="button" class="takeaway-pos-dialog-close" data-dialog-close aria-label="關閉">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <p id="takeaway-pair-desc" class="takeaway-pos-dialog-desc"></p>
+      <label for="takeaway-pair-input" class="takeaway-pos-dialog-label" id="takeaway-pair-label"></label>
+      <input type="text" id="takeaway-pair-input" class="takeaway-pos-dialog-input" autocomplete="off" spellcheck="false" autofocus />
+      <p id="takeaway-pair-error" class="takeaway-pos-dialog-error" role="alert" hidden></p>
+      <div class="takeaway-pos-dialog-actions">
+        <button type="button" class="btn btn-ghost" id="takeaway-pair-cancel" data-dialog-close></button>
+        <button type="submit" class="btn btn-primary" id="takeaway-pair-submit"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="takeaway-confirm-dialog" class="takeaway-pos-dialog" aria-labelledby="takeaway-confirm-title">
+    <form method="dialog" class="takeaway-pos-dialog-form">
+      <div class="takeaway-pos-dialog-header">
+        <h2 id="takeaway-confirm-title"></h2>
+        <button type="submit" value="cancel" class="takeaway-pos-dialog-close" aria-label="關閉">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <p id="takeaway-confirm-desc" class="takeaway-pos-dialog-desc"></p>
+      <div class="takeaway-pos-dialog-actions">
+        <button type="submit" value="cancel" class="btn btn-ghost" id="takeaway-confirm-cancel" autofocus></button>
+        <button type="submit" value="confirm" class="btn btn-primary" id="takeaway-confirm-ok"></button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- Add/Edit Table Modal -->
   <div class="modal settings-modal" id="tableEditorModal" style="display: none;">
@@ -1338,18 +1373,19 @@
   </section>
 
   <!-- Benmi POS Modular Architecture Scripts -->
-  <script src="js/menu-schedule.js?v=20261121_collection_qr_v1"></script>
-  <script src="js/orders-i18n.js?v=20261208_default_pin_88888888_v1"></script>
-  <script src="js/orders-core.js?v=20261209_pos_token_fallback_v1"></script>
+  <script src="js/menu-schedule.js?v=20261207_switcher_default_v2"></script>
+  <script src="js/orders-i18n.js?v=20261209_remove_toolbar_v1"></script>
+  <script src="js/orders-core.js?v=20261210_append_alert_fix_v1"></script>
   <script src="js/orders-audio.js?v=20261128_pos_web_login_v1"></script>
   <script src="js/order-legacy-adapter.js?v=20261029_history_items_summary_v1"></script>
   <script src="js/order-detail-view.js?v=20261119_print_options_v2"></script>
-  <script src="js/printer-service.js?v=20261129_pos_history_ts_v1"></script>
-  <script src="js/orders-live.js?v=20261205_pos_live_startup_v1"></script>
-  <script src="js/orders-modals.js?v=20261209_pos_token_fallback_v1"></script>
+  <script src="js/printer-service.js?v=20261206_takeaway_add_ons_v1"></script>
+  <script src="js/orders-live.js?v=20261207_order_rounds_v2"></script>
+  <script src="js/orders-takeaway-add-ons.js?v=20261210_append_alert_fix_v1"></script>
+  <script src="js/orders-modals.js?v=20261210_prod_rounds_v1"></script>
   <script src="js/qrcode.min.js?v=20261107_table_qr_v1"></script>
   <script src="js/store-notice-format.js?v=20261111_store_notice_v1"></script>
-  <script src="js/orders-settings.js?v=20261209_liff_portal_url_v1"></script>
+  <script src="js/orders-settings.js?v=20261210_prod_rounds_v1"></script>
   <script src="js/orders-orientation.js?v=20261122_desktop_pos_v1"></script>
 
   <!-- POS Bootstrap & Initialization -->

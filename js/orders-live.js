@@ -463,6 +463,44 @@ function renderLiveOrderLists(pending, ready) {
   window.PosLiveOrders?.render(pending, ready, currentDiningFilter);
 }
 
+function getAlertAppendState() {
+  const newKeys = new Set(
+    Array.isArray(pendingNewOrders) ? pendingNewOrders.map(o => o?.key).filter(Boolean) : []
+  );
+  const entries = [];
+  const entryKeys = new Set();
+  const snoozeKeys = [];
+  if (typeof unacknowledgedAppends !== "undefined" && unacknowledgedAppends) {
+    for (const [key, item] of unacknowledgedAppends.entries()) {
+      if (!key || entryKeys.has(key)) continue;
+      entryKeys.add(key);
+      entries.push({ key, tableNumber: item?.tableNumber || "", displayKey: item?.displayKey || key, isDineIn: true });
+      snoozeKeys.push(key);
+    }
+  }
+  const pendingAddOns = window.TakeawayPOS?.pendingRequests?.() || [];
+  for (const row of pendingAddOns) {
+    if (!row?.orderKey) continue;
+    if (row.id) snoozeKeys.push("takeaway-addon:" + row.id);
+    if (newKeys.has(row.orderKey) || entryKeys.has(row.orderKey)) continue;
+    entryKeys.add(row.orderKey);
+    const isDineIn = row.diningOption === "dine_in";
+    entries.push({
+      key: row.orderKey,
+      tableNumber: isDineIn ? (row.tableNumber || "") : "",
+      displayKey: row.displayKey || row.orderKey,
+      isDineIn
+    });
+  }
+  return { entries, snoozeKeys };
+}
+
+function formatAlertAppendOrderLabel(entry) {
+  if (entry.tableNumber) return t("reviewTable", { table: entry.tableNumber });
+  const raw = entry.displayKey || entry.key;
+  return (typeof OrderCode !== "undefined" && OrderCode?.format) ? OrderCode.format(raw) : raw;
+}
+
 function updateNewAlert() {
   var startShift = (typeof document !== "undefined") ? document.getElementById("startShiftModal") : null;
   if ((typeof isPosAuthLocked === "function" && isPosAuthLocked()) || (startShift && startShift.style && startShift.style.display === "flex")) {
@@ -473,7 +511,8 @@ function updateNewAlert() {
     return;
   }
   const newCount = pendingNewOrders.length;
-  const appendCount = (typeof unacknowledgedAppends !== "undefined") ? unacknowledgedAppends.size : 0;
+  const { entries: appendEntries, snoozeKeys } = getAlertAppendState();
+  const appendCount = appendEntries.length;
   const totalCount = newCount + appendCount;
   if (totalCount <= 0) {
     window.PosOrderAlert?.hide();
@@ -490,7 +529,7 @@ function updateNewAlert() {
   if (Date.now() < newAlertSnoozeUntilMs) {
     // If a brand-new order or append arrived that wasn't in the snoozed set, wake up immediately!
     const hasBrandNew = pendingNewOrders.some(o => o?.key && !snoozedNewOrderKeys.has(o.key));
-    const hasBrandNewAppend = (typeof unacknowledgedAppends !== "undefined") && Array.from(unacknowledgedAppends.keys()).some(k => !snoozedNewOrderKeys.has(k));
+    const hasBrandNewAppend = snoozeKeys.some(k => !snoozedNewOrderKeys.has(k));
     if (!hasBrandNew && !hasBrandNewAppend) {
       window.PosOrderAlert?.hide();
       if (typeof stopContinuousAlarm === "function") stopContinuousAlarm();
@@ -503,16 +542,17 @@ function updateNewAlert() {
     return;
   }
 
+  const dineInOnly = appendEntries.length > 0 && appendEntries.every(entry => Boolean(entry.tableNumber));
   let title;
   let description = t("alertSub");
   if (newCount > 0 && appendCount > 0) {
-    title = t("alertTitleCombined", { newCount, appendCount });
+    title = t(dineInOnly ? "alertTitleCombined" : "alertTitleTakeawayCombined", { newCount, appendCount });
   } else if (appendCount > 0) {
-    title = t("alertTitleAppend", { count: appendCount });
-    const tableList = Array.from(unacknowledgedAppends.values())
-      .map(a => a.tableNumber ? t("reviewTable", { table: a.tableNumber }) : a.key)
-      .join(", ");
-    description = t("alertSubAppend", { tables: tableList || "—" });
+    title = t(dineInOnly ? "alertTitleAppend" : "alertTitleTakeawayAppend", { count: appendCount });
+    const listText = appendEntries.map(formatAlertAppendOrderLabel).join(", ");
+    description = dineInOnly
+      ? t("alertSubAppend", { tables: listText || "—" })
+      : t("alertSubTakeawayAppend", { orders: listText || "—" });
   } else {
     title = t("alertTitle", { count: newCount });
   }
@@ -523,10 +563,10 @@ function updateNewAlert() {
 
 function dismissNewAlert() {
   newAlertSnoozeUntilMs = Date.now() + 30000;
-  const appendKeys = (typeof unacknowledgedAppends !== "undefined") ? Array.from(unacknowledgedAppends.keys()) : [];
+  const { snoozeKeys } = getAlertAppendState();
   snoozedNewOrderKeys = new Set([
     ...pendingNewOrders.map(o => o?.key).filter(Boolean),
-    ...appendKeys
+    ...snoozeKeys
   ]);
   if (typeof unacknowledgedAppends !== "undefined") {
     unacknowledgedAppends.clear();
@@ -571,10 +611,9 @@ function getRemainingNewOrderKey(currentHandledKey) {
     if (nextOrder) return nextOrder.key;
   }
 
-  if (typeof unacknowledgedAppends !== "undefined" && unacknowledgedAppends && unacknowledgedAppends.size > 0) {
-    const nextAppendKey = Array.from(unacknowledgedAppends.keys()).find(k => k !== currentHandledKey);
-    if (nextAppendKey) return nextAppendKey;
-  }
+  const { entries: appendEntries } = getAlertAppendState();
+  const nextAppend = appendEntries.find(entry => entry.key !== currentHandledKey);
+  if (nextAppend) return nextAppend.key;
 
   return null;
 }
@@ -628,12 +667,14 @@ function reviewNextNewOrder() {
     return;
   }
 
-  if (typeof unacknowledgedAppends !== "undefined" && unacknowledgedAppends.size > 0) {
-    let nextAppendKey = Array.from(unacknowledgedAppends.keys()).find(k => k !== currentKey);
-    if (!nextAppendKey) nextAppendKey = unacknowledgedAppends.keys().next().value;
-    unacknowledgedAppends.delete(nextAppendKey);
+  const { entries: appendEntries } = getAlertAppendState();
+  if (appendEntries.length > 0) {
+    const nextAppend = appendEntries.find(entry => entry.key !== currentKey) || appendEntries[0];
+    if (typeof unacknowledgedAppends !== "undefined") {
+      unacknowledgedAppends.delete(nextAppend.key);
+    }
     dismissNewAlert();
-    openReview(nextAppendKey);
+    openReview(nextAppend.key);
     return;
   }
 
@@ -1446,15 +1487,16 @@ const attemptedAutoAcceptKeys = new Set();
 async function autoAcceptPendingOrders() {
   if (autoAcceptingOrders || typeof PrinterService === "undefined" || !PrinterService.canAutoAcceptOrders()) return;
   const candidates = pendingNewOrders.filter(order =>
-    order.source !== "staff" && !(order.is_modified || order.isModified) &&
-    (Number(order.round_count || order.roundCount) || 1) === 1);
+    order.source !== "staff" && (!order.takeawayAddOnManaged || !window.TakeawayPOS?.requiresPairing?.()) && !(order.is_modified || order.isModified) &&
+    (order.takeawayAddOnManaged || (Number(order.round_count || order.roundCount) || 1) === 1));
   let attempted = false;
   autoAcceptingOrders = true;
   try {
-    for (const { key, updatedAt } of candidates) {
+    for (const { key, updatedAt, takeawayAddOnManaged, revision } of candidates) {
       if (!PrinterService.canAutoAcceptOrders()) break;
-      if (attemptedAutoAcceptKeys.has(key) || processingKeys.has(key) || localOverrides[key]) continue;
-      attemptedAutoAcceptKeys.add(key);
+      const attemptKey = takeawayAddOnManaged ? JSON.stringify([key, revision]) : key;
+      if (attemptedAutoAcceptKeys.has(attemptKey) || processingKeys.has(key) || localOverrides[key]) continue;
+      attemptedAutoAcceptKeys.add(attemptKey);
       attempted = true;
       await updateStatus(key, "ACCEPTED", { expectedUpdatedAt: updatedAt ?? null }, null, true);
     }
@@ -1482,6 +1524,17 @@ async function updateStatus(key, status, extra = {}, btn = null, autoAccept = fa
   try {
     const order = latestOrders.find(o=>o.key===key);
     if (autoAccept && (order?.status !== "NEW" || (order.updatedAt ?? null) !== extra.expectedUpdatedAt)) return false;
+    const managed = order?.takeawayAddOnManaged;
+    const takeawayToken = managed ? window.TakeawayPOS?.token() : null;
+    if (managed && window.TakeawayPOS?.requiresPairing?.()) {
+      if (!autoAccept) window.TakeawayPOS?.tryPair();
+      return false;
+    }
+    if (managed && status === 'DONE' && window.TakeawayPOS?.pending(key)) {
+      openReview(key);
+      showToast(t('takeawayAddOnResolveBeforeReady'), 'warning');
+      return false;
+    }
     const staff = order?.source === 'staff';
     const savedToken = (typeof sessionStorage !== 'undefined') ? sessionStorage.getItem('staff_session_token_' + getTenantIdFromUrl()) : null;
     const posToken = (typeof getPosSessionToken === 'function') ? getPosSessionToken() : null;
@@ -1492,9 +1545,25 @@ async function updateStatus(key, status, extra = {}, btn = null, autoAccept = fa
     const response = await fetchFn(`${WORKER_BASE}${endpoint}?tenant_id=${getTenantIdFromUrl()}`, {
       signal: controller.signal,
       method: staff ? 'PATCH' : 'POST',
-      headers: { 'Content-Type':'application/json', ...(token ? {Authorization:`Bearer ${token}`} : {}) },
-      body: JSON.stringify({key,status,...extra,...(staff ? {expectedRevision:order.revision} : {})})
+      headers: { 'Content-Type':'application/json', ...(token ? {Authorization:`Bearer ${token}`} : {}),
+        ...(takeawayToken ? { 'X-Takeaway-Device': takeawayToken } : {}) },
+      body: JSON.stringify({key,status,...extra,...(staff || managed ? {expectedRevision:order.revision} : {})})
     });
+    if (managed && !response.ok) {
+      const result = await response.json().catch(() => ({}));
+      lastOrdersETag = '';
+      void fetchOrders().catch(console.error);
+      void window.TakeawayPOS?.refresh();
+      if (!autoAccept && result.code === 'ADD_ON_PENDING') {
+        openReview(key);
+        showToast(t('takeawayAddOnResolveBeforeReady'), 'warning');
+      } else if (!autoAccept && result.code === 'DEVICE_REQUIRED' && window.TakeawayPOS?.requiresPairing?.()) {
+        window.TakeawayPOS?.tryPair();
+      } else if (!autoAccept) {
+        showToast(t('takeawayAddOnRefresh'), 'warning');
+      }
+      return false;
+    }
     if (response.status === 409 && staff) {
       delete localOverrides[key];
       void fetchOrders().catch(console.error);
@@ -1536,6 +1605,7 @@ async function updateStatus(key, status, extra = {}, btn = null, autoAccept = fa
     }
 
     // Keep in sync with server
+    if (managed) void window.TakeawayPOS?.refresh();
     if (!autoAccept) void fetchOrders().catch(console.error);
     return true;
   } catch (e) {

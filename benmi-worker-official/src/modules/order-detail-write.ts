@@ -12,6 +12,7 @@ import { buildDetailRound, DetailError, DetailView, detailWrites, detailStatemen
 import { hasDbColumn, resolveOrderQrChannelAndShiftPolicy, resolveEffectiveOrderDiningOption } from './operating-shifts';
 
 import { deliveryDetailsStatement, parseDeliveryDetails, type DeliveryDetails } from './order-delivery';
+import { addOnOwnerColumnReady, initialOrderRoundStatement, orderItemsRoundIdReady, orderRoundsReady, resolveTenantRoundPolicy } from './order-rounds';
 
 type Kind = 'create' | 'append' | 'modify';
 const digest = async (value: unknown) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
@@ -29,7 +30,7 @@ export async function detailRequestHash(kind: Kind, input: any, key: string) {
 }
 
 export async function writeDetailedOrder(env: Env, tenant: string, input: any, kind: Kind,
-  ctx?: ExecutionContext, tenantCtx?: TenantContext | null): Promise<Response> {
+  ctx?: ExecutionContext, tenantCtx?: TenantContext | null, verifiedOwner?: string): Promise<Response> {
   if (!detailWrites(env)) return json({ code: 'ORDER_DETAILS_NOT_READY', error: '請重新整理 / Vui lòng tải lại trang' }, 503);
   try {
     if (tenantCtx?.storeStatus === 'paused' || tenantCtx?.storeStatus === 'closed') throw new DetailError('STORE_PAUSED');
@@ -37,6 +38,7 @@ export async function writeDetailedOrder(env: Env, tenant: string, input: any, k
     const operation = input.operationId || (kind === 'create' ? input.uuid : undefined);
     if (typeof operation !== 'string' || operation.length < 16 || operation.length > 128) throw new DetailError('INVALID_OPERATION_ID');
     const requestedKey = String(input.parent_order_key || input.order_key || input.key || '');
+    if (verifiedOwner) input = { ...input, userId: verifiedOwner };
     const hash = await detailRequestHash(kind, input, requestedKey);
     const replay = async () => {
       const existing = await env.DB.prepare(`SELECT s.order_key,s.revision,s.request_hash,s.snapshot_json,o.order_id,o.display_key
@@ -92,6 +94,7 @@ export async function writeDetailedOrder(env: Env, tenant: string, input: any, k
       key = found;
       row = await env.DB.prepare('SELECT * FROM orders WHERE tenant_id=? AND key=?').bind(tenant, key).first<any>();
       if (!row) throw new DetailError('ORDER_NOT_FOUND', 404);
+      if (kind === 'append' && (row.takeaway_add_on_owner || row.add_on_owner)) throw new DetailError('TAKEAWAY_USE_ADD_ON', 409);
       if (row.source === 'staff') throw new DetailError('STAFF_ORDER_RESTRICTED',403);
       if ((kind === 'modify' && row.status !== 'WAITING_CUSTOMER_CHANGE') ||
         (kind === 'append' && ['PICKED_UP','REJECTED','PAID','EXPIRED','FORCE_REJECT'].includes(row.status))) throw new DetailError('ORDER_LOCKED', 409);
@@ -118,12 +121,28 @@ export async function writeDetailedOrder(env: Env, tenant: string, input: any, k
     if (previous) snapshot.rounds[snapshot.rounds.indexOf(previous)] = round;
     else snapshot.rounds.push(round);
     snapshot.total = Math.round(snapshot.rounds.reduce((n, r) => n + r.total, 0) * 100) / 100;
+    const [hasOrderRounds, hasItemRoundId, hasAttrCols, hasAddOnOwner, hasTakeawayOwner] = await Promise.all([
+      kind === 'create' ? orderRoundsReady(env) : Promise.resolve(false),
+      kind === 'create' ? orderItemsRoundIdReady(env) : Promise.resolve(false),
+      kind === 'create' && env.DB ? hasDbColumn(env.DB, 'orders', 'channel_id') : Promise.resolve(false),
+      kind === 'create' && env.DB ? addOnOwnerColumnReady(env) : Promise.resolve(false),
+      kind === 'create' && env.DB ? hasDbColumn(env.DB, 'orders', 'takeaway_add_on_owner') : Promise.resolve(false),
+    ]);
+    const policy = kind === 'create' ? resolveTenantRoundPolicy(tenantCtx, dining) : null;
+    const effectiveOwner = policy?.allowAddOn ? verifiedOwner : undefined;
+    const takeawayOwner = dining === 'takeaway' && hasTakeawayOwner ? effectiveOwner : undefined;
+    const unifiedOwner = hasAddOnOwner ? effectiveOwner : undefined;
+    const managedForReceipt = kind === 'create'
+      ? Boolean(unifiedOwner || takeawayOwner)
+      : Boolean(row?.add_on_owner || row?.takeaway_add_on_owner);
+
     const order: Order = { key, orderId, displayKey, businessDate, uuid: input.uuid || input.order_uuid,
       customer: row?.customer_name || input.customer || input.customer_name || '顧客',
       time: row?.pickup_time || String(input.time || ''), status: 'NEW', createdAt: Date.now(),
       userId: row?.user_id || input.userId || input.user_id,
       total: snapshot.total, content: DetailView.text(snapshot), note: DetailView.notes(snapshot),
       diningOption: dining, tableNumber: dining === 'delivery' ? null : row?.table_number || input.table_number || input.tableNumber || null,
+      takeawayAddOnManaged: managedForReceipt,
       roundCount: Math.max(...snapshot.rounds.map(r => r.roundNumber)), detailRevision: revision, detailSnapshot: snapshot };
     // Append receipts show only this round, while persisted snapshot contains the whole order.
     const receiptOrder = kind === 'append' ? { ...order, total: round.total,
@@ -137,17 +156,39 @@ export async function writeDetailedOrder(env: Env, tenant: string, input: any, k
         .bind(tenant, order.tableNumber).first<{ id: string }>();
       if (tblRow) tableId = tblRow.id;
     }
+    const initialRoundId = kind === 'create' && hasOrderRounds ? crypto.randomUUID() : undefined;
     if (kind === 'create') {
-      const hasAttrCols = env.DB ? await hasDbColumn(env.DB, 'orders', 'channel_id') : false;
-      const attrCols = hasAttrCols ? ',channel_id,channel_label,shift_id' : '';
-      const attrPlaceholders = hasAttrCols ? ',?,?,?' : '';
-      const attrBindings = hasAttrCols ? [attribution.channelId || null, attribution.channelLabel || null, attribution.shiftId || null] : [];
+      const attrCols = (hasAttrCols ? ',channel_id,channel_label,shift_id' : '')
+        + (takeawayOwner ? ',takeaway_add_on_owner' : '')
+        + (unifiedOwner ? ',add_on_owner' : '');
+      const attrPlaceholders = (hasAttrCols ? ',?,?,?' : '')
+        + (takeawayOwner ? ',?' : '')
+        + (unifiedOwner ? ',?' : '');
+      const attrBindings = [
+        ...(hasAttrCols ? [attribution.channelId || null, attribution.channelLabel || null, attribution.shiftId || null] : []),
+        ...(takeawayOwner ? [takeawayOwner] : []),
+        ...(unifiedOwner ? [unifiedOwner] : []),
+      ];
       statements.push(env.DB.prepare(`INSERT INTO orders
         (key,order_id,display_key,business_date,uuid,tenant_id,user_id,customer_name,pickup_time,status,total_amount,
          order_content,note,dining_option,table_number,table_id${attrCols},round_count,created_at,updated_at)
         VALUES (?,?,?,?,?,?,?,?,?,'NEW',?,?,?,?,?,?${attrPlaceholders},1,datetime('now'),strftime('%Y-%m-%d %H:%M:%f','now'))`)
         .bind(key, orderId, displayKey, businessDate, order.uuid || operation, tenant, order.userId || null,
           order.customer, order.time, order.total, order.content, order.note || '', dining, order.tableNumber || null, tableId || null, ...attrBindings));
+      if (initialRoundId) {
+        statements.push(initialOrderRoundStatement(env, {
+          id: initialRoundId,
+          tenantId: tenant,
+          orderKey: key,
+          round,
+          inputJson: JSON.stringify({ items: input.items, orderSelections: input.orderSelections, note: input.note }),
+          operationId: operation,
+          requestHash: hash,
+          createdBy: order.userId || null,
+          createdAt: order.createdAt,
+          source: 'customer_liff',
+        }));
+      }
     }
     if (deliveryDetails) statements.push(deliveryDetailsStatement(env.DB, tenant, key, deliveryDetails));
     statements.push(detailStatement(env, tenant, key, revision, operation, hash, snapshot, kind));
@@ -157,7 +198,7 @@ export async function writeDetailedOrder(env: Env, tenant: string, input: any, k
       reason=CASE WHEN ?='modify' THEN '' ELSE reason END,updated_at=strftime('%Y-%m-%d %H:%M:%f','now')
       WHERE tenant_id=? AND key=?`).bind(revision, order.content, order.note || '', order.total,
         order.roundCount, kind, kind, kind, tenant, key));
-    statements.push(...detailProjection(env, tenant, key, snapshot));
+    statements.push(...detailProjection(env, tenant, key, snapshot, hasItemRoundId ? initialRoundId : undefined));
     if (kind === 'modify') statements.push(env.DB.prepare('DELETE FROM pending_actions WHERE tenant_id=? AND order_key=?').bind(tenant, key));
     if (receipt) statements.push(receipt.statement);
     try { await env.DB.batch(statements); }
@@ -174,6 +215,7 @@ export async function writeDetailedOrder(env: Env, tenant: string, input: any, k
   } catch (error) {
     const validationCodes = /^(OPTION_|PRODUCT_UNAVAILABLE|MIN_ORDER_SUBTOTAL_NOT_MET)/;
     if (error instanceof Error && validationCodes.test(error.message)) error = new DetailError(error.message);
+    if (String(error).includes('TAKEAWAY_USE_ADD_ON')) error = new DetailError('TAKEAWAY_USE_ADD_ON', 409);
     if (String(error).includes('TENANT_DELETED')) error = new DetailError('TENANT_DELETED', 410);
     const code = error instanceof DetailError ? error.code : 'ORDER_DETAIL_WRITE_FAILED';
     console.warn('[OrderDetail]', { tenantId: tenant, kind, code });

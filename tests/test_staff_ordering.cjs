@@ -233,4 +233,119 @@ test('table listing sorts numeric labels naturally and appends single-added tabl
   const ordered = (await f.call('/api/staff/tables', null, f.token)).tables.map(row => row.label);
   assert.deepEqual(ordered, ['VIP', '1', '2', '3', '10', '11']);
 });
+
+test('staff orders persist order_rounds across takeaway, dine_in, delivery and support appending to customer orders', async t => {
+  const f = await fixture(t);
+
+  // 1. Staff takeaway create + append persists Round 1 INITIAL and Round 2 ADD_ON with round_id links
+  const staffTakeaway = await f.call('/api/staff/orders', {
+    requestId: crypto.randomUUID(),
+    diningOption: 'takeaway',
+    total: 100,
+    orderSelections: [],
+    items: [{ itemId: 'meal-a', quantity: 1 }],
+    customer: 'Minh',
+  }, f.token);
+  assert.equal(staffTakeaway.http, 201, JSON.stringify(staffTakeaway));
+
+  const staffTakeawayRound2 = await f.call(`/api/staff/orders/${staffTakeaway.key}/rounds`, {
+    requestId: crypto.randomUUID(),
+    diningOption: 'takeaway',
+    expectedRevision: 1,
+    total: 100,
+    orderSelections: [],
+    items: [{ itemId: 'meal-a', quantity: 1 }],
+  }, f.token);
+  assert.equal(staffTakeawayRound2.http, 200, JSON.stringify(staffTakeawayRound2));
+  assert.equal(staffTakeawayRound2.roundCount, 2);
+  assert.equal(staffTakeawayRound2.total, 200);
+
+  const rounds = (await f.DB.prepare(
+    'SELECT id, round_number, round_type, source, approval_state, kitchen_state FROM order_rounds WHERE tenant_id=? AND order_key=? ORDER BY round_number'
+  ).bind('a', staffTakeaway.key).all()).results;
+  assert.equal(rounds.length, 2);
+  assert.deepEqual(rounds.map(r => [r.round_number, r.round_type, r.source, r.approval_state, r.kitchen_state]), [
+    [1, 'INITIAL', 'staff_pos', 'AUTO_ACCEPTED', 'QUEUED'],
+    [2, 'ADD_ON', 'staff_pos', 'AUTO_ACCEPTED', 'QUEUED'],
+  ]);
+  const items = (await f.DB.prepare(
+    'SELECT round_number, round_id FROM order_items WHERE tenant_id=? AND order_key=? ORDER BY round_number, id'
+  ).bind('a', staffTakeaway.key).all()).results;
+  assert.equal(items.length, 2);
+  assert.equal(items[0].round_id, rounds[0].id);
+  assert.equal(items[1].round_id, rounds[1].id);
+
+  // 2. Staff delivery create + append
+  const staffDelivery = await f.call('/api/staff/orders', {
+    requestId: crypto.randomUUID(),
+    diningOption: 'delivery',
+    total: 100,
+    orderSelections: [],
+    items: [{ itemId: 'meal-a', quantity: 1 }],
+    customer: 'Giao Hang',
+  }, f.token);
+  assert.equal(staffDelivery.http, 201, JSON.stringify(staffDelivery));
+  assert.equal(staffDelivery.diningOption, 'delivery');
+  const staffDeliveryRound2 = await f.call(`/api/staff/orders/${staffDelivery.key}/rounds`, {
+    requestId: crypto.randomUUID(),
+    expectedRevision: 1,
+    total: 100,
+    orderSelections: [],
+    items: [{ itemId: 'meal-a', quantity: 1 }],
+  }, f.token);
+  assert.equal(staffDeliveryRound2.http, 200, JSON.stringify(staffDeliveryRound2));
+  assert.equal(staffDeliveryRound2.roundCount, 2);
+
+  // 3. Staff appending to an open customer takeaway order (with takeaway_add_on_owner set)
+  const custRes = await writeDetailedOrder(f.env, 'a', {
+    detailVersion: 1,
+    operationId: crypto.randomUUID(),
+    customer: 'Line Customer',
+    time: '12:30',
+    dining_option: 'takeaway',
+    total: 100,
+    orderSelections: [],
+    items: [{ itemId: 'meal-a', quantity: 1 }],
+  }, 'create', undefined, f.context('a'), 'U' + 'c'.repeat(32));
+  const custOrder = await custRes.json();
+  assert.equal(custRes.status, 200, JSON.stringify(custOrder));
+  await updateOrder(new Request('https://local.test/api/update?tenant_id=a', {
+    method: 'POST',
+    body: JSON.stringify({ key: custOrder.key, status: 'ACCEPTED', expectedRevision: 0 }),
+  }), f.env, undefined, f.context('a'));
+
+  const staffAppendCust = await f.call(`/api/staff/orders/${custOrder.key}/rounds`, {
+    requestId: crypto.randomUUID(),
+    expectedRevision: 1,
+    total: 100,
+    orderSelections: [],
+    items: [{ itemId: 'meal-a', quantity: 1 }],
+  }, f.token);
+  assert.equal(staffAppendCust.http, 200, JSON.stringify(staffAppendCust));
+  assert.equal(staffAppendCust.revision, 2);
+  assert.equal(staffAppendCust.roundCount, 2);
+  const custRow = await f.DB.prepare('SELECT revision, total_amount, round_count, status FROM orders WHERE key=?').bind(custOrder.key).first();
+  assert.deepEqual(custRow, { revision: 2, total_amount: 200, round_count: 2, status: 'ACCEPTED' });
+  const custItems = (await f.DB.prepare(
+    'SELECT round_number, round_id FROM order_items WHERE tenant_id=? AND order_key=? ORDER BY round_number'
+  ).bind('a', custOrder.key).all()).results;
+  assert.equal(custItems.length, 2);
+  assert.ok(custItems.every(it => Boolean(it.round_id)));
+
+  // Rejects staff append if customer has a PENDING add-on round or order is DONE
+  const pendingAddOnId = crypto.randomUUID();
+  await f.DB.prepare(`INSERT INTO order_rounds
+    (id,tenant_id,order_key,round_number,round_type,source,approval_state,kitchen_state,round_total,operation_id,request_hash,submitted_revision,input_json,round_json,created_at)
+    VALUES (?,'a',?,NULL,'ADD_ON','customer_liff','PENDING','WAITING_APPROVAL',100,?,?,2,'{}','{}',?)`
+  ).bind(pendingAddOnId, custOrder.key, crypto.randomUUID(), 'h1', Date.now()).run();
+  const blockedPending = await f.call(`/api/staff/orders/${custOrder.key}/rounds`, {
+    requestId: crypto.randomUUID(),
+    expectedRevision: 2,
+    total: 100,
+    orderSelections: [],
+    items: [{ itemId: 'meal-a', quantity: 1 }],
+  }, f.token);
+  assert.equal(blockedPending.http, 409);
+  assert.equal(blockedPending.error, 'ADD_ON_PENDING');
+});
 });

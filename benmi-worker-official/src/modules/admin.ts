@@ -4,6 +4,7 @@ import { resolveSecret } from '../utils/secrets';
 import { updateOrderDomain } from './order-domain';
 import { createTenantRepository } from '../repositories/tenant.repository';
 import { backfillImagesFromKvToR2 } from './image';
+import { manageTakeawayDevice } from './takeaway-add-ons';
 import { invalidateBootstrapCache } from './bootstrap';
 
 async function verifyAdminAuth(request: Request, env: Env): Promise<boolean> {
@@ -21,6 +22,14 @@ export async function handleAdminRoute(request: Request, env: Env, path: string)
       return json({ error: 'Configured admin authentication required' }, 401, { 'Cache-Control': 'no-store' });
     }
     return updateOrderDomain(request, env, domainMatch[1]);
+  }
+  const deviceMatch = /^\/api\/admin\/tenants\/([\w-]+)\/takeaway-devices(?:\/([\w-]+))?$/.exec(path);
+  if (deviceMatch) {
+    const configuredKey = await resolveSecret(env.ADMIN_API_KEY);
+    if (!configuredKey || request.headers.get('X-Admin-Key') !== configuredKey) {
+      return json({ code: 'ADMIN_AUTH_REQUIRED' }, 401, { 'Cache-Control': 'no-store' });
+    }
+    return manageTakeawayDevice(request, env, deviceMatch[1], deviceMatch[2]);
   }
   if (!(await verifyAdminAuth(request, env))) {
     return json({ error: "Unauthorized: Invalid or missing X-Admin-Key header" }, 401);

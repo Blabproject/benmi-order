@@ -4,6 +4,38 @@
 
 const I18N = {
   "zh-TW": {
+    takeawayAddOnPair: "配對加點收銀裝置",
+    takeawayAddOnPairPrompt: "貼上管理員提供的裝置配對連結",
+    takeawayAddOnPairDesc: "請貼上管理員提供的裝置配對連結或配對碼，完成後即可接收與處理外帶加點。",
+    takeawayAddOnPairPlaceholder: "貼上 #takeaway-pair=... 連結或 64 位配對碼",
+    takeawayAddOnPairSubmit: "完成配對",
+    takeawayAddOnPairHint: "此裝置尚未配對外帶加點權限，請先完成配對才能檢視並審核顧客加點。",
+    takeawayAddOnPairFailed: "無法完成配對，請確認連結仍然有效。",
+    takeawayAddOnPaired: "已完成裝置配對",
+    takeawayAddOnPending: "加點待確認",
+    takeawayAddOnPendingCount: "{n} 筆加點待確認",
+    takeawayAddOnAcceptAll: "全部接受",
+    takeawayAddOnPendingRoundIndex: "第 {n} 筆待確認",
+    takeawayAddOnTitle: "加點餐點",
+    takeawayAddOnPrinting: "列印加點中",
+    takeawayAddOnDeclineConfirm: "確認拒絕",
+    takeawayAddOnPrintUnknown: "請確認加點列印結果",
+    takeawayAddOnPrintQueued: "加點待列印",
+    takeawayAddOnPrintRoundTitle: "加點 · 第 {n} 輪",
+    takeawayAddOnReprintTitle: "確認重印加點單",
+    takeawayAddOnRefresh: "訂單已更新，請重新確認。",
+    takeawayAddOnResolveBeforeReady: "確認或拒絕加點後，即可標記餐點已備妥。",
+    takeawayAddOnUnavailable: "加點品項目前無法供應",
+    takeawayAddOnAcceptBaseFirst: "請先接收原訂單，再確認加點。",
+    takeawayAddOnPrinterRequired: "請先設定廚房印表機。",
+    takeawayAddOnTotal: "加點金額",
+    takeawayAddOnReason: "拒絕原因",
+    takeawayAddOnPickupTooSoon: "來不及在原取餐時間完成",
+    takeawayAddOnAccept: "接受加點",
+    takeawayAddOnDecline: "拒絕加點",
+    takeawayAddOnReprint: "重印加點",
+    takeawayAddOnReprintConfirm: "確認廚房未收到原加點聯後，再執行重印。",
+    takeawayAddOnPrint: "列印加點",
     posLoginTitle: '登入門市管理', posLoginHint: '輸入管理 PIN 碼以操作訂單。', posLoginPIN: '管理 PIN 碼', posLoginSubmit: '登入', posLoginCancel: '取消', posLoginFailed: '登入失敗，請確認 PIN 碼後重試。', posLoginLimited: '嘗試次數過多，請稍後再試。',
 
     aiTitle: "AI 設定",
@@ -118,6 +150,7 @@ const I18N = {
     paymentCheck: "重新查詢",
 
     detailRound: "第 {n} 輪",
+    detailOriginalRound: "原訂單",
     detailPortion: "第 {n} 份",
     detailLegacy: "原始訂單內容",
     detailOptionGroup: "客製化選項",
@@ -308,8 +341,11 @@ const I18N = {
     alertTitle: "{count} 單 新訂單",
     alertTitleAppend: "{count} 單 現場加點",
     alertTitleCombined: "{newCount} 單新訂單，{appendCount} 單現場加點",
+    alertTitleTakeawayAppend: "{count} 單 加點申請",
+    alertTitleTakeawayCombined: "{newCount} 單新訂單，{appendCount} 單加點申請",
     alertSub: "點擊「審核訂單」查看詳情並接單",
     alertSubAppend: "桌號：{tables} 剛加點新品項，請盡速製作",
+    alertSubTakeawayAppend: "訂單：{orders} 有加點申請，點擊「審核訂單」查看並處理",
     alertBtnReview: "審核訂單",
     alertBtnDismiss: "暫時隱藏",
     // Review Modal
@@ -1291,6 +1327,8 @@ const I18N = {
     staffFeatureClosedHelp: "此門市尚未開放桌邊點餐權限。",
     staffOrderSubmittedToast: "桌號已送出點餐！{key}",
     staffTakeawayOrderSubmittedToast: "外帶訂單已送出成功！{key}",
+    staffAddRoundSubmittedToast: "已為訂單 {key} 加點第 {round} 輪！",
+    btnStaffAddRound: "加點餐點",
     staffContact: "聯絡支援",
     tableDisable: "停用",
     tableEnable: "啟用",
@@ -1548,6 +1586,38 @@ const I18N = {
     menuScheduleSaveMenuFirst: "請先儲存新增的分類或餐點，再設定供餐時段。"
   },
   "vi": {
+    takeawayAddOnPair: "Ghép thiết bị xử lý gọi thêm",
+    takeawayAddOnPairPrompt: "Dán liên kết ghép thiết bị do quản trị viên cấp",
+    takeawayAddOnPairDesc: "Dán liên kết hoặc mã ghép thiết bị do quản trị viên cấp để xem, duyệt và in món gọi thêm mang đi.",
+    takeawayAddOnPairPlaceholder: "Dán liên kết #takeaway-pair=... hoặc mã 64 ký tự",
+    takeawayAddOnPairSubmit: "Xác nhận ghép",
+    takeawayAddOnPairHint: "Thiết bị này chưa được ghép quyền xử lý món thêm mang đi. Hãy ghép thiết bị để xem và duyệt yêu cầu.",
+    takeawayAddOnPairFailed: "Chưa ghép được thiết bị. Hãy kiểm tra liên kết còn hiệu lực.",
+    takeawayAddOnPaired: "Đã ghép thiết bị",
+    takeawayAddOnPending: "Món thêm chờ duyệt",
+    takeawayAddOnPendingCount: "{n} đợt gọi thêm chờ duyệt",
+    takeawayAddOnAcceptAll: "Nhận tất cả",
+    takeawayAddOnPendingRoundIndex: "Đợt chờ #{n}",
+    takeawayAddOnTitle: "Món gọi thêm",
+    takeawayAddOnPrinting: "Đang in phiếu món thêm",
+    takeawayAddOnDeclineConfirm: "Xác nhận từ chối",
+    takeawayAddOnPrintUnknown: "Cần kiểm tra phiếu bếp",
+    takeawayAddOnPrintQueued: "Món thêm chờ in",
+    takeawayAddOnPrintRoundTitle: "Món thêm · Lượt {n}",
+    takeawayAddOnReprintTitle: "Xác nhận in lại phiếu món thêm",
+    takeawayAddOnRefresh: "Đơn đã cập nhật. Hãy kiểm tra lại.",
+    takeawayAddOnResolveBeforeReady: "Hãy duyệt hoặc từ chối món thêm trước khi đánh dấu sẵn sàng.",
+    takeawayAddOnUnavailable: "Món gọi thêm hiện không còn phục vụ",
+    takeawayAddOnAcceptBaseFirst: "Hãy nhận đơn gốc trước khi duyệt món thêm.",
+    takeawayAddOnPrinterRequired: "Hãy cấu hình máy in bếp.",
+    takeawayAddOnTotal: "Tiền gọi thêm",
+    takeawayAddOnReason: "Lý do từ chối",
+    takeawayAddOnPickupTooSoon: "Không kịp giờ nhận",
+    takeawayAddOnAccept: "Nhận món thêm",
+    takeawayAddOnDecline: "Từ chối",
+    takeawayAddOnReprint: "In lại phiếu món thêm",
+    takeawayAddOnReprintConfirm: "Kiểm tra bếp chưa nhận phiếu cũ trước khi in lại.",
+    takeawayAddOnPrint: "In phiếu món thêm",
     posLoginTitle: 'Đăng nhập quản lý quán', posLoginHint: 'Nhập PIN quản lý để thao tác đơn hàng.', posLoginPIN: 'PIN quản lý', posLoginSubmit: 'Đăng nhập', posLoginCancel: 'Hủy', posLoginFailed: 'Đăng nhập thất bại. Kiểm tra PIN và thử lại.', posLoginLimited: 'Đã thử quá nhiều lần. Vui lòng thử lại sau.',
 
     aiTitle: "Cài đặt AI",
@@ -1662,6 +1732,7 @@ const I18N = {
     paymentCheck: "Kiểm tra lại",
 
     detailRound: "Đợt {n}",
+    detailOriginalRound: "Đơn gốc",
     detailPortion: "Phần {n}",
     detailLegacy: "Nội dung đơn cũ",
     detailOptionGroup: "Nhóm tùy chọn",
@@ -1852,8 +1923,11 @@ const I18N = {
     alertTitle: "{count} Đơn hàng mới",
     alertTitleAppend: "{count} Đơn gọi thêm món",
     alertTitleCombined: "{newCount} đơn mới, {appendCount} đơn gọi thêm",
+    alertTitleTakeawayAppend: "{count} Đơn gọi thêm món",
+    alertTitleTakeawayCombined: "{newCount} đơn mới, {appendCount} đơn gọi thêm",
     alertSub: "Nhấn “Xem đơn” để xem chi tiết và nhận đơn",
     alertSubAppend: "Bàn: {tables} vừa gọi thêm món, vui lòng chuẩn bị",
+    alertSubTakeawayAppend: "Đơn {orders} có món gọi thêm chờ duyệt, nhấn “Xem đơn” để xử lý",
     alertBtnReview: "Xem đơn",
     alertBtnDismiss: "Tạm ẩn",
     // Review Modal
@@ -2835,6 +2909,8 @@ const I18N = {
     staffFeatureClosedHelp: "Cửa hàng chưa được bật quyền nhận đơn tại bàn.",
     staffOrderSubmittedToast: "Bàn đã gửi đơn thành công! {key}",
     staffTakeawayOrderSubmittedToast: "Đơn mang đi đã gửi thành công! {key}",
+    staffAddRoundSubmittedToast: "Đã thêm lượt {round} vào đơn {key}!",
+    btnStaffAddRound: "Gọi thêm món",
     staffContact: "Liên hệ hỗ trợ",
     tableDisable: "Ngừng dùng",
     tableEnable: "Kích hoạt",
@@ -3331,8 +3407,13 @@ function applyLanguageToDOM() {
   if (btnStartShiftText) btnStartShiftText.innerText = dict.btnStartShift;
 
   // Alert modal
-  const alertSub = document.getElementById("new-alert-sub");
-  if (alertSub) alertSub.innerText = dict.alertSub;
+  const alertEl = document.getElementById("new-alert");
+  if (alertEl?.style?.display === "flex" && typeof updateNewAlert === "function") {
+    updateNewAlert();
+  } else {
+    const alertSub = document.getElementById("new-alert-sub");
+    if (alertSub) alertSub.innerText = dict.alertSub;
+  }
   // Settings
   if (typeof updateSettingsPrinterStatusDisplay === "function") {
     updateSettingsPrinterStatusDisplay();

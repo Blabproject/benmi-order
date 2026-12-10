@@ -4,6 +4,9 @@ import type { DetailLine } from '../types/order-detail';
 import { json } from '../utils/http';
 import { buildDetailRound, DetailError, readDetail, DetailView } from './order-detail';
 import { loadOptionCatalog } from './option-groups';
+import { hasDbTable } from './operating-shifts';
+import { orderRoundsReady } from './order-rounds';
+import { customerAddOnDetail, submitTakeawayAddOn } from './takeaway-add-ons';
 import { verifyLineCustomer } from './line-customer-identity';
 
 const active = "('NEW','ACCEPTED','WAITING_CUSTOMER_CHANGE','WAITING_CUSTOMER_REJECT','DONE')";
@@ -21,6 +24,7 @@ interface CustomerOrderRow {
   pickup_time: string | null;
   created_at: string;
   total_amount: number;
+  revision: number;
 }
 
 interface ItemSummary {
@@ -33,7 +37,7 @@ interface ItemSummary {
   notes: string | null;
 }
 
-const orderColumns = 'key,order_id,display_key,status,dining_option,table_number,pickup_time,created_at,total_amount';
+const orderColumns = 'key,order_id,display_key,status,dining_option,table_number,pickup_time,created_at,total_amount,revision';
 const owned = "tenant_id=? AND user_id=? AND (source IS NULL OR source<>'staff')";
 const projectOrder = (row: CustomerOrderRow) => ({
   id: row.order_id || row.key,
@@ -44,6 +48,7 @@ const projectOrder = (row: CustomerOrderRow) => ({
   pickupTime: row.pickup_time,
   createdAt: row.created_at,
   total: row.total_amount,
+  revision: row.revision,
 });
 
 async function listOrders(env: Env, tenant: string, user: string, params: URLSearchParams) {
@@ -61,15 +66,69 @@ async function listOrders(env: Env, tenant: string, user: string, params: URLSea
   const orders = (rows.results as CustomerOrderRow[]).slice(0, pageSize);
   const keys = orders.map(row => row.key);
   const summaries = new Map<string, { count: number; names: string[] }>();
+  const addOnSummaries = new Map<string, { state: string; roundTotal: number; count?: number }>();
   if (keys.length) {
+    const placeholders = keys.map(() => '?').join(',');
     const { results } = await env.DB.prepare(`SELECT order_key,SUM(quantity) AS count,MIN(item_name) AS first_name,
-      MAX(item_name) AS last_name FROM order_items WHERE tenant_id=? AND order_key IN (${keys.map(() => '?').join(',')})
+      MAX(item_name) AS last_name FROM order_items WHERE tenant_id=? AND order_key IN (${placeholders})
       GROUP BY order_key`).bind(tenant, ...keys).all<{ order_key: string; count: number; first_name: string; last_name: string }>();
     for (const row of results) summaries.set(row.order_key, { count: row.count, names: [...new Set([row.first_name, row.last_name])] });
+    const [hasRounds, hasLegacy] = current
+      ? await Promise.all([orderRoundsReady(env), hasDbTable(env.DB, 'takeaway_add_ons')])
+      : [false, false];
+    if (hasRounds || hasLegacy) {
+      const byOrder = new Map<string, Map<string, { state: string; total: number; createdAt: number }>>();
+      const pushRow = (orderKey: string, id: string, rawState: string, roundJson: string, createdAt: number) => {
+        const state = rawState === 'AUTO_ACCEPTED' || rawState === 'ACCEPTED' ? 'ACCEPTED'
+          : rawState === 'DECLINED' || rawState === 'CANCELLED' ? 'DECLINED'
+            : 'PENDING';
+        let total = 0;
+        try { total = Number(JSON.parse(roundJson)?.total) || 0; } catch {}
+        let orderMap = byOrder.get(orderKey);
+        if (!orderMap) {
+          orderMap = new Map();
+          byOrder.set(orderKey, orderMap);
+        }
+        orderMap.set(id, { state, total, createdAt });
+      };
+      if (hasRounds) {
+        const roundRows = await env.DB.prepare(`SELECT id, order_key, approval_state, round_json, created_at FROM order_rounds
+          WHERE tenant_id=? AND round_type='ADD_ON' AND order_key IN (${placeholders}) ORDER BY created_at, rowid`)
+          .bind(tenant, ...keys).all<{ id: string; order_key: string; approval_state: string; round_json: string; created_at: number }>();
+        for (const row of roundRows.results) pushRow(row.order_key, row.id, row.approval_state, row.round_json, row.created_at);
+      }
+      if (hasLegacy) {
+        const addOnRows = await env.DB.prepare(`SELECT id, order_key, state, round_json, created_at FROM takeaway_add_ons
+          WHERE tenant_id=? AND order_key IN (${placeholders}) ORDER BY created_at, rowid`)
+          .bind(tenant, ...keys).all<{ id: string; order_key: string; state: string; round_json: string; created_at: number }>();
+        for (const row of addOnRows.results) {
+          if (!byOrder.get(row.order_key)?.has(row.id)) pushRow(row.order_key, row.id, row.state, row.round_json, row.created_at);
+        }
+      }
+      for (const [orderKey, orderMap] of byOrder.entries()) {
+        const ordered = [...orderMap.values()].sort((a, b) => a.createdAt - b.createdAt);
+        const pending = ordered.filter(item => item.state === 'PENDING');
+        if (pending.length) {
+          const roundTotal = Math.round(pending.reduce((sum, item) => sum + item.total, 0) * 100) / 100;
+          addOnSummaries.set(orderKey, pending.length > 1
+            ? { state: 'PENDING', roundTotal, count: pending.length }
+            : { state: 'PENDING', roundTotal });
+        } else {
+          const lastRow = ordered.at(-1);
+          if (lastRow?.state === 'DECLINED') {
+            addOnSummaries.set(orderKey, { state: 'DECLINED', roundTotal: lastRow.total });
+          }
+        }
+      }
+    }
   }
   const last = orders.at(-1);
   return privateJson({
-    orders: orders.map(row => ({ ...projectOrder(row), ...summaries.get(row.key) })),
+    orders: orders.map(row => ({
+      ...projectOrder(row),
+      ...summaries.get(row.key),
+      ...(addOnSummaries.has(row.key) ? { addOnSummary: addOnSummaries.get(row.key) } : {}),
+    })),
     activeCount: (totals.results[0] as { count: number }).count,
     nextCursor: rows.results.length > pageSize && last ? { before: last.created_at, beforeKey: last.key } : null,
   });
@@ -82,7 +141,13 @@ async function getOwnedOrder(env: Env, tenant: string, user: string, id: string)
     AND (order_id=? OR (order_id IS NULL AND key=?))`).bind(tenant, user, id, id).first<CustomerOrderRow>();
 }
 
-async function orderDetail(env: Env, tenant: string, row: CustomerOrderRow) {
+async function orderDetail(env: Env, context: TenantContext, row: CustomerOrderRow, user: string) {
+  const tenant = context.tenantId;
+  const managed = row.order_id ? await customerAddOnDetail(env, context, row.order_id, user) : undefined;
+  if (managed) return privateJson({
+    order: { ...projectOrder(row), status: managed.status, total: managed.total, pickupTime: managed.pickupTime, revision: managed.revision },
+    snapshot: managed.snapshot, addOn: managed.addOn,
+  });
   const detail = await readDetail(env, tenant, row.key);
   if (detail) return privateJson({ order: projectOrder(row), snapshot: detail.snapshot });
 
@@ -139,7 +204,8 @@ export async function handleCustomerOrders(request: Request, env: Env, tenant: T
   const list = request.method === 'GET' && path === '/api/customer/orders';
   const detail = request.method === 'GET' && path === '/api/customer/orders/detail';
   const reorder = request.method === 'POST' && path === '/api/customer/orders/reorder';
-  if (!list && !detail && !reorder) return privateJson({ code: 'NOT_FOUND' }, 404);
+  const append = request.method === 'POST' && /^\/api\/customer\/orders\/([\w-]+)\/(?:add-ons|rounds)$/.exec(path);
+  if (!list && !detail && !reorder && !append) return privateJson({ code: 'NOT_FOUND' }, 404);
   const token = request.headers.get('Authorization')?.match(/^Bearer ([^\s]+)$/i)?.[1];
   if (!token) return privateJson({ code: 'LINE_LOGIN_REQUIRED' }, 401);
 
@@ -151,10 +217,11 @@ export async function handleCustomerOrders(request: Request, env: Env, tenant: T
   }
   if (!user) return privateJson({ code: 'LINE_LOGIN_REQUIRED' }, 401);
   try {
+    if (append) return await submitTakeawayAddOn(request, env, tenant, user, append[1]);
     if (list) return await listOrders(env, tenant.tenantId, user, url.searchParams);
     const order = await getOwnedOrder(env, tenant.tenantId, user, url.searchParams.get('id') || '');
     if (!order) return privateJson({ code: 'ORDER_NOT_FOUND' }, 404);
-    return detail ? await orderDetail(env, tenant.tenantId, order) : await quoteReorder(request, env, tenant, order);
+    return detail ? await orderDetail(env, tenant, order, user) : await quoteReorder(request, env, tenant, order);
   } catch (error) {
     if (error instanceof DetailError) return privateJson({ code: error.code }, error.status);
     console.error('[Customer orders] Request failed', { route: path, tenant: tenant.tenantId });
