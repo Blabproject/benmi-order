@@ -1,0 +1,655 @@
+/* Dining Filter Bar (Tablet-First Segmented Control) */
+.dining-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  gap: 12px;
+  flex-shrink: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100vw;
+  box-sizing: border-box;
+}
+
+.dining-filter-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.dining-filter-bar[hidden] {
+  display: none;
+}
+
+.live-order-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 22px;
+  color: #64748b;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .live-order-loading::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    border: 2px solid #e2e8f0;
+    border-top-color: currentColor;
+    border-radius: 50%;
+    opacity: 0;
+    animation: live-order-loading-reveal 0.15s ease-out 0.35s forwards,
+      pos-print-spin 0.8s linear 0.35s infinite;
+  }
+}
+
+@keyframes live-order-loading-reveal {
+  to { opacity: 1; }
+}
+
+.dining-filter-group {
+  display: inline-flex;
+  align-items: center;
+  background: #f1f5f9;
+  padding: 3px;
+  border-radius: 10px;
+  gap: 2px;
+}
+
+.dining-filter-btn {
+  border: none;
+  background: transparent;
+  color: #64748b;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: var(--pos-text-meta);
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dining-filter-btn:hover {
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.dining-filter-btn:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+}
+
+.dining-filter-btn.active {
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 800;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.filter-count-badge {
+  display: inline-block;
+  font-size: var(--pos-text-meta);
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #475569;
+  line-height: 1.3;
+}
+
+.dining-filter-btn.active .filter-count-badge {
+  background: #0f172a;
+  color: #ffffff;
+}
+
+.dining-filter-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stat-pill {
+  font-size: var(--pos-text-meta);
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stat-pill.takeaway {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+.stat-pill.dine-in {
+  background: #ede9fe;
+  color: #6d28d9;
+  border: 1px solid #ddd6fe;
+}
+
+/* --- High-End POS Order Tile (Uber Eats Tablet Minimalist Style) --- */
+.tile {
+  border: none !important;
+  border-left: none !important;
+  border-radius: 12px !important;
+  padding: 0;
+  display: flex;
+  align-items: stretch;
+  cursor: pointer;
+  background: #f3f4f6 !important;
+  overflow: hidden;
+  transition: all 0.15s ease;
+  box-shadow: none !important;
+  /* Keep complete cards in the scrolling list, including wrapped badges. */
+  flex: 0 0 auto;
+  min-height: 84px;
+  box-sizing: border-box;
+  position: relative;
+}
+
+.tile:hover {
+  background: #eceff1 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+  transform: none !important;
+}
+
+.tile:active {
+  background: #e2e8f0 !important;
+  transform: scale(0.995);
+}
+
+/* Status Accent Stripes - None in Uber Flat Style */
+.tile.is-takeaway,
+.tile.is-dine-in {
+  border-left: none !important;
+}
+
+.tile.is-new {
+  border-left: none !important;
+  background: #fee2e2 !important;
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.25) inset !important;
+}
+
+.tile.is-append-new {
+  border-left: none !important;
+  background: #ffedd5 !important;
+  box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.3) inset !important;
+  animation: tile-append-pulse 2s infinite ease-in-out;
+}
+
+@keyframes tile-append-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.2) inset, 0 4px 14px rgba(249, 115, 22, 0.12);
+  }
+  50% {
+    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.35) inset, 0 6px 18px rgba(249, 115, 22, 0.22);
+  }
+}
+
+.tile-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.tile-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.tile-customer {
+  font-weight: 800;
+  font-size: var(--pos-text-body);
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 0 1 auto;
+  max-width: 160px;
+  letter-spacing: -0.2px;
+}
+
+.tile-order-key {
+  color: #64748b;
+  font-size: var(--pos-text-meta);
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  background: #e2e8f0;
+  padding: 2px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tile-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--pos-text-meta);
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1.3;
+}
+
+.tile-badge.badge-takeaway {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+.tile-badge.badge-dine-in {
+  background: #ede9fe;
+  color: #6d28d9;
+  border: 1px solid #ddd6fe;
+}
+
+.tile-badge.badge-channel-tag {
+  background: #f0f9ff;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+  max-width: 140px;
+}
+
+.tile-badge.badge-channel-tag .tile-badge-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tile-badge.badge-append {
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fed7aa;
+}
+
+.tile-badge.badge-modified,
+.badge.badge-modified {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+  font-weight: 800;
+}
+
+.tile-badge.badge-new-pulse {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+  animation: badgePulse 1.8s infinite ease-in-out;
+}
+
+@keyframes badgePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.85; transform: scale(1.03); }
+}
+
+.tile-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.tile-meta-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--pos-text-meta);
+  font-weight: 700;
+  color: #334155;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.tile-meta-icon {
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.7;
+}
+
+.tile-pickup-time {
+  color: #0f172a;
+  font-weight: 800;
+}
+
+.tile-eta {
+  font-size: var(--pos-text-meta);
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tile-eta-pickup {
+  color: #ea580c;
+}
+
+.tile-eta-dinein {
+  color: #7c3aed;
+}
+
+.tile-count-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+  margin-top: 1px;
+}
+
+.tile-item-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  overflow: hidden;
+  flex: 1;
+}
+
+.tile-item-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--pos-text-meta);
+  font-weight: 800;
+  color: #475569;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tile-item-preview {
+  font-size: var(--pos-text-meta);
+  font-weight: 600;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  background: #f8fafc;
+  padding: 1px 7px;
+  border-radius: 5px;
+  border: 1px dashed #e2e8f0;
+}
+
+.tile-price {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #047857;
+  font-weight: 800;
+  font-size: 16px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  letter-spacing: -0.2px;
+  line-height: 1.2;
+}
+
+/* Tablet-first Ergonomic Action Dock */
+.tile-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 104px;
+  min-width: 96px;
+  max-width: 114px;
+  padding: 8px 10px 8px 0;
+  box-sizing: border-box;
+}
+
+.tile-action-btn {
+  width: 100%;
+  height: 48px;
+  min-height: 48px;
+  padding: 6px 8px;
+  border-radius: 8px !important;
+  font-size: var(--pos-text-meta);
+  font-weight: 800;
+  text-align: center;
+  display: inline-flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-sizing: border-box;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  overflow: visible;
+}
+
+.tile-action-btn:active {
+  transform: scale(0.97);
+}
+
+/* Keep translated action labels within the touch target at tablet widths. */
+.tile-action-btn > span {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+
+.tile-action-btn > svg {
+  flex-shrink: 0;
+}
+
+/* "Xem đơn" / Review order button (Dark Slate) */
+.btn-action-review {
+  background: #0f172a !important;
+  color: #ffffff !important;
+  border: 1px solid #0f172a !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25) !important;
+}
+
+.btn-action-review:hover {
+  background: #1e293b !important;
+  border-color: #1e293b !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.35) !important;
+}
+
+/* "Đã xong" / Ready button (Vibrant Emerald Green) */
+.btn-action-ready {
+  background: #16a34a !important;
+  color: #ffffff !important;
+  border: 1px solid #15803d !important;
+  box-shadow: 0 2px 6px rgba(22, 163, 74, 0.3) !important;
+}
+
+.btn-action-ready:hover {
+  background: #15803d !important;
+  border-color: #166534 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 10px rgba(22, 163, 74, 0.4) !important;
+}
+
+/* "Đã lấy" / Picked up button (Vibrant Royal Blue) */
+.btn-action-pickup {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border: 1px solid #1d4ed8 !important;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3) !important;
+}
+
+.btn-action-pickup:hover {
+  background: #1d4ed8 !important;
+  border-color: #1e40af !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.4) !important;
+}
+
+/* "Đã TT" / Dine-in Paid button (Vibrant Indigo) */
+.btn-action-paid {
+  background: #4f46e5 !important;
+  color: #ffffff !important;
+  border: 1px solid #4338ca !important;
+  box-shadow: 0 2px 6px rgba(79, 70, 229, 0.3) !important;
+}
+
+.btn-action-paid:hover {
+  background: #4338ca !important;
+  border-color: #3730a3 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 10px rgba(79, 70, 229, 0.4) !important;
+}
+
+/* Top-left corner status icons for "Đã xong" (1 check) and "Đã lấy / Đã TT" (2 checks) */
+/* Icon tràn ra ngoài border ở góc trái trên của nút */
+.tile-action-btn.btn-action-ready,
+.tile-action-btn.btn-action-pickup,
+.tile-action-btn.btn-action-paid {
+  position: relative !important;
+  padding: 6px 8px !important;
+}
+
+.tile-action-btn.btn-action-ready > svg,
+.tile-action-btn.btn-action-pickup > svg,
+.tile-action-btn.btn-action-paid > svg {
+  position: absolute !important;
+  top: -6px !important;
+  left: -5px !important;
+  margin: 0 !important;
+  width: 18px !important;
+  height: 18px !important;
+  stroke-width: 2.6px !important;
+  opacity: 1 !important;
+  pointer-events: none !important;
+  background: inherit;
+  border-radius: 50%;
+  padding: 2px;
+  box-sizing: border-box;
+}
+
+/* "Chờ trả lời" / Waiting reply button */
+.btn-action-waiting {
+  background: #f3f4f6 !important;
+  color: #9ca3af !important;
+  border: 1px solid #e5e7eb !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* Empty State Card */
+.empty-state-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: center;
+  padding: 16px 20px;
+  gap: 8px;
+  margin: 8px auto 0 auto;
+}
+
+.empty-state-icon-circle {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.empty-state-icon-circle.pending {
+  background: #fef3c7;
+  color: #d97706;
+  border: 1px solid #fde68a;
+}
+
+.empty-state-icon-circle.accepted {
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
+}
+
+.empty-state-title {
+  font-size: var(--pos-text-body);
+  font-weight: 800;
+  color: #1e293b;
+}
+
+.empty-state-desc {
+  font-size: var(--pos-text-meta);
+  font-weight: 500;
+  color: #64748b;
+  max-width: 280px;
+  line-height: 1.45;
+}
+
+.btn {
+  border: none;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-weight: 1000;
+  font-size: var(--pos-text-body);
+  cursor: pointer;
+  transition: transform 0.05s ease, opacity 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  white-space: normal;
+  word-break: break-word;
+  min-width: 0;
+  box-sizing: border-box;
+  line-height: 1.25;
+}
+
+.btn:active {
+  transform: scale(0.99);
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+}
+
+.btn-yellow {
+  background: var(--brand-yellow);
+  color: #1f2937;
+}
+
+.btn-danger {
+  background: var(--brand-red);
+  color: #fff;
+}
+
+.btn-ghost {
+  background: #f3f4f6;
+  color: #111827;
+}
+
+.btn-block {
+  width: 100%;
+}
+

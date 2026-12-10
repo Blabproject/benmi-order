@@ -60,6 +60,7 @@ graph TD
 
 ### C. Bắt Buộc Cache-Busting Khi Chỉnh Sửa Frontend (CSS / JS)
 - **BẮT BUỘC**: Mọi thay đổi trong các file `css/*.css`, `index.css` và `js/*.js` đều phải đi kèm việc tăng version cache-buster (`?v=YYYYMMDD_...`) trong các file HTML tương ứng (`orders.html`, `index.html`, `marketplace.html`).
+  - Nguồn chuẩn (Source of Truth) của CSS lớn nằm theo từng miền tại `styles/pos/*.css` (`css/orders.css`), `styles/pos-menu/*.css` (`css/orders-menu.css`), và `styles/client/*.css` (`index.css`). Không sửa tay trực tiếp 3 file sinh tự động đó; sau khi sửa partial hãy chạy `npm run build:css`.
 - **LÝ DO**: Ngăn ngừa hoàn toàn tình trạng thiết bị POS (iPad/Tablet/Capacitor APK) và LINE LIFF chạy code JS/CSS cũ từ cache.
 - Xem chi tiết tại: [frontend-cache-busting.md](file:///.agents/rules/frontend-cache-busting.md).
 

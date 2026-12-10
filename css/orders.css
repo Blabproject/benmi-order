@@ -1,3 +1,7 @@
+/* ==========================================================================
+ * AUTO-GENERATED from styles/pos/ — DO NOT EDIT DIRECTLY.
+ * Edit styles/pos/*.css and run: npm run build:css
+ * ========================================================================== */
 :root {
   --pos-font-scale: 1;
   --pos-text-meta: calc(0.875rem * var(--pos-font-scale));

@@ -1,0 +1,1110 @@
+/* ========================================================
+   Settings - Table of Contents Split Layout (Marketplace Style)
+   ======================================================== */
+.settings-split {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 0;
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+  background: #ffffff;
+}
+
+.settings-toc-panel {
+  background: #ffffff;
+  border: none;
+  border-right: 1px solid #e2e8f0;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  height: 100%;
+  box-shadow: none;
+}
+
+.settings-toc-panel .panel-header {
+  padding: 12px 16px;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  box-sizing: border-box;
+}
+
+.settings-toc-panel .panel-title,
+.settings-card-title {
+  font-size: var(--pos-text-body);
+  font-weight: 900;
+  color: #0f172a;
+  line-height: 1.2;
+}
+
+.settings-card-title {
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+/* Printer Status Pill in Settings Header (Replaces Cloud Sync Badge) */
+.settings-printer-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--pos-text-meta);
+  font-weight: 800;
+  padding: 5px 12px;
+  border-radius: 99px;
+  user-select: none;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  max-width: 380px;
+}
+
+.settings-printer-status-pill.connected {
+  background: var(--settings-green-surface);
+  border: 1px solid var(--settings-green-line);
+  color: var(--settings-green-text);
+}
+
+.settings-printer-status-pill.connected:hover {
+  background: var(--settings-green-hover);
+  border-color: var(--settings-green);
+  transform: translateY(-1px);
+}
+
+.settings-printer-status-pill.disconnected {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #64748b;
+}
+
+.settings-printer-status-pill.disconnected:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  transform: translateY(-1px);
+}
+
+.printer-status-dot {
+  width: 7.5px;
+  height: 7.5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.printer-status-dot.online {
+  background: var(--settings-green);
+  box-shadow: 0 0 0 2.5px var(--settings-green-ring);
+}
+
+.printer-status-dot.offline {
+  background: #94a3b8;
+}
+
+/* ========================================================
+   Platform Feature Visibility Separation
+   1. Native App: Hide Analytics/Reports ("Chức năng phân tích")
+   2. Web Platform: Hide Printing ("Chức năng in")
+   ======================================================== */
+
+/* App Mode (Android POS Tablet / Capacitor) */
+.is-native-app #toc-item-reports,
+.is-native-app #setting-card-reports,
+.is-native-app #view-reports,
+.is-native-app [data-feature="reports"] {
+  display: none !important;
+}
+
+/* Web Mode (Production Browser on PC/Mobile) */
+/* Hidden on production web; remains visible in dev/staging/localhost for UI testing */
+.is-web-platform.is-prod-env #toc-item-printer,
+.is-web-platform.is-prod-env #setting-card-printer,
+.is-web-platform.is-prod-env .modal-print-toolbar,
+.is-web-platform.is-prod-env .review-item-print-btn,
+.is-web-platform.is-prod-env #settings-printer-status-bar,
+.is-web-platform.is-prod-env [data-feature="printer"],
+.hide-web-printer #toc-item-printer,
+.hide-web-printer #setting-card-printer,
+.hide-web-printer .modal-print-toolbar,
+.hide-web-printer .review-item-print-btn,
+.hide-web-printer #settings-printer-status-bar,
+.hide-web-printer [data-feature="printer"] {
+  display: none !important;
+}
+
+.settings-toc-list {
+  padding: 10px 10px max(16px, env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  --scrollbar-thumb: #cbd5e1;
+  --scrollbar-track: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  .settings-toc-list::-webkit-scrollbar {
+    width: 6px;
+  }
+  .settings-toc-list::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 99px;
+  }
+  .settings-toc-list::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+.settings-toc-item {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 8px 12px;
+  margin-bottom: 6px;
+  min-height: 48px;
+  background: transparent;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: var(--pos-text-meta);
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+  border: 1px solid transparent;
+  user-select: none;
+  box-sizing: border-box;
+}
+
+.settings-toc-item:last-child {
+  margin-bottom: 0;
+}
+
+.settings-toc-item:hover {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  color: #0f172a;
+}
+
+.settings-toc-item:hover .toc-icon-box {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.settings-toc-item:hover .toc-chevron {
+  opacity: 0.7;
+  transform: translateX(0);
+}
+
+.settings-toc-item[data-state="active"] {
+  background: var(--settings-green-surface);
+  color: var(--settings-green-text);
+  font-weight: 800;
+  border-color: var(--settings-green);
+}
+
+.settings-toc-item[data-state="active"] .toc-icon-box {
+  background: var(--settings-green);
+  border-color: var(--settings-green);
+  color: #fff;
+}
+
+.settings-toc-item[data-state="active"] .toc-chevron {
+  opacity: 1;
+  transform: translateX(0);
+  color: var(--settings-green-text);
+}
+
+.settings-toc-item .toc-icon-box {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+  flex-shrink: 0;
+  margin-right: 11px;
+}
+
+.settings-toc-item .toc-item-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+}
+
+.settings-toc-item .toc-chevron {
+  flex-shrink: 0;
+  color: #94a3b8;
+  margin-left: 11px;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.settings-content-panel {
+  background: #f8fafc;
+  border: none;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  height: 100%;
+  box-shadow: none;
+}
+
+.settings-content-body {
+  padding: 16px 20px max(24px, env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  /* Tab changes reset immediately; smooth resets compete with touch scrolling. */
+  scroll-behavior: auto;
+  flex: 1;
+  min-height: 0;
+  background: #f8fafc;
+  --scrollbar-thumb: #cbd5e1;
+  --scrollbar-track: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  .settings-content-body::-webkit-scrollbar {
+    width: 6px;
+  }
+  .settings-content-body::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 99px;
+  }
+  .settings-content-body::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+/* Isolated Tabbed Settings Display (Master-Detail Architecture) */
+.settings-card {
+  flex: 0 0 auto;
+  display: none !important;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.settings-card.active {
+  display: flex !important;
+  flex-direction: column;
+  animation: fadeInSettingTab 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes fadeInSettingTab {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.settings-card > div:first-child {
+  background: #ffffff !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  padding: 16px 20px !important;
+}
+
+.settings-card > div:first-child div[style*="font-weight: 1100"],
+.settings-card > div:first-child div[style*="font-weight: 1000"] {
+  font-size: var(--pos-text-body) !important;
+  font-weight: 900 !important;
+  color: #0f172a !important;
+  letter-spacing: -0.01em;
+}
+
+.settings-card > div:first-child div[style*="var(--muted)"] {
+  font-size: var(--pos-text-meta) !important;
+  color: #64748b !important;
+  font-weight: 500 !important;
+}
+
+/* Store-wide management PIN */
+.store-pin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  border-top: 1px solid #f1f5f9;
+  padding: 20px 0;
+}
+
+.store-pin-form > * {
+  margin-bottom: 16px;
+}
+
+.store-pin-form > [hidden],
+.store-pin-form > .store-pin-feedback:empty,
+.store-pin-form > :last-child {
+  margin-bottom: 0;
+}
+
+.store-pin-title {
+  margin: 0 0 6px;
+  font-size: var(--pos-text-body);
+  color: #1e293b;
+}
+
+.store-pin-description {
+  margin: 0;
+  font-size: var(--pos-text-meta);
+  color: #475569;
+  line-height: 1.5;
+}
+
+.store-pin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  max-width: 480px;
+  font-size: var(--pos-text-body);
+  font-weight: 600;
+}
+
+.store-pin-field > * + * {
+  margin-top: 8px;
+}
+
+.store-pin-input-row {
+  display: flex;
+  gap: 0;
+  min-width: 0;
+}
+
+.store-pin-input-row > * + * {
+  margin-left: 8px;
+}
+
+.store-pin-form .form-input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  font-size: var(--pos-text-body);
+}
+
+.store-pin-form .btn {
+  min-width: 48px;
+  min-height: 48px;
+}
+
+.store-pin-toggle {
+  flex-shrink: 0;
+  padding: 0 14px;
+}
+
+.store-pin-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.store-pin-feedback {
+  font-size: var(--pos-text-meta);
+  line-height: 1.5;
+}
+
+.store-pin-feedback:empty {
+  display: none;
+}
+
+.store-pin-feedback.is-error {
+  color: #b91c1c;
+}
+
+.store-pin-feedback.is-success {
+  color: var(--settings-green-text);
+}
+
+.store-pin-form input[aria-invalid="true"] {
+  border-color: #b91c1c;
+}
+
+.store-pin-form .btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* ===================================================
+   Modern Form Inputs & UI Controls (ui-styling)
+   =================================================== */
+
+.form-input,
+.form-select {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  font-size: var(--pos-text-meta);
+  font-weight: 600;
+  color: #1e293b;
+  background-color: #ffffff;
+  border: 1.5px solid #dbe2ea;
+  border-radius: 10px;
+  transition: border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.15s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s ease;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+.form-input::placeholder {
+  color: #94a3b8;
+  font-weight: 400;
+}
+
+.form-input:focus,
+.form-select:focus {
+  outline: none;
+  border-color: #16a34a;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 3.5px rgba(22, 163, 74, 0.14);
+}
+
+.form-input:hover:not(:focus),
+.form-select:hover:not(:focus) {
+  border-color: #86efac;
+}
+
+/* Custom Select Dropdown with Clean SVG Chevron */
+.form-select,
+select.form-input {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px 16px;
+  padding-right: 40px;
+  cursor: pointer;
+}
+
+.form-select:focus,
+select.form-input:focus {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2316a34a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+}
+
+/* Tactile iOS / shadcn Style Toggle Switch (Tablet-First) */
+.ui-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+  gap: 10px;
+  min-height: 40px;
+}
+
+.ui-switch input[type="checkbox"] {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.ui-switch-track {
+  position: relative;
+  width: 48px;
+  height: 26px;
+  background-color: #cbd5e1;
+  border-radius: 9999px;
+  transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  flex-shrink: 0;
+}
+
+.ui-switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  background-color: #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ui-switch input[type="checkbox"]:checked + .ui-switch-track {
+  background-color: var(--settings-green, var(--primary, #00b900));
+}
+
+.ui-switch input[type="checkbox"]:checked + .ui-switch-track .ui-switch-thumb {
+  transform: translateX(22px);
+}
+
+.ui-switch input[type="checkbox"]:focus-visible + .ui-switch-track {
+  box-shadow: 0 0 0 3.5px var(--settings-green-ring, rgba(0, 185, 0, 0.2));
+}
+
+.ui-switch-label {
+  font-size: var(--pos-text-meta);
+  font-weight: 700;
+  color: #1e293b;
+}
+
+/* Warm F&B Rounded Checkboxes, Radios, Option Cards & Operating Hours Controls */
+.settings-content-panel label:not(.ui-switch) input[type="checkbox"]:not([role="switch"]),
+.settings-content-panel .hours-day-checkbox {
+  --fnb-check-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'><polyline points='20 6 9 17 4 12'></polyline></svg>");
+  appearance: none;
+  -webkit-appearance: none;
+  inline-size: 22px;
+  block-size: 22px;
+  flex-shrink: 0;
+  margin: 0;
+  display: inline-grid;
+  place-content: center;
+  border-radius: 7px;
+  border: 1.5px solid #cbd5e1;
+  background-color: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.settings-content-panel label:not(.ui-switch) input[type="checkbox"]:not([role="switch"])::before,
+.settings-content-panel .hours-day-checkbox::before {
+  content: "";
+  inline-size: 13px;
+  block-size: 13px;
+  background-color: #ffffff;
+  -webkit-mask: var(--fnb-check-icon) no-repeat center / contain;
+  mask: var(--fnb-check-icon) no-repeat center / contain;
+  transform: scale(0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .settings-content-panel label:not(.ui-switch) input[type="checkbox"]:not([role="switch"])::before,
+  .settings-content-panel .hours-day-checkbox::before {
+    transition: transform 140ms ease;
+  }
+}
+
+.settings-content-panel label:not(.ui-switch) input[type="checkbox"]:not([role="switch"]):hover:not(:disabled),
+.settings-content-panel .hours-day-checkbox:hover:not(:disabled) {
+  border-color: var(--settings-green);
+  background-color: var(--settings-green-surface);
+}
+
+.settings-content-panel label:not(.ui-switch) input[type="checkbox"]:not([role="switch"]):checked,
+.settings-content-panel .hours-day-checkbox:checked {
+  background-color: var(--settings-green);
+  border-color: var(--settings-green);
+  box-shadow: 0 2px 6px var(--settings-green-ring);
+}
+
+.settings-content-panel label:not(.ui-switch) input[type="checkbox"]:not([role="switch"]):checked::before,
+.settings-content-panel .hours-day-checkbox:checked::before {
+  transform: scale(1);
+}
+
+.settings-content-panel label:not(.ui-switch) input[type="checkbox"]:not([role="switch"]):focus-visible,
+.settings-content-panel .hours-day-checkbox:focus-visible {
+  outline: 2px solid var(--settings-green);
+  outline-offset: 2px;
+}
+
+.settings-content-panel label:not(.ui-switch) input[type="checkbox"]:not([role="switch"]):disabled,
+.settings-content-panel .hours-day-checkbox:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@media (forced-colors: active) {
+  .settings-content-panel label:not(.ui-switch) input[type="checkbox"]:not([role="switch"])::before,
+  .settings-content-panel .hours-day-checkbox::before {
+    background-color: CanvasText;
+  }
+}
+
+.settings-content-panel label input[type="radio"] {
+  appearance: none;
+  -webkit-appearance: none;
+  inline-size: 22px;
+  block-size: 22px;
+  flex-shrink: 0;
+  margin: 0;
+  display: inline-grid;
+  place-content: center;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  background-color: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.settings-content-panel label input[type="radio"]::before {
+  content: "";
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 999px;
+  background-color: var(--settings-green);
+  transform: scale(0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .settings-content-panel label input[type="radio"]::before {
+    transition: transform 140ms ease;
+  }
+}
+
+.settings-content-panel label input[type="radio"]:hover:not(:disabled) {
+  border-color: var(--settings-green);
+  background-color: var(--settings-green-surface);
+}
+
+.settings-content-panel label input[type="radio"]:checked {
+  border-color: var(--settings-green);
+  background-color: var(--settings-green-surface);
+  box-shadow: 0 0 0 3px var(--settings-green-ring);
+}
+
+.settings-content-panel label input[type="radio"]:checked::before {
+  transform: scale(1);
+}
+
+.settings-content-panel label input[type="radio"]:focus-visible {
+  outline: 2px solid var(--settings-green);
+  outline-offset: 2px;
+}
+
+.settings-content-panel label input[type="radio"]:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.setting-mode-card,
+.setting-payment-card {
+  border-radius: 14px !important;
+  border-width: 1.5px !important;
+  background-color: #ffffff;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.setting-mode-card.is-selected,
+.setting-payment-card.is-selected {
+  border-color: var(--settings-green) !important;
+  background-color: var(--settings-green-surface) !important;
+  box-shadow: 0 2px 10px var(--settings-green-ring);
+}
+
+.setting-payment-card[aria-disabled="true"] {
+  background: #f3f4f6;
+}
+
+.hours-day-card {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 14px 16px;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.hours-day-card.is-open {
+  border-color: var(--settings-green-line);
+  box-shadow: 0 1px 4px rgba(22, 163, 74, 0.05);
+}
+
+.hours-day-card.is-closed {
+  background: #f8fafc;
+}
+
+.hours-day-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.hours-day-toggle {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: var(--pos-text-body);
+  font-weight: 800;
+  color: #1e293b;
+}
+
+.hours-day-name {
+  color: #1e293b;
+}
+
+.hours-day-card.is-closed .hours-day-name {
+  color: #94a3b8;
+}
+
+.hours-add-shift-btn {
+  min-height: 48px;
+  font-size: var(--pos-text-meta);
+  background: var(--settings-green-surface);
+  color: var(--settings-green-text);
+  border: 1px solid var(--settings-green-line);
+  padding: 6px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 700;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.hours-add-shift-btn:hover {
+  background: var(--settings-green-hover);
+  border-color: var(--settings-green);
+}
+
+.hours-closed-badge {
+  font-size: var(--pos-text-meta);
+  color: #b91c1c;
+  font-weight: 700;
+  background: #fef2f2;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid #fecaca;
+}
+
+.hours-shift-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 10px;
+  padding: 5px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.hours-time-input {
+  flex: 1;
+  min-height: 48px;
+  min-width: 0;
+  padding: 8px 6px 8px 10px;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  background-color: #ffffff;
+  color: #0f172a;
+  border: 1.5px solid #dbe2ea;
+  border-radius: 9px;
+  font-size: var(--pos-text-meta);
+  font-weight: 700;
+  accent-color: var(--settings-green);
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.hours-time-input::-webkit-calendar-picker-indicator {
+  margin-left: 2px;
+  padding: 2px;
+  opacity: 0.65;
+  cursor: pointer;
+}
+
+.hours-time-input:hover {
+  border-color: var(--settings-green);
+}
+
+.hours-time-input:focus {
+  border-color: var(--settings-green);
+  box-shadow: 0 0 0 3px var(--settings-green-ring);
+}
+
+.hours-shift-sep {
+  font-weight: 800;
+  color: #64748b;
+  padding: 0 1px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  .hours-day-card {
+    padding: 12px;
+  }
+
+  .hours-shift-row {
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .hours-time-input {
+    padding: 6px 4px 6px 8px;
+    font-size: 13.5px;
+  }
+}
+
+.hours-remove-shift-btn {
+  background: #ffffff;
+  border: 1px solid #fecdd3;
+  color: #e11d48;
+  cursor: pointer;
+  min-width: 48px;
+  min-height: 48px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.hours-remove-shift-btn:hover {
+  background: #fff1f2;
+  border-color: #fda4af;
+}
+
+/* Modern Printer Station Cards */
+.printer-station-card {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.printer-station-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+}
+
+.printer-station-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.printer-station-header .settings-printer-status-pill {
+  cursor: default;
+  transition: all 0.15s ease;
+  line-height: 1.3;
+}
+
+.printer-station-header .settings-printer-status-pill:hover {
+  transform: none;
+}
+
+.printer-station-title {
+  font-weight: 900;
+  font-size: var(--pos-text-body);
+  color: #0f172a;
+  letter-spacing: -0.01em;
+}
+
+.printer-station-desc {
+  font-size: var(--pos-text-meta);
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.printer-sub-box {
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.btn-refresh-bt {
+  font-size: var(--pos-text-meta);
+  font-weight: 700;
+  padding: 4px 10px;
+  min-height: 32px;
+  border-radius: 7px;
+  background: #f1f5f9;
+  border: 1.5px solid #cbd5e1;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.btn-refresh-bt:hover {
+  background: #e2e8f0;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.btn-test-print {
+  width: 100%;
+  height: 46px;
+  background: #f8fafc;
+  color: #1e293b;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  font-size: var(--pos-text-meta);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  user-select: none;
+  margin-top: 4px;
+}
+
+.btn-test-print:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.btn-test-print:active {
+  transform: scale(0.99);
+}
+
+/* Radio & selection cards */
+.setting-mode-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 12px;
+  border: 2px solid var(--border, #e2e8f0);
+  background: #ffffff;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  user-select: none;
+}
+
+.setting-mode-card:hover {
+  border-color: #cbd5e1;
+  background: #fafafa;
+}
+
+/* Settings Form Controls Focus States */
+.settings-content-body input:focus,
+.settings-content-body textarea:focus,
+.settings-content-body select:focus {
+  border-color: var(--settings-green) !important;
+  box-shadow: 0 0 0 3px var(--settings-green-ring) !important;
+  outline: none !important;
+}
+
+@media (max-width: 1024px) {
+  .store-status-options-grid {
+    gap: 12px !important;
+  }
+}
+
+@media (max-width: 960px) {
+  .settings-split {
+    grid-template-columns: 220px 1fr;
+    gap: 0;
+  }
+  .settings-toc-item {
+    padding: 8px 10px;
+    font-size: var(--pos-text-meta);
+    gap: 0;
+  }
+  .settings-toc-item .toc-icon-box {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    margin-right: 9px;
+  }
+  .settings-toc-item .toc-chevron {
+    margin-left: 9px;
+  }
+  .settings-toc-item .toc-icon-box svg {
+    width: 16px;
+    height: 16px;
+  }
+  .settings-content-body {
+    padding: 12px 14px;
+    gap: 14px;
+  }
+}
+
+@media (max-width: 680px) {
+  .settings-split {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .settings-toc-panel {
+    display: flex;
+    height: auto;
+    border-radius: 0;
+    border-right: none;
+    border-bottom: 1px solid #e2e8f0;
+    flex-shrink: 0;
+  }
+  .settings-toc-panel .panel-header {
+    display: none;
+  }
+  .settings-toc-list {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 8px;
+    gap: 0;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .settings-toc-list::-webkit-scrollbar {
+    display: none;
+  }
+  .settings-toc-item {
+    min-height: 40px;
+    flex-shrink: 0;
+    padding: 6px 12px;
+    margin-bottom: 0;
+    margin-right: 8px;
+    border-radius: 99px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+  }
+  .settings-toc-item:last-child {
+    margin-right: 0;
+  }
+  .settings-toc-item .toc-chevron {
+    display: none;
+  }
+  .settings-toc-item .toc-icon-box {
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    border-radius: 6px;
+    margin-right: 8px;
+  }
+  .settings-toc-item .toc-icon-box svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+

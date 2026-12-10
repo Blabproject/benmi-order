@@ -8,6 +8,9 @@ wasm/pricing-engine/
 js/qrcode.min.js
 js/orders-i18n.js
 js/client-i18n.js
+css/orders.css
+css/orders-menu.css
+index.css
 dist/
 node_modules/
 .wrangler/

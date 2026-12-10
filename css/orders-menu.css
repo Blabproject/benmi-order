@@ -1,3 +1,7 @@
+/* ==========================================================================
+ * AUTO-GENERATED from styles/pos-menu/ — DO NOT EDIT DIRECTLY.
+ * Edit styles/pos-menu/*.css and run: npm run build:css
+ * ========================================================================== */
 /* Menu workspace: category navigation and product lists, with touch-first controls. */
 :root {
   --menu-font-scale: var(--pos-font-scale, 1);
