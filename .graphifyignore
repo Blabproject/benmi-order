@@ -1,2 +1,31 @@
+# Agent skills & rules (not runtime code)
 .agents/skills/
+.agents/rules/
+
+# Generated bindings, vendor & build outputs
 benmi-worker-official/worker-configuration.d.ts
+wasm/pricing-engine/
+js/qrcode.min.js
+dist/
+node_modules/
+.wrangler/
+target/
+graphify-out/
+
+# Verification artifacts, release snapshots, SQL seeds & historical proposals
+artifacts/
+docs/proposals/
+docs/specs/
+docs/fixes/
+docs/qa/
+docs/manual-test-cases.html
+benmi-worker-official/seeds/
+benmi-worker-official/migrations/
+
+# Tests & verification scripts (keep graph focused on production architecture)
+tests/
+**/*.test.*
+scripts/test-*
+scripts/verify_*
+scripts/menu-qa/
+scripts/menu-data-copy/
