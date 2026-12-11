@@ -323,3 +323,45 @@ test('cron skips deleted tenants even when a cached LINE context still exists', 
   assert.equal(f.requests.length, 0);
   assert.equal(f.row(result.notification.id).attempts, 0);
 });
+
+test('check_progress postback returns progress Flex even when payments table exists (regression for missing method/refunded_amount columns)', async t => {
+  const f = fixture(t);
+  f.db.exec("ALTER TABLE orders ADD COLUMN source TEXT NOT NULL DEFAULT 'legacy'; ALTER TABLE orders ADD COLUMN revision INTEGER NOT NULL DEFAULT 0;");
+  for (const file of ['0069_order_detail_snapshots.sql', '0075_line_pay_v4.sql', '0076_payment_cancellation.sql', '0105_takeaway_add_ons.sql', '0106_unified_order_rounds.sql']) {
+    f.db.exec(fs.readFileSync('benmi-worker-official/migrations/' + file, 'utf8'));
+  }
+  const result = await create(f, { time: '' });
+
+  // 1) Unpaid order: postback action=check_progress returns Progress Flex (not "找不到您的相關訂單紀錄。")
+  await line.handleLineWebhook(
+    req({ events: [{ type: 'postback', source: { userId }, replyToken: 'progress-reply-1', postback: { data: `action=check_progress&order_key=${result.key}` } }] }),
+    f.env,
+    { waitUntil() {} },
+    tenant
+  );
+  assert.equal(f.requests.length, 1);
+  assert.equal(f.requests[0].body.messages[0].type, 'flex');
+  assert.match(f.requests[0].body.messages[0].altText, /訂單進度/);
+  const timeRowText = JSON.stringify(f.requests[0].body.messages[0].contents);
+  assert(!timeRowText.includes('"text":""'), 'Flex text nodes must never be empty strings');
+
+  // 2) Order with a payments row: getOrderQueueAhead attaches projected payment without SQL column errors
+  const now = Date.now();
+  f.db.prepare('INSERT INTO tenant_payment_connections VALUES(?,?,?,?,?,?,?,?,1,?)').run('conn-1', 'tenant-a', 'dev', 'sandbox', '123', 'enc', 'v1', 'https://store.test', now);
+  f.db.prepare(`INSERT INTO payments(id,tenant_id,order_key,connection_id,operation_id,request_hash,capability_hash,provider_order_id,amount,status,paid_at,created_at,updated_at,next_attempt_at)
+    VALUES('pay-1','tenant-a',?,'conn-1','op-1','req-1','cap-1','prov-1',100,'PAID',?,?,?,?)`).run(result.key, now, now, now, now);
+  const queueRes = await orders.getOrderQueueAhead(f.env, 'tenant-a', result.key);
+  assert.ok(queueRes.order);
+  assert.equal(queueRes.order.payment.method, 'line_pay');
+  assert.equal(queueRes.order.payment.status, 'PAID');
+  assert.equal(queueRes.order.payment.refundedAmount, 0);
+
+  await line.handleLineWebhook(
+    req({ events: [{ type: 'postback', source: { userId }, replyToken: 'progress-reply-2', postback: { data: `action=check_progress` } }] }),
+    f.env,
+    { waitUntil() {} },
+    tenant
+  );
+  assert.equal(f.requests.length, 2);
+  assert.equal(f.requests[1].body.messages[0].type, 'flex');
+});

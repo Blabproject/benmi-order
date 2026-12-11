@@ -304,7 +304,7 @@ export function buildOrderFlexMessage(
           layout: "horizontal",
           contents: [
             { type: "text", text: timeLabel, size: "xs", color: "#64748B", flex: 0 },
-            { type: "text", text: String(order.time || "").replace(/\s*\([^)]*\)/g, '').trim(), size: "sm", weight: "bold", color: "#0F172A", align: "end", flex: 1, wrap: true }
+            { type: "text", text: String(order.time || "").replace(/\s*\([^)]*\)/g, '').trim() || "-", size: "sm", weight: "bold", color: "#0F172A", align: "end", flex: 1, wrap: true }
           ]
         },
         {
@@ -458,7 +458,7 @@ export function buildProgressFlexMessage(order: Order, queueAheadCount: number, 
           layout: "horizontal",
           contents: [
             { type: "text", text: timeLabel, size: "xs", color: "#64748B", flex: 0 },
-            { type: "text", text: String(order.time || "").replace(/\s*\([^)]*\)/g, '').trim(), size: "sm", weight: "bold", color: "#0F172A", align: "end", flex: 1, wrap: true }
+            { type: "text", text: String(order.time || "").replace(/\s*\([^)]*\)/g, '').trim() || "-", size: "sm", weight: "bold", color: "#0F172A", align: "end", flex: 1, wrap: true }
           ]
         },
         {
@@ -607,7 +607,7 @@ export function buildAppendConfirmationFlexMessage(
             ...contentComponents
           ]
         },
-        ...(order.note ? [
+        ...(order.note && order.note.trim() ? [
           { type: "separator", margin: "4px", color: "#E2E8F0" },
           {
             type: "box",
@@ -615,7 +615,7 @@ export function buildAppendConfirmationFlexMessage(
             layout: "horizontal",
             contents: [
               { type: "text", text: biLabel("備註說明", "Note", "Ghi chú"), size: "xs", color: "#64748B", flex: 0 },
-              { type: "text", text: order.note, size: "xs", color: "#334155", wrap: true, align: "end", flex: 1 }
+              { type: "text", text: order.note.trim(), size: "xs", color: "#334155", wrap: true, align: "end", flex: 1 }
             ]
           }
         ] : []),

@@ -1854,11 +1854,11 @@ export async function getOrderQueueAhead(env: Env, tenantId: string, orderKey: s
   if (!env.DB) return { order: null, queueAhead: 0 };
   try {
     const resolvedKey = await resolveOrderKey(env, tenantId, orderKey);
-    const [hasAttrCols, hasAddOnOwnerCol, hasTakeawayOwnerCol, hasPaymentsTable] = await Promise.all([
+    if (!resolvedKey) return { order: null, queueAhead: 0 };
+    const [hasAttrCols, hasAddOnOwnerCol, hasTakeawayOwnerCol] = await Promise.all([
       hasDbColumn(env.DB, 'orders', 'channel_id'),
       addOnOwnerColumnReady(env),
       hasDbColumn(env.DB, 'orders', 'takeaway_add_on_owner'),
-      hasDbTable(env.DB, 'payments'),
     ]);
     const extraCols = (hasAttrCols ? ', channel_id, channel_label, shift_id' : '')
       + (hasAddOnOwnerCol ? ', add_on_owner' : '')
@@ -1868,11 +1868,6 @@ export async function getOrderQueueAhead(env: Env, tenantId: string, orderKey: s
     ).bind(resolvedKey, tenantId).first<any>();
 
     if (!row) return { order: null, queueAhead: 0 };
-
-    const paymentRow = hasPaymentsTable
-      ? await env.DB.prepare("SELECT id, method, status, amount, currency, paid_at, refunded_amount FROM payments WHERE tenant_id = ? AND order_key = ? LIMIT 1")
-        .bind(tenantId, row.key).first<any>()
-      : null;
 
     const order: Order = {
       key: row.key,
@@ -1899,24 +1894,16 @@ export async function getOrderQueueAhead(env: Env, tenantId: string, orderKey: s
       shiftId: row.shift_id || null,
       shift_id: row.shift_id || null,
       takeawayAddOnManaged: Boolean(row.add_on_owner || row.takeaway_add_on_owner),
-      ...(paymentRow ? {
-        payment: {
-          id: paymentRow.id,
-          method: paymentRow.method,
-          status: paymentRow.status,
-          amount: Number(paymentRow.amount) || 0,
-          currency: paymentRow.currency || 'TWD',
-          paidAt: paymentRow.paid_at || null,
-          refundedAmount: Number(paymentRow.refunded_amount) || 0,
-        },
-      } : {}),
       roundCount: Number(row.round_count) || 1,
       round_count: Number(row.round_count) || 1,
       lastAppendedAt: row.last_appended_at || null,
       last_appended_at: row.last_appended_at || null
     };
 
-    await attachOrderDetails(env, tenantId, [order]);
+    await Promise.all([
+      attachOrderDetails(env, tenantId, [order]),
+      attachPayments(env, tenantId, [order]),
+    ]);
     if (order.status === 'DONE' || order.status === 'PICKED_UP' || order.status === 'REJECTED') {
       return { order, queueAhead: 0 };
     }

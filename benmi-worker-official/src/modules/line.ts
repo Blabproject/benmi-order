@@ -505,11 +505,8 @@ export async function handleLineWebhook(
       console.log(`[${brandName}] [LINE Postback] userId=${userId} data=${dataStr}`);
 
       if (dataStr.includes("action=check_progress")) {
-        let orderKey = "";
-        const match = dataStr.match(/order_key=([^&]+)/);
-        if (match) {
-          orderKey = match[1];
-        }
+        const checkParams = new URLSearchParams(dataStr);
+        const orderKey = checkParams.get("order_key")?.trim() || checkParams.get("orderKey")?.trim() || "";
 
         const res = orderKey ? await getOrderQueueAhead(env, tenantId, orderKey) : await getUserLatestActiveOrder(env, tenantId, userId);
         if (res && res.order) {
