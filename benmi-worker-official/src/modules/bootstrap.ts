@@ -6,6 +6,7 @@ import { normalizeStoreStatus, type DineInTableMode } from '../types/tenant';
 import { json } from '../utils/http';
 import { getTenantId } from './menu';
 import { resolveTenantContext } from './tenant';
+import { resolveCheckoutV2Mode } from './checkout-flags';
 import { loadActiveTableLabels } from './tables';
 import {
   loadCategoryAndItemShiftLinks,
@@ -609,6 +610,7 @@ export async function getTenantBootstrap(request: Request, env: Env): Promise<Re
                 autoMins
               );
             }
+            parsed.checkoutV2Mode = await resolveCheckoutV2Mode(env, parsed.tenant?.features);
             return json(parsed, 200, {
               "X-Cache": "HIT",
               "Cache-Control": "no-cache, must-revalidate"
@@ -1384,6 +1386,8 @@ export async function getTenantBootstrap(request: Request, env: Env): Promise<Re
         console.error(`[Bootstrap] KV put error for ${tenantId}:`, kvErr);
       }
     }
+
+    (payload as any).checkoutV2Mode = await resolveCheckoutV2Mode(env, tenantCtx?.features);
 
     return json(payload, 200, {
       "X-Cache": "MISS",

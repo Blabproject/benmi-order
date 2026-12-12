@@ -118,6 +118,15 @@ export async function writeDetailedOrder(env: Env, tenant: string, input: any, k
       ? { ...input, time: row.pickup_time }
       : (kind === 'append' ? { ...input, time: new Date() } : input);
     const round = await buildDetailRound(env, tenant, roundInput, roundNumber, previous, tenantCtx?.features);
+    if (typeof input.expectedRoundTotal === 'number' && Number.isFinite(input.expectedRoundTotal)
+      && Math.abs(round.total - input.expectedRoundTotal) > 0.001) {
+      return json({
+        code: 'PRICE_MISMATCH',
+        error: 'PRICE_MISMATCH',
+        expectedTotal: input.expectedRoundTotal,
+        serverTotal: round.total,
+      }, 409);
+    }
     if (previous) snapshot.rounds[snapshot.rounds.indexOf(previous)] = round;
     else snapshot.rounds.push(round);
     snapshot.total = Math.round(snapshot.rounds.reduce((n, r) => n + r.total, 0) * 100) / 100;

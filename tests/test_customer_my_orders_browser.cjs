@@ -129,7 +129,9 @@ test('customer storefront tracks status and reorders at the confirmed current pr
       }
       return route.fulfill({ json: value, headers });
     }
-    if (pathname === '/frontend/apps/staff-order/entry.ts') return route.fulfill({ contentType: 'application/javascript', body: '' });
+    if (pathname === '/frontend/apps/staff-order/entry.ts' || pathname === '/frontend/apps/client-order/entry.ts') {
+      return route.fulfill({ contentType: 'application/javascript', body: '' });
+    }
     const name = pathname === '/' ? 'index.html' : pathname.slice(1);
     const resource = path.join(root, name);
     if (url.origin === origin && fs.existsSync(resource) && fs.statSync(resource).isFile() && /\.(html|css|m?js)$/.test(name)) {

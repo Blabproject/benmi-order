@@ -35,6 +35,7 @@ import { getExploreStores } from './modules/explore-stores';
 import { getTableStatus } from './modules/tables';
 import { requestOrderReceiptPush, processPendingOrderReceipts } from './modules/line-order-receipts';
 import { recordLiffClientError } from './modules/line-client-telemetry';
+import { recordCheckoutTelemetryEvent } from './modules/checkout-telemetry';
 
 export default {
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
@@ -122,6 +123,7 @@ export default {
       if (request.method === "GET" && (path === "/api/table/status" || path === "/api/tables/status")) return getTableStatus(request, env, tenantCtx);
       if (request.method === "POST" && path === "/api/line/order-receipt/push") return requestOrderReceiptPush(request, env, tenantCtx);
       if (request.method === "POST" && path === "/api/line/client-error") return recordLiffClientError(request, tenantCtx);
+      if (request.method === "POST" && path === "/api/telemetry/checkout-event") return recordCheckoutTelemetryEvent(request, tenantCtx);
       if (request.method === "GET" && (path === "/api/marketplace/tenants" || path === "/api/marketplace")) return getMarketplaceTenants(request, env);
       if (request.method === "GET" && (path === "/api/tenant/bootstrap" || path === "/api/bootstrap")) return getTenantBootstrap(request, env);
       if (request.method === "GET" && (path === "/api/order/edit-context" || path === "/api/orders/edit-context")) return getOrderEditContext(request, env, tenantCtx);

@@ -1,0 +1,245 @@
+import type { CheckoutV2Mode } from './core/types';
+import { isCircuitBreakerTripped, markCircuitBreakerTripped, reportCircuitBreakerTelemetry } from './components/CircuitBreaker';
+
+function hasWebAssemblySupport(): boolean {
+  return typeof WebAssembly === 'object' && typeof WebAssembly.instantiate === 'function';
+}
+
+interface BootstrapTenantShape {
+  id?: string;
+}
+
+interface BootstrapGlobalShape {
+  checkoutV2Mode?: CheckoutV2Mode;
+  tenant?: BootstrapTenantShape;
+}
+
+interface ClientOrderWindow extends Window {
+  isStaffOrderMode?: boolean;
+  __TENANT_RESOLUTION_FAILED?: boolean;
+  WORKER_BASE?: string;
+  bootstrapData?: BootstrapGlobalShape;
+  cart?: Record<string, number>;
+  customizeData?: Record<string, unknown[]>;
+  updateTotal?: ((...args: unknown[]) => unknown) & { __shadowWrapped?: boolean };
+  DetailCheckout?: {
+    items?: () => unknown[];
+    selections?: () => unknown[];
+    prepare?: ((...args: unknown[]) => unknown) & { __shadowWrapped?: boolean };
+  };
+  PricingWasm?: {
+    isReady?: boolean;
+    readyPromise?: Promise<boolean> | null;
+  };
+  __ClientOrderV2?: {
+    mode: CheckoutV2Mode;
+    active: boolean;
+    tripped: boolean;
+    observeShadowCart?: (input: {
+      stage: string;
+      legacyTotal: number;
+      legacyLineTotals?: Record<string, number>;
+      cart: unknown;
+    }) => void;
+    tripCircuitBreaker?: (reason?: string) => void;
+  };
+}
+
+function getClientWindow(): ClientOrderWindow | null {
+  return typeof window !== 'undefined' ? (window as ClientOrderWindow) : null;
+}
+
+function resolveWorkerBase(win: ClientOrderWindow): string {
+  return typeof win.WORKER_BASE === 'string' && win.WORKER_BASE ? win.WORKER_BASE : '';
+}
+
+async function waitForPricingWasmReady(win: ClientOrderWindow, timeoutMs = 5000): Promise<boolean> {
+  if (!hasWebAssemblySupport()) return false;
+  if (win.PricingWasm?.isReady) return true;
+  const readyPromise = win.PricingWasm?.readyPromise;
+  if (!readyPromise) return false;
+  try {
+    const ok = await Promise.race([
+      readyPromise,
+      new Promise<boolean>((resolve) => win.setTimeout(() => resolve(false), timeoutMs)),
+    ]);
+    return Boolean(ok && win.PricingWasm?.isReady);
+  } catch {
+    return false;
+  }
+}
+
+async function activateMoneyPathMode(win: ClientOrderWindow, bootstrap: BootstrapGlobalShape): Promise<void> {
+  const mode: CheckoutV2Mode = bootstrap.checkoutV2Mode ?? 'off';
+  const tenantId = bootstrap.tenant?.id || 'benmi';
+  const workerBase = resolveWorkerBase(win);
+
+  if (mode === 'off') {
+    win.__ClientOrderV2 = { mode: 'off', active: false, tripped: false };
+    return;
+  }
+
+  if (isCircuitBreakerTripped(tenantId)) {
+    win.__ClientOrderV2 = { mode, active: false, tripped: true };
+    return;
+  }
+
+  if (mode === 'shadow') {
+    const wasmOk = await waitForPricingWasmReady(win);
+    if (!wasmOk) {
+      win.__ClientOrderV2 = { mode: 'shadow', active: false, tripped: false };
+      return;
+    }
+    const [
+      { normalizeBootstrapCatalog },
+      { createPricingBridge },
+      { createShadowRunner },
+      { buildCartStateFromLegacySnapshot },
+    ] = await Promise.all([
+      import('./core/catalog-normalizer'),
+      import('./core/pricing-bridge'),
+      import('./core/shadow-runner'),
+      import('./core/legacy-shadow-bridge'),
+    ]);
+    const catalog = normalizeBootstrapCatalog(bootstrap);
+    const pricingBridge = createPricingBridge(catalog);
+    const runner = createShadowRunner({
+      tenantId,
+      workerBase,
+      pricingBridge,
+    });
+
+    const observeLegacyDomSnapshot = (stage: string) => {
+      try {
+        const totalEl = win.document.getElementById('total-price');
+        const rawTotal = totalEl ? Number(String(totalEl.textContent || '').replace(/[^0-9.-]/g, '')) : NaN;
+        if (!Number.isFinite(rawTotal)) return;
+        const snapshot = buildCartStateFromLegacySnapshot({
+          catalog,
+          detailItems: win.DetailCheckout?.items?.(),
+          detailSelections: win.DetailCheckout?.selections?.(),
+          cart: win.cart,
+          customizeData: win.customizeData,
+          legacyTotal: rawTotal,
+        });
+        if (snapshot) {
+          runner.observe({
+            stage,
+            legacyTotal: snapshot.legacyTotal,
+            cart: snapshot.cart,
+          });
+        }
+      } catch {
+        // Strict isolation: shadow snapshot capture must never interfere with legacy UX
+      }
+    };
+
+    if (typeof win.updateTotal === 'function' && !win.updateTotal.__shadowWrapped) {
+      const origUpdateTotal = win.updateTotal;
+      const wrappedUpdateTotal = function (this: unknown, ...args: unknown[]) {
+        const res = origUpdateTotal.apply(this, args);
+        observeLegacyDomSnapshot('legacy_update_total');
+        return res;
+      } as typeof win.updateTotal;
+      wrappedUpdateTotal.__shadowWrapped = true;
+      win.updateTotal = wrappedUpdateTotal;
+    }
+
+    if (win.DetailCheckout && typeof win.DetailCheckout.prepare === 'function' && !win.DetailCheckout.prepare.__shadowWrapped) {
+      const origPrepare = win.DetailCheckout.prepare;
+      const wrappedPrepare = function (this: unknown, ...args: unknown[]) {
+        observeLegacyDomSnapshot('legacy_checkout_prepare');
+        return origPrepare.apply(this, args);
+      } as typeof win.DetailCheckout.prepare;
+      wrappedPrepare.__shadowWrapped = true;
+      win.DetailCheckout.prepare = wrappedPrepare;
+    }
+
+    win.__ClientOrderV2 = {
+      mode: 'shadow',
+      active: false,
+      tripped: false,
+      observeShadowCart(input) {
+        runner.observe(input as Parameters<typeof runner.observe>[0]);
+      },
+    };
+    return;
+  }
+
+  const wasmReady = await waitForPricingWasmReady(win);
+  if (!wasmReady) {
+    markCircuitBreakerTripped(tenantId);
+    reportCircuitBreakerTelemetry({
+      tenantId,
+      workerBase,
+      stage: 'boot_wasm_check',
+      errorCode: hasWebAssemblySupport() ? 'WASM_INIT_FAILED' : 'WASM_UNSUPPORTED',
+      errorMessage: 'WebAssembly pricing engine failed to initialize in browser/WebView',
+    });
+    win.__ClientOrderV2 = { mode: 'active', active: false, tripped: true };
+    return;
+  }
+
+  const [{ normalizeBootstrapCatalog }, { createPricingBridge }] = await Promise.all([
+    import('./core/catalog-normalizer'),
+    import('./core/pricing-bridge'),
+  ]);
+
+  const catalog = normalizeBootstrapCatalog(bootstrap);
+  const pricingBridge = createPricingBridge(catalog);
+
+  const trip = (reason = 'manual_circuit_breaker') => {
+    markCircuitBreakerTripped(tenantId);
+    reportCircuitBreakerTelemetry({
+      tenantId,
+      workerBase,
+      stage: 'runtime_bridge',
+      errorCode: 'CIRCUIT_BREAKER_TRIPPED',
+      errorMessage: reason,
+    });
+    win.__ClientOrderV2 = {
+      mode: 'active',
+      active: false,
+      tripped: true,
+    };
+  };
+
+  win.__ClientOrderV2 = {
+    mode: 'active',
+    active: true,
+    tripped: false,
+    tripCircuitBreaker: trip,
+  };
+  void pricingBridge;
+}
+
+export function initClientOrderEntry(): void {
+  const win = getClientWindow();
+  if (!win) return;
+  if (win.isStaffOrderMode || win.__TENANT_RESOLUTION_FAILED) return;
+
+  if (win.bootstrapData && win.bootstrapData.tenant) {
+    void activateMoneyPathMode(win, win.bootstrapData);
+    return;
+  }
+
+  let attempts = 0;
+  const maxAttempts = 100;
+  const timer = win.setInterval(() => {
+    attempts += 1;
+    if (win.isStaffOrderMode || win.__TENANT_RESOLUTION_FAILED) {
+      win.clearInterval(timer);
+      return;
+    }
+    if (win.bootstrapData && win.bootstrapData.tenant) {
+      win.clearInterval(timer);
+      void activateMoneyPathMode(win, win.bootstrapData);
+      return;
+    }
+    if (attempts >= maxAttempts) {
+      win.clearInterval(timer);
+    }
+  }, 100);
+}
+
+initClientOrderEntry();
