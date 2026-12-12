@@ -199,10 +199,17 @@ test('Money Path V2 browser gate: off / shadow / active / circuit-breaker / staf
       await context.close();
     }
 
-    // 3. Mode ACTIVE + Circuit Breaker trip dispatches telemetry and marks session tripped
+    // 3. Mode ACTIVE: DetailCheckout.prepare enriched with WASM expectedRoundTotal + Circuit Breaker restores legacy
     {
       const { context, page, telemetryEvents, pageErrors } = await openIndexWithMode(browser, 'active');
       await page.waitForFunction(() => window.__ClientOrderV2 && window.__ClientOrderV2.mode === 'active' && window.__ClientOrderV2.active === true);
+
+      const preparedActive = await page.evaluate(async () => {
+        window.cart = { 'mains_Banh Mi': 2 };
+        return await window.DetailCheckout.prepare({ tenant_id: 'a', total: 200, dining_option: 'takeaway', time: '12:30' });
+      });
+      assert.equal(preparedActive.expectedRoundTotal, 200);
+      assert.equal(preparedActive.total, 200);
 
       await page.evaluate(() => {
         window.__ClientOrderV2.tripCircuitBreaker('simulated_runtime_fault');
@@ -212,10 +219,12 @@ test('Money Path V2 browser gate: off / shadow / active / circuit-breaker / staf
       const afterTrip = await page.evaluate(() => ({
         v2: window.__ClientOrderV2,
         sessionFlag: sessionStorage.getItem('client_order_v2_tripped:a'),
+        prepareStillWrapped: Boolean(window.DetailCheckout?.prepare?.__v2ActiveWrapped),
       }));
       assert.equal(afterTrip.v2.active, false);
       assert.equal(afterTrip.v2.tripped, true);
       assert.equal(afterTrip.sessionFlag, '1');
+      assert.equal(afterTrip.prepareStillWrapped, false);
       assert.equal(telemetryEvents.some((e) => e.eventType === 'circuit_breaker_tripped'), true);
       assert.deepEqual(pageErrors, []);
       await context.close();

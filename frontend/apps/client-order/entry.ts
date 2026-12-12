@@ -21,11 +21,21 @@ interface ClientOrderWindow extends Window {
   bootstrapData?: BootstrapGlobalShape;
   cart?: Record<string, number>;
   customizeData?: Record<string, unknown[]>;
+  isAppendMode?: boolean;
+  isEditOrderMode?: boolean;
   updateTotal?: ((...args: unknown[]) => unknown) & { __shadowWrapped?: boolean };
+  doSubmitOrderExecution?: ((...args: unknown[]) => Promise<unknown>) & { __v2ActiveWrapped?: boolean };
+  LinePayCheckout?: {
+    blocked?: () => boolean;
+    manage?: () => void;
+  };
   DetailCheckout?: {
     items?: () => unknown[];
     selections?: () => unknown[];
-    prepare?: ((...args: unknown[]) => unknown) & { __shadowWrapped?: boolean };
+    prepare?: ((payload: Record<string, unknown>) => Promise<Record<string, unknown>>) & {
+      __shadowWrapped?: boolean;
+      __v2ActiveWrapped?: boolean;
+    };
   };
   PricingWasm?: {
     isReady?: boolean;
@@ -147,9 +157,9 @@ async function activateMoneyPathMode(win: ClientOrderWindow, bootstrap: Bootstra
 
     if (win.DetailCheckout && typeof win.DetailCheckout.prepare === 'function' && !win.DetailCheckout.prepare.__shadowWrapped) {
       const origPrepare = win.DetailCheckout.prepare;
-      const wrappedPrepare = function (this: unknown, ...args: unknown[]) {
+      const wrappedPrepare = function (this: unknown, payload: Record<string, unknown>) {
         observeLegacyDomSnapshot('legacy_checkout_prepare');
-        return origPrepare.apply(this, args);
+        return origPrepare.call(this, payload);
       } as typeof win.DetailCheckout.prepare;
       wrappedPrepare.__shadowWrapped = true;
       win.DetailCheckout.prepare = wrappedPrepare;
@@ -180,20 +190,24 @@ async function activateMoneyPathMode(win: ClientOrderWindow, bootstrap: Bootstra
     return;
   }
 
-  const [{ normalizeBootstrapCatalog }, { createPricingBridge }] = await Promise.all([
+  const [{ normalizeBootstrapCatalog }, { createPricingBridge }, { installActiveCheckoutBridge }] = await Promise.all([
     import('./core/catalog-normalizer'),
     import('./core/pricing-bridge'),
+    import('./core/active-checkout-bridge'),
   ]);
 
   const catalog = normalizeBootstrapCatalog(bootstrap);
   const pricingBridge = createPricingBridge(catalog);
 
-  const trip = (reason = 'manual_circuit_breaker') => {
+  let bridgeHandle: { restoreLegacy: () => void } | null = null;
+
+  const trip = (reason = 'manual_circuit_breaker', stage = 'runtime_bridge') => {
+    bridgeHandle?.restoreLegacy();
     markCircuitBreakerTripped(tenantId);
     reportCircuitBreakerTelemetry({
       tenantId,
       workerBase,
-      stage: 'runtime_bridge',
+      stage,
       errorCode: 'CIRCUIT_BREAKER_TRIPPED',
       errorMessage: reason,
     });
@@ -204,13 +218,42 @@ async function activateMoneyPathMode(win: ClientOrderWindow, bootstrap: Bootstra
     };
   };
 
+  bridgeHandle = installActiveCheckoutBridge({
+    win,
+    tenantId,
+    workerBase,
+    catalog,
+    pricingBridge,
+    onTrip: trip,
+    onPriceDiff(info) {
+      try {
+        const base = workerBase.replace(/\/$/, '');
+        void fetch(`${base}/api/telemetry/checkout-event?tenant_id=${encodeURIComponent(tenantId)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          keepalive: true,
+          body: JSON.stringify({
+            eventType: 'shadow_diff',
+            checkoutVersion: 'v2',
+            stage: info.stage,
+            clientTotal: info.clientTotal,
+            serverTotal: info.serverTotal,
+            priceDiff: info.priceDiff,
+            diffFields: ['total'],
+          }),
+        }).catch(() => {});
+      } catch {
+        // Ignore telemetry error
+      }
+    },
+  });
+
   win.__ClientOrderV2 = {
     mode: 'active',
     active: true,
     tripped: false,
     tripCircuitBreaker: trip,
   };
-  void pricingBridge;
 }
 
 export function initClientOrderEntry(): void {
