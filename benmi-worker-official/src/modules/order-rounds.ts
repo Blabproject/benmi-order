@@ -31,7 +31,7 @@ export function resolveTenantRoundPolicy(
   const maxPendingRounds = Number.isInteger(rawMax) && rawMax >= 1 && rawMax <= 20 ? rawMax : DEFAULT_MAX_PENDING_ROUNDS;
   return {
     allowAddOn,
-    allowedOrderStatuses: ['NEW', 'ACCEPTED'],
+    allowedOrderStatuses: channel === 'dine_in' ? ['NEW', 'ACCEPTED', 'DONE'] : ['NEW', 'ACCEPTED'],
     approvalMode: 'manual_after_accept',
     maxPendingRounds,
     allowAddOnAfterPayment: false,

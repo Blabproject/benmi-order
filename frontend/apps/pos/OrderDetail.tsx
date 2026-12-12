@@ -112,7 +112,10 @@ function DetailActions({ order, status, dineIn, hasPendingAddOn }: { order: Hist
     openStaffAddRoundForOrder?: (target: HistoryOrderDto) => void;
   };
   const canStaffAddRound = Boolean(
-    !['DONE', 'PICKED_UP', 'PAID', 'CANCELLED', 'REJECTED', 'EXPIRED', 'FORCE_REJECT', 'WAITING_CUSTOMER_CHANGE', 'WAITING_CUSTOMER_REJECT'].includes(status)
+    (
+      !['DONE', 'PICKED_UP', 'PAID', 'CANCELLED', 'REJECTED', 'EXPIRED', 'FORCE_REJECT', 'WAITING_CUSTOMER_CHANGE', 'WAITING_CUSTOMER_REJECT'].includes(status)
+      || (status === 'DONE' && (dineIn || order.source === 'staff'))
+    )
     && !hasPendingAddOn
     && order.payment?.status !== 'PAID'
     && (posWin.staffOrderingCapabilities?.append || posWin.isStaffOrderingEnabled || order.source === 'staff')
@@ -173,7 +176,7 @@ function DetailActions({ order, status, dineIn, hasPendingAddOn }: { order: Hist
         <PlusIcon size={16} /><span>{t('btnStaffAddRound')}</span>
       </Button>
     )}
-    {status === 'ACCEPTED' && hasPendingAddOn && (
+    {(status === 'ACCEPTED' || (status === 'DONE' && dineIn)) && hasPendingAddOn && (
       <p className="takeaway-lifecycle-hint"><ClockIcon size={15} aria-hidden="true" /><span>{t('takeawayAddOnResolveBeforeReady')}</span></p>
     )}
   </div>;

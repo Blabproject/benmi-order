@@ -488,7 +488,10 @@ async function handleStaffOrderWrite(request: Request, env: Env, path: string, t
     const repeated = await replay(); if (repeated) return repeated;
     const isStaffOrder = !row || row.source === 'staff';
     if (row) {
-      if (isStaffOrder ? FINAL.includes(row.status) : !['NEW', 'ACCEPTED'].includes(row.status)) {
+      const allowedCustomerAppendStatuses = row.dining_option === 'dine_in'
+        ? ['NEW', 'ACCEPTED', 'DONE']
+        : ['NEW', 'ACCEPTED'];
+      if (isStaffOrder ? FINAL.includes(row.status) : !allowedCustomerAppendStatuses.includes(row.status)) {
         throw new DetailError('ORDER_FINALIZED', 409);
       }
       if (!isStaffOrder && await env.DB.prepare('SELECT 1 FROM payments WHERE tenant_id=? AND order_key=? LIMIT 1').bind(tenant, row.key).first()) {

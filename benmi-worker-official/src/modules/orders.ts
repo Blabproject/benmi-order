@@ -1174,11 +1174,13 @@ async function updateOrderInternal(
   }
   if (managed && autoAccept && orderRow.status !== 'NEW') return json({ code: 'ORDER_STATUS_CONFLICT' }, 409);
   if (managed) {
-    const allowed = data.status === 'PICKED_UP' ? ['DONE']
+    const allowed = data.status === 'PICKED_UP' || data.status === 'PAID' ? ['DONE']
       : data.status === 'DONE' ? ['ACCEPTED']
-        : ['ACCEPTED','CHANGED','REJECTED','FORCE_REJECT'].includes(data.status)
-          ? ['NEW','ACCEPTED','WAITING_CUSTOMER_CHANGE','WAITING_CUSTOMER_REJECT'] : [];
-    if (data.status === orderRow.status && ['ACCEPTED','DONE','PICKED_UP','REJECTED'].includes(data.status)) {
+        : data.status === 'REJECTED' || data.status === 'FORCE_REJECT'
+          ? ['NEW', 'ACCEPTED', 'DONE', 'WAITING_CUSTOMER_CHANGE', 'WAITING_CUSTOMER_REJECT']
+          : ['ACCEPTED', 'CHANGED'].includes(data.status)
+            ? ['NEW', 'ACCEPTED', 'WAITING_CUSTOMER_CHANGE', 'WAITING_CUSTOMER_REJECT'] : [];
+    if (data.status === orderRow.status && ['ACCEPTED', 'DONE', 'PICKED_UP', 'PAID', 'REJECTED'].includes(data.status)) {
       return json({ success: true, acceptedNow: false });
     }
     if (!allowed.includes(orderRow.status)) return json({ code: 'ORDER_CONFLICT' }, 409);

@@ -581,7 +581,7 @@ async function decide(request: Request, env: Env, tenant: TenantContext, ctx: Ex
   }
 
   const accepting = body.state === 'ACCEPTED';
-  if (accepting && order.status !== 'ACCEPTED') return reply({ code: 'ACCEPT_ORDER_FIRST' }, 409);
+  if (accepting && order.status === 'NEW') return reply({ code: 'ACCEPT_ORDER_FIRST' }, 409);
   const round = JSON.parse(addOn.round_json) as DetailRound;
   const roundNumber = accepting ? order.round_count + 1 : null;
   if (roundNumber !== null) round.roundNumber = roundNumber;

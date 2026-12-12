@@ -30,6 +30,7 @@ async function setup(t) {
     CREATE TABLE restaurant_tables (id TEXT, tenant_id TEXT, label TEXT, is_active INTEGER);`);
   f.db.exec(fs.readFileSync('benmi-worker-official/migrations/0105_takeaway_add_ons.sql', 'utf8'));
   f.db.exec(fs.readFileSync('benmi-worker-official/migrations/0106_unified_order_rounds.sql', 'utf8'));
+  f.db.exec(fs.readFileSync('benmi-worker-official/migrations/0109_allow_dine_in_done_order_rounds.sql', 'utf8'));
   Object.assign(f.env, { ORDER_DETAIL_READS: 'true', ORDER_DETAIL_WRITES: 'true', ADMIN_API_KEY: 'fixture-admin-credential' });
   const line = mock.method(globalThis, 'fetch', async (url, options) => {
     const parsed = new URL(url);
@@ -352,13 +353,55 @@ test('multi-pending add-ons allow up to 5 concurrent rounds, accept-all atomical
   assert.equal(f.order(dineOrder.key).status, 'ACCEPTED');
   assert.equal(f.order(dineOrder.key).total_amount, 200);
 
-  // Locking at DONE applies across all channels including dine_in
+  // Dine-in orders remain open for add-ons at DONE (served, not yet paid) and transition DONE -> PAID
   assert.equal((await readResponse(updateOrder(request('/api/update?tenant_id=a', {
     key: dineOrder.key, status: 'DONE', expectedRevision: 3,
   }), f.env, undefined, dineTenant))).http, 200);
   const afterDone = await f.customer('/api/customer/orders/detail?id=' + dineOrder.orderId, undefined, 'owner-token', dineTenant);
-  assert.equal(afterDone.addOn.canAppend, false);
-  assert.equal(afterDone.addOn.reason, 'ORDER_LOCKED');
+  assert.equal(afterDone.addOn.canAppend, true);
+  assert.equal(afterDone.addOn.reason, null);
+
+  // Customer can submit and POS can accept a new round while dine-in order is DONE
+  const dineAddAtDone = await f.customer(`/api/customer/orders/${dineOrder.orderId}/rounds`, f.cart(4), 'owner-token', dineTenant);
+  assert.equal(dineAddAtDone.http, 201, JSON.stringify(dineAddAtDone));
+  assert.equal(dineAddAtDone.request.state, 'PENDING');
+  // Cannot mark PAID while a customer add-on round is still PENDING
+  const blockedPaid = await readResponse(updateOrder(request('/api/update?tenant_id=a', {
+    key: dineOrder.key, status: 'PAID', expectedRevision: 5,
+  }), f.env, undefined, dineTenant));
+  assert.equal(blockedPaid.http, 409);
+  assert.equal(blockedPaid.code, 'ADD_ON_PENDING');
+
+  const dineAcceptAtDone = await readResponse(handleTakeawayPos(request(
+    `/api/pos/orders/${dineOrder.orderId}/rounds/${dineAddAtDone.request.id}`,
+    { state: 'ACCEPTED', expectedRevision: 5 }, {}, 'PATCH'
+  ), f.env, dineTenant, `/api/pos/orders/${dineOrder.orderId}/rounds/${dineAddAtDone.request.id}`));
+  assert.equal(dineAcceptAtDone.http, 200, JSON.stringify(dineAcceptAtDone));
+  assert.equal(f.order(dineOrder.key).status, 'DONE');
+  assert.equal(f.order(dineOrder.key).round_count, 3);
+  assert.equal(f.order(dineOrder.key).total_amount, 300);
+
+  // POS can settle dine-in order from DONE -> PAID (and idempotently repeat PAID)
+  const paidRes = await readResponse(updateOrder(request('/api/update?tenant_id=a', {
+    key: dineOrder.key, status: 'PAID', expectedRevision: 6,
+  }), f.env, undefined, dineTenant));
+  assert.equal(paidRes.http, 200, JSON.stringify(paidRes));
+  assert.equal(f.order(dineOrder.key).status, 'PAID');
+  const paidRepeat = await readResponse(updateOrder(request('/api/update?tenant_id=a', {
+    key: dineOrder.key, status: 'PAID', expectedRevision: 7,
+  }), f.env, undefined, dineTenant));
+  assert.equal(paidRepeat.http, 200, JSON.stringify(paidRepeat));
+  const afterPaid = await f.customer('/api/customer/orders/detail?id=' + dineOrder.orderId, undefined, 'owner-token', dineTenant);
+  assert.equal(afterPaid.addOn.canAppend, false);
+  assert.equal(afterPaid.addOn.reason, 'ORDER_LOCKED');
+
+  // Takeaway orders still lock add-ons at DONE
+  assert.equal((await readResponse(updateOrder(request('/api/update?tenant_id=a', {
+    key: original.key, status: 'DONE', expectedRevision: f.order(original.key).revision,
+  }), f.env, undefined, tenant))).http, 200);
+  const takeawayAfterDone = await f.customer('/api/customer/orders/detail?id=' + original.orderId, undefined, 'owner-token', tenant);
+  assert.equal(takeawayAfterDone.addOn.canAppend, false);
+  assert.equal(takeawayAfterDone.addOn.reason, 'ORDER_LOCKED');
 
   // Verify stored Flex receipts for dine-in acceptance & takeaway accept-all include mode=add_on CTA pointing at orderId
   const dineReceiptRow = f.db.prepare(

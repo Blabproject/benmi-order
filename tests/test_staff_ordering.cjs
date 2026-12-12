@@ -347,5 +347,47 @@ test('staff orders persist order_rounds across takeaway, dine_in, delivery and s
   }, f.token);
   assert.equal(blockedPending.http, 409);
   assert.equal(blockedPending.error, 'ADD_ON_PENDING');
+
+  // 4. Staff appending to a customer dine_in order at DONE succeeds, then order settles DONE -> PAID
+  const dineCustRes = await writeDetailedOrder(f.env, 'a', {
+    detailVersion: 1,
+    operationId: crypto.randomUUID(),
+    customer: 'DineIn Guest',
+    time: '12:30',
+    dining_option: 'dine_in',
+    table_number: 'T1',
+    total: 100,
+    orderSelections: [],
+    items: [{ itemId: 'meal-a', quantity: 1 }],
+  }, 'create', undefined, f.context('a'), 'U' + 'd'.repeat(32));
+  const dineCust = await dineCustRes.json();
+  assert.equal(dineCustRes.status, 200, JSON.stringify(dineCust));
+  assert.equal((await updateOrder(new Request('https://local.test/api/update?tenant_id=a', {
+    method: 'POST',
+    body: JSON.stringify({ key: dineCust.key, status: 'ACCEPTED', expectedRevision: 0 }),
+  }), f.env, undefined, f.context('a'))).status, 200);
+  assert.equal((await updateOrder(new Request('https://local.test/api/update?tenant_id=a', {
+    method: 'POST',
+    body: JSON.stringify({ key: dineCust.key, status: 'DONE', expectedRevision: 1 }),
+  }), f.env, undefined, f.context('a'))).status, 200);
+
+  const staffAppendDineDone = await f.call(`/api/staff/orders/${dineCust.key}/rounds`, {
+    requestId: crypto.randomUUID(),
+    expectedRevision: 2,
+    total: 100,
+    orderSelections: [],
+    items: [{ itemId: 'meal-a', quantity: 1 }],
+  }, f.token);
+  assert.equal(staffAppendDineDone.http, 200, JSON.stringify(staffAppendDineDone));
+  assert.equal(staffAppendDineDone.roundCount, 2);
+  assert.equal(staffAppendDineDone.revision, 3);
+
+  const settleDine = await updateOrder(new Request('https://local.test/api/update?tenant_id=a', {
+    method: 'POST',
+    body: JSON.stringify({ key: dineCust.key, status: 'PAID', expectedRevision: 3 }),
+  }), f.env, undefined, f.context('a'));
+  assert.equal(settleDine.status, 200);
+  const settledDineRow = await f.DB.prepare('SELECT status, total_amount, round_count FROM orders WHERE key=?').bind(dineCust.key).first();
+  assert.deepEqual(settledDineRow, { status: 'PAID', total_amount: 200, round_count: 2 });
 });
 });
