@@ -11,6 +11,7 @@ export interface AddOnRequest {
   revision?: number;
   state: 'PENDING' | 'ACCEPTED';
   orderStatus: string;
+  diningOption?: string;
   roundNumber?: number | null;
   round: DetailRound;
   roundTotal: number;

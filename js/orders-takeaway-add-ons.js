@@ -259,7 +259,8 @@ window.TakeawayPOS = (function () {
       }
       if (ensureKitchen()?.autoPrintNewOrders) {
         for (const row of requests.values()) {
-          if (row.printState === 'QUEUED' && row.orderStatus === 'ACCEPTED' && !printing.size) void print(row);
+          const canAutoPrint = row.orderStatus === 'ACCEPTED' || (row.orderStatus === 'DONE' && row.diningOption === 'dine_in');
+          if (row.printState === 'QUEUED' && canAutoPrint && !printing.size) void print(row);
         }
       }
     } catch {

@@ -31,7 +31,7 @@ function ReviewRequest({ row, pendingIndex }: { row: AddOnRequest; pendingIndex?
   const [busy, setBusy] = useState(false);
   const declineButton = useRef<HTMLButtonElement>(null);
   const reasonInput = useRef<HTMLSelectElement>(null);
-  const canAccept = row.orderStatus === 'ACCEPTED';
+  const canAccept = row.orderStatus === 'ACCEPTED' || (row.orderStatus === 'DONE' && row.diningOption === 'dine_in');
 
   async function decide(state: 'ACCEPTED' | 'DECLINED', selectedReason?: DeclineReason) {
     setBusy(true);
@@ -126,7 +126,9 @@ export function TakeawayAddOnReview({
   if (!review.needsPairing && !visibleRows.length) return null;
   const pendingRows = visibleRows.filter(row => row.state === 'PENDING');
   const printRows = visibleRows.filter(row => row.state !== 'PENDING');
-  const canAcceptAll = pendingRows.length >= 2 && order.status === 'ACCEPTED' && typeof TakeawayPOS.decideAll === 'function';
+  const canAcceptOrder = order.status === 'ACCEPTED'
+    || (order.status === 'DONE' && (order.diningOption === 'dine_in' || (order as { dining_option?: string }).dining_option === 'dine_in'));
+  const canAcceptAll = pendingRows.length >= 2 && canAcceptOrder && typeof TakeawayPOS.decideAll === 'function';
 
   async function acceptAll() {
     if (!TakeawayPOS.decideAll) return;

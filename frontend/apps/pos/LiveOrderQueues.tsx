@@ -126,7 +126,7 @@ function OrderTile({ order, station, dineIn }: { order: HistoryOrderDto; station
   const pending = station === 'pending';
   const isNew = pending && order.status === 'NEW';
   const isUnreadAppend = pending && unacknowledgedAppends.has(order.key);
-  const hasTakeawayAddOn = pending && Boolean((window as Window & {
+  const hasTakeawayAddOn = (pending || dineIn) && Boolean((window as Window & {
     TakeawayPOS?: { pending: (key: string) => unknown };
   }).TakeawayPOS?.pending(order.key));
   const locale = pos.currentLang === 'vi' ? 'vi' : 'zh-TW';
