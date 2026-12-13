@@ -42,7 +42,17 @@ function parseBundleRule(raw: unknown): CanonicalBundleRule | null {
 
 function normalizeSubOptions(raw: unknown): CanonicalSubOption[] {
   return asArray(raw)
-    .map((entry) => {
+    .map((entry): CanonicalSubOption | null => {
+      if (typeof entry === 'string') {
+        const label = entry.trim();
+        if (!label) return null;
+        return {
+          id: label,
+          productId: null,
+          name: label,
+          price: 0,
+        };
+      }
       const rec = asRecord(entry);
       if (!rec) return null;
       const id = str(rec.id || rec.productId || rec.name);

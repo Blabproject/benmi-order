@@ -106,4 +106,30 @@ describe('catalog-normalizer', () => {
     expect(catalog.items.find((i) => i.id === 'item_a')?.groupIds).toEqual(['mod_spice']);
     expect(catalog.items.find((i) => i.id === 'item_b')?.groupIds).toEqual([]);
   });
+
+  it('preserves plain string sub_options on order customizations (e.g. bsc_flavor)', () => {
+    const raw = {
+      catalog: [{ id: 'c1', slug: 'c1', name: 'C1', items: [{ id: 'i1', name: 'Chicken', price: 60 }] }],
+      customizations: [
+        {
+          id: 'bsc_flavor',
+          key: 'bsc_flavor',
+          title: '口味選擇',
+          type: 'radio',
+          options: [
+            { id: 'opt_orig', name: '原味客製', price: 0, sub_options: ['不加香油', '不加胡椒'] },
+          ],
+        },
+      ],
+    };
+
+    const catalog = normalizeBootstrapCatalog(raw);
+    const grp = catalog.groups.find((g) => g.id === 'bsc_flavor');
+    expect(grp?.options[0]?.subOptions).toEqual([
+      { id: '不加香油', productId: null, name: '不加香油', price: 0 },
+      { id: '不加胡椒', productId: null, name: '不加胡椒', price: 0 },
+    ]);
+    const wasmCat = toWasmOptionCatalog(catalog);
+    expect(wasmCat.groups.find((g) => g.id === 'bsc_flavor')?.options[0]?.subOptions).toHaveLength(2);
+  });
 });

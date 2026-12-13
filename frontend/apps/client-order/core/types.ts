@@ -251,4 +251,6 @@ export interface ShadowDiffReport {
   priceDiff: number;
   diffFields: string[];
   stage: string;
+  errorCode?: string;
+  errorMessage?: string;
 }

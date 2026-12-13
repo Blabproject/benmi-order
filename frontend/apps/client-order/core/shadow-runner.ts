@@ -32,6 +32,8 @@ export function compareLegacyAndV2(
       priceDiff: -1,
       diffFields: [`wasm:${quote.reason}`],
       stage: input.stage,
+      errorCode: quote.reason,
+      errorMessage: quote.message,
     };
   }
 
@@ -98,6 +100,8 @@ export function createShadowRunner(deps: ShadowRunnerDeps) {
             serverTotal: report.v2Total,
             priceDiff: report.priceDiff,
             diffFields: report.diffFields,
+            ...(report.errorCode ? { errorCode: report.errorCode } : {}),
+            ...(report.errorMessage ? { errorMessage: report.errorMessage } : {}),
           }),
         })
       ).catch(() => {
