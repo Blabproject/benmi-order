@@ -113,9 +113,11 @@ test('Sidebar Toggle: orders-i18n.js has bilingual labels for products and optio
 
 test('Sidebar Sections: orders.html loads TS POS menu module and has cache busters', () => {
   const html = fs.readFileSync(path.resolve(__dirname, '../orders.html'), 'utf-8');
+  const workspaceTsx = fs.readFileSync(path.resolve(__dirname, '../frontend/apps/pos/menu/components/MenuWorkspace.tsx'), 'utf-8');
   assert.ok(/css\/orders\.css\?v=2026\d{4}_[a-z0-9_]+/.test(html), 'orders.css cache buster bumped');
+  assert.ok(html.includes('<script type="module" src="/frontend/apps/pos/menu-ui-bridge.tsx"></script>'), 'orders.html loads POS menu UI React bridge');
   assert.ok(html.includes('<script type="module" src="/frontend/apps/pos/menu/index.ts"></script>'), 'orders.html loads TS POS menu module');
   assert.ok(/js\/orders-i18n\.js\?v=2026\d{4}_[a-z0-9_]+/.test(html), 'orders-i18n.js cache buster bumped');
-  assert.ok(html.includes('menu-sidebar-segmented-toggle'), 'orders.html contains segmented toggle pill');
+  assert.ok(workspaceTsx.includes('menu-sidebar-segmented-toggle'), 'MenuWorkspace.tsx contains segmented toggle pill');
 });
 

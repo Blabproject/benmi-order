@@ -1,4 +1,4 @@
-const { test } = require('node:test');
+const { before, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -6,9 +6,30 @@ const { chromium, webkit } = require('playwright');
 const { modelCode, menuCode } = require('./helpers/menu-editor-loader.cjs');
 
 const root = path.resolve(__dirname, '..');
-const orders = fs.readFileSync(path.join(root, 'orders.html'), 'utf8');
-const drawer = orders.slice(orders.indexOf('  <!-- Stock actions'), orders.indexOf('  <!-- Modal Thiết Lập Combo'));
 const output = process.env.STOCK_SCREENSHOT_DIR || path.join(root, 'artifacts/stock-drawer-local-20261107');
+
+let menuUiBundle;
+before(async () => {
+  const { build } = await import('vite');
+  const { default: react } = await import('@vitejs/plugin-react');
+  const res = await build({
+    configFile: false,
+    logLevel: 'silent',
+    plugins: [react()],
+    define: { 'process.env.NODE_ENV': JSON.stringify('production') },
+    resolve: { alias: { '@shared': path.join(root, 'frontend/shared') } },
+    build: {
+      write: false,
+      lib: {
+        entry: path.join(root, 'frontend/apps/pos/menu-ui-bridge.tsx'),
+        name: 'PosMenuUi',
+        formats: ['iife'],
+        fileName: 'menu-ui-bridge'
+      }
+    }
+  });
+  menuUiBundle = res[0].output.find(entry => entry.type === 'chunk').code;
+});
 
 const engines = { chromium, webkit };
 const browserNames = process.env.MENU_QA_BROWSER ? [process.env.MENU_QA_BROWSER] : Object.keys(engines);
@@ -30,8 +51,9 @@ for (const name of browserNames) {
         await page.setContent(`<!DOCTYPE html><html><body><main style="padding:32px">
           <h1>BLAB Demo</h1><button id="menu-item-stock-0-0" onclick="openStockModal(0,0)">雞胸肉</button>
           <button id="menu-option-stock-1-0-0" onclick="openStockModalForCustomization(1,0,0)">小辣</button>
-          <div id="menu-editor-body"></div></main>${drawer}</body></html>`);
+          <div id="menu-editor-body"></div></main><div id="pos-menu-modals-root"></div></body></html>`);
         for (const file of ['css/orders.css', 'css/orders-stock.css']) await page.addStyleTag({ path: path.join(root, file) });
+        await page.addScriptTag({ content: menuUiBundle });
         await page.addScriptTag({ path: path.join(root, 'js/orders-i18n.js') });
         await page.addScriptTag({ content: modelCode });
         await page.addScriptTag({ content: menuCode });

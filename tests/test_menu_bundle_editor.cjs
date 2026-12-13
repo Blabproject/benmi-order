@@ -331,20 +331,23 @@ assert.strictEqual(legacyTab, 'items', "bundleSourceTab should smart-switch to '
 
 console.log("✓ Existing combo items automatically ticked, legacy rules normalized, and smart tab selection verified.");
 
-// Test 6: Verify modal HTML and CSS
-console.log("6. Testing HTML & CSS integration...");
+// Test 6: Verify modal TSX/HTML and CSS
+console.log("6. Testing HTML, TSX & CSS integration...");
 const htmlContent = fs.readFileSync(path.join(__dirname, '../orders.html'), 'utf8');
+const bundleDrawerTsx = fs.readFileSync(path.join(__dirname, '../frontend/apps/pos/menu/components/BundleEditorDrawer.tsx'), 'utf8');
+const bundleGuideTsx = fs.readFileSync(path.join(__dirname, '../frontend/apps/pos/menu/components/BundleGuideModal.tsx'), 'utf8');
 const cssContent = fs.readFileSync(path.join(__dirname, '../css/orders.css'), 'utf8');
 
-assert.ok(htmlContent.includes('id="modal-bundle-editor"'), "orders.html must contain #modal-bundle-editor");
-assert.ok(htmlContent.includes('id="btn-add-bundle-group"'), "orders.html must contain add group button");
-assert.ok(htmlContent.includes('id="btn-bundle-modal-save"'), "orders.html must contain save button");
-assert.ok(htmlContent.includes('id="btn-bundle-remove-config"'), "orders.html must contain delete config button");
+assert.ok(bundleDrawerTsx.includes('id="modal-bundle-editor"'), "BundleEditorDrawer.tsx must contain #modal-bundle-editor");
+assert.ok(bundleDrawerTsx.includes('id="btn-add-bundle-group"'), "BundleEditorDrawer.tsx must contain add group button");
+assert.ok(bundleDrawerTsx.includes('id="btn-bundle-modal-save"'), "BundleEditorDrawer.tsx must contain save button");
+assert.ok(bundleDrawerTsx.includes('id="btn-bundle-remove-config"'), "BundleEditorDrawer.tsx must contain delete config button");
 assert.ok(cssContent.includes('.menu-item-bundle-btn'), "orders.css must contain .menu-item-bundle-btn");
 assert.ok(cssContent.includes('.bundle-stepper-btn'), "orders.css must contain .bundle-stepper-btn");
-assert.ok(htmlContent.includes('id="bundleGuideModal"'), "orders.html must contain #bundleGuideModal");
-assert.ok(htmlContent.includes('id="btn-open-bundle-guide"'), "orders.html must contain #btn-open-bundle-guide");
+assert.ok(bundleGuideTsx.includes('id="bundleGuideModal"'), "BundleGuideModal.tsx must contain #bundleGuideModal");
+assert.ok(bundleDrawerTsx.includes('id="btn-open-bundle-guide"'), "BundleEditorDrawer.tsx must contain #btn-open-bundle-guide");
 assert.ok(/orders\.css\?v=\w+/.test(htmlContent), "orders.css cache buster bumped");
+assert.ok(htmlContent.includes('src="/frontend/apps/pos/menu-ui-bridge.tsx"'), "orders.html includes React POS menu UI bridge");
 assert.ok(htmlContent.includes('src="/frontend/apps/pos/menu/index.ts"'), "orders.html includes TypeScript POS menu entry");
 console.log("✓ Modal markup, CSS classes, Danger Zone, Guide Modal, and cache-busting verified.");
 

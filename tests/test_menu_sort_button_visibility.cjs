@@ -44,14 +44,14 @@ function setup() {
 }
 
 test('display-order entry follows Save; menu tabs live above the replaceable rail list',()=>{
-  const html=fs.readFileSync(path.resolve(__dirname,'../orders.html'),'utf8');
-  const heading=html.slice(html.indexOf('id="menu-workspace-heading"'),html.indexOf('id="menu-standard-workspace"'));
+  const tsx=fs.readFileSync(path.resolve(__dirname,'../frontend/apps/pos/menu/components/MenuWorkspace.tsx'),'utf8');
+  const heading=tsx.slice(tsx.indexOf('id="menu-workspace-heading"'),tsx.indexOf('id="menu-standard-workspace"'));
   assert.ok(heading.indexOf('id="btn-menu-save"')<heading.indexOf('id="btn-menu-manage-cats"'));
   assert.equal(heading.includes('id="menu-mode-tabs"'),false);
-  const rail = html.slice(html.indexOf('class="panel menu-sidebar-panel"'), html.indexOf('id="menu-categories"'));
+  const rail = tsx.slice(tsx.indexOf('id="menu-sidebar-panel"'), tsx.indexOf('id="menu-categories"'));
   assert.ok(rail.includes('id="menu-mode-tabs"'));
-  assert.equal(html.match(/id="menu-mode-tabs"/g).length,1);
-  assert.equal(html.match(/id="btn-menu-manage-cats"/g).length,1);
+  assert.equal(tsx.match(/id="menu-mode-tabs"/g).length,1);
+  assert.equal(tsx.match(/id="btn-menu-manage-cats"/g).length,1);
 });
 
 test('opening order screen is clean, hides the editor and returns to the previous mode and category',()=>{
