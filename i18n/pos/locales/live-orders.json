@@ -480,8 +480,8 @@
     "vi": "Đợt 1 (Đơn ban đầu)"
   },
   "alertNewAppended": {
-    "zh-TW": "🔔 桌號 {table} (單號 {key}) 有新加點餐點！",
-    "vi": "🔔 Bàn {table} (Đơn {key}) vừa gọi thêm món mới!"
+    "zh-TW": "桌號 {table} (單號 {key}) 有新加點餐點！",
+    "vi": "Bàn {table} (Đơn {key}) vừa gọi thêm món mới!"
   },
   "confirmRemoveBundleConfig": {
     "zh-TW": "確定要解除此餐點的組合設定嗎？解除後將變回一般單點品項（原有選菜規則將被清除）。",

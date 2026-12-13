@@ -74,7 +74,7 @@ test('orders.html has updated cache-busters and TS menu entry for display scalin
   assert.ok(/css\/orders\.css\?v=2026\d{4}\w+/.test(html), 'orders.css must have bumped cache-buster');
   assert.ok(/css\/orders-menu\.css\?v=2026\d{4}\w+/.test(html), 'orders-menu.css must have bumped cache-buster');
   assert.ok(/js\/orders-i18n\.js\?v=2026\d{4}\w+/.test(html), 'orders-i18n.js must have bumped cache-buster');
-  assert.ok(/js\/orders-settings\.js\?v=2026\d{4}\w+/.test(html), 'orders-settings.js must have bumped cache-buster');
+  assert.ok(html.includes('src="/frontend/apps/pos/settings-bridge.tsx"'), 'orders.html must load POS settings TS entry');
   assert.ok(html.includes('src="/frontend/apps/pos/menu/index.ts"'), 'orders.html must load POS menu TS entry');
 });
 

@@ -496,8 +496,8 @@
     "vi": "3. Ví Dụ Cấu Hình Thực Tế (Example Use Cases)"
   },
   "bundleEx1Title": {
-    "zh-TW": "🍗 鹹水雞 / 滷味 / 炸物店實例 (例：蔣姐姐鹹水雞)",
-    "vi": "🍗 Mô hình Quán Gà / Đồ Ăn Vặt (VD: Gà Muối Tiêu 蔣姐姐)"
+    "zh-TW": "鹹水雞 / 滷味 / 炸物店實例 (例：蔣姐姐鹹水雞)",
+    "vi": "Mô hình Quán Gà / Đồ Ăn Vặt (VD: Gà Muối Tiêu 蔣姐姐)"
   },
   "bundleEx1Badge": {
     "zh-TW": "1 組 • 6 樣菜",
@@ -508,8 +508,8 @@
     "vi": "<strong>Món:</strong> 套餐 A (3隻鹹水雞翅+6樣菜) - $150<br><strong>Cấu hình:</strong> Tạo 1 nhóm chọn duy nhất: 'Chọn 6 món ăn kèm'. Cài đặt số lượng = 6, <strong>BẬT</strong> 'Cho phép chọn trùng'. Nguồn món: Chọn danh mục 'Hải sản', 'Rau củ', 'Nội tạng', 'Đồ kho'."
   },
   "bundleEx2Title": {
-    "zh-TW": "🥖 越式法國麵包 / 早午餐 / 輕食店實例",
-    "vi": "🥖 Mô hình Bánh Mì / Cà Phê / Ăn Sáng"
+    "zh-TW": "越式法國麵包 / 早午餐 / 輕食店實例",
+    "vi": "Mô hình Bánh Mì / Cà Phê / Ăn Sáng"
   },
   "bundleEx2Badge": {
     "zh-TW": "2 組 • 主餐 + 飲料",
@@ -520,8 +520,8 @@
     "vi": "<strong>Món:</strong> Combo Bữa Sáng Năng Lượng - $99<br><strong>Cấu hình:</strong><br>• Nhóm 1: 'Chọn 1 Bánh Mì' (Số lượng = 1, Nguồn: Toàn bộ danh mục Bánh mì)<br>• Nhóm 2: 'Chọn 1 Đồ Uống' (Số lượng = 1, Nguồn: Toàn bộ danh mục Cà phê & Trà)"
   },
   "bundleEx3Title": {
-    "zh-TW": "🍲 火鍋 / 燒烤 / 雙人便當店實例",
-    "vi": "🍲 Mô hình Quán Lẩu / Nướng / Cơm Gia Đình"
+    "zh-TW": "火鍋 / 燒烤 / 雙人便當店實例",
+    "vi": "Mô hình Quán Lẩu / Nướng / Cơm Gia Đình"
   },
   "bundleEx3Badge": {
     "zh-TW": "3 組 • 湯底 + 肉品 + 副餐",

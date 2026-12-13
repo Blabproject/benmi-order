@@ -52,6 +52,18 @@ interface SettingsActions {
   toggleCustomerLocaleCheckbox(locale: string): void;
   togglePaymentCardStyle(method: string): void;
   toggleStorePinVisibility(fieldId: string): void;
+  closeTableEditorModal(): void;
+  submitTableEditor(): void;
+  closeBatchTableModal(): void;
+  submitBatchTable(): void;
+  closeTableQrModal(): void;
+  refreshCollectionQrPreview(): void;
+  createQuickQrChannel(): void;
+  copyTableQrUrl(): void;
+  printTableQrToPrinter(): void;
+  downloadTableQrPng(): void;
+  printSingleTableQrA4(): void;
+  closePrinterGuideModal(): void;
 }
 
 export const settingsActions = window as unknown as SettingsActions;

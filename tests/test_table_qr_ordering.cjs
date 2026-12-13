@@ -4,7 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { DatabaseSync } = require('node:sqlite');
-const qrcode = require('../js/qrcode.min.js');
+const qrcode = require('qrcode-generator');
+const { generateTableQrUrl, generateCollectionQrUrl } = require('../frontend/apps/pos/settings/table-qr-logic.ts');
 
 function createTestDb() {
   const db = new DatabaseSync(':memory:');
@@ -63,7 +64,7 @@ function createTestDb() {
   return db;
 }
 
-test('QR Code generator produces valid SVG and DataURL from js/qrcode.min.js', () => {
+test('QR Code generator produces valid SVG and DataURL from qrcode-generator', () => {
   const qr = qrcode(0, 'M');
   qr.addData('https://liff.line.me/2009560906-c5taZfiY?table=01%E8%99%9F%E6%A1%8C');
   qr.make();
@@ -75,28 +76,17 @@ test('QR Code generator produces valid SVG and DataURL from js/qrcode.min.js', (
 });
 
 test('generateTableQrUrl prefers LIFF ID when available and falls back to order domain', () => {
-  const context = {
-    getTenantIdFromUrl: () => 'blab_demo',
-    currentTenantLiffId: '2009560906-c5taZfiY',
-    encodeURIComponent: encodeURIComponent,
-    storeConfig: null
-  };
-  context.window = context;
-  const settingsCode = fs.readFileSync('js/orders-settings.js', 'utf8');
-  const portalMatch = settingsCode.match(/function getOrderPortalBaseUrl[\s\S]*?^}/m);
-  const fnMatch = settingsCode.match(/function generateTableQrUrl[\s\S]*?^}/m);
-  assert(portalMatch, 'getOrderPortalBaseUrl should be defined in orders-settings.js');
-  assert(fnMatch, 'generateTableQrUrl should be defined in orders-settings.js');
-  
-  vm.createContext(context);
-  vm.runInContext(`${portalMatch[0]}\n${fnMatch[0]}`, context);
-
-  const liffUrl = context.generateTableQrUrl('01號桌');
+  const liffUrl = generateTableQrUrl(
+    { tenantId: 'blab_demo', liffId: '2009560906-c5taZfiY' },
+    '01號桌'
+  );
   assert.equal(liffUrl, 'https://liff.line.me/2009560906-c5taZfiY?table=01%E8%99%9F%E6%A1%8C');
 
   // Fallback test
-  context.currentTenantLiffId = '';
-  const fallbackUrl = context.generateTableQrUrl('Bàn 02');
+  const fallbackUrl = generateTableQrUrl(
+    { tenantId: 'blab_demo', liffId: '' },
+    'Bàn 02'
+  );
   assert.equal(fallbackUrl, 'https://order.blabfood.app/blab_demo?table=B%C3%A0n%2002');
 });
 
@@ -178,33 +168,20 @@ test('Public table status resolution distinguishes active open order vs empty ta
   assert.equal(activeOrderAfterPaid, undefined);
 });
 
-test('generateCollectionQrUrl resolves window.currentTenantLiffId and posShellBranding.liffId', () => {
-  const settingsCode = fs.readFileSync('js/orders-settings.js', 'utf8');
-  const portalMatch = settingsCode.match(/function getOrderPortalBaseUrl[\s\S]*?^}/m);
-  const colMatch = settingsCode.match(/function generateCollectionQrUrl[\s\S]*?^}/m);
-  assert(portalMatch && colMatch);
-
-  const context = {
-    getTenantIdFromUrl: () => 'zhenbaochufang',
-    encodeURIComponent,
-    URLSearchParams,
-    posShellBranding: { liffId: '2012734088-LZa8ylCE' },
-    currentTenantLiffId: undefined,
-    storeConfig: null
-  };
-  context.window = context;
-  vm.createContext(context);
-  vm.runInContext(`${portalMatch[0]}\n${colMatch[0]}`, context);
-
+test('generateCollectionQrUrl resolves LIFF ID and builds collection/channel params', () => {
   assert.equal(
-    context.generateCollectionQrUrl({ channelCode: 'ch_2572ee97' }),
+    generateCollectionQrUrl(
+      { tenantId: 'zhenbaochufang', liffId: '2012734088-LZa8ylCE' },
+      { channelCode: 'ch_2572ee97' }
+    ),
     'https://liff.line.me/2012734088-LZa8ylCE?ch=ch_2572ee97'
   );
 
-  context.posShellBranding = null;
-  context.currentTenantLiffId = '2012734088-LZa8ylCE';
   assert.equal(
-    context.generateCollectionQrUrl({ shiftId: 'shift_zb_lunch', channelCode: 'ch_2572ee97' }),
+    generateCollectionQrUrl(
+      { tenantId: 'zhenbaochufang', liffId: '2012734088-LZa8ylCE' },
+      { shiftId: 'shift_zb_lunch', channelCode: 'ch_2572ee97' }
+    ),
     'https://liff.line.me/2012734088-LZa8ylCE?collection=shift_zb_lunch&ch=ch_2572ee97'
   );
 });

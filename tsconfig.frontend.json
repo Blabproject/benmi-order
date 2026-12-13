@@ -22,6 +22,7 @@
   },
   "include": [
     "frontend/**/*.ts",
-    "frontend/**/*.tsx"
+    "frontend/**/*.tsx",
+    "i18n/pos/locales/*.json"
   ]
 }

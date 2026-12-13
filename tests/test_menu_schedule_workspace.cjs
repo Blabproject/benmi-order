@@ -5,21 +5,35 @@ const { JSDOM } = require('jsdom');
 const { resolve } = require('node:path');
 
 let scheduleBundle;
+let settingsBundle;
 before(async () => {
   const { build } = await import('vite');
   const { default: react } = await import('@vitejs/plugin-react');
-  const result = await build({
-    configFile: false,
-    logLevel: 'silent',
-    plugins: [react()],
-    define: { 'process.env.NODE_ENV': JSON.stringify('production') },
-    resolve: { alias: { '@shared': resolve('frontend/shared') } },
-    build: {
-      write: false,
-      lib: { entry: 'frontend/apps/pos/schedule/bridge.tsx', name: 'PosSchedule', formats: ['iife'], fileName: 'schedule' }
-    }
-  });
-  scheduleBundle = result[0].output.find(entry => entry.type === 'chunk').code;
+  const [scheduleRes, settingsRes] = await Promise.all([
+    build({
+      configFile: false,
+      logLevel: 'silent',
+      plugins: [react()],
+      define: { 'process.env.NODE_ENV': JSON.stringify('production') },
+      resolve: { alias: { '@shared': resolve('frontend/shared') } },
+      build: {
+        write: false,
+        lib: { entry: 'frontend/apps/pos/schedule/bridge.tsx', name: 'PosSchedule', formats: ['iife'], fileName: 'schedule' }
+      }
+    }),
+    build({
+      configFile: false,
+      logLevel: 'silent',
+      define: { 'process.env.NODE_ENV': JSON.stringify('production') },
+      resolve: { alias: { '@shared': resolve('frontend/shared') } },
+      build: {
+        write: false,
+        lib: { entry: 'frontend/apps/pos/settings/controllers/index.ts', name: 'PosSettingsControllers', formats: ['iife'], fileName: 'settings-controllers' }
+      }
+    })
+  ]);
+  scheduleBundle = scheduleRes[0].output.find(entry => entry.type === 'chunk').code;
+  settingsBundle = settingsRes[0].output.find(entry => entry.type === 'chunk').code;
 });
 
 async function click(element) {
@@ -43,7 +57,8 @@ async function workspace(t, { noShifts = false, failShiftBootstrap = false } = {
   w.WORKER_BASE = 'https://worker.test'; w.getTenantIdFromUrl = () => 'store';
   w.confirm = () => true; w.alert = () => {};
   w.eval(readFileSync('js/orders-i18n.js', 'utf8'));
-  w.eval(readFileSync('js/orders-settings.js', 'utf8') + '\nwindow.DAY_NAMES = DAY_NAMES;');
+  w.eval(settingsBundle);
+  w.PosSettingsControllers.installSettingsGlobals();
   w.fetch = async () => {
     if (failShiftBootstrap) throw new Error('Could not load shifts');
     return { ok: true, json: async () => ({ tenant: { operatingShifts: [] } }) };
@@ -237,7 +252,8 @@ test('onMenuShiftsSaved prunes deleted shift IDs without wiping unsaved assignme
 test('cached tenant capabilities survive settings startup without enabling unsubscribed tenants', async t => {
   const { w } = await workspace(t);
   w.currentTenantFeatures = ['menu_schedule', 'reports']; w.__posFeaturesResolved = true;
-  w.eval(readFileSync('js/orders-settings.js', 'utf8'));
+  w.eval(settingsBundle);
+  w.PosSettingsControllers.installSettingsGlobals();
   assert.equal(w.isMenuScheduleFeatureEnabled(), true);
   w.currentTenantFeatures = ['reports']; assert.equal(w.isMenuScheduleFeatureEnabled(), false);
 });
@@ -290,8 +306,9 @@ test('hours stay in Settings; CRUD, validation and draft retention live in the m
   w.currentTenantFeatures=['menu_schedule']; w.WORKER_BASE='https://worker.test'; w.getTenantIdFromUrl=()=> 'store'; w.alert=()=>{}; w.confirm=()=>true;
   w.eval(readFileSync('js/orders-i18n.js','utf8'));
   w.eval(readFileSync('js/menu-schedule.js','utf8'));
-  w.eval(readFileSync('js/orders-settings.js','utf8')+`
-storeOperatingHours={'1':[{start:'09:00',end:'23:00'}]};storeScheduleRevision=3;window.readHoursDraft=()=>JSON.stringify(storeOperatingHours);renderOperatingHours();window.DAY_NAMES=DAY_NAMES;`);
+  w.eval(settingsBundle);
+  w.PosSettingsControllers.installSettingsGlobals();
+  w.eval(`storeOperatingHours={'1':[{start:'09:00',end:'23:00'}]};storeScheduleRevision=3;window.readHoursDraft=()=>JSON.stringify(storeOperatingHours);renderOperatingHours();`);
   w.eval(scheduleBundle);
   assert.equal(w.document.querySelector('#btn-save-menu-shifts'),null);
   const hoursBefore=w.readHoursDraft();
@@ -335,7 +352,8 @@ test('Screen 2 QR & Entrypoints supports channel creation with diningPolicy, tog
   w.showToast = () => {};
   w.eval(readFileSync('js/orders-i18n.js', 'utf8'));
   w.eval(readFileSync('js/menu-schedule.js', 'utf8'));
-  w.eval(readFileSync('js/orders-settings.js', 'utf8') + '\nwindow.DAY_NAMES=DAY_NAMES;');
+  w.eval(settingsBundle);
+  w.PosSettingsControllers.installSettingsGlobals();
   w.currentLang = 'vi';
   w.storeOperatingShifts = [{ id: 'lunch', name: 'Ca trưa', shiftType: 'operating', windows: [{ dayOfWeek: 1, startTime: '11:00', endTime: '14:00' }] }];
 

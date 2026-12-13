@@ -112,7 +112,7 @@ function Topbar() {
 }
 
 function StaffEntry() {
-  return <Button className="btn btn-staff-order-pill" id="btn-staff-order-pill" style={{ display: 'none' }} onClick={openStaffOrderWindow}>
+  return <Button className="btn btn-staff-order-pill" id="btn-staff-order-pill" style={{ display: 'none' }} onClick={() => openStaffOrderWindow()}>
     <StaffIcon size={18} /><span id="i18n-btn-staff-order">桌邊點餐</span>
   </Button>;
 }

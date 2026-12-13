@@ -5,10 +5,16 @@ import { Tabs, TabsList, TabsTrigger } from '@shared/ui/tabs';
 import { ChevronRightIcon } from '@shared/ui/PosIcons';
 import { PosDisplaySettings, type PosOrientationSetting } from './PosDisplaySettings';
 import { PosSettingsPanels } from './settings/PosSettingsPanels';
+import { PosSettingsModals } from './settings/modals/PosSettingsModals';
 import { HoursRows, type WeeklyHours } from './settings/HoursRows';
 import { settingsSections } from './settings-sections';
+import { usePosSettingsStore } from './settings/settings-store';
+import { installSettingsGlobals } from './settings/controllers';
+import { usePosSessionStore } from './stores/pos-session-store';
 import '@shared/ui/tailwind.css';
 import './pos-settings.css';
+
+installSettingsGlobals();
 
 interface PosSettingsWindow extends Window {
   currentTenantFeatures?: string[];
@@ -102,16 +108,20 @@ function PosSettingsNavigation({ activeId }: { activeId: string }) {
 
 const navigation = document.getElementById('pos-settings-navigation-root');
 const content = document.getElementById('settings-scroll-container');
+const modalsContainer = document.getElementById('pos-settings-modals-root');
 
 if (navigation && content) {
   const navigationRoot = createRoot(navigation);
   const panelsRoot = createRoot(content);
+  const modalsRoot = modalsContainer ? createRoot(modalsContainer) : null;
   const syncNavigation = () => {
     const activeId = content.querySelector('.settings-card.active')?.id || 'setting-card-status';
     navigationRoot.render(<PosSettingsNavigation activeId={activeId} />);
+    usePosSettingsStore.getState().setActiveCardId(activeId);
   };
   flushSync(() => {
     panelsRoot.render(<PosSettingsPanels />);
+    modalsRoot?.render(<PosSettingsModals />);
     syncNavigation();
   });
 
@@ -129,6 +139,7 @@ if (navigation && content) {
   if (display) {
     const displayRoot = createRoot(display);
     pos.syncPOSSettingsView = () => {
+      usePosSessionStore.getState().syncFromLegacyWindow();
       syncNavigation();
       if (typeof window !== 'undefined' && typeof Event === 'function') {
         window.dispatchEvent(new Event('pos-auth-change'));

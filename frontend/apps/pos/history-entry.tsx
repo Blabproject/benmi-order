@@ -86,7 +86,7 @@ function mountHistory(mountEl: HTMLElement, host: PosHistoryHost): void {
   };
   const fetchDependencies = { workerBase: host.workerBase, fetcher: host.fetcher };
 
-  host.connect({
+  const controller: PosHistoryController = {
     syncContext,
     open(force) {
       syncContext();
@@ -103,7 +103,9 @@ function mountHistory(mountEl: HTMLElement, host: PosHistoryHost): void {
       syncSession();
       return store.findOrder(key);
     }
-  });
+  };
+  (window as Window & { posHistoryController?: PosHistoryController }).posHistoryController = controller;
+  host.connect(controller);
   syncContext();
 
   createRoot(mountEl).render(

@@ -316,7 +316,7 @@ test('LIFF checkout and POS helpers resolve auto-reopen without mutating rawStor
   const root = path.resolve(__dirname, '..');
   const clientCoreSrc = fs.readFileSync(path.join(root, 'js/client-core.js'), 'utf8');
   const clientCheckoutSrc = fs.readFileSync(path.join(root, 'js/client-checkout.js'), 'utf8');
-  const ordersSettingsSrc = fs.readFileSync(path.join(root, 'js/orders-settings.js'), 'utf8');
+  const { getPosStoreBusinessDateStr, isStoreClosedExpired } = require('../frontend/apps/pos/settings/store-status-logic.ts');
 
   const overnightHours = {
     0: [{ start: '16:00', end: '01:00' }],
@@ -359,29 +359,7 @@ test('LIFF checkout and POS helpers resolve auto-reopen without mutating rawStor
   assert.equal(clientCtx.resolveStoreStatus(clientCtx.storeConfig, new Date('2026-12-06T08:00:00Z')), 'open');
   assert.equal(clientCtx.storeConfig.rawStoreStatus, 'closed:2026-12-05');
 
-  const elements = {
-    'store-status-btn': { className: '', classList: { toggle: () => {}, add: () => {}, remove: () => {} } },
-    'store-status-label': { innerText: '' }
-  };
-  const posCtx = vm.createContext({
-    console, Date, Math, Number, String, Array, Object, Set, Map, JSON, RegExp, Intl, URLSearchParams,
-    location: { search: '?tenant=yanxiansuji', hostname: 'pos.blabfood.app', pathname: '/orders.html' },
-    document: {
-      getElementById: id => elements[id] || null,
-      querySelectorAll: () => [],
-      addEventListener: () => {}
-    },
-    window: {},
-    t: k => k,
-    getTenantIdFromUrl: () => 'yanxiansuji',
-    WORKER_BASE: 'https://api.test',
-    addEventListener: () => {},
-    setInterval: () => 0, setTimeout: () => 0, clearTimeout: () => {}
-  });
-  posCtx.window = posCtx;
-  vm.runInContext(ordersSettingsSrc, posCtx);
-  vm.runInContext('storeOperatingHours = ' + JSON.stringify(overnightHours) + '; currentAutoOpenBeforeMinutes = 0;', posCtx);
-  posCtx.renderStoreStatusUI('closed:2026-11-01');
-  assert.equal(vm.runInContext('currentStoreStatus', posCtx), 'open');
-  assert.equal(elements['store-status-label'].innerText, 'statusOpen');
+  assert.equal(getPosStoreBusinessDateStr(new Date('2026-12-06T00:30:00Z'), overnightHours), '2026-12-06');
+  assert.equal(isStoreClosedExpired('2026-11-01', new Date('2026-12-06T08:00:00Z'), overnightHours, 0), true);
+  assert.equal(isStoreClosedExpired('2026-12-05', new Date('2026-12-06T07:59:00Z'), overnightHours, 0), false);
 });
