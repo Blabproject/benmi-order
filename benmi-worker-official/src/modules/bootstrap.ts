@@ -1,6 +1,6 @@
 import { detailWrites } from './order-detail';
 import { tenantIsDeleted } from '../utils/tenant-lifecycle';
-import { groupOptions, loadOptionCatalog, projectOptionRule, unifiedMenuEnabled } from './option-groups';
+import { groupOptions, loadOptionCatalog, normalizeCanonicalSubOptions, projectOptionRule, unifiedMenuEnabled } from './option-groups';
 import { Env } from '../types/env';
 import { normalizeStoreStatus, type DineInTableMode } from '../types/tenant';
 import { json } from '../utils/http';
@@ -110,8 +110,7 @@ function appendModifierGroupOptionRow(
   }
   if (row.option_id) {
     const isOptOos = Boolean(row.option_out_of_stock_until && new Date(row.option_out_of_stock_until) > now);
-    let subOptions: any[] = [];
-    try { subOptions = JSON.parse(row.sub_options_json || '[]'); } catch { subOptions = []; }
+    const subOptions = normalizeCanonicalSubOptions(row.sub_options_json);
     let eligibilityRules: any[] = [];
     try { eligibilityRules = JSON.parse(row.eligibility_rules_json || '[]'); } catch { eligibilityRules = []; }
     const minRule = eligibilityRules.find((r: any) => r.rule_type === 'min_order_subtotal' && Number(r.min_order_subtotal) > 0);
@@ -892,8 +891,7 @@ export async function getTenantBootstrap(request: Request, env: Env): Promise<Re
           const isOos = Boolean(
             row.option_out_of_stock_until && new Date(row.option_out_of_stock_until) > now
           );
-          let subOptions: any[] = [];
-          try { subOptions = JSON.parse(row.sub_options_json || '[]'); } catch { subOptions = []; }
+          const subOptions = normalizeCanonicalSubOptions(row.sub_options_json);
           let eligibilityRules: any[] = [];
           try { eligibilityRules = JSON.parse(row.eligibility_rules_json || '[]'); } catch { eligibilityRules = []; }
 

@@ -150,6 +150,56 @@ const parseUtc = (s: string) => {
 	return Date.parse(norm) || Date.parse(s);
 };
 const oos = (row: Row) => Boolean(row.is_out_of_stock || (row.out_of_stock_until && parseUtc(row.out_of_stock_until) > Date.now()));
+export interface CanonicalSubOption {
+	id: string;
+	name: string;
+	price: number;
+	productId: string | null;
+	isOutOfStock?: boolean;
+}
+
+export function normalizeCanonicalSubOptions(raw: unknown): CanonicalSubOption[] {
+	let list: unknown = raw;
+	if (typeof raw === 'string') {
+		const trimmed = raw.trim();
+		if (!trimmed || trimmed === '[]') return [];
+		try {
+			list = JSON.parse(trimmed);
+		} catch {
+			return [];
+		}
+	}
+	if (!Array.isArray(list)) return [];
+	const out: CanonicalSubOption[] = [];
+	for (const entry of list) {
+		if (typeof entry === 'string') {
+			const label = entry.trim();
+			if (!label) continue;
+			out.push({ id: label, name: label, price: 0, productId: null });
+			continue;
+		}
+		if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+		const rec = entry as Record<string, unknown>;
+		const rawName = typeof rec.name === 'string' ? rec.name.trim() : '';
+		const rawProductId = typeof rec.productId === 'string' && rec.productId.trim() ? rec.productId.trim() : null;
+		const rawId = typeof rec.id === 'string' && rec.id.trim() ? rec.id.trim() : (rawProductId || rawName);
+		const name = rawName || rawId;
+		if (!rawId || !name) continue;
+		const price = Number.isFinite(Number(rec.price)) ? Number(rec.price) : 0;
+		const item: CanonicalSubOption = {
+			id: rawId,
+			name,
+			price,
+			productId: rawProductId,
+		};
+		if (rec.isOutOfStock === true || rec.isOos === true) {
+			item.isOutOfStock = true;
+		}
+		out.push(item);
+	}
+	return out;
+}
+
 export const unifiedMenuEnabled = (env: Env) => env.UNIFIED_MENU_ENABLED !== 'false';
 
 export async function loadOptionCatalog(env: Env, tenantId: string): Promise<OptionCatalog> {
@@ -220,7 +270,7 @@ export async function loadOptionCatalog(env: Env, tenantId: string): Promise<Opt
 						isLocallyOutOfStock: Boolean(o.is_out_of_stock),
 						metadata: parse(o.source_metadata_json, {}),
 						outOfStockUntil: o.out_of_stock_until || null,
-						subOptions: parse(o.sub_options_json, []),
+						subOptions: normalizeCanonicalSubOptions(parse(o.sub_options_json, [])),
 						eligibilityRules: parse(o.eligibility_rules_json, []),
 						description: o.description || null,
 						...(Object.keys(optI18n).length > 0 ? { i18n: optI18n } : {}),
@@ -502,7 +552,7 @@ function normalizeGroup(raw: any, existing?: OptionGroup): OptionGroup {
 				isDefault: Boolean(o.isDefault),
 				isLocallyOutOfStock,
 				outOfStockUntil,
-				subOptions: o.subOptions || [],
+				subOptions: normalizeCanonicalSubOptions(o.subOptions || []),
 				eligibilityRules: o.eligibilityRules || [],
 				description: o.description || null,
 				i18n: (o.i18n !== undefined || o.i18n_json !== undefined)

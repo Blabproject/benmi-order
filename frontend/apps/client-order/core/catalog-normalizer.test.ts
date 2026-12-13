@@ -107,7 +107,7 @@ describe('catalog-normalizer', () => {
     expect(catalog.items.find((i) => i.id === 'item_b')?.groupIds).toEqual([]);
   });
 
-  it('preserves plain string sub_options on order customizations (e.g. bsc_flavor)', () => {
+  it('normalizes canonical sub_options objects on order customizations', () => {
     const raw = {
       catalog: [{ id: 'c1', slug: 'c1', name: 'C1', items: [{ id: 'i1', name: 'Chicken', price: 60 }] }],
       customizations: [
@@ -117,7 +117,15 @@ describe('catalog-normalizer', () => {
           title: '口味選擇',
           type: 'radio',
           options: [
-            { id: 'opt_orig', name: '原味客製', price: 0, sub_options: ['不加香油', '不加胡椒'] },
+            {
+              id: 'opt_orig',
+              name: '原味客製',
+              price: 0,
+              sub_options: [
+                { id: '不加香油', name: '不加香油', price: 0, productId: null },
+                { id: '不加胡椒', name: '不加胡椒', price: 0, productId: null },
+              ],
+            },
           ],
         },
       ],

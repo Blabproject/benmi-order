@@ -1,4 +1,4 @@
-import { assertProductsCanBeDeleted, loadOptionCatalog, validateOptionGraph, unifiedMenuEnabled } from './option-groups';
+import { assertProductsCanBeDeleted, loadOptionCatalog, normalizeCanonicalSubOptions, validateOptionGraph, unifiedMenuEnabled } from './option-groups';
 import { hasDbTable, loadCategoryAndItemShiftLinks, loadTenantOperatingShifts, hasTenantMenuScheduleFeature } from './operating-shifts';
 import { Env } from '../types/env';
 import { Menu } from '../types/index';
@@ -1020,7 +1020,7 @@ async function syncMenuToD1(tenantId: string, menuData: any, env: Env): Promise<
           const optName = opt.name || opt.title || '';
           const optPrice = Number(opt.price || opt.surcharge || 0);
           const outOfStockUntil = opt.outOfStockUntil ?? opt.out_of_stock_until ?? null;
-          const subOptionsJson = JSON.stringify(opt.subOptions || opt.sub_options || opt.sub_options_json || []);
+          const subOptionsJson = JSON.stringify(normalizeCanonicalSubOptions(opt.subOptions || opt.sub_options || opt.sub_options_json || []));
           const eligibilityRulesJson = JSON.stringify(opt.eligibilityRules || opt.eligibility_rules || opt.eligibility_rules_json || []);
           statements.push(
             env.DB.prepare(
