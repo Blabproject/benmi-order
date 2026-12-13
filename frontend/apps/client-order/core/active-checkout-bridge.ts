@@ -34,9 +34,21 @@ export interface ActiveCheckoutBridgeDeps {
   onPriceDiff?: (info: { stage: string; clientTotal: number; serverTotal: number; priceDiff: number }) => void;
 }
 
+export interface AddOnQuoteInput {
+  items: unknown[];
+  orderSelections?: unknown[];
+  legacyTotal: number;
+  stage?: string;
+}
+
+export interface AddOnQuoteResult {
+  total: number;
+}
+
 export interface ActiveCheckoutBridgeHandle {
   readonly isSubmitting: boolean;
   readonly isInstalled: boolean;
+  quoteAddOnRound(input: AddOnQuoteInput): AddOnQuoteResult | null;
   restoreLegacy(): void;
 }
 
@@ -162,6 +174,47 @@ export function installActiveCheckoutBridge(deps: ActiveCheckoutBridgeDeps): Act
     win.doSubmitOrderExecution = wrappedSubmit;
   }
 
+  function quoteAddOnRound(input: AddOnQuoteInput): AddOnQuoteResult | null {
+    if (!installed) return null;
+    try {
+      const legacyTotal = Number(input.legacyTotal ?? NaN);
+      const snapshot = buildCartStateFromLegacySnapshot({
+        catalog,
+        detailItems: Array.isArray(input.items) ? input.items : win.DetailCheckout?.items?.(),
+        detailSelections: Array.isArray(input.orderSelections)
+          ? input.orderSelections
+          : win.DetailCheckout?.selections?.(),
+        cart: win.cart,
+        customizeData: win.customizeData,
+        legacyTotal: Number.isFinite(legacyTotal) ? legacyTotal : 0,
+      });
+
+      if (!snapshot) {
+        return null;
+      }
+
+      const quote = pricingBridge.calculateCart(snapshot.cart);
+      if (!quote.ok) {
+        tripAndRestore(`wasm_quote_failed:${quote.reason}`, 'active_addon_wasm');
+        return null;
+      }
+
+      if (Number.isFinite(legacyTotal) && Math.abs(quote.total - legacyTotal) > 0.001) {
+        onPriceDiff?.({
+          stage: input.stage || 'active_addon_submit',
+          clientTotal: legacyTotal,
+          serverTotal: quote.total,
+          priceDiff: Math.round((quote.total - legacyTotal) * 100) / 100,
+        });
+      }
+
+      return { total: quote.total };
+    } catch (err) {
+      tripAndRestore(err instanceof Error ? err.message : String(err), 'active_addon_exception');
+      return null;
+    }
+  }
+
   return {
     get isSubmitting(): boolean {
       return submitting;
@@ -169,6 +222,7 @@ export function installActiveCheckoutBridge(deps: ActiveCheckoutBridgeDeps): Act
     get isInstalled(): boolean {
       return installed;
     },
+    quoteAddOnRound,
     restoreLegacy,
   };
 }

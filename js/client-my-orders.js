@@ -437,7 +437,19 @@
         if (!items.length) return customAlert(tx('addon_empty'));
         const body = { items, orderSelections: DetailCheckout.selections(), note: document.getElementById('note')?.value || '' };
         const fingerprint = JSON.stringify(body);
-        const total = draft.quote?.fingerprint === fingerprint ? draft.quote.total : updateTotal();
+        let total;
+        if (draft.quote?.fingerprint === fingerprint) {
+            total = draft.quote.total;
+        } else {
+            const legacyTotal = updateTotal();
+            const v2Quote = window.__ClientOrderV2?.quoteAddOnRound?.({
+                items,
+                orderSelections: body.orderSelections,
+                legacyTotal,
+                stage: 'takeaway_addon_submit',
+            });
+            total = (v2Quote && Number.isFinite(v2Quote.total)) ? v2Quote.total : legacyTotal;
+        }
         const identity = JSON.stringify({ fingerprint, total });
         if (draft.pending?.identity !== identity) draft.pending = { identity, operationId: crypto.randomUUID() };
         draft.submitting = true;

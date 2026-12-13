@@ -111,4 +111,82 @@ describe('active-checkout-bridge', () => {
     expect(handle.isInstalled).toBe(false);
     expect(win.DetailCheckout!.prepare).toBe(origPrepare);
   });
+
+  it('quotes Takeaway Add-on rounds with Rust WASM and reports price diffs', () => {
+    const bridge = createPricingBridge(catalog, {
+      is_wasm_ready: () => true,
+      calculate_round_total: () => ({
+        total: 250,
+        discount: 0,
+        items: [{ lineId: 'l1', itemId: 'item_1', unitPrice: 125, subtotal: 250 }],
+        groups: [],
+      }),
+    });
+
+    const onTrip = vi.fn();
+    const onPriceDiff = vi.fn();
+    const handle = installActiveCheckoutBridge({
+      win: {},
+      tenantId: 'bsc',
+      workerBase: 'https://api.test',
+      catalog,
+      pricingBridge: bridge,
+      onTrip,
+      onPriceDiff,
+    });
+
+    const quote = handle.quoteAddOnRound({
+      items: [{ itemId: 'item_1', quantity: 2, portionNotes: ['', ''], bundleSelections: null }],
+      orderSelections: [],
+      legacyTotal: 200,
+      stage: 'takeaway_addon_submit',
+    });
+
+    expect(quote).toEqual({ total: 250 });
+    expect(onPriceDiff).toHaveBeenCalledWith({
+      stage: 'takeaway_addon_submit',
+      clientTotal: 200,
+      serverTotal: 250,
+      priceDiff: 50,
+    });
+    expect(onTrip).not.toHaveBeenCalled();
+
+    handle.restoreLegacy();
+    expect(
+      handle.quoteAddOnRound({
+        items: [{ itemId: 'item_1', quantity: 2, portionNotes: ['', ''], bundleSelections: null }],
+        orderSelections: [],
+        legacyTotal: 200,
+      })
+    ).toBeNull();
+  });
+
+  it('trips Circuit Breaker and falls back to null if WASM fails during Takeaway Add-on quote', () => {
+    const brokenBridge = createPricingBridge(catalog, {
+      is_wasm_ready: () => true,
+      calculate_round_total: () => {
+        throw new Error('addon wasm panic');
+      },
+    });
+
+    const onTrip = vi.fn();
+    const handle = installActiveCheckoutBridge({
+      win: {},
+      tenantId: 'bsc',
+      workerBase: 'https://api.test',
+      catalog,
+      pricingBridge: brokenBridge,
+      onTrip,
+    });
+
+    const quote = handle.quoteAddOnRound({
+      items: [{ itemId: 'item_1', quantity: 1, portionNotes: [''], bundleSelections: null }],
+      orderSelections: [],
+      legacyTotal: 100,
+    });
+
+    expect(quote).toBeNull();
+    expect(onTrip).toHaveBeenCalledWith('wasm_quote_failed:wasm_runtime_error', 'active_addon_wasm');
+    expect(handle.isInstalled).toBe(false);
+  });
 });

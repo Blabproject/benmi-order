@@ -51,6 +51,12 @@ interface ClientOrderWindow extends Window {
       legacyLineTotals?: Record<string, number>;
       cart: unknown;
     }) => void;
+    quoteAddOnRound?: (input: {
+      items: unknown[];
+      orderSelections?: unknown[];
+      legacyTotal: number;
+      stage?: string;
+    }) => { total: number } | null;
     tripCircuitBreaker?: (reason?: string) => void;
   };
 }
@@ -172,6 +178,32 @@ async function activateMoneyPathMode(win: ClientOrderWindow, bootstrap: Bootstra
       observeShadowCart(input) {
         runner.observe(input as Parameters<typeof runner.observe>[0]);
       },
+      quoteAddOnRound(input) {
+        try {
+          const legacyTotal = Number(input.legacyTotal ?? NaN);
+          if (!Number.isFinite(legacyTotal)) return null;
+          const snapshot = buildCartStateFromLegacySnapshot({
+            catalog,
+            detailItems: Array.isArray(input.items) ? input.items : win.DetailCheckout?.items?.(),
+            detailSelections: Array.isArray(input.orderSelections)
+              ? input.orderSelections
+              : win.DetailCheckout?.selections?.(),
+            cart: win.cart,
+            customizeData: win.customizeData,
+            legacyTotal,
+          });
+          if (snapshot) {
+            runner.observe({
+              stage: input.stage || 'takeaway_addon_submit',
+              legacyTotal: snapshot.legacyTotal,
+              cart: snapshot.cart,
+            });
+          }
+        } catch {
+          // Strict isolation: shadow snapshot capture must never interfere with legacy UX
+        }
+        return null;
+      },
     };
     return;
   }
@@ -199,7 +231,7 @@ async function activateMoneyPathMode(win: ClientOrderWindow, bootstrap: Bootstra
   const catalog = normalizeBootstrapCatalog(bootstrap);
   const pricingBridge = createPricingBridge(catalog);
 
-  let bridgeHandle: { restoreLegacy: () => void } | null = null;
+  let bridgeHandle: ReturnType<typeof installActiveCheckoutBridge> | null = null;
 
   const trip = (reason = 'manual_circuit_breaker', stage = 'runtime_bridge') => {
     bridgeHandle?.restoreLegacy();
@@ -252,6 +284,9 @@ async function activateMoneyPathMode(win: ClientOrderWindow, bootstrap: Bootstra
     mode: 'active',
     active: true,
     tripped: false,
+    quoteAddOnRound(input) {
+      return bridgeHandle ? bridgeHandle.quoteAddOnRound(input) : null;
+    },
     tripCircuitBreaker: trip,
   };
 }
