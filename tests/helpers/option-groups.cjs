@@ -220,4 +220,21 @@ function schemaTrueFixture() {
   return { db, ...moduleFor(db) };
 }
 
-module.exports = { fixture, schemaTrueFixture, moduleFor, DatabaseSync, getOperatingShiftsExports };
+function getOptionGroupsExports() {
+  const modExports = {};
+  const ctx = vm.createContext({
+    exports: modExports,
+    module: { exports: modExports },
+    console,
+    Date,
+    JSON,
+    Map,
+    Set,
+    crypto: require("node:crypto").webcrypto,
+    require: () => ({}),
+  });
+  getOptionGroupsScript().runInContext(ctx);
+  return ctx.module.exports || modExports;
+}
+
+module.exports = { fixture, schemaTrueFixture, moduleFor, DatabaseSync, getOperatingShiftsExports, getOptionGroupsExports };

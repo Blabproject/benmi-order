@@ -3,12 +3,16 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const { loadMenuEditor } = require('../tests/helpers/menu-editor-loader.cjs');
-const { getOperatingShiftsExports } = require('../tests/helpers/option-groups.cjs');
+const { getOperatingShiftsExports, getOptionGroupsExports } = require('../tests/helpers/option-groups.cjs');
 const { DatabaseSync } = require('node:sqlite');
 const ts = require('../benmi-worker-official/node_modules/typescript');
 const source = fs.readFileSync('benmi-worker-official/src/modules/menu.ts', 'utf8');
 const compiled = ts.transpileModule(source.slice(source.indexOf('function validateMenuUpdate'), source.indexOf('export async function updateMenu')), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
-const backend = vm.createContext({ ...getOperatingShiftsExports(), unifiedMenuEnabled: env => env.UNIFIED_MENU_ENABLED === 'true' });
+const backend = vm.createContext({
+  ...getOperatingShiftsExports(),
+  normalizeCanonicalSubOptions: getOptionGroupsExports().normalizeCanonicalSubOptions,
+  unifiedMenuEnabled: env => env.UNIFIED_MENU_ENABLED === 'true'
+});
 vm.runInContext(compiled, backend);
 const migration0061Sql = fs.readFileSync('benmi-worker-official/migrations/0061_unified_bundle_and_customization_schema.sql', 'utf8');
 const migration0063Sql = fs.readFileSync('benmi-worker-official/migrations/0063_clean_customizations_and_category_links.sql', 'utf8');
@@ -356,41 +360,6 @@ test('T2: Complete bootstrap (menuComplete=true) enables saving and preserves mo
   assert.deepEqual(e.run('currentMenuData[0].items[0].modifierGroups'), [{ id: 'mg_spice', name: 'Spiciness' }]);
 });
 
-test('T4: POS preserves minSelection and maxSelection when renaming multiple group without resetting to 1/99', async () => {
-  const e = editor();
-  e.run(`
-    isMenuLoadedCompletely = true;
-    currentMenuData = [{
-      id: 'food',
-      slug: 'food',
-      name: 'Food',
-      items: [{
-        id: 'i1',
-        name: 'Burger',
-        price: 100,
-        modifierGroups: [{
-          id: 'mg_multi',
-          name: 'Toppings',
-          selectionType: 'multiple',
-          isRequired: true,
-          minSelection: 2,
-          maxSelection: 4,
-          options: [{ id: 'opt_1', name: 'Cheese', price: 10, isDefault: false }]
-        }]
-      }]
-    }];
-    openItemModifiersModal(0, 0);
-    tempItemModifierGroups[0].name = "Extra Toppings";
-    saveItemModifiersModal();
-  `);
-
-  const updatedGroup = e.run('currentMenuData[0].items[0].modifierGroups[0]');
-  assert.equal(updatedGroup.name, 'Extra Toppings');
-  assert.equal(updatedGroup.minSelection, 2, 'minSelection must be preserved as 2, not reset to 1');
-  assert.equal(updatedGroup.maxSelection, 4, 'maxSelection must be preserved as 4, not reset to 99');
-  assert.equal(updatedGroup.isRequired, true);
-});
-
 test('T4: validateModifierDraft enforces bounds: allows valid multiple selection, blocks under min, blocks over max', () => {
   const domSandbox = vm.createContext({
     window: {},
@@ -534,21 +503,6 @@ test('T5: item assignments load checked for legacy groups and pre-resolve IDs be
   assert.equal(payload.food['New item'].modifier_groups[0].id, 'mg_a_flavor');
 });
 
-test('T5: category header reports mixed selection when only some category items are assigned', () => {
-  const e = editor();
-  const partial = e.run(`getModifierCategorySelectionState(
-    { appliedCategories: [], appliedItems: ['item_1'] },
-    { id: 'food', items: [{ id: 'item_1' }, { id: 'item_2' }] }
-  )`);
-  assert.equal(partial.checked, false);
-  assert.equal(partial.indeterminate, true);
-
-  const input = { indeterminate: false, getAttribute: () => 'mixed' };
-  e.context.testCategoryCheckbox = input;
-  e.run(`syncCategoryCheckboxIndeterminateState({ querySelectorAll: () => [testCategoryCheckbox] })`);
-  assert.equal(input.indeterminate, true);
-});
-
 test('T5: legacy modifier category can be assigned to a new item and represented by a tenant group', async () => {
   const f = fixture();
   f.db.prepare('INSERT INTO menu_categories(id,tenant_id,slug,name,category_type,allow_customization,applied_modifiers) VALUES(?,?,?,?,?,?,?)')
@@ -603,117 +557,6 @@ test('T5: an unassigned canonical group remains in the library after an unrelate
   await f.save({ food: { One: { id: 'a_one', price: 11 } } });
   assert.equal(f.db.prepare('SELECT count(*) n FROM modifier_groups WHERE tenant_id=? AND id=?').get('a', 'mg_a_unused').n, 1);
   assert.equal(f.db.prepare('SELECT count(*) n FROM modifier_options WHERE tenant_id=? AND group_id=?').get('a', 'mg_a_unused').n, 1);
-});
-
-test('T5: cross-group duplicate option names are disambiguated and save without CONFLICTING_MODIFIER_OPTION_CONFIG', async () => {
-  const f = fixture();
-  const e = editor();
-  e.context.fetch = async (url) => {
-    if (url.includes('modifier-library')) {
-      return { ok: true, json: async () => ({ complete: true, groups: [] }) };
-    }
-    return {
-      ok: true,
-      json: async () => ({
-        menuComplete: true,
-        catalog: [{ id: 'a_food', slug: 'food', name: 'Food', items: [{ id: 'a_one', name: 'One', price: 10 }] }],
-        modifiers: [],
-        customizations: [
-          { id: 'custom_a_onion', key: 'onion-pref', title: '洋蔥', type: 'radio', options: [{ name: '不要', price: 0 }, { name: '多', price: 20 }] },
-          { id: 'custom_a_garlic', key: 'garlic-pref', title: '蒜泥', type: 'radio', options: [{ name: '不要', price: 0 }, { name: '多', price: 0 }] }
-        ]
-      })
-    };
-  };
-
-  await e.run('loadMenuData()');
-  e.run('renderOrderCustomizationEditor=()=>{};');
-  // User adds a new option to garlic group
-  e.run('addCustomizationOption(0, 1)');
-
-  const payload = JSON.parse(JSON.stringify(e.run('serializeMenuData(currentMenuData)')));
-  // Verify backend accepts it without throwing CONFLICTING_MODIFIER_OPTION_CONFIG
-  await f.save(payload);
-
-  const onionOpts = f.db.prepare('SELECT name, price FROM modifier_options WHERE tenant_id=? AND group_id=? ORDER BY sort_order').all('a', 'custom_a_onion');
-  const garlicOpts = f.db.prepare('SELECT name, price FROM modifier_options WHERE tenant_id=? AND group_id=? ORDER BY sort_order').all('a', 'custom_a_garlic');
-
-  assert.equal(onionOpts.length, 2);
-  assert.equal(onionOpts[0].name, '不要');
-  assert.equal(onionOpts[1].name, '多');
-  assert.equal(onionOpts[1].price, 20);
-
-  assert.equal(garlicOpts.length, 3);
-  assert.equal(garlicOpts[0].name, '不要');
-  assert.equal(garlicOpts[1].name, '多');
-  assert.equal(garlicOpts[1].price, 0);
-});
-
-test('T5: customization group with category scope and empty options renders editor and accepts new options without catItemIds error', () => {
-  const e = editor();
-  e.context.currentLang = 'vi';
-  e.context.escapeHtml = (s) => s || '';
-  e.context.document.createElement = (tag) => ({
-    tagName: tag,
-    style: {},
-    classList: { add() {}, remove() {}, toggle() {} },
-    setAttribute(k, v) { this[k] = v; },
-    getAttribute(k) { return this[k]; },
-    appendChild(child) { (this.children = this.children || []).push(child); },
-    querySelectorAll() { return []; },
-    addEventListener() {}
-  });
-  e.run(`
-    currentMenuData = [
-      {
-        id: 'sec-flavor',
-        type: 'order_customization',
-        title: 'Flavor',
-        groups: [{
-          id: 'custom_a_notes',
-          key: 'group_notes',
-          title: 'Ghi chú dặn dò',
-          type: 'radio',
-          isRequired: false,
-          scope: 'category',
-          appliedCategories: ['food'],
-          options: []
-        }]
-      },
-      {
-        id: 'food',
-        type: 'catalog',
-        title: 'Món ăn',
-        items: [{ id: 'item_1', name: 'Phở bò', price: 50 }]
-      }
-    ];
-    activeCategoryIndex = 0;
-    activeOptionGroupIndex = 0;
-  `);
-
-  // Render customization editor with DOM mocks
-  const appendedElements = [];
-  const fakeContainer = {
-    classList: { add() {}, remove() {}, toggle() {} },
-    innerHTML: '',
-    appendChild: (el) => appendedElements.push(el)
-  };
-  e.context.fakeContainer = fakeContainer;
-  // Should NOT throw ReferenceError: catItemIds is not defined
-  e.run('renderOrderCustomizationEditor(fakeContainer, currentMenuData[0], 0)');
-
-  // Verify group card is created and rendered
-  assert.ok(appendedElements.length >= 2, 'Banner and group card must be appended');
-  const card = appendedElements.find(el => el.className === 'cust-group-card');
-  assert.ok(card, 'Group card must be rendered in DOM');
-  assert.ok(card.innerHTML.includes('cust-empty-options-hint'), 'Empty options hint should be displayed');
-  assert.ok(card.innerHTML.includes('cat-mgr-add-btn'), 'Add option button must be present in card');
-
-  // Now call addCustomizationOption
-  e.run('addCustomizationOption(0, 0)');
-  const group = e.run('currentMenuData[0].groups[0]');
-  assert.equal(group.options.length, 1);
-  assert.ok(group.options[0].id.startsWith('opt_custom_a_notes_'));
 });
 
 

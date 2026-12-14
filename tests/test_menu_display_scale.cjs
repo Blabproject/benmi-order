@@ -75,18 +75,18 @@ test('orders.html has updated cache-busters and TS menu entry for display scalin
   assert.ok(/css\/orders-menu\.css\?v=2026\d{4}\w+/.test(html), 'orders-menu.css must have bumped cache-buster');
   assert.ok(/js\/orders-i18n\.js\?v=2026\d{4}\w+/.test(html), 'orders-i18n.js must have bumped cache-buster');
   assert.ok(html.includes('src="/frontend/apps/pos/settings-bridge.tsx"'), 'orders.html must load POS settings TS entry');
-  assert.ok(html.includes('src="/frontend/apps/pos/menu/index.ts"'), 'orders.html must load POS menu TS entry');
+  assert.ok(html.includes('src="/frontend/apps/pos/menu-ui-bridge.tsx"'), 'orders.html must load POS menu TS entry');
 });
 
 test('Menu items catalog card seamlessly integrates without nested duplicate panel borders', () => {
   const css = read('css/orders-menu.css');
-  const ts = read('frontend/apps/pos/menu/catalog-editor.ts');
+  const tsx = read('frontend/apps/pos/menu/components/CatalogEditorPanel.tsx');
 
   // css asserts menu-products-card is borderless and seamless
   assert.match(css, /\.menu-products-card[\s\S]*?border:\s*0\s*!important/);
   assert.match(css, /\.menu-products-card[\s\S]*?border-radius:\s*0\s*!important/);
   assert.match(css, /\.cust-group-card:not\(\.menu-products-card\)/);
 
-  // ts asserts catalogCard is not classified as cust-group-card
-  assert.match(ts, /catalogCard\.className\s*=\s*["']menu-products-card["']/);
+  // tsx asserts catalog container uses menu-products-card without cust-group-card
+  assert.match(tsx, /className=["']menu-products-card["']/);
 });

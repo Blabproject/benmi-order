@@ -1,221 +1,234 @@
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { posMenuStore } from '../store';
 import { MenuWorkspace } from './MenuWorkspace';
 import { PosMenuModals } from './PosMenuModals';
 
-describe('MenuWorkspace & PosMenuModals', () => {
-  const win = window as unknown as Record<string, unknown>;
-
+describe('MenuWorkspace & PosMenuModals (Store-connected)', () => {
   beforeEach(() => {
-    win.toggleSidebar = vi.fn();
-    win.setMenuMobileView = vi.fn();
-    win.saveMenuData = vi.fn();
-    win.translateMissingMenuWithAI = vi.fn();
-    win.switchTab = vi.fn();
-    win.openCategoriesManager = vi.fn();
-    win.closeCategoriesManager = vi.fn();
-    win.setMenuSidebarTab = vi.fn();
-    win.promptRenameCategory = vi.fn();
-    win.deleteActiveCategory = vi.fn();
-    win.openAddCategoryModal = vi.fn();
-    win.closeAddCategoryModal = vi.fn();
-    win.confirmAddCategory = vi.fn();
-    win.handleMenuCreateClick = vi.fn();
-    win.closeModal = vi.fn();
-    win.handleImageSelect = vi.fn();
-    win.deleteItemImage = vi.fn();
-    win.closeCreationTypeModal = vi.fn();
-    win.handleSelectCreateType = vi.fn();
-    win.closeStockModal = vi.fn();
-    win.chooseStockStatus = vi.fn();
-    win.updateStockSaveState = vi.fn();
-    win.saveStockStatus = vi.fn();
-    win.closeBundleEditorModal = vi.fn();
-    win.openBundleGuideModal = vi.fn();
-    win.addBundleGroup = vi.fn();
-    win.clearBundleConfig = vi.fn();
-    win.saveBundleConfig = vi.fn();
-    win.closeBundleGuideModal = vi.fn();
-    win.closeBundleWizard = vi.fn();
-    win.bundleWizardBack = vi.fn();
-    win.bundleWizardNext = vi.fn();
+    vi.restoreAllMocks();
+    posMenuStore.setState({
+      categories: null,
+      savedSnapshot: null,
+      isDirty: false,
+      isLoading: false,
+      isLoadedCompletely: false,
+      isSaving: false,
+      isAiTranslating: false,
+      loadError: false,
+      activeCategoryIndex: -1,
+      activeOptionGroupIndex: null,
+      sidebarTab: 'products',
+      mobileView: 'master',
+      searchQuery: '',
+      statusFilter: 'all',
+      modifierLibrary: [],
+      tenantImageKeys: null,
+      scheduleVisible: false,
+      renderTick: 0,
+      addCategoryOpen: false,
+      isCategoryManagerOpen: false,
+      categoryBeforeDisplayOrder: -1,
+      displayOrderCategoryId: null,
+      displayOrderInitial: [],
+      displayOrderGroupInitial: [],
+      displayOrderInitialSnapshot: null,
+      stockModal: null,
+      imageModal: null
+    });
+    const win = window as unknown as Record<string, unknown>;
+    win.currentLang = 'zh-TW';
+    win.WORKER_BASE = 'https://worker.test';
+    win.getTenantIdFromUrl = () => 'tenant_a';
+    win.alert = vi.fn();
+    win.confirm = vi.fn(() => true);
+    win.prompt = vi.fn(() => 'Renamed');
+    win.UnifiedMenu = {
+      enabled: true,
+      load: vi.fn(async () => ({})),
+      product: vi.fn(),
+      group: vi.fn(),
+      groupCount: () => 2,
+      imageKey: () => null,
+      sidebar: vi.fn(() => true),
+      workspace: vi.fn(() => true)
+    };
   });
 
-  it('preserves MenuWorkspace structural invariants and forwards header/sidebar actions', () => {
+  it('keeps Save and Display Order disabled until loaded, and updates DOM when categories load & edit', () => {
     const { container } = render(<MenuWorkspace />);
 
-    const heading = container.querySelector('#menu-workspace-heading')!;
-    const sidebar = container.querySelector('#menu-sidebar-panel')!;
-    const orderScreen = container.querySelector('#menu-display-order-screen') as HTMLElement;
-
-    expect(heading).not.toBeNull();
-    expect(heading.querySelector('#menu-mode-tabs')).toBeNull();
-
-    const saveBtn = heading.querySelector('#btn-menu-save') as HTMLButtonElement;
-    const manageCatsBtn = heading.querySelector('#btn-menu-manage-cats') as HTMLButtonElement;
-    expect(Boolean(saveBtn.compareDocumentPosition(manageCatsBtn) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
-
-    const modeTabs = sidebar.querySelector('#menu-mode-tabs')!;
-    const categoriesEl = sidebar.querySelector('#menu-categories')!;
-    expect(Boolean(modeTabs.compareDocumentPosition(categoriesEl) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
-
-    expect(orderScreen.hidden).toBe(true);
-    expect(orderScreen.querySelector('#menu-order-panels')).not.toBeNull();
-
+    const saveBtn = container.querySelector('#btn-menu-save') as HTMLButtonElement;
+    const manageCatsBtn = container.querySelector('#btn-menu-manage-cats') as HTMLButtonElement;
     expect(saveBtn.disabled).toBe(true);
     expect(manageCatsBtn.disabled).toBe(true);
-    saveBtn.disabled = false;
-    manageCatsBtn.disabled = false;
-    fireEvent.click(saveBtn);
-    expect(win.saveMenuData).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(manageCatsBtn);
-    expect(win.openCategoriesManager).toHaveBeenCalledTimes(1);
+    act(() => {
+      posMenuStore.setState({
+        isLoadedCompletely: true,
+        categories: [
+          {
+            id: 'cat_1',
+            title: '便當類',
+            type: 'catalog',
+            sortOrder: 1,
+            items: [
+              { id: 'item_1', name: '炸雞腿飯', price: 130, isOos: false },
+              { id: 'item_2', name: '滷排骨飯', price: 120, isOos: true }
+            ]
+          }
+        ],
+        activeCategoryIndex: 0
+      });
+      posMenuStore.getState().clearDirty();
+    });
 
-    fireEvent.click(container.querySelector('#btn-seg-options')!);
-    expect(win.setMenuSidebarTab).toHaveBeenCalledWith('options');
+    expect(manageCatsBtn.disabled).toBe(false);
+    expect(saveBtn.disabled).toBe(true);
+
+    const priceInput = container.querySelector('#menu-item-card-0-0 .menu-item-price-input') as HTMLInputElement;
+    expect(priceInput.value).toBe('130');
+
+    fireEvent.change(priceInput, { target: { value: '145' } });
+    expect(posMenuStore.getState().isDirty).toBe(true);
+    expect(saveBtn.disabled).toBe(false);
+
+    const oosToggle = container.querySelector('#menu-item-stock-0-1')!;
+    expect(oosToggle.classList.contains('is-oos')).toBe(true);
+
+    const optBtn = container.querySelector('#menu-item-options-0-0')!;
+    fireEvent.click(optBtn);
+    expect((window as unknown as { UnifiedMenu: { product: ReturnType<typeof vi.fn> } }).UnifiedMenu.product).toHaveBeenCalledWith(0, 0, 'options');
+  });
+
+  it('renders categories, AddCategoryModal, DisplayOrderScreen, and switches cleanly to Options tab', () => {
+    posMenuStore.setState({
+      isLoadedCompletely: true,
+      categories: [
+        {
+          id: 'cat_1',
+          title: '便當',
+          type: 'catalog',
+          sortOrder: 1,
+          items: [
+            { id: 'item_1', name: '雞胸飯', price: 110 },
+            { id: 'item_2', name: '牛腩飯', price: 150 }
+          ]
+        }
+      ],
+      activeCategoryIndex: 0
+    });
+    posMenuStore.getState().clearDirty();
+
+    const { container } = render(
+      <>
+        <MenuWorkspace />
+        <PosMenuModals />
+      </>
+    );
+
+    // Open AddCategoryModal and create category
+    fireEvent.click(container.querySelector('#menu-categories .menu-add-option-group-btn')!);
+    const addModal = container.querySelector('#addCategoryModal') as HTMLElement;
+    expect(addModal.style.display).toBe('flex');
+
+    fireEvent.change(container.querySelector('#add-cat-input-name')!, { target: { value: '飲料' } });
+    fireEvent.click(container.querySelector('#btn-add-cat-confirm')!);
+    expect(addModal.style.display).toBe('none');
+    expect(posMenuStore.getState().categories?.some(c => c.title === '飲料')).toBe(true);
+
+    // Discard dirty before switching tab / opening display order
+    act(() => {
+      posMenuStore.getState().confirmLeaveMenu();
+    });
+
+    // Open Display Order screen and move item down
+    fireEvent.click(container.querySelector('#btn-menu-manage-cats')!);
+    const orderScreen = container.querySelector('#menu-display-order-screen') as HTMLElement;
+    expect(orderScreen.hidden).toBe(false);
+
+    const firstMoveDown = container.querySelector(
+      '#menu-order-panels [data-order-kind="item"][data-order-index="0"] button[data-order-delta="1"]'
+    ) as HTMLButtonElement;
+    fireEvent.click(firstMoveDown);
+    expect(posMenuStore.getState().categories?.[0]?.items.map(i => i.name)).toEqual([
+      '牛腩飯',
+      '雞胸飯'
+    ]);
+    expect((container.querySelector('#btn-menu-order-save') as HTMLButtonElement).disabled).toBe(false);
 
     fireEvent.click(container.querySelector('#btn-menu-order-back')!);
-    expect(win.closeCategoriesManager).toHaveBeenCalledTimes(1);
+    expect(orderScreen.hidden).toBe(true);
+
+    // Confirm leaving dirty and switch to options tab
+    act(() => {
+      posMenuStore.getState().confirmLeaveMenu();
+    });
+    fireEvent.click(container.querySelector('#btn-seg-options')!);
+    expect(posMenuStore.getState().sidebarTab).toBe('options');
+    const unified = (window as unknown as {
+      UnifiedMenu: { sidebar: ReturnType<typeof vi.fn>; workspace: ReturnType<typeof vi.fn> };
+    }).UnifiedMenu;
+    expect(unified.sidebar).toHaveBeenCalled();
+    expect(unified.workspace).toHaveBeenCalled();
   });
 
-  it('mounts all Phase 2A menu modals with exact legacy IDs and forwards interactions', () => {
+  it('opens StockDrawer and ItemImageModal from store actions and handles interactions', async () => {
+    (window as unknown as { posApiFetch: typeof fetch }).posApiFetch = vi.fn(async url => {
+      const s = String(url);
+      if (s.includes('/api/image_list')) {
+        return { ok: true, json: async () => ['cat_1_雞胸飯'] } as Response;
+      }
+      return { ok: true, json: async () => ({ success: true }) } as Response;
+    });
+
+    posMenuStore.setState({
+      isLoadedCompletely: true,
+      categories: [
+        {
+          id: 'cat_1',
+          title: '主餐',
+          type: 'catalog',
+          items: [{ id: 'item_1', name: '雞胸飯', price: 110, isOos: false }]
+        }
+      ],
+      activeCategoryIndex: 0
+    });
+    posMenuStore.getState().clearDirty();
+
     const { container } = render(<PosMenuModals />);
 
-    for (const id of [
-      'addCategoryModal',
-      'add-cat-input-name',
-      'add-cat-input-short-name',
-      'add-cat-modifiers-list',
-      'imageModal',
-      'image-preview',
-      'image-file-input',
-      'creationTypeModal'
-    ]) {
-      expect(container.querySelector(`#${id}`)).not.toBeNull();
-    }
+    act(() => {
+      posMenuStore.getState().openStockModal(0, 0);
+    });
+    const stockModal = container.querySelector('#stockModal') as HTMLElement;
+    expect(stockModal.style.display).toBe('flex');
+    expect(container.querySelector('#stock-item-name')?.textContent).toBe('雞胸飯');
 
-    fireEvent.click(container.querySelector('#btn-add-cat-confirm')!);
-    expect(win.confirmAddCategory).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(container.querySelector('#btn-add-cat-cancel')!);
-    expect(win.closeAddCategoryModal).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(container.querySelector('#btn-delete-image')!);
-    expect(win.deleteItemImage).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(container.querySelector('#btn-image-close')!);
-    expect(win.closeModal).toHaveBeenCalledTimes(1);
-
-    const cards = container.querySelectorAll('#creationTypeModal .create-type-card');
-    expect(cards.length).toBe(3);
-    fireEvent.click(cards[0]!);
-    fireEvent.click(cards[1]!);
-    fireEvent.click(cards[2]!);
-    expect(win.handleSelectCreateType).toHaveBeenNthCalledWith(1, 'standard_item');
-    expect(win.handleSelectCreateType).toHaveBeenNthCalledWith(2, 'bundle');
-    expect(win.handleSelectCreateType).toHaveBeenNthCalledWith(3, 'global_customization');
-
-    fireEvent.click(container.querySelector('#creationTypeModal')!);
-    expect(win.closeCreationTypeModal).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(container.querySelector('#btn-creation-type-close')!);
-    expect(win.closeCreationTypeModal).toHaveBeenCalledTimes(2);
-  });
-
-  it('mounts StockDrawer with uncontrolled fields and forwards stock actions', () => {
-    const { container } = render(<PosMenuModals />);
-
-    for (const id of [
-      'stockModal',
-      'stock-item-name',
-      'stock-modal-title',
-      'stock-current-status',
-      'stock-linked-notice',
-      'btn-stock-restore',
-      'stock-choice-today',
-      'stock-choice-multiple_days',
-      'stock-choice-indefinite',
-      'stock-status-select',
-      'stock-duration-select',
-      'oos-date-container',
-      'oos-until-date',
-      'stock-drawer-error',
-      'stock-drawer-status',
-      'btn-stock-cancel',
-      'btn-stock-save'
-    ]) {
-      expect(container.querySelector(`#${id}`)).not.toBeNull();
-    }
-
-    fireEvent.click(container.querySelector('#stock-choice-today')!);
+    // Selecting multiple_days shows date picker and Save button without saving immediately
     fireEvent.click(container.querySelector('#stock-choice-multiple_days')!);
-    fireEvent.click(container.querySelector('#stock-choice-indefinite')!);
-    fireEvent.click(container.querySelector('#btn-stock-restore')!);
-    expect(win.chooseStockStatus).toHaveBeenNthCalledWith(1, 'today');
-    expect(win.chooseStockStatus).toHaveBeenNthCalledWith(2, 'multiple_days');
-    expect(win.chooseStockStatus).toHaveBeenNthCalledWith(3, 'indefinite');
-    expect(win.chooseStockStatus).toHaveBeenNthCalledWith(4, 'in_stock');
+    expect((container.querySelector('#oos-date-container') as HTMLElement).style.display).toBe('block');
+    expect((container.querySelector('#btn-stock-save') as HTMLButtonElement).hidden).toBe(false);
+    expect((container.querySelector('#btn-stock-save') as HTMLButtonElement).disabled).toBe(true);
 
-    fireEvent.change(container.querySelector('#oos-until-date')!, { target: { value: '2026-12-20' } });
-    expect(win.updateStockSaveState).toHaveBeenCalledTimes(1);
+    const minDate = (container.querySelector('#oos-until-date') as HTMLInputElement).min;
+    fireEvent.change(container.querySelector('#oos-until-date')!, { target: { value: minDate } });
+    expect((container.querySelector('#btn-stock-save') as HTMLButtonElement).disabled).toBe(false);
 
     fireEvent.click(container.querySelector('#btn-stock-save')!);
-    expect(win.saveStockStatus).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(stockModal.style.display).toBe('none');
+    });
+    expect(posMenuStore.getState().categories?.[0]?.items[0]?.isOos).toBe(true);
 
-    fireEvent.click(container.querySelector('#btn-stock-close')!);
-    fireEvent.click(container.querySelector('#btn-stock-cancel')!);
-    fireEvent.click(container.querySelector('#stockModal')!);
-    expect(win.closeStockModal).toHaveBeenCalledTimes(3);
-  });
-
-  it('mounts BundleEditorDrawer, BundleGuideModal, and BundleWizard and forwards interactions', () => {
-    const { container } = render(<PosMenuModals />);
-
-    for (const id of [
-      'modal-bundle-editor',
-      'bundle-groups-list',
-      'bundle-group-count-badge',
-      'bundle-group-config-panel',
-      'bundle-danger-zone-card',
-      'bundleGuideModal',
-      'bundle-wizard',
-      'bundle-wizard-title',
-      'bundle-wizard-steps',
-      'bundle-wizard-body',
-      'bundle-wizard-error'
-    ]) {
-      expect(container.querySelector(`#${id}`)).not.toBeNull();
-    }
-
-    fireEvent.click(container.querySelector('#btn-add-bundle-group')!);
-    expect(win.addBundleGroup).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(container.querySelector('#btn-open-bundle-guide')!);
-    fireEvent.click(container.querySelector('#btn-open-bundle-sidebar-guide')!);
-    expect(win.openBundleGuideModal).toHaveBeenCalledTimes(2);
-
-    fireEvent.click(container.querySelector('#btn-bundle-remove-config')!);
-    expect(win.clearBundleConfig).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(container.querySelector('#btn-bundle-modal-save')!);
-    expect(win.saveBundleConfig).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(container.querySelector('#btn-bundle-modal-cancel')!);
-    fireEvent.click(container.querySelector('.bundle-modal-close-btn')!);
-    expect(win.closeBundleEditorModal).toHaveBeenCalledTimes(2);
-
-    fireEvent.click(container.querySelector('#bundleGuideModal')!);
-    fireEvent.click(container.querySelector('#i18n-btn-bundle-guide-gotit')!);
-    expect(win.closeBundleGuideModal).toHaveBeenCalledTimes(2);
-
-    fireEvent.click(container.querySelector('#bundle-wizard-prev')!);
-    expect(win.bundleWizardBack).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(container.querySelector('#bundle-wizard-next')!);
-    expect(win.bundleWizardNext).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(container.querySelector('#bundle-wizard-close')!);
-    expect(win.closeBundleWizard).toHaveBeenCalledTimes(1);
+    // Open and close ImageModal
+    await act(async () => {
+      await posMenuStore.getState().openImageModal('cat_1', '雞胸飯');
+    });
+    const imageModal = container.querySelector('#imageModal') as HTMLElement;
+    expect(imageModal.style.display).toBe('flex');
+    expect((container.querySelector('#btn-delete-image') as HTMLButtonElement).style.display).toBe('block');
+    fireEvent.click(container.querySelector('#btn-image-close')!);
+    expect(imageModal.style.display).toBe('none');
   });
 });

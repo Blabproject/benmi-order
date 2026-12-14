@@ -1,3 +1,4 @@
+import './menu/window-adapter';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { MenuWorkspace } from './menu/components/MenuWorkspace';

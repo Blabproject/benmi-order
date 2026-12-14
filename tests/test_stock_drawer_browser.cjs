@@ -3,7 +3,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium, webkit } = require('playwright');
-const { modelCode, menuCode } = require('./helpers/menu-editor-loader.cjs');
 
 const root = path.resolve(__dirname, '..');
 const output = process.env.STOCK_SCREENSHOT_DIR || path.join(root, 'artifacts/stock-drawer-local-20261107');
@@ -55,8 +54,6 @@ for (const name of browserNames) {
         for (const file of ['css/orders.css', 'css/orders-stock.css']) await page.addStyleTag({ path: path.join(root, file) });
         await page.addScriptTag({ content: menuUiBundle });
         await page.addScriptTag({ path: path.join(root, 'js/orders-i18n.js') });
-        await page.addScriptTag({ content: modelCode });
-        await page.addScriptTag({ content: menuCode });
         await page.evaluate(lang => {
           window.WORKER_BASE = 'http://stock.test';
           window.getTenantIdFromUrl = () => 'stock_fixture';

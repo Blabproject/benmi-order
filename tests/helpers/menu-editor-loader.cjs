@@ -1,4 +1,4 @@
-// Shared helper to compile & evaluate TS MenuEditorModel and frontend/apps/pos/menu/index.ts in VM / browser contexts
+// Shared helper to compile & evaluate TS MenuEditorModel and frontend/apps/pos/menu/window-adapter.ts in VM / browser contexts
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -6,7 +6,7 @@ const { buildSync } = require('../../benmi-worker-official/node_modules/esbuild'
 
 const ROOT = path.resolve(__dirname, '../..');
 const MENU_MODEL_TS = path.join(ROOT, 'frontend', 'shared', 'contracts', 'menu-model.ts');
-const MENU_ENTRY_TS = path.join(ROOT, 'frontend', 'apps', 'pos', 'menu', 'index.ts');
+const MENU_ENTRY_TS = path.join(ROOT, 'frontend', 'apps', 'pos', 'menu', 'window-adapter.ts');
 const MENU_DIR = path.join(ROOT, 'frontend', 'apps', 'pos', 'menu');
 const TSCONFIG_PATH = path.join(ROOT, 'tsconfig.frontend.json');
 const CACHE_DIR = path.join(ROOT, 'node_modules', '.cache');
