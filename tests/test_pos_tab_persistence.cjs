@@ -117,8 +117,8 @@ function createCoreSandbox(initialUrl = 'https://pos.blabfood.app/orders.html?te
   sandbox.window.window = sandbox.window;
   sandbox.window.document = mockDoc;
 
-  const coreCode = fs.readFileSync(path.join(root, 'js/orders-core.js'), 'utf8');
-  vm.runInNewContext(coreCode, sandbox);
+  const { getPosCoreCode } = require('./helpers/pos-core-loader.cjs');
+  vm.runInNewContext(getPosCoreCode(), sandbox);
 
   return { sandbox, mockWindow, store, elements };
 }
@@ -291,10 +291,10 @@ test('orders-menu.js: menuSidebarTab initializes from and saves to sessionStorag
 
 test('orders.html: includes versioned tab scripts and initializes with getInitialTab()', () => {
   const html = fs.readFileSync(path.join(root, 'orders.html'), 'utf8');
-  assert.ok(/js\/orders-core\.js\?v=\w+/.test(html), 'orders-core.js must have a versioned cache buster');
-  assert.ok(html.includes('src="/frontend/apps/pos/menu-ui-bridge.tsx"'), 'orders.html must include POS menu React bridge');
-  assert.ok(html.includes('getInitialTab()'), 'orders.html must call getInitialTab() on DOMContentLoaded');
-  assert.ok(html.includes('switchTab(initialTab)'), 'orders.html must switch to initialTab on DOMContentLoaded');
+  const entry = fs.readFileSync(path.join(root, 'frontend/apps/pos/pos-entry.tsx'), 'utf8');
+  assert.ok(html.includes('src="/frontend/apps/pos/pos-entry.tsx"'), 'orders.html must load unified POS SPA entry');
+  assert.ok(html.includes('id="pos-root"'), 'orders.html must contain #pos-root');
+  assert.ok(entry.includes('switchTab(initialTab)'), 'pos-entry.tsx must switch to initialTab on startup');
 });
 
 test('leaving the schedule matrix discards schedule changes only after confirmation', () => {

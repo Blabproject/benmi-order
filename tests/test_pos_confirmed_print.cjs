@@ -3,11 +3,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const core = fs.readFileSync('js/orders-core.js', 'utf8');
+const { getPosCoreCode } = require('./helpers/pos-core-loader.cjs');
+const core = getPosCoreCode();
 const { getPosLiveCode } = require('./helpers/pos-live-loader.cjs');
 const { getPrinterServiceCode } = require('./helpers/printer-service-loader.cjs');
 const printer = getPrinterServiceCode();
-const refresh = core.slice(core.indexOf('async function fetchOrders()'), core.indexOf('\nfunction renderAll()'));
 const update = getPosLiveCode();
 
 function fixture({
@@ -25,8 +25,8 @@ function fixture({
     window: { location: { search: '?tenant=print-test' } },
     document: { getElementById: () => null },
     console: { log() {}, warn() {}, error() {} },
-    URLSearchParams, AbortController, setTimeout, clearTimeout,
-    localStorage: { getItem: key => storage.get(key) || null, setItem: (key, value) => storage.set(key, value) },
+    URLSearchParams, URL, AbortController, setTimeout, clearTimeout, setInterval: () => {},
+    localStorage: { getItem: key => storage.get(key) || null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) },
     WORKER_BASE: 'https://example.invalid', getTenantIdFromUrl: () => 'print-test',
     posSessionVersion: 0, isPosAuthLocked: () => false, lastOrdersETag: '', latestOrders: [], knownOrderKeys: new Set(), knownOrderRounds: new Map(),
     knownOrderModified: new Set(), unacknowledgedAppends: new Map(), isFirstLoad: true,
@@ -47,12 +47,17 @@ function fixture({
     }
   };
   vm.createContext(context);
+  vm.runInContext(core, context);
+  context.WORKER_BASE = context.window.WORKER_BASE = 'https://example.invalid';
+  context.renderAll = context.window.renderAll = () => {};
+  context.t = context.window.t = key => key;
+  context.alert = context.window.alert = message => alerts.push(message);
   vm.runInContext(printer, context);
   const service = context.PrinterService = context.window.PrinterService;
   service.saveSettings({ autoPrintNewOrders: autoPrint, autoAcceptNewOrders: autoAccept,
     cashier: { enabled: configured }, kitchen: { enabled: configured } });
   service.printDualStation = async ticket => { jobs.push({ key: ticket.key, status: ticket.status, confirmed }); return {success:true}; };
-  vm.runInContext(`let isFetchingOrders = false;\n${refresh}\n${update}`, context);
+  vm.runInContext(update, context);
   return { context, service, jobs, alerts, writes };
 }
 

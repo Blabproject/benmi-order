@@ -58,3 +58,14 @@ export function hasMatchingDictionaryKeys(): boolean {
     (key) => typeof POS_ENTRIES[key]["zh-TW"] === "string" && typeof POS_ENTRIES[key].vi === "string"
   );
 }
+
+/** Flat per-locale dictionaries derived from the single-source POS_ENTRIES table. */
+export const POS_DICTIONARIES: Record<PosLocale, Record<string, string>> = (() => {
+  const zhTW: Record<string, string> = {};
+  const vi: Record<string, string> = {};
+  for (const [key, entry] of Object.entries(POS_ENTRIES)) {
+    zhTW[key] = entry["zh-TW"];
+    vi[key] = entry.vi;
+  }
+  return { "zh-TW": zhTW, vi };
+})();

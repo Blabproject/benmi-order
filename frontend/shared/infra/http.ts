@@ -19,16 +19,19 @@ const WORKER_URLS: Record<RuntimeEnvironment, string> = {
 };
 
 /** Resolves Worker API origin using query override or preview hostname. */
-export function resolveWorkerBase(locationLike: { hostname: string; search: string } = window.location): string {
-  const params = new URLSearchParams(locationLike.search);
-  const envParam = params.get('env');
+export function resolveWorkerBase(locationLike?: { hostname?: string; search?: string }): string {
+  const loc = locationLike ?? (typeof window !== 'undefined' ? window.location : undefined);
+  const search = String(loc?.search || '');
+  const hostname = String(loc?.hostname || '');
+  const params = typeof URLSearchParams === 'function' ? new URLSearchParams(search) : null;
+  const envParam = params?.get('env');
   if (envParam === 'dev' || envParam === 'staging' || envParam === 'prod') {
     return WORKER_URLS[envParam];
   }
-  if (locationLike.hostname.startsWith('staging.') || locationLike.hostname.includes('-staging.')) {
+  if (hostname.startsWith('staging.') || hostname.includes('-staging.')) {
     return WORKER_URLS.staging;
   }
-  if (locationLike.hostname.startsWith('dev.') || locationLike.hostname.includes('-dev.')) {
+  if (hostname.startsWith('dev.') || hostname.includes('-dev.')) {
     return WORKER_URLS.dev;
   }
   return WORKER_URLS.prod;

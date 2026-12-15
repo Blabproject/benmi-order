@@ -195,6 +195,7 @@ for(const [name,engine]of Object.entries({chromium,webkit}))test(`${name}: uncon
  assert.equal(await cash.isChecked(),true);
  assert.equal(await cash.isDisabled(),true);
  assert.equal(await page.locator('#payment-card-linepay').getAttribute('aria-disabled'),'true');
+ await until(page,()=>getComputedStyle(document.querySelector('#payment-card-linepay')).backgroundColor==='rgb(243, 244, 246)');
  assert.equal(await page.locator('#payment-card-linepay').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(243, 244, 246)');
  assert.match(await page.locator('#i18n-payment-settings-hint').innerText(),/Đặt rồi trả sau/);
  if(process.env.PAYMENT_SETTINGS_SCREENSHOT_DIR){

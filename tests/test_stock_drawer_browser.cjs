@@ -52,8 +52,9 @@ for (const name of browserNames) {
           <button id="menu-option-stock-1-0-0" onclick="openStockModalForCustomization(1,0,0)">小辣</button>
           <div id="menu-editor-body"></div></main><div id="pos-menu-modals-root"></div></body></html>`);
         for (const file of ['css/orders.css', 'css/orders-stock.css']) await page.addStyleTag({ path: path.join(root, file) });
+        const { getPosCoreCode } = require('./helpers/pos-core-loader.cjs');
         await page.addScriptTag({ content: menuUiBundle });
-        await page.addScriptTag({ path: path.join(root, 'js/orders-i18n.js') });
+        await page.addScriptTag({ content: getPosCoreCode() });
         await page.evaluate(lang => {
           window.WORKER_BASE = 'http://stock.test';
           window.getTenantIdFromUrl = () => 'stock_fixture';

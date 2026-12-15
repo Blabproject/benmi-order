@@ -299,23 +299,18 @@ for(const [name,engine] of Object.entries({chromium,webkit})) test(`${name}: sha
  assert.deepEqual(errors,[]);
 
  // The store status control remains available; only the staff table dropdown is hidden.
- let releaseCore;
- const delayedCore=new Promise(resolve=>releaseCore=resolve);
- await page.route('**/js/orders-core.js*',async route=>{await delayedCore;await route.continue();});
  await page.setViewportSize({width:1024,height:768});
- await page.goto(`http://127.0.0.1:${server.address().port}/orders.html?tenant=a&env=dev#staff-order`,{waitUntil:'commit'});
+ await page.goto(`http://127.0.0.1:${server.address().port}/orders.html?tenant=a&env=dev#staff-order`,{waitUntil:'domcontentloaded'});
  await page.locator('#store-status-dropdown').waitFor({state:'attached'});
- assert.equal(await page.locator('#store-status-dropdown').isVisible(),true);
- const beforeHeader=await page.locator('#main-topbar').boundingBox();
- releaseCore();
  await page.waitForFunction(()=>document.body.classList.contains('is-staff-order-active'));
  assert.equal(await page.locator('#store-status-dropdown').isVisible(),true);
- const afterHeader=await page.locator('#main-topbar').boundingBox();
- assert.equal(afterHeader.height,beforeHeader.height,'Staff header height stays stable');
+ const beforeHeader=await page.locator('#main-topbar').boundingBox();
  if(await page.locator('#i18n-btn-start-shift').isVisible())await page.locator('#i18n-btn-start-shift').click();
  await page.waitForFunction(()=>document.getElementById('staff-order-iframe').contentWindow.StaffOrder?.ready());
  await page.evaluate(()=>switchTab('live'));
  assert.equal(await page.locator('#store-status-dropdown').isVisible(),true,'Other POS tabs retain their status control');
+ const afterHeader=await page.locator('#main-topbar').boundingBox();
+ assert.equal(afterHeader.height,beforeHeader.height,'Staff header height stays stable');
  await page.evaluate(()=>switchTab('staff-order'));
  const staffFrame=page.frameLocator('#staff-order-iframe');
  await staffFrame.locator('.card').first().click();

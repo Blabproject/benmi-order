@@ -42,22 +42,10 @@ const TARGETS = [
   {
     name: 'pos',
     localesDir: path.join(ROOT, 'i18n', 'pos', 'locales'),
-    runtimeFile: path.join(ROOT, 'i18n', 'pos', 'runtime.js'),
-    outputFile: path.join(ROOT, 'js', 'orders-i18n.js'),
+    runtimeFile: null,
+    outputFile: null,
     locales: ['zh-TW', 'vi'],
-    render(byLocale, runtimeCode) {
-      const header = [
-        '// ==========================================',
-        '// Benmi POS - Module: I18N & Localization',
-        '// AUTO-GENERATED from i18n/pos/ — DO NOT EDIT DIRECTLY.',
-        '// Edit i18n/pos/locales/*.json or i18n/pos/runtime.js and run: npm run build:i18n',
-        '// ==========================================',
-        '',
-        `const I18N = ${formatJsDictionary(byLocale, 2, 2)};`,
-        ''
-      ].join('\n');
-      return `${header}\n${runtimeCode.trimStart()}`;
-    }
+    render: null
   },
   {
     name: 'client',
@@ -155,6 +143,12 @@ export function runBuildI18n({ check = false } = {}) {
   let hasDrift = false;
   for (const target of TARGETS) {
     const { byLocale, fileCount, keyCount } = loadTargetDictionary(target);
+    if (!target.outputFile || !target.runtimeFile || !target.render) {
+      console.log(
+        `  ✓ i18n/${target.name} (${fileCount} domain files, ${keyCount} keys × ${target.locales.length} locales) validated (bundled via TS)`
+      );
+      continue;
+    }
     const runtimeCode = fs.readFileSync(target.runtimeFile, 'utf8');
     const generated = target.render(byLocale, runtimeCode);
 

@@ -16,10 +16,9 @@ function setup(stickers = true) {
   context.window = context;
   vm.createContext(context);
   const { getPosLiveCode } = require('./helpers/pos-live-loader.cjs');
-  vm.runInContext(fs.readFileSync('js/orders-i18n.js', 'utf8'), context);
+  const { getPosCoreCode } = require('./helpers/pos-core-loader.cjs');
+  vm.runInContext(getPosCoreCode(), context);
   vm.runInContext(getPosLiveCode(), context);
-  const core = fs.readFileSync('js/orders-core.js', 'utf8');
-  vm.runInContext(core.slice(core.indexOf('function parsePortionCustomizations('), core.indexOf('window.parsePortionCustomizations =')), context);
   vm.runInContext("currentLang = window.currentLang = 'vi'", context);
   return {
     context,
