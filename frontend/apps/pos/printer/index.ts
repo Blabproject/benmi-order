@@ -506,14 +506,6 @@ export class PrinterService {
       stations.map((station) => [station, { state: 'queued' as const }])
     ) as Partial<Record<PrinterStationKey, { state: PrintPartState }>>;
 
-    this.savePrintReport(order, {
-      attempted: true,
-      requiredStations: allStations.filter((station) =>
-        this.isStationConfigured(station, settings[station])
-      ),
-      stations: initialStations,
-    });
-
     return this._queue.enqueueOrderBatch(
       order.key,
       async () => {
@@ -555,7 +547,16 @@ export class PrinterService {
         }
         return { success: results.every((entry) => !entry.error), results };
       },
-      () => this.renderPrintReports()
+      () => this.renderPrintReports(),
+      () => {
+        this.savePrintReport(order, {
+          attempted: true,
+          requiredStations: allStations.filter((station) =>
+            this.isStationConfigured(station, settings[station])
+          ),
+          stations: initialStations,
+        });
+      }
     );
   }
 
@@ -704,8 +705,7 @@ export class PrinterService {
     to: number,
     capability: string
   ): Promise<void> {
-    const win = getWindowObject();
-    const capabilities = win?.staffOrderingCapabilities as Record<string, boolean> | undefined;
+    const capabilities = resolveRuntimeSymbol<Record<string, boolean>>('staffOrderingCapabilities');
     if (!this.getSettings().autoPrintNewOrders || !capabilities?.[capability]) return;
     const settings = this.getSettings();
     const snapshot = order.detailSnapshot;
@@ -1003,8 +1003,7 @@ export class PrinterService {
   }
 
   resolveOptionIdToName(val: unknown): string {
-    const win = getWindowObject();
-    const map = (win?.posOptionIdMap as Map<string, string> | undefined) ?? null;
+    const map = resolveRuntimeSymbol<Map<string, string>>('posOptionIdMap') ?? null;
     return resolveOptionIdToName(val, map);
   }
 
@@ -1013,8 +1012,7 @@ export class PrinterService {
   }
 
   formatPrintOptions(value: unknown): string {
-    const win = getWindowObject();
-    const map = (win?.posOptionIdMap as Map<string, string> | undefined) ?? null;
+    const map = resolveRuntimeSymbol<Map<string, string>>('posOptionIdMap') ?? null;
     return formatPrintOptions(value, map);
   }
 
@@ -1224,7 +1222,7 @@ export class PrinterService {
   }
 
   drawReceiptToCanvas(order: PrinterOrderContext, isKitchen: boolean, paperWidth = 80): string {
-    const win = getWindowObject();
+    const brandName = resolveRuntimeSymbol<string>('currentTenantBrandName');
     const translate = resolveRuntimeSymbol<
       (k: string, p?: Record<string, string | number>) => string
     >('t');
@@ -1233,7 +1231,7 @@ export class PrinterService {
     return drawReceiptToCanvas(order, isKitchen, paperWidth, {
       createCanvas: () => this._createCanvas(),
       getBrandName: (ord) =>
-        String(win?.currentTenantBrandName || ord.storeName || ord.tenantName || ''),
+        String(brandName || ord.storeName || ord.tenantName || ''),
       getGlobalCustomizations: (ord) => this.getGlobalCustomizations(ord),
       parseOrderItems: (ord, expand) => this.parseOrderItems(ord, expand),
       translate: typeof translate === 'function' ? translate : undefined,
@@ -1281,11 +1279,11 @@ export class PrinterService {
     heightMm = 150,
     dpi = 203
   ): string {
-    const win = getWindowObject();
+    const brandName = resolveRuntimeSymbol<string>('currentTenantBrandName');
     const orderCodeApi = resolveRuntimeSymbol<OrderCodeFormatter>('OrderCode');
     return drawOrderLabelToCanvas(order, isKitchen, widthMm, heightMm, dpi, {
       createCanvas: () => this._createCanvas(),
-      getBrandName: () => String(win?.currentTenantBrandName || ''),
+      getBrandName: () => String(brandName || ''),
       parseOrderItems: (ord, expand) => this.parseOrderItems(ord, expand),
       orderCode: orderCodeApi ?? null,
     });
@@ -1328,11 +1326,11 @@ export class PrinterService {
     heightMm = 30,
     dpi = 203
   ): string {
-    const win = getWindowObject();
+    const brandName = resolveRuntimeSymbol<string>('currentTenantBrandName');
     const orderCodeApi = resolveRuntimeSymbol<OrderCodeFormatter>('OrderCode');
     return drawQuickNoteStickerToCanvas(text, orderContext, widthMm, heightMm, dpi, {
       createCanvas: () => this._createCanvas(),
-      getBrandName: () => String(win?.currentTenantBrandName || ''),
+      getBrandName: () => String(brandName || ''),
       orderCode: orderCodeApi ?? null,
     });
   }
