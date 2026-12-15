@@ -29,7 +29,8 @@ const sandbox = {
 sandbox.window = sandbox;
 
 const i18nCode = fs.readFileSync(path.join(__dirname, "../js/orders-i18n.js"), "utf8");
-const liveCode = fs.readFileSync(path.join(__dirname, "../js/orders-live.js"), "utf8");
+const { getPosLiveCode } = require('./helpers/pos-live-loader.cjs');
+const liveCode = getPosLiveCode();
 
 vm.createContext(sandbox);
 vm.runInContext(i18nCode, sandbox);

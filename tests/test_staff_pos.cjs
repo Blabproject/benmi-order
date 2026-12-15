@@ -1,6 +1,6 @@
-const {test}=require('node:test');const assert=require('node:assert/strict');const vm=require('node:vm');const fs=require('node:fs');
-const source=fs.readFileSync('js/orders-live.js','utf8');
-const action=source.slice(source.indexOf('async function updateStatus('),source.indexOf('async function reviewAccept('));
+const {test}=require('node:test');const assert=require('node:assert/strict');const vm=require('node:vm');
+const { getPosLiveCode } = require('./helpers/pos-live-loader.cjs');
+const action = getPosLiveCode();
 function fixture(sourceType,status=200) {
  const requests=[],alerts=[];let refreshed=0;
  const context={console,AbortController,setTimeout,clearTimeout,WORKER_BASE:'https://dev.test',latestOrders:[{key:'order',source:sourceType,revision:7}],processingKeys:new Set(),

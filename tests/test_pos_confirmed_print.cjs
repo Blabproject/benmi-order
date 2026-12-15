@@ -4,11 +4,11 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 const core = fs.readFileSync('js/orders-core.js', 'utf8');
-const live = fs.readFileSync('js/orders-live.js', 'utf8');
+const { getPosLiveCode } = require('./helpers/pos-live-loader.cjs');
 const { getPrinterServiceCode } = require('./helpers/printer-service-loader.cjs');
 const printer = getPrinterServiceCode();
 const refresh = core.slice(core.indexOf('async function fetchOrders()'), core.indexOf('\nfunction renderAll()'));
-const update = live.slice(live.indexOf('let autoAcceptingOrders'), live.indexOf('async function reviewAccept('));
+const update = getPosLiveCode();
 
 function fixture({
   autoPrint = true, autoAccept = false, configured = true, responseStatus = 200,
