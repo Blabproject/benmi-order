@@ -14,6 +14,7 @@ export function ItemImageModal() {
     <div
       id="imageModal"
       className="modal"
+      data-react-managed-modal="true"
       role="dialog"
       aria-modal="true"
       aria-labelledby="image-modal-title"

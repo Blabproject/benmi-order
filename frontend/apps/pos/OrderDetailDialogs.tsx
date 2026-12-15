@@ -72,9 +72,9 @@ function ChangeOrder({ order, base }: { order: HistoryOrderDto; base: Date }) {
     }
   }
 
-  return <DialogContent kind="change" title={t('changeTitle')} onClose={closeModal} actions={<>
+  return <DialogContent kind="change" title={t('changeTitle')} onClose={() => closeModal()} actions={<>
     <Button className="btn btn-yellow" id="btn-change-send" disabled={busy} onClick={submit}>{busy ? t('processing') : `${t('btnSendSuggest')}${soldOut ? '' : ` (${time})`}`}</Button>
-    <Button className="btn btn-ghost" id="btn-change-cancel" onClick={closeModal}>{t('btnCancel')}</Button>
+    <Button className="btn btn-ghost" id="btn-change-cancel" onClick={() => closeModal()}>{t('btnCancel')}</Button>
   </>}>
     <div className="change-type-tabs">
       <Button className={`change-tab-btn${soldOut ? '' : ' active'}`} id="tab-reason-time" aria-pressed={!soldOut} onClick={() => setSoldOut(false)}>
@@ -137,9 +137,9 @@ function RejectOrder() {
     finally { submitting.current = false; setBusy(false); }
   }
 
-  return <DialogContent kind="reject" title={t('rejectTitle')} onClose={closeModal} actions={<>
+  return <DialogContent kind="reject" title={t('rejectTitle')} onClose={() => closeModal()} actions={<>
     <Button className="btn btn-danger" id="btn-reject-confirm" disabled={busy} onClick={submit}>{t(busy ? 'processing' : 'btnConfirmReject')}</Button>
-    <Button className="btn btn-ghost" id="btn-reject-cancel" onClick={closeModal}>{t('btnBack')}</Button>
+    <Button className="btn btn-ghost" id="btn-reject-cancel" onClick={() => closeModal()}>{t('btnBack')}</Button>
   </>}>
     <div className="reject-reason-grid">
       {reasons.map(({ value, label, Icon }) => <Button key={value} data-val={value} className={`reject-card${value === reason ? ' active' : ''}`}

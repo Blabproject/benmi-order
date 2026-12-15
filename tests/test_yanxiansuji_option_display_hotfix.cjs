@@ -9,7 +9,8 @@ const clientCustomizationsCode = fs.readFileSync(path.join(__dirname, '../js/cli
 const clientCartCode = fs.readFileSync(path.join(__dirname, '../js/client-cart.js'), 'utf8');
 const clientCheckoutCode = fs.readFileSync(path.join(__dirname, '../js/client-checkout.js'), 'utf8');
 const ordersCoreCode = fs.readFileSync(path.join(__dirname, '../js/orders-core.js'), 'utf8');
-const printerServiceCode = fs.readFileSync(path.join(__dirname, '../js/printer-service.js'), 'utf8');
+const { getPrinterServiceCode } = require('./helpers/printer-service-loader.cjs');
+const printerServiceCode = getPrinterServiceCode();
 
 function createBaseDomMock() {
     return {

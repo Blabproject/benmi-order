@@ -36,7 +36,8 @@ const windowObj = {
   currentTenantBrandName: 'Test Store',
   Capacitor: null
 };
-const printerCode = fs.readFileSync('js/printer-service.js', 'utf8');
+const { getPrinterServiceCode } = require('../tests/helpers/printer-service-loader.cjs');
+const printerCode = getPrinterServiceCode();
 vm.runInNewContext(printerCode, {
   window: windowObj,
   document: { createElement: () => ({ getContext: () => ({}) }) },

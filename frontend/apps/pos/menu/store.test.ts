@@ -388,4 +388,88 @@ describe('posMenuStore', () => {
     expect(requests.some(u => u.includes('/api/tenant/bootstrap'))).toBe(true);
     expect(posMenuStore.getState().isAiTranslating).toBe(false);
   });
+
+  it('installs window adapter without clobbering global POS closeModal', async () => {
+    const win = window as unknown as {
+      closeModal?: () => void;
+      closeImageModal?: () => void;
+      closePosMenuModals?: () => void;
+      updateMenuAiTranslateVisibility?: () => void;
+    };
+    const posCloseModal = vi.fn();
+    win.closeModal = posCloseModal;
+
+    const { installPosMenuWindowAdapter } = await import('./window-adapter');
+    installPosMenuWindowAdapter();
+
+    expect(win.closeModal).toBe(posCloseModal);
+    expect(typeof win.closeImageModal).toBe('function');
+    expect(typeof win.closePosMenuModals).toBe('function');
+    expect(typeof win.updateMenuAiTranslateVisibility).toBe('function');
+
+    posMenuStore.setState({
+      addCategoryOpen: true,
+      imageModal: {
+        categoryId: 'cat_1',
+        itemName: 'Item 1',
+        imageKey: 'img_1',
+        previewUrl: null,
+        hasImage: false,
+        statusKey: '',
+        checking: false,
+        uploading: false
+      },
+      stockModal: {
+        catIndex: 0,
+        itemIndex: 0,
+        groupIndex: null,
+        optionIndex: null,
+        displayName: 'Item 1',
+        isCustomization: false,
+        triggerId: 'btn',
+        choiceKey: 'in_stock',
+        currentlyOos: false,
+        status: 'in_stock',
+        duration: 'today',
+        date: '',
+        minDate: '2026-12-16',
+        error: '',
+        saving: false,
+        returnFocus: null
+      }
+    });
+    win.closePosMenuModals?.();
+    expect(posMenuStore.getState().addCategoryOpen).toBe(false);
+    expect(posMenuStore.getState().imageModal).toBeNull();
+    expect(posMenuStore.getState().stockModal).toBeNull();
+    expect(posCloseModal).not.toHaveBeenCalled();
+
+    // Preserves stockModal while a save request is in flight
+    posMenuStore.setState({
+      stockModal: {
+        catIndex: 0,
+        itemIndex: 0,
+        groupIndex: null,
+        optionIndex: null,
+        displayName: 'Item 1',
+        isCustomization: false,
+        triggerId: 'btn',
+        choiceKey: 'today',
+        currentlyOos: false,
+        status: 'out_of_stock',
+        duration: 'today',
+        date: '',
+        minDate: '2026-12-16',
+        error: '',
+        saving: true,
+        returnFocus: null
+      }
+    });
+    win.closePosMenuModals?.();
+    expect(posMenuStore.getState().stockModal?.saving).toBe(true);
+
+    const beforeTick = posMenuStore.getState().renderTick;
+    win.updateMenuAiTranslateVisibility?.();
+    expect(posMenuStore.getState().renderTick).toBe(beforeTick + 1);
+  });
 });

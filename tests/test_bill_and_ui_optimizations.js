@@ -50,7 +50,8 @@ const window = {
 };
 
 // 2. Load PrinterService
-const printerCode = ('(function(){var module;\n' + fs.readFileSync(require.resolve('../js/order-legacy-adapter.js'),'utf8') + '\n})();\n' + fs.readFileSync(require.resolve('../js/printer-service.js'), 'utf8'));
+const { getPrinterServiceCode } = require('./helpers/printer-service-loader.cjs');
+const printerCode = ('(function(){var module;\n' + fs.readFileSync(require.resolve('../js/order-legacy-adapter.js'),'utf8') + '\n})();\n' + getPrinterServiceCode());
 vm.runInNewContext(printerCode, {
   OrderCode: require('../js/order-code.js'),
   window,

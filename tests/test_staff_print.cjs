@@ -4,7 +4,8 @@ const fs=require('node:fs');const vm=require('node:vm');
 function fixture() {
  const storage=new Map();
  const window={location:{search:'?tenant=a'},OrderDetailView:require('../js/order-detail-view.js'),staffOrderingCapabilities:{auto_print_new:true,auto_print_round:true}};
- vm.runInNewContext(fs.readFileSync('js/printer-service.js','utf8'),{window,console,URLSearchParams,document:{},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)}});
+ const { getPrinterServiceCode } = require('./helpers/printer-service-loader.cjs');
+ vm.runInNewContext(getPrinterServiceCode(),{window,console,URLSearchParams,document:{},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)}});
  const service=window.PrinterService;
  service.saveSettings({autoPrintNewOrders:true,cashier:{enabled:true,interface_type:'network',ip:'127.0.0.1'},kitchen:{enabled:true,interface_type:'network',ip:'127.0.0.1'}});
  const round=n=>({roundNumber:n,createdAt:'2026-01-01',note:'',groups:[],discount:0,total:n*100,items:[{lineId:'line'+n,itemId:'item'+n,name:'Item '+n,quantity:1,unitPrice:n*100,subtotal:n*100,note:'',portions:[{portionIndex:0,note:'',groups:[]}]}]});

@@ -21,7 +21,8 @@ const document = {
   }
 };
 const window = { currentTenantBrandName: 'Test Restaurant' };
-vm.runInNewContext(('(function(){var module;\n' + fs.readFileSync(require.resolve('../js/order-legacy-adapter.js'),'utf8') + '\n})();\n' + fs.readFileSync(require.resolve('../js/printer-service.js'), 'utf8')), {
+const { getPrinterServiceCode } = require('./helpers/printer-service-loader.cjs');
+vm.runInNewContext(('(function(){var module;\n' + fs.readFileSync(require.resolve('../js/order-legacy-adapter.js'),'utf8') + '\n})();\n' + getPrinterServiceCode()), {
   OrderCode: require('../js/order-code.js'), window, document, console, URLSearchParams,
   localStorage: { getItem: () => null }
 });

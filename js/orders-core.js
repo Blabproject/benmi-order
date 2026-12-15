@@ -1925,8 +1925,10 @@ function closeModal() {
   document.querySelectorAll(".modal").forEach(m => {
     if (m.id === "startShiftModal") return;
     if (m.id === "storeActivationModal" && typeof isPosAuthLocked === "function" && isPosAuthLocked()) return;
+    if (m.dataset?.reactManagedModal === "true") return;
     m.style.display = "none";
   });
+  window.closePosMenuModals?.();
   window.PosOrderDetail?.clear?.();
   reviewingOrder = null;
   currentOrderKey = null;

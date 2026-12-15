@@ -539,6 +539,7 @@ export interface PosMenuStoreState {
   // Image modal
   openImageModal: (categoryId: string, itemName: string) => Promise<void>;
   closeImageModal: () => void;
+  closeAllMenuModals: () => void;
   uploadModalImage: (file: File) => Promise<void>;
   deleteModalImage: () => Promise<void>;
 
@@ -1710,6 +1711,17 @@ export function createPosMenuStore() {
 
       closeImageModal: () => {
         set({ imageModal: null });
+      },
+
+      closeAllMenuModals: () => {
+        const state = get();
+        const patch: Partial<PosMenuStoreState> = {};
+        if (state.addCategoryOpen) patch.addCategoryOpen = false;
+        if (state.imageModal) patch.imageModal = null;
+        if (state.stockModal && !state.stockModal.saving) patch.stockModal = null;
+        if (Object.keys(patch).length > 0) {
+          set(patch);
+        }
       },
 
       uploadModalImage: async (file: File) => {

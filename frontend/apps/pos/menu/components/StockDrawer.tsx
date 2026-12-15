@@ -28,6 +28,11 @@ export function StockDrawer() {
       }
     }
     prevOpenRef.current = isOpen;
+    return () => {
+      if (isOpen && typeof document !== 'undefined' && document.body) {
+        document.body.style.overflow = '';
+      }
+    };
   }, [isOpen]);
 
   useEffect(() => {
@@ -76,6 +81,7 @@ export function StockDrawer() {
     <div
       id="stockModal"
       className="modal stock-drawer"
+      data-react-managed-modal="true"
       role="dialog"
       aria-modal="true"
       aria-labelledby="stock-modal-title"

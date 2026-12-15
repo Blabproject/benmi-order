@@ -217,7 +217,7 @@ function OrderDetail({ order, etaOrder, detail }: { order: HistoryOrderDto; etaO
   return <div className="order-detail-page-container">
     <div className="order-detail-topbar">
       <div className="order-detail-topbar-left">
-        <Button className="order-detail-circle-btn" onClick={dismissReviewModal} aria-label={t('btnClose')} title={t('btnClose')}><CloseIcon size={20} /></Button>
+        <Button className="order-detail-circle-btn" onClick={() => dismissReviewModal()} aria-label={t('btnClose')} title={t('btnClose')}><CloseIcon size={20} /></Button>
         <div className="order-detail-header-text">
           <h1 className="order-detail-title" id="review-header-title">
             <span id="review-customer-header">{name}</span><span className="order-title-dot" aria-hidden="true">•</span>

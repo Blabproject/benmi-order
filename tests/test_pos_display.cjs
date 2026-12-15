@@ -199,6 +199,8 @@ async function run() {
             }));
           }
           assert(rect && rect.y >= 0 && rect.y + rect.height <= viewport.height, `${viewport.width}x${viewport.height}/${lang}/${mode}: Detail action ${JSON.stringify(rect)} accessible at bottom`);
+          await page.locator('#reviewModal .order-detail-topbar-left .order-detail-circle-btn').click();
+          assert.equal(await page.locator('#reviewModal').evaluate(el => getComputedStyle(el).display), 'none', 'Clicking order detail X button must close reviewModal');
         }
       }
     }

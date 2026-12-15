@@ -166,8 +166,10 @@ export function installPosMenuWindowAdapter(): void {
     openAddCategoryModal: () => posMenuStore.getState().openAddCategoryModal(),
     openImageModal: ((categoryId: string, itemName: string) =>
       posMenuStore.getState().openImageModal(categoryId, itemName)) as (...args: never[]) => unknown,
-    closeModal: () => posMenuStore.getState().closeImageModal(),
+    closeImageModal: () => posMenuStore.getState().closeImageModal(),
+    closePosMenuModals: () => posMenuStore.getState().closeAllMenuModals(),
     translateMissingMenuWithAI: () => posMenuStore.getState().translateMissingMenuWithAI(),
+    updateMenuAiTranslateVisibility: () => posMenuStore.getState().setLocaleTick(),
     syncMenuScheduleEntryButtonVisibility: () => {
       posMenuStore.setState({ scheduleVisible: isMenuScheduleButtonVisible() });
     }

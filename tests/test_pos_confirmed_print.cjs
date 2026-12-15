@@ -5,7 +5,8 @@ const vm = require('node:vm');
 
 const core = fs.readFileSync('js/orders-core.js', 'utf8');
 const live = fs.readFileSync('js/orders-live.js', 'utf8');
-const printer = fs.readFileSync('js/printer-service.js', 'utf8');
+const { getPrinterServiceCode } = require('./helpers/printer-service-loader.cjs');
+const printer = getPrinterServiceCode();
 const refresh = core.slice(core.indexOf('async function fetchOrders()'), core.indexOf('\nfunction renderAll()'));
 const update = live.slice(live.indexOf('let autoAcceptingOrders'), live.indexOf('async function reviewAccept('));
 
