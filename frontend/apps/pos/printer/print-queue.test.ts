@@ -68,14 +68,23 @@ describe('PrintTaskQueue', () => {
     const timeline: string[] = [];
     let releaseFirst!: () => void;
 
-    const batch1 = queue.enqueueOrderBatch('order-1', async () => {
-      timeline.push('order-1:bill');
-      await new Promise<void>((res) => {
-        releaseFirst = res;
-      });
-      timeline.push('order-1:stickers');
-      return 'done-1';
-    });
+    let sawQueuedInsideCallback = false;
+    const batch1 = queue.enqueueOrderBatch(
+      'order-1',
+      async () => {
+        timeline.push('order-1:bill');
+        await new Promise<void>((res) => {
+          releaseFirst = res;
+        });
+        timeline.push('order-1:stickers');
+        return 'done-1';
+      },
+      undefined,
+      () => {
+        sawQueuedInsideCallback = queue._queuedOrderKeys.has('order-1') && queue.isPrinterBusy();
+      }
+    );
+    expect(sawQueuedInsideCallback).toBe(true);
 
     const batch2 = queue.enqueueOrderBatch('order-2', async () => {
       timeline.push('order-2:bill');

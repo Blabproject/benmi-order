@@ -35,10 +35,16 @@ export class PrintTaskQueue {
     return queuedPromise;
   }
 
-  enqueueOrderBatch<T>(orderKey: string, batchFn: () => Promise<T>, onFinally?: () => void): Promise<T> {
+  enqueueOrderBatch<T>(
+    orderKey: string,
+    batchFn: () => Promise<T>,
+    onFinally?: () => void,
+    onEnqueued?: () => void
+  ): Promise<T> {
     this._queuedOrderKeys.add(orderKey);
     this._pendingBatches++;
     this.setPrintingState(true);
+    if (onEnqueued) onEnqueued();
 
     const job = this._orderPrintQueue
       .then(batchFn)
