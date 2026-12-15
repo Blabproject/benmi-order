@@ -178,9 +178,9 @@ const { getPrinterServiceCode } = require('./helpers/printer-service-loader.cjs'
 const printerJsContent = fs.readFileSync(require.resolve('../js/order-legacy-adapter.js'), 'utf8') + '\n' + getPrinterServiceCode();
 vm.runInContext(printerJsContent, posSandbox);
 
-// Load orders-live.js
-const liveJsPath = path.join(__dirname, '../js/orders-live.js');
-const liveJsContent = fs.readFileSync(liveJsPath, 'utf8');
+// Load TypeScript live orders bundle
+const { getPosLiveCode } = require('./helpers/pos-live-loader.cjs');
+const liveJsContent = getPosLiveCode();
 vm.runInContext(liveJsContent, posSandbox);
 
 const { PrinterService, renderItemRowHtml } = posSandbox;

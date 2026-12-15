@@ -239,40 +239,7 @@
   <div id="changeModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="order-change-title"></div>
   <div id="rejectModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="order-reject-title"></div>
 
-  <dialog id="takeaway-pair-dialog" class="takeaway-pos-dialog" aria-labelledby="takeaway-pair-title">
-    <form class="takeaway-pos-dialog-form" id="takeaway-pair-form">
-      <div class="takeaway-pos-dialog-header">
-        <h2 id="takeaway-pair-title">配對加點收銀裝置</h2>
-        <button type="button" class="takeaway-pos-dialog-close" data-dialog-close aria-label="關閉">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-        </button>
-      </div>
-      <p id="takeaway-pair-desc" class="takeaway-pos-dialog-desc"></p>
-      <label for="takeaway-pair-input" class="takeaway-pos-dialog-label" id="takeaway-pair-label"></label>
-      <input type="text" id="takeaway-pair-input" class="takeaway-pos-dialog-input" autocomplete="off" spellcheck="false" autofocus />
-      <p id="takeaway-pair-error" class="takeaway-pos-dialog-error" role="alert" hidden></p>
-      <div class="takeaway-pos-dialog-actions">
-        <button type="button" class="btn btn-ghost" id="takeaway-pair-cancel" data-dialog-close></button>
-        <button type="submit" class="btn btn-primary" id="takeaway-pair-submit"></button>
-      </div>
-    </form>
-  </dialog>
-
-  <dialog id="takeaway-confirm-dialog" class="takeaway-pos-dialog" aria-labelledby="takeaway-confirm-title">
-    <form method="dialog" class="takeaway-pos-dialog-form">
-      <div class="takeaway-pos-dialog-header">
-        <h2 id="takeaway-confirm-title"></h2>
-        <button type="submit" value="cancel" class="takeaway-pos-dialog-close" aria-label="關閉">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-        </button>
-      </div>
-      <p id="takeaway-confirm-desc" class="takeaway-pos-dialog-desc"></p>
-      <div class="takeaway-pos-dialog-actions">
-        <button type="submit" value="cancel" class="btn btn-ghost" id="takeaway-confirm-cancel" autofocus></button>
-        <button type="submit" value="confirm" class="btn btn-primary" id="takeaway-confirm-ok"></button>
-      </div>
-    </form>
-  </dialog>
+  <div id="pos-takeaway-dialogs-root"></div>
 
   <div id="pos-settings-modals-root"></div>
   <div id="pos-menu-modals-root"></div>
@@ -454,9 +421,6 @@
   <script src="js/orders-audio.js?v=20261128_pos_web_login_v1"></script>
   <script src="js/order-legacy-adapter.js?v=20261029_history_items_summary_v1"></script>
   <script src="js/order-detail-view.js?v=20261119_print_options_v2"></script>
-  <script src="js/orders-live.js?v=20261207_order_rounds_v2"></script>
-  <script src="js/orders-takeaway-add-ons.js?v=20261212_dinein_done_confirm_v1"></script>
-  <script src="js/orders-modals.js?v=20261210_prod_rounds_v1"></script>
   <script src="js/store-notice-format.js?v=20261111_store_notice_v1"></script>
   <script src="js/orders-orientation.js?v=20261122_desktop_pos_v1"></script>
 
@@ -505,6 +469,9 @@
 <div id="pos-option-groups-drawer-root"></div>
 <div id="pos-analytics-chat-root" class="blab-modern-root"></div>
 <script type="module" src="/frontend/apps/pos/printer/window-adapter.ts"></script>
+<script type="module" src="/frontend/apps/pos/takeaway/window-adapter.tsx"></script>
+<script type="module" src="/frontend/apps/pos/modals/window-adapter.ts"></script>
+<script type="module" src="/frontend/apps/pos/live/window-adapter.ts"></script>
 <script type="module" src="/frontend/apps/pos/settings-bridge.tsx"></script>
 <script type="module" src="/frontend/apps/pos/PosShell.tsx"></script>
 <script type="module" src="/frontend/apps/pos/analytics-chat-bridge.tsx"></script>

@@ -99,8 +99,9 @@ const sandbox = {
 // Mirror window
 sandbox.window = sandbox;
 
-// Load orders-live.js
-const code = fs.readFileSync(path.join(root, 'js/orders-live.js'), 'utf8');
+// Load TypeScript live orders bundle
+const { getPosLiveCode } = require('./helpers/pos-live-loader.cjs');
+const code = getPosLiveCode();
 vm.runInNewContext(code, sandbox);
 
 console.log('--- RUNNING RETURN CONTEXT STACK TESTS ---');
