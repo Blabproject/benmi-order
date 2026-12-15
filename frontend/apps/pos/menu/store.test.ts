@@ -388,4 +388,35 @@ describe('posMenuStore', () => {
     expect(requests.some(u => u.includes('/api/tenant/bootstrap'))).toBe(true);
     expect(posMenuStore.getState().isAiTranslating).toBe(false);
   });
+
+  it('installs window adapter without clobbering global POS closeModal', async () => {
+    const win = window as unknown as {
+      closeModal?: () => void;
+      closeImageModal?: () => void;
+    };
+    const posCloseModal = vi.fn();
+    win.closeModal = posCloseModal;
+
+    const { installPosMenuWindowAdapter } = await import('./window-adapter');
+    installPosMenuWindowAdapter();
+
+    expect(win.closeModal).toBe(posCloseModal);
+    expect(typeof win.closeImageModal).toBe('function');
+
+    posMenuStore.setState({
+      imageModal: {
+        categoryId: 'cat_1',
+        itemName: 'Item 1',
+        imageKey: 'img_1',
+        previewUrl: null,
+        hasImage: false,
+        statusKey: '',
+        checking: false,
+        uploading: false
+      }
+    });
+    win.closeImageModal?.();
+    expect(posMenuStore.getState().imageModal).toBeNull();
+    expect(posCloseModal).not.toHaveBeenCalled();
+  });
 });
