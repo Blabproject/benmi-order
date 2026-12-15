@@ -25,8 +25,15 @@ const sandbox = {
 };
 sandbox.window = sandbox;
 vm.createContext(sandbox);
-for (const file of ['orders-i18n', 'orders-core', 'order-detail-view', 'order-legacy-adapter', 'printer-service', 'orders-live', 'client-checkout'])
+const { getPosCoreCode } = require('./helpers/pos-core-loader.cjs');
+const { getPrinterServiceCode } = require('./helpers/printer-service-loader.cjs');
+const { getPosLiveCode } = require('./helpers/pos-live-loader.cjs');
+vm.runInContext(getPosCoreCode(), sandbox);
+for (const file of ['order-detail-view', 'order-legacy-adapter'])
   vm.runInContext(fs.readFileSync(`js/${file}.js`, 'utf8'), sandbox);
+vm.runInContext(getPrinterServiceCode(), sandbox);
+vm.runInContext(getPosLiveCode(), sandbox);
+vm.runInContext(fs.readFileSync('js/client-checkout.js', 'utf8'), sandbox);
 const service = sandbox.PrinterService;
 const count = (value, text = 'Test thôi') => value.split(text).length - 1;
 const choice = text => ({ group: '備註', choice: text, price: 0 });

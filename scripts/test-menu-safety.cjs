@@ -412,10 +412,12 @@ test('T4: validateModifierDraft enforces bounds: allows valid multiple selection
 });
 
 test('T4: POS I18N dictionary has all required modifier keys in both vi and zh-TW', () => {
-  const i18nJs = fs.readFileSync('js/orders-i18n.js', 'utf8');
+  const { getPosCoreCode } = require('../tests/helpers/pos-core-loader.cjs');
+  const i18nJs = getPosCoreCode();
   const sandbox = vm.createContext({
     window: {},
-    document: { addEventListener: () => {} }
+    document: { addEventListener: () => {} },
+    URLSearchParams
   });
   sandbox.window.window = sandbox.window;
   vm.runInContext(i18nJs, sandbox);

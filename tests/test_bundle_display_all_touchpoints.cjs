@@ -196,8 +196,9 @@ mockWindow.document = mockDocument;
 vm.createContext(domSandbox);
 
 // Load required scripts in sequence
-const i18nJs = fs.readFileSync(path.join(__dirname, '../js/orders-i18n.js'), 'utf8');
-const coreJs = fs.readFileSync(path.join(__dirname, '../js/orders-core.js'), 'utf8');
+const { getPosCoreCode } = require('./helpers/pos-core-loader.cjs');
+const i18nJs = '';
+const coreJs = getPosCoreCode();
 const { getPrinterServiceCode } = require('./helpers/printer-service-loader.cjs');
 const printerJs = ('(function(){var module;\n' + fs.readFileSync(require.resolve('../js/order-legacy-adapter.js'),'utf8') + '\n})();\n' + getPrinterServiceCode());
 const { getPosLiveCode } = require('./helpers/pos-live-loader.cjs');

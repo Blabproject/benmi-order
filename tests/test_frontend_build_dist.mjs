@@ -104,7 +104,6 @@ test('Vite dist/ bundle coexists with legacy pages and serves POS React sandbox 
     '_headers',
     '_routes.json',
     '_redirects',
-    'js/orders-core.js',
     'css/orders.css',
     'wasm/pricing-engine'
   ]) {

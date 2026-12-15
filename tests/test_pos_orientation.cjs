@@ -19,8 +19,8 @@ async function fixture(t, { native = true, plugin, storage = { mode: 'landscape'
   };
   w.isNativeAppPlatform = () => native;
   w.Capacitor = { Plugins: { POSScreenOrientation: bridge } };
-  w.eval(read('js/orders-i18n.js'));
-  w.eval(read('js/orders-orientation.js'));
+  const { getPosCoreCode } = require('./helpers/pos-core-loader.cjs');
+  w.eval(getPosCoreCode());
   await w.loadPOSScreenOrientationSetting();
   return {
     w, writes,

@@ -55,27 +55,25 @@ test('Menu dish cards, inputs and segmented toggle scale dynamically with --menu
 });
 
 test('I18N dictionaries contain store closed status in zh-TW and vi', () => {
-  const i18nJs = read('js/orders-i18n.js');
+  const coreI18n = JSON.parse(read('i18n/pos/locales/core.json'));
+  const settingsI18n = JSON.parse(read('i18n/pos/locales/settings.json'));
+  const merged = { ...coreI18n, ...settingsI18n };
 
-  // zh-TW dictionary
-  assert.match(i18nJs, /statusClosed:\s*"今日打烊"/);
-  assert.match(i18nJs, /statusOptClosedTitle:\s*"今日打烊"/);
-  assert.match(i18nJs, /statusOptClosedDesc:\s*"今日停止接單，下個營業日自動恢復"/);
+  assert.equal(merged.statusClosed['zh-TW'], '今日打烊');
+  assert.equal(merged.statusOptClosedTitle['zh-TW'], '今日打烊');
+  assert.equal(merged.statusOptClosedDesc['zh-TW'], '今日停止接單，下個營業日自動恢復');
 
-  // vi dictionary
-  assert.match(i18nJs, /statusClosed:\s*"Đóng cửa hôm nay"/);
-  assert.match(i18nJs, /statusOptClosedTitle:\s*"Đóng cửa hôm nay"/);
-  assert.match(i18nJs, /statusOptClosedDesc:\s*"Dừng nhận đơn hôm nay, tự động mở lại vào ngày mở quán tiếp theo"/);
+  assert.equal(merged.statusClosed.vi, 'Đóng cửa hôm nay');
+  assert.equal(merged.statusOptClosedTitle.vi, 'Đóng cửa hôm nay');
+  assert.equal(merged.statusOptClosedDesc.vi, 'Dừng nhận đơn hôm nay, tự động mở lại vào ngày mở quán tiếp theo');
 });
 
-test('orders.html has updated cache-busters and TS menu entry for display scaling', () => {
+test('orders.html has updated cache-busters and unified POS SPA entry for display scaling', () => {
   const html = read('orders.html');
 
   assert.ok(/css\/orders\.css\?v=2026\d{4}\w+/.test(html), 'orders.css must have bumped cache-buster');
   assert.ok(/css\/orders-menu\.css\?v=2026\d{4}\w+/.test(html), 'orders-menu.css must have bumped cache-buster');
-  assert.ok(/js\/orders-i18n\.js\?v=2026\d{4}\w+/.test(html), 'orders-i18n.js must have bumped cache-buster');
-  assert.ok(html.includes('src="/frontend/apps/pos/settings-bridge.tsx"'), 'orders.html must load POS settings TS entry');
-  assert.ok(html.includes('src="/frontend/apps/pos/menu-ui-bridge.tsx"'), 'orders.html must load POS menu TS entry');
+  assert.ok(html.includes('src="/frontend/apps/pos/pos-entry.tsx"'), 'orders.html must load unified POS SPA entry');
 });
 
 test('Menu items catalog card seamlessly integrates without nested duplicate panel borders', () => {
