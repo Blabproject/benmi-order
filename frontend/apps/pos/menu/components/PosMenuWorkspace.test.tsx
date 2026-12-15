@@ -231,4 +231,98 @@ describe('MenuWorkspace & PosMenuModals (Store-connected)', () => {
     fireEvent.click(container.querySelector('#btn-image-close')!);
     expect(imageModal.style.display).toBe('none');
   });
+
+  it('keeps React menu modals reopenable and unlocks body scroll when global POS closeModal runs', () => {
+    posMenuStore.setState({
+      isLoadedCompletely: true,
+      categories: [
+        {
+          id: 'cat_1',
+          title: '主餐',
+          type: 'catalog',
+          items: [{ id: 'item_1', name: '雞胸飯', price: 110, isOos: false }]
+        }
+      ],
+      activeCategoryIndex: 0
+    });
+    posMenuStore.getState().clearDirty();
+
+    const { container } = render(<PosMenuModals />);
+    const stockModal = container.querySelector('#stockModal') as HTMLElement;
+    const addCategoryModal = container.querySelector('#addCategoryModal') as HTMLElement;
+    const imageModal = container.querySelector('#imageModal') as HTMLElement;
+
+    expect(stockModal.dataset.reactManagedModal).toBe('true');
+    expect(addCategoryModal.dataset.reactManagedModal).toBe('true');
+    expect(imageModal.dataset.reactManagedModal).toBe('true');
+
+    // Open stock drawer + add category modal (e.g., before an incoming order modal interrupts)
+    act(() => {
+      posMenuStore.getState().openStockModal(0, 0);
+      posMenuStore.setState({ addCategoryOpen: true });
+    });
+    expect(stockModal.style.display).toBe('flex');
+    expect(addCategoryModal.style.display).toBe('flex');
+    expect(document.body.style.overflow).toBe('hidden');
+
+    // Simulate legacy orders-core.js closeModal() behavior
+    act(() => {
+      container.querySelectorAll<HTMLElement>('.modal').forEach(m => {
+        if (m.dataset.reactManagedModal === 'true') return;
+        m.style.display = 'none';
+      });
+      posMenuStore.getState().closeAllMenuModals();
+    });
+
+    expect(stockModal.style.display).toBe('none');
+    expect(addCategoryModal.style.display).toBe('none');
+    expect(document.body.style.overflow).toBe('');
+
+    // Reopening works cleanly (no DOM-vs-React style desync)
+    act(() => {
+      posMenuStore.getState().openStockModal(0, 0);
+      posMenuStore.getState().openAddCategoryModal();
+    });
+    expect(stockModal.style.display).toBe('flex');
+    expect(addCategoryModal.style.display).toBe('flex');
+  });
+
+  it('re-evaluates AI translate button visibility when updateMenuAiTranslateVisibility is triggered', async () => {
+    const win = window as unknown as {
+      isTenantMultilingualEnabled?: () => boolean;
+      getTenantAiTargetLocales?: () => string[];
+      updateMenuAiTranslateVisibility?: () => void;
+    };
+    let multilingualEnabled = false;
+    win.isTenantMultilingualEnabled = () => multilingualEnabled;
+    win.getTenantAiTargetLocales = () => (multilingualEnabled ? ['vi', 'en'] : []);
+
+    posMenuStore.setState({
+      isLoadedCompletely: true,
+      categories: [
+        {
+          id: 'cat_1',
+          title: '主餐',
+          type: 'catalog',
+          items: [{ id: 'item_1', name: '雞胸飯', price: 110, isOos: false }]
+        }
+      ],
+      activeCategoryIndex: 0
+    });
+
+    const { installPosMenuWindowAdapter } = await import('../window-adapter');
+    installPosMenuWindowAdapter();
+
+    const { container } = render(<MenuWorkspace />);
+    const aiBtn = container.querySelector('#btn-menu-ai-translate') as HTMLButtonElement;
+    expect(aiBtn.style.display).toBe('none');
+    expect(aiBtn.disabled).toBe(true);
+
+    multilingualEnabled = true;
+    act(() => {
+      win.updateMenuAiTranslateVisibility?.();
+    });
+    expect(aiBtn.style.display).toBe('');
+    expect(aiBtn.disabled).toBe(false);
+  });
 });

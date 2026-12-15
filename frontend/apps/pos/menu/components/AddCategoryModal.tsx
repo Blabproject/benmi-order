@@ -20,6 +20,7 @@ export function AddCategoryModal() {
     <div
       className="modal"
       id="addCategoryModal"
+      data-react-managed-modal="true"
       role="dialog"
       aria-modal="true"
       aria-labelledby="i18n-add-cat-modal-title"
