@@ -2,7 +2,8 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync('js/printer-service.js', 'utf8');
+const { getPrinterServiceCode } = require('./helpers/printer-service-loader.cjs');
+const source = getPrinterServiceCode();
 function fixture(storage = new Map(), tenant = 'fixture') {
   const order = { key: 'order', displayKey: 'F1112-T006', source: 'line', status: 'ACCEPTED' };
   const messages = [];

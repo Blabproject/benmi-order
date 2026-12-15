@@ -20,7 +20,9 @@ const root = path.resolve(__dirname, '..');
       window.alert = message => { window.lastAlert = message; };
       window.confirm = () => true;
     });
-    for (const file of ['js/order-legacy-adapter.js', 'js/printer-service.js', 'js/orders-settings.js']) await page.addScriptTag({ content: fs.readFileSync(path.join(root, file), 'utf8') });
+    const { getPrinterServiceCode } = require('./helpers/printer-service-loader.cjs');
+    await page.addScriptTag({ content: fs.readFileSync(path.join(root, 'js/order-legacy-adapter.js'), 'utf8') });
+    await page.addScriptTag({ content: getPrinterServiceCode() });
     await page.addScriptTag({ content: modelCode });
     await page.addScriptTag({ content: menuCode });
     const printing = await page.evaluate(() => {

@@ -173,9 +173,9 @@ const coreJsPath = path.join(__dirname, '../js/orders-core.js');
 const coreJsContent = fs.readFileSync(coreJsPath, 'utf8');
 vm.runInContext(coreJsContent, posSandbox);
 
-// Load printer-service.js
-const printerJsPath = path.join(__dirname, '../js/printer-service.js');
-const printerJsContent = fs.readFileSync(require.resolve('../js/order-legacy-adapter.js'), 'utf8') + '\n' + fs.readFileSync(printerJsPath, 'utf8');
+// Load TypeScript printer service bundle
+const { getPrinterServiceCode } = require('./helpers/printer-service-loader.cjs');
+const printerJsContent = fs.readFileSync(require.resolve('../js/order-legacy-adapter.js'), 'utf8') + '\n' + getPrinterServiceCode();
 vm.runInContext(printerJsContent, posSandbox);
 
 // Load orders-live.js
