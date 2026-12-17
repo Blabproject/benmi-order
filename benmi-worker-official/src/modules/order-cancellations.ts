@@ -1,9 +1,10 @@
+import OrderCode from '../../../js/order-code.js';
 import type { Env } from '../types/env';
-import type { TenantContext } from '../types/tenant';
+import { resolveTenantOrderPrefix, type TenantContext } from '../types/tenant';
 import { json, corsHeaders } from '../utils/http';
 import { cancellationRegex, regexDecision, CLASSIFIER_VERSION, classifyCancellation, type CancellationDecision } from './cancellation-intent';
 import { resolveTenantContext } from './tenant';
-import { getLineToken, handleLineEvents } from './line';
+import { getLineToken, handleLineEvents, normalizeLineText } from './line';
 
 export interface CancellationJob { kind: 'classify' | 'notify'; tenantId: string; id: string }
 interface CancellationConfig { enabled: boolean; review: number; clear: number }
@@ -35,11 +36,12 @@ export function cancellationReference(text: string): string | null {
 
 function customerText(tenant: TenantContext, kind: string, displayKey: string, reason = ''): string {
   const vi = tenant.locale === 'vi';
+  const code = displayKey ? OrderCode.format(displayKey) : '';
   if (kind === 'invalid') return vi ? 'Không tìm thấy đơn đang hoạt động khớp mã bạn gửi. Vui lòng kiểm tra lại mã đơn.' : '找不到與您提供編號相符的進行中訂單，請確認訂單編號。';
-  if (kind === 'clear') return vi ? `Đã chuyển yêu cầu hủy đơn #${displayKey} tới quán. Đơn chưa được hủy; vui lòng chờ quán xác nhận.` : `已將訂單 #${displayKey} 的取消申請轉交店家。訂單尚未取消，請等候店家確認。`;
-  if (kind === 'review') return vi ? `Đã chuyển tin nhắn của bạn tới quán để kiểm tra đơn #${displayKey}.` : `已將您的訊息轉交店家，確認訂單 #${displayKey} 的需求。`;
-  if (kind === 'APPROVED') return vi ? `Quán đã xác nhận hủy đơn #${displayKey}.` : `店家已確認取消訂單 #${displayKey}。`;
-  return vi ? `Quán chưa thể hủy đơn #${displayKey} vì ${reason}.` : `店家無法取消訂單 #${displayKey}，原因：${reason}。`;
+  if (kind === 'clear') return vi ? `Đã chuyển yêu cầu hủy đơn #${code} tới quán. Đơn chưa được hủy; vui lòng chờ quán xác nhận.` : `已將訂單 #${code} 的取消申請轉交店家。訂單尚未取消，請等候店家確認。`;
+  if (kind === 'review') return vi ? `Đã chuyển tin nhắn của bạn tới quán để kiểm tra đơn #${code}.` : `已將您的訊息轉交店家，確認訂單 #${code} 的需求。`;
+  if (kind === 'APPROVED') return vi ? `Quán đã xác nhận hủy đơn #${code}.` : `店家已確認取消訂單 #${code}。`;
+  return vi ? `Quán chưa thể hủy đơn #${code} vì ${reason}.` : `店家無法取消訂單 #${code}，原因：${reason}。`;
 }
 
 async function dispatchJob(env: Env, job: CancellationJob): Promise<void> {
@@ -55,24 +57,35 @@ export async function receiveCancellationEvent(
 ): Promise<boolean> {
   const config = await getCancellationConfig(env, tenant.tenantId);
   if (!config.enabled) return false;
+  const normalizedText = normalizeLineText(event.message.text || '');
+  if (!normalizedText.trim()) return false;
   if (await env.DB.prepare('SELECT message_id FROM cancellation_unsent_messages WHERE tenant_id=? AND user_id=? AND message_id=?')
     .bind(tenant.tenantId,event.source.userId,event.message.id || '').first()) return true;
-  const hard = cancellationRegex(event.message.text);
+  const hard = cancellationRegex(normalizedText);
   const eventId = event.webhookEventId || event.message.id;
   if (!eventId || !event.message.id) return false;
   const existing = await env.DB.prepare('SELECT status FROM cancellation_events WHERE tenant_id=? AND event_id=?')
     .bind(tenant.tenantId, eventId).first<{status:string}>();
   if (existing) return true;
   const at = Number.isFinite(event.timestamp) ? Number(event.timestamp) : Date.now();
-  const reference = cancellationReference(event.message.text);
+  const reference = cancellationReference(normalizedText);
+  const refDisplayKeys = reference
+    ? Array.from(new Set([
+        reference,
+        ...(/^\d{4}-[DT]\d{3,}$/i.test(reference) ? [`${resolveTenantOrderPrefix(tenant, tenant.tenantId)}${reference}`] : [])
+      ]))
+    : [];
+  const refFilter = reference
+    ? `AND (key=? OR order_id=? OR UPPER(display_key) IN (${refDisplayKeys.map(() => 'UPPER(?)').join(',')}))`
+    : '';
   // Capture the candidate at receipt time: delayed AI must never choose a newer order.
   const candidates = await env.DB.prepare(`SELECT key,display_key,status FROM orders WHERE tenant_id=? AND user_id=?
     AND status IN ${ACTIVE} AND unixepoch(created_at) <= CAST(? / 1000 AS INTEGER)
-    ${reference ? 'AND (key=? OR order_id=? OR display_key=?)' : ''}
+    ${refFilter}
     ORDER BY unixepoch(created_at) DESC,rowid DESC LIMIT 2`).bind(tenant.tenantId, event.source.userId, at,
-      ...(reference ? [reference,reference,reference] : [])).all<{key:string;display_key:string;status:string}>();
+      ...(reference ? [reference, reference, ...refDisplayKeys] : [])).all<{key:string;display_key:string;status:string}>();
   if (!candidates.results.length || (reference && candidates.results.length !== 1)) {
-    if (reference && hard !== 'not_cancel' && /(?:hủy|huy|取消|cancel)/iu.test(event.message.text)) {
+    if (reference && hard !== 'not_cancel' && /(?:hủy|huy|取消|cancel)/iu.test(normalizedText)) {
       const { replyText } = await import('./line');
       await replyText(event.replyToken || '', customerText(tenant, 'invalid', ''), env, tenant);
       return true;
@@ -87,7 +100,7 @@ export async function receiveCancellationEvent(
   await env.DB.prepare(`INSERT OR IGNORE INTO cancellation_events
     (tenant_id,event_id,message_id,user_id,order_key,selected_latest,message_text,event_at,reply_token,decision_json,next_attempt_at,created_at)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).bind(tenant.tenantId,eventId,event.message.id,event.source.userId,candidate.key,
-      !reference && candidates.results.length > 1 ? 1 : 0,event.message.text,at,event.replyToken || null,
+      !reference && candidates.results.length > 1 ? 1 : 0,normalizedText,at,event.replyToken || null,
       decision ? JSON.stringify(decision) : null,Date.now(),Date.now()).run();
   if (decision) ctx.waitUntil(processCancellationEvent(env,tenant.tenantId,eventId));
   else await dispatchJob(env,{kind:'classify',tenantId:tenant.tenantId,id:eventId});
@@ -280,7 +293,7 @@ export async function resolveCancellationRequest(request:Request,env:Env,tenant:
     WHERE id=? AND tenant_id=? AND status='PENDING' AND version=? AND EXISTS(SELECT 1 FROM orders WHERE key=order_key AND tenant_id=? AND status IN ${ACTIVE})`)
     .bind(input.decision,reason,token,now,now,id,tenant.tenantId,input.expected_version,tenant.tenantId)];
   if (input.decision==='APPROVED') {
-    statements.push(env.DB.prepare(`UPDATE orders SET status='REJECTED',reason=?,updated_at=strftime('%Y-%m-%d %H:%M:%f','now')
+    statements.push(env.DB.prepare(`UPDATE orders SET status='REJECTED',reason=?,revision=CASE WHEN source='staff' THEN revision+1 ELSE revision END,updated_at=strftime('%Y-%m-%d %H:%M:%f','now')
       WHERE tenant_id=? AND key=? AND EXISTS(SELECT 1 FROM order_cancellation_requests WHERE id=? AND resolution_token=?)`)
       .bind(tenant.locale==='vi'?'Khách yêu cầu hủy':'顧客申請取消',tenant.tenantId,row.order_key,id,token));
     statements.push(env.DB.prepare(`DELETE FROM pending_actions WHERE tenant_id=? AND order_key=? AND EXISTS(SELECT 1 FROM order_cancellation_requests WHERE id=? AND resolution_token=?)`)

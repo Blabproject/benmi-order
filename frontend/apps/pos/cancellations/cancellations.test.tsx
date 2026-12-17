@@ -1,6 +1,10 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CancellationRequestDto } from '@shared/contracts/api';
+import type { CancellationRequestDto, HistoryOrderDto } from '@shared/contracts/api';
+import { LiveQueueBody, installPosLiveOrdersApi } from '../LiveOrderQueues';
+import { PosOrderDetailSlot, installPosOrderDetailApi } from '../OrderDetail';
+import { updateStatus } from '../live/status-controller';
+import { registerOrderModalEscHandler } from '../modals/order-detail-controller';
 import { usePosSessionStore } from '../stores/pos-session-store';
 import { CancellationBanner } from './CancellationBanner';
 import { CancellationModal } from './CancellationModal';
@@ -169,5 +173,170 @@ describe('POS Cancellations UI & Store', () => {
     });
     expect(screen.getByRole('heading', { name: '取消申請' })).toBeInTheDocument();
     expect(screen.getByText('顧客已收回此訊息')).toBeInTheDocument();
+  });
+
+  it('does not show stale cancelChanged notice after own resolution and guards Escape over reviewModal', async () => {
+    let record = makeRequest();
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/resolve')) {
+        record = { ...record, status: 'DISMISSED', version: 2 };
+        return new Response(JSON.stringify({ success: true, status: 'DISMISSED' }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ revision: 2, requests: [record], technicalAlerts: [] }), {
+        status: 200,
+        headers: { ETag: '"cancel-2"' },
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const win = window as unknown as Record<string, unknown>;
+    win.posApiFetch = fetchMock;
+    const dismissReview = vi.fn();
+    win.dismissReviewModal = dismissReview;
+
+    const reviewModal = document.createElement('div');
+    reviewModal.id = 'reviewModal';
+    reviewModal.style.display = 'flex';
+    document.body.appendChild(reviewModal);
+    registerOrderModalEscHandler();
+
+    render(<CancellationModal />);
+    await fetchCancellationRequests(true);
+    openCancellationRequests(record.id);
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(document.getElementById('cancellationModal')).toHaveStyle({ display: 'none' });
+    expect(dismissReview).not.toHaveBeenCalled();
+
+    openCancellationRequests(record.id);
+    fireEvent.click(screen.getByRole('button', { name: 'Không phải yêu cầu hủy' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Đã xác nhận không phải yêu cầu hủy')).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/Tin nhắn hoặc kết quả đã cập nhật/)).not.toBeInTheDocument();
+    reviewModal.remove();
+  });
+
+  it('highlights live queue tiles with message preview, holds OrderDetail actions, and blocks updateStatus', async () => {
+    const record = makeRequest();
+    const order: HistoryOrderDto = {
+      key: 'order-1',
+      displayKey: 'K1218-T001',
+      customer: 'Alice',
+      time: '2026-12-18 18:30',
+      content: '1x 招牌烤肉麵包',
+      status: 'ACCEPTED',
+      createdAt: 1765000000000,
+      total: 180,
+      diningOption: 'takeaway',
+    };
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/api/order-cancellation-requests')) {
+        return new Response(JSON.stringify({ revision: 1, requests: [record], technicalAlerts: [] }), {
+          status: 200,
+          headers: { ETag: '"cancel-1"' },
+        });
+      }
+      if (url.includes('/api/update')) {
+        return new Response(JSON.stringify({ code: 'CANCELLATION_PENDING' }), { status: 409 });
+      }
+      return new Response(JSON.stringify({ success: true }), { status: 200 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const win = window as unknown as Record<string, unknown>;
+    win.posApiFetch = fetchMock;
+    win.t = (key: string) => key;
+    win.OrderCode = { format: (k: string) => k.replace(/^K/, '') };
+    win.latestOrders = [order];
+    win.processingKeys = new Set<string>();
+    win.unacknowledgedAppends = new Map();
+    win.OrderDetailView = { isSnapshot: () => false };
+    win.getLegacyOrderReviewData = () => ({
+      raw: '',
+      messageOnly: true,
+      orderKey: 'order-1',
+      items: [],
+      customerChanges: [],
+      flavorData: null,
+      noteText: '',
+    });
+    win.PrinterService = {
+      parseOrderItems: () => [],
+      canPrintFullOrder: () => false,
+      printFullOrder: vi.fn(),
+      printManual: vi.fn(),
+      printCashierOnly: vi.fn(),
+      remainingItemNote: () => '',
+      printSingleItemSticker: vi.fn(),
+      printItemRangeStickers: vi.fn(),
+    };
+    win.isOrderDineIn = () => false;
+    win.getOrderTableNumber = () => '';
+    win.isOrderElapsedMode = () => false;
+    win.formatLiveOrderTimeDisplay = () => '18:30';
+    win.formatSubmissionElapsedTime = () => '1m';
+    win.formatEta = () => '10m';
+    win.formatOrderTotal = () => '$180';
+    win.formatPickupTimeDisplay = () => '18:30';
+    win.parsePickupTimeMs = () => Date.now() + 600000;
+    win.countItemsFromContent = () => 1;
+    win.lookupItemPrice = () => 180;
+    win.isOrderMetadataText = () => false;
+    win.showToast = vi.fn();
+    win.markReadyFromReview = vi.fn();
+    win.cancelOrderFromReview = vi.fn();
+    win.dismissReviewModal = vi.fn();
+    win.openQuickStickerModal = vi.fn();
+    win.reviewAccept = vi.fn();
+    win.reviewOpenChange = vi.fn();
+    win.reviewOpenReject = vi.fn();
+    win.reviewForceCancel = vi.fn();
+    win.completeOrderFromReview = vi.fn();
+    win.formatDineInTimeDisplay = () => '1m';
+    const openReview = vi.fn();
+    win.openReview = openReview;
+
+    installPosLiveOrdersApi();
+    installPosOrderDetailApi();
+
+    render(
+      <>
+        <LiveQueueBody station="pending" />
+        <PosOrderDetailSlot />
+        <CancellationModal />
+      </>
+    );
+
+    await fetchCancellationRequests(true);
+    act(() => {
+      (win.PosLiveOrders as { render: (p: HistoryOrderDto[], r: HistoryOrderDto[], f: string) => void }).render([order], [], 'all');
+      (win.PosOrderDetail as { render: (o: HistoryOrderDto) => void }).render(order);
+    });
+
+    const tile = document.querySelector('[data-order-key="order-1"]')!;
+    expect(tile).toHaveClass('has-cancellation');
+    expect(tile.querySelector('.tile-cancel-note')?.textContent).toContain('Mình không qua lấy nữa được rồi');
+    expect(tile.querySelector('.btn-action-cancel')).toBeInTheDocument();
+
+    expect(document.getElementById('review-cancellation-summary')).not.toHaveAttribute('hidden');
+    expect(document.getElementById('btn-review-ready')).toBeDisabled();
+
+    // Local guard blocks updateStatus and opens modal
+    const blockedLocally = await updateStatus('order-1', 'DONE');
+    expect(blockedLocally).toBe(false);
+    expect(document.getElementById('cancellationModal')).toHaveStyle({ display: 'flex' });
+
+    // Server 409 CANCELLATION_PENDING guard when local feed has not synced yet
+    resetCancellationState();
+    const blockedByServer = await updateStatus('order-1', 'DONE');
+    expect(blockedByServer).toBe(false);
+    expect(document.getElementById('cancellationModal')).toHaveStyle({ display: 'flex' });
+
+    // Clicking tile opens CancellationModal instead of openReview
+    fireEvent.click(tile);
+    expect(openReview).not.toHaveBeenCalled();
   });
 });

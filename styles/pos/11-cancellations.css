@@ -96,6 +96,37 @@
   background: #fffdfa;
 }
 
+.tile-cancel-note {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: var(--pos-text-meta, 13px);
+  line-height: 1.35;
+  min-width: 0;
+}
+
+.tile-cancel-note svg {
+  flex-shrink: 0;
+  color: #d97706;
+}
+
+.tile-cancel-label {
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.tile-cancel-message {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
 .btn-action-cancel {
   background: #d97706 !important;
   color: #ffffff !important;

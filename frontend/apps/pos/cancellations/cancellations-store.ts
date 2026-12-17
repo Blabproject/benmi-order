@@ -130,7 +130,10 @@ export function resetCancellationState(): void {
   emit({});
 }
 
-export async function fetchCancellationRequests(force = false): Promise<void> {
+export async function fetchCancellationRequests(
+  force = false,
+  options: { suppressChangedNotice?: boolean } = {}
+): Promise<void> {
   if (isPosAuthLocked()) return;
   if (state.fetching) return;
 
@@ -201,6 +204,7 @@ export async function fetchCancellationRequests(force = false): Promise<void> {
     const selectedId = state.selectedId;
     const selectedExists = selectedId ? nextRequests.some((r) => r.id === selectedId) : true;
     const versionChanged =
+      !options.suppressChangedNotice &&
       Boolean(selectedId && state.modalOpen) &&
       previousVersions.get(selectedId!) !== nextRequests.find((r) => r.id === selectedId)?.version;
 
@@ -211,7 +215,11 @@ export async function fetchCancellationRequests(force = false): Promise<void> {
       loaded: true,
       offline: false,
       selectedId: selectedExists ? selectedId : null,
-      changedNotice: versionChanged ? true : state.changedNotice,
+      changedNotice: options.suppressChangedNotice
+        ? false
+        : versionChanged
+          ? true
+          : state.changedNotice,
     });
 
     callSymbol('renderAll');
@@ -279,7 +287,7 @@ export async function resolveCancellation(
 
     const fetchOrdersFn = resolveSymbol<() => Promise<unknown>>('fetchOrders');
     await Promise.all([
-      fetchCancellationRequests(true),
+      fetchCancellationRequests(true, { suppressChangedNotice: true }),
       typeof fetchOrdersFn === 'function' ? fetchOrdersFn() : Promise.resolve(),
     ]);
     return true;
@@ -305,7 +313,7 @@ export async function retryCancellationNotification(id: string): Promise<boolean
       }
     );
     if (!response.ok) throw new Error(`Retry failed: ${response.status}`);
-    await fetchCancellationRequests(true);
+    await fetchCancellationRequests(true, { suppressChangedNotice: true });
     return true;
   } catch {
     emit({ error: trPos('cancelFailed') });
@@ -326,7 +334,7 @@ export async function acknowledgeTechnicalAlert(id: string): Promise<boolean> {
       }
     );
     if (!response.ok) throw new Error(`Ack failed: ${response.status}`);
-    await fetchCancellationRequests(true);
+    await fetchCancellationRequests(true, { suppressChangedNotice: true });
     return true;
   } catch {
     emit({ error: trPos('cancelFailed') });
