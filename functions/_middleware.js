@@ -22,6 +22,98 @@ const BRAND_LANDING_PATHS = new Set(["/landing", "/landing/", "/landing.html"]);
 const BRAND_GUIDE_PATH = "/line-ordering";
 const BRAND_SITEMAP_PATHS = ["/", BRAND_GUIDE_PATH, "/ai-assistant"];
 const CAMPAIGN_PARAM = /^(?:utm_[a-z0-9_]+|gclid|gbraid|wbraid|fbclid|msclkid)$/i;
+const TENANT_ID_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
+const TENANT_QUERY_DOC_PATHS = new Set(["/", "/index.html", "/orders", "/orders/", "/orders.html"]);
+
+function resolveWorkerOrigin(url) {
+  const envParam = (url.searchParams.get('env') || '').trim().toLowerCase();
+  if (envParam === 'dev') return 'https://platform-worker-dev.thuanmnc.workers.dev';
+  if (envParam === 'staging' || envParam === 'test') return 'https://platform-worker-staging.thuanmnc.workers.dev';
+  if (envParam === 'prod' || envParam === 'production') return 'https://benmi-worker-official.thuanmnc.workers.dev';
+  if (url.hostname === 'dev.benmi-order.pages.dev') return 'https://platform-worker-dev.thuanmnc.workers.dev';
+  if (url.hostname === 'staging.benmi-order.pages.dev') return 'https://platform-worker-staging.thuanmnc.workers.dev';
+  return 'https://benmi-worker-official.thuanmnc.workers.dev';
+}
+
+async function serveNotFound(context) {
+  const isHead = context.request.method === 'HEAD';
+  const headers = {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Robots-Tag': 'noindex, nofollow',
+  };
+  try {
+    if (context.env?.ASSETS?.fetch) {
+      const notFoundUrl = new URL('/404.html', context.request.url);
+      const assetRes = await context.env.ASSETS.fetch(new Request(notFoundUrl, { method: isHead ? 'HEAD' : 'GET' }));
+      if (assetRes && assetRes.status >= 200 && assetRes.status < 300) {
+        return new Response(isHead ? null : assetRes.body, { status: 404, headers });
+      }
+    }
+  } catch {
+    // Fall back to minimal 404 HTML response below.
+  }
+  return new Response(isHead ? null : '<!DOCTYPE html><html lang="zh-TW"><head><meta charset="UTF-8"><title>404 — Page Not Found</title></head><body><h1>404</h1><p>Tenant not found.</p></body></html>', {
+    status: 404,
+    headers,
+  });
+}
+
+async function validateTenantExists(url, tenantId) {
+  if (!tenantId) return 'ok';
+  if (!TENANT_ID_PATTERN.test(tenantId) || RESERVED_POS_PATHS.has(tenantId)) return 'not_found';
+  if (typeof fetch !== 'function') return 'ok';
+  try {
+    const workerOrigin = resolveWorkerOrigin(url);
+    const init = { cache: 'no-store' };
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+      init.signal = AbortSignal.timeout(8000);
+    }
+    const response = await fetch(`${workerOrigin}/api/config?tenant_id=${encodeURIComponent(tenantId)}`, init);
+    if (response.status === 404) return 'not_found';
+    if (response.ok) return 'ok';
+    return 'unavailable';
+  } catch {
+    return 'unavailable';
+  }
+}
+
+function extractExplicitQueryTenant(url) {
+  const values = [...url.searchParams.getAll('tenant_id'), ...url.searchParams.getAll('tenant')]
+    .map(v => v.trim())
+    .filter(v => v.length > 0);
+  if (values.length === 0) return { present: false, tenantId: null, invalid: false };
+  const unique = [...new Set(values)];
+  if (unique.length > 1) return { present: true, tenantId: null, invalid: true };
+  const tenantId = unique[0];
+  if (!TENANT_ID_PATTERN.test(tenantId) || RESERVED_POS_PATHS.has(tenantId)) {
+    return { present: true, tenantId, invalid: true };
+  }
+  return { present: true, tenantId, invalid: false };
+}
+
+function extractPosTenant(url) {
+  let pathTenant = null;
+  const ordersMatch = url.pathname.match(/^\/([a-zA-Z0-9_-]+)\/orders\/?$/);
+  if (ordersMatch && !RESERVED_POS_PATHS.has(ordersMatch[1])) {
+    pathTenant = ordersMatch[1];
+  } else {
+    const tenantMatch = url.pathname.match(/^\/([a-zA-Z0-9_-]+)\/?$/);
+    if (tenantMatch && !RESERVED_POS_PATHS.has(tenantMatch[1]) && !tenantMatch[1].includes('.')) {
+      pathTenant = tenantMatch[1];
+    }
+  }
+  const queryInfo = extractExplicitQueryTenant(url);
+  if (queryInfo.invalid) return { tenantId: queryInfo.tenantId, invalid: true };
+  if (pathTenant && queryInfo.tenantId && pathTenant !== queryInfo.tenantId) {
+    return { tenantId: pathTenant, invalid: true };
+  }
+  const tenantId = pathTenant || queryInfo.tenantId;
+  if (tenantId && (!TENANT_ID_PATTERN.test(tenantId) || RESERVED_POS_PATHS.has(tenantId))) {
+    return { tenantId, invalid: true };
+  }
+  return { tenantId, invalid: false };
+}
 
 function isLineCallback(url) {
   return [...url.searchParams.keys()].some(key => key === 'code' || key === 'state' || key === 'access_token' || key.startsWith('liff.')) ||
@@ -39,7 +131,10 @@ async function serveCustomerOrder(context, url, tenantId) {
     const response = await fetch(`https://benmi-worker-official.thuanmnc.workers.dev/api/config?tenant_id=${encodeURIComponent(tenantId)}`, {
       cache: 'no-store', signal: AbortSignal.timeout(8000)
     });
-    if (!response.ok) return orderError('無法讀取店家設定，請稍後重試。', response.status === 404 ? 404 : 503);
+    if (!response.ok) {
+      if (response.status === 404) return serveNotFound(context);
+      return orderError('無法讀取店家設定，請稍後重試。', 503);
+    }
     const config = await response.json();
     if (config.tenantId !== tenantId || !['legacy', 'blabfood'].includes(config.customerOrderDomain)) {
       return orderError('無法讀取店家設定，請稍後重試。', 503);
@@ -200,6 +295,10 @@ export async function onRequest(context) {
   // The embedded staff menu uses the shared customer document on the POS host.
   if (url.hostname === POS_HOST && url.searchParams.get('mode') === 'staff' &&
       ['/', '/index.html'].includes(url.pathname) && ['GET', 'HEAD'].includes(context.request.method)) {
+    const staffTenant = extractExplicitQueryTenant(url);
+    if (staffTenant.invalid || (staffTenant.tenantId && (await validateTenantExists(url, staffTenant.tenantId)) === 'not_found')) {
+      return serveNotFound(context);
+    }
     return serveInternalAsset(context, '/', { skipMarkdown: true });
   }
 
@@ -208,7 +307,12 @@ export async function onRequest(context) {
     if (match && !RESERVED_POS_PATHS.has(match[1])) return serveCustomerOrder(context, url, match[1]);
     if (url.pathname === '/' || url.pathname === '/index.html') {
       const tenantId = url.searchParams.get('tenant_id') || url.searchParams.get('tenant');
-      if (tenantId && /^[a-zA-Z0-9_-]+$/.test(tenantId) && !RESERVED_POS_PATHS.has(tenantId)) return serveCustomerOrder(context, url, tenantId);
+      if (tenantId) {
+        if (TENANT_ID_PATTERN.test(tenantId) && !RESERVED_POS_PATHS.has(tenantId)) {
+          return serveCustomerOrder(context, url, tenantId);
+        }
+        return serveNotFound(context);
+      }
       return orderError('請使用包含店家名稱的點餐連結。', 400);
     }
   }
@@ -223,7 +327,21 @@ export async function onRequest(context) {
 
   // 2. POS Dashboard routing: pos.blabfood.app -> /orders
   if (url.hostname === POS_HOST && isPosRoute(url.pathname)) {
+    if (['GET', 'HEAD'].includes(context.request.method)) {
+      const posTenant = extractPosTenant(url);
+      if (posTenant.invalid || (posTenant.tenantId && (await validateTenantExists(url, posTenant.tenantId)) === 'not_found')) {
+        return serveNotFound(context);
+      }
+    }
     return serveInternalAsset(context, "/orders", { skipMarkdown: true });
+  }
+
+  // 3. Validate explicit tenant query params on document routes (e.g. blabfood.app/?tenant_id=..., pages.dev/orders?tenant_id=...)
+  if (['GET', 'HEAD'].includes(context.request.method) && TENANT_QUERY_DOC_PATHS.has(url.pathname)) {
+    const queryTenant = extractExplicitQueryTenant(url);
+    if (queryTenant.invalid || (queryTenant.tenantId && (await validateTenantExists(url, queryTenant.tenantId)) === 'not_found')) {
+      return serveNotFound(context);
+    }
   }
 
   const wantsMarkdown = !isMarkdownExcluded(url) && acceptsMarkdown(context.request);
