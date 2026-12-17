@@ -311,6 +311,25 @@ function OrderTile({ order, station, dineIn }: { order: HistoryOrderDto; station
   const orderCode = OrderCode.format(order.displayKey || order.key);
   const itemCount = countItemsFromContent(order.content);
   const total = formatOrderTotal(order);
+  const cancelStatusLabel = pendingCancellation
+    ? t(
+        pendingCancellation.customer_withdrew
+          ? 'cancelWithdrew'
+          : pendingCancellation.clarity === 'clear'
+            ? 'cancelClear'
+            : pendingCancellation.clarity === 'unavailable'
+              ? 'cancelUnclassified'
+              : 'cancelReview'
+      )
+    : '';
+  const cancelLatestMessage = (() => {
+    if (!pendingCancellation || !Array.isArray(pendingCancellation.messages) || !pendingCancellation.messages.length) {
+      return '';
+    }
+    const last = pendingCancellation.messages[pendingCancellation.messages.length - 1];
+    if (!last) return '';
+    return last.unsent ? t('cancelUnsent') : last.message_text || t('cancelRemoved');
+  })();
 
   function open() {
     if (pending) unacknowledgedAppends.delete(order.key);
@@ -413,6 +432,13 @@ function OrderTile({ order, station, dineIn }: { order: HistoryOrderDto; station
           </div>
           {total !== '-' && <span className="tile-price">{total}</span>}
         </div>
+        {pendingCancellation && (
+          <div className="tile-cancel-note">
+            <AlertTriangleIcon size={13} />
+            <span className="tile-cancel-label">{cancelStatusLabel}</span>
+            {cancelLatestMessage && <span className="tile-cancel-message">· {cancelLatestMessage}</span>}
+          </div>
+        )}
       </div>
       <div className="tile-actions">
         <QueueAction order={order} station={station} dineIn={dineIn} pendingCancellation={pendingCancellation} />

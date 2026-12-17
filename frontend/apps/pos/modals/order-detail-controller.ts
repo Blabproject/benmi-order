@@ -96,6 +96,7 @@ export function registerOrderModalEscHandler(): void {
 
   document.addEventListener('keydown', (e: KeyboardEvent) => {
     if (e.key === 'Escape' || e.key === 'Esc') {
+      if (document.getElementById('cancellationModal')?.style.display === 'flex') return;
       if (document.querySelector('dialog[open]')) return;
       const alertEl = document.getElementById('new-alert');
       if (alertEl && alertEl.style.display === 'flex') {

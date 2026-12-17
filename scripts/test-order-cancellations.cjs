@@ -22,7 +22,7 @@ function fixture(t) {
   db.exec(`ALTER TABLE orders ADD COLUMN order_id TEXT; ALTER TABLE orders ADD COLUMN display_key TEXT;
     ALTER TABLE orders ADD COLUMN uuid TEXT; ALTER TABLE orders ADD COLUMN business_date TEXT; ALTER TABLE orders ADD COLUMN legacy_key TEXT;
     ALTER TABLE orders ADD COLUMN dining_option TEXT; ALTER TABLE orders ADD COLUMN table_number TEXT; ALTER TABLE orders ADD COLUMN table_id TEXT; ALTER TABLE orders ADD COLUMN round_count INTEGER DEFAULT 1;
-    ALTER TABLE orders ADD COLUMN last_appended_at TEXT;
+    ALTER TABLE orders ADD COLUMN last_appended_at TEXT; ALTER TABLE orders ADD COLUMN source TEXT DEFAULT 'legacy'; ALTER TABLE orders ADD COLUMN revision INTEGER DEFAULT 0;
     CREATE TABLE pending_actions(tenant_id TEXT,user_id TEXT,order_key TEXT,action_type TEXT,question_text TEXT,reason TEXT,note TEXT,created_at TEXT);
     CREATE TABLE line_order_receipts(id TEXT,tenant_id TEXT,user_id TEXT,order_key TEXT,flow TEXT,created_at INTEGER);`);
   db.exec(fs.readFileSync('benmi-worker-official/migrations/0066_order_cancellation_requests.sql','utf8'));
@@ -315,4 +315,41 @@ test('Taiwan withdrawal keeps human review and notifications use Traditional Chi
   assert.equal(f.sends.length,1);
   const response=await cancellation.resolveCancellationRequest(request({decision:'DISMISSED',expected_version:f.row().version}),f.env,tw,f.row().id);
   assert.equal(response.status,200);f.db.exec("UPDATE orders SET status='ACCEPTED'");
+});
+
+test('short receipt codes without tenant prefix match prefixed display_key, format customer reply, and ignore whitespace',async t=>{
+  const f=fixture(t);
+  const prefixedTenant={...tenant,orderPrefix:'K'};
+  f.env.ORDER_STATE.get=async key=>key==='tenant:shop-a:config_cache'?JSON.stringify(prefixedTenant):null;
+  f.order('K1218-T001','NEW');
+  assert.equal(await cancellation.receiveCancellationEvent(f.env,prefixedTenant,event('   \n  ','ws-1'),{waitUntil:()=>{}}),false);
+  assert.equal(f.jobs.length,0);
+
+  const e1=event('取消 #1218-T001','short-1');
+  assert.equal(await cancellation.receiveCancellationEvent(f.env,prefixedTenant,e1,{waitUntil:()=>{}}),true);
+  await cancellation.processCancellationEvent(f.env,'shop-a',e1.webhookEventId);
+  assert.equal(f.row().order_key,'K1218-T001');
+  assert.match(f.sends[0].body.messages[0].text,/#1218-T001/);
+  assert.doesNotMatch(f.sends[0].body.messages[0].text,/K1218-T001/);
+
+  const e2=event('hủy k1218-t001','short-2');
+  assert.equal(await cancellation.receiveCancellationEvent(f.env,prefixedTenant,e2,{waitUntil:()=>{}}),true);
+  await cancellation.processCancellationEvent(f.env,'shop-a',e2.webhookEventId);
+  assert.equal(f.db.prepare('SELECT COUNT(*) n FROM cancellation_request_messages').get().n,2);
+
+  const bad=await cancellation.receiveCancellationEvent(f.env,prefixedTenant,event('取消 #9999-T999','bad-1'),{waitUntil:()=>{}});
+  assert.equal(bad,true);
+  assert.match(f.sends[f.sends.length-1].body.messages[0].text,/Không tìm thấy đơn/);
+});
+
+test('approving cancellation on staff-source order increments revision cleanly',async t=>{
+  const f=fixture(t);
+  f.order('staff-1','ACCEPTED');
+  f.db.exec("UPDATE orders SET source='staff', revision=2 WHERE key='staff-1'");
+  await receive(f,event('取消訂單','staff-cancel'));
+  const res=await resolve(f,'APPROVED',f.row().version);
+  assert.equal(res.status,200);
+  const ord=f.db.prepare("SELECT status, revision FROM orders WHERE key='staff-1'").get();
+  assert.equal(ord.status,'REJECTED');
+  assert.equal(ord.revision,3);
 });
