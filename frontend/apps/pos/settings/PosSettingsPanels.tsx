@@ -9,6 +9,8 @@ import { PrinterSettings } from './PrinterSettings';
 import { ReportsSettings } from './ReportsSettings';
 import { StoreInfoSettings } from './StoreInfoSettings';
 import { StoreStatusSettings } from './StoreStatusSettings';
+import { PosDisplaySettingsSlot } from './PosSettingsWorkspace';
+import { PosAiSettingsWorkspace } from '../PosAiSettingsWorkspace';
 
 // Keep the forms mounted across navigation so drafts and native device bindings
 // survive tab changes. Each controller updates its own form until it is edited.
@@ -21,10 +23,12 @@ export function PosSettingsPanels() {
       <HoursSettings />
       <StoreInfoSettings />
       <SettingsPanel section="ai">
-        <div id="pos-ai-settings-react-root" className="pos-ai-settings-mount blab-modern-root" />
+        <PosAiSettingsWorkspace />
       </SettingsPanel>
       <LanguageSettings />
-      <SettingsPanel section="display" />
+      <SettingsPanel section="display">
+        <PosDisplaySettingsSlot />
+      </SettingsPanel>
       <DineInSettings />
       <PrinterSettings />
       <ReportsSettings />

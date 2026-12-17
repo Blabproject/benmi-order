@@ -30,7 +30,7 @@ dist/
 # Temporary and test artifacts
 scratch/
 scripts/latest_printed_receipt.png
-artifacts/release-baseline/
+artifacts/
 
 # Database backups
 backup_*.sql
@@ -38,9 +38,8 @@ backup_*.sql
 
 .cloudflare/
 
-# Build provenance and menu QA evidence
+# Build provenance
 _build.json
-artifacts/menu-qa/
 
 # Graphify machine-specific caches and local state
 graphify-out/cache/

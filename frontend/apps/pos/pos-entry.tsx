@@ -1,28 +1,26 @@
-// Unified POS SPA Entry — deterministic ESM evaluation order:
-// 1. Core runtime (I18N, Audio, Orientation, Auth, Polling, Routing)
+// Unified POS SPA Entry — single createRoot mounting the entire POS React tree:
+// 1. Core runtime & imperative adapters (I18N, Audio, Orientation, Auth, Polling, Printer, Live, Modals, Takeaway, Menu)
 import './core/window-adapter';
-// 2. Printer, Modals, and Live Order controllers
 import './printer/window-adapter';
 import './modals/window-adapter';
 import './live/window-adapter';
-// 3. Synchronously mount <PosApp /> into #pos-root so all layout slots exist
-import './mount-pos-root';
-// 4. Mount POS feature workspaces & dialogs
 import './takeaway/window-adapter';
-import './settings-bridge';
-import './PosShell';
-import './analytics-chat-bridge';
-import './LiveOrderQueues';
-import './OrderDetail';
-import './OrderDetailDialogs';
-import './history-entry';
-import './reports-bridge';
-import './ai-settings-bridge';
-import './payment-workspace-bridge';
-import './menu-ui-bridge';
-import './option-groups-bridge';
-import './schedule/bridge';
+import './menu/window-adapter';
 
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+import { PosApp } from './PosApp';
+import { installPosShellAlertApi } from './PosShell';
+import { installPosLiveOrdersApi } from './LiveOrderQueues';
+import { installPosOrderDetailApi } from './OrderDetail';
+import { installPosOrderDetailDialogsApi } from './OrderDetailDialogs';
+import { initPosSettingsRuntime } from './settings/PosSettingsWorkspace';
+import { initPosHistoryRuntime } from './PosHistoryWorkspace';
+import { initPosReportsRuntime } from './PosReportsWorkspace';
+import { initPosAiSettingsRuntime } from './PosAiSettingsWorkspace';
+import { initPosPaymentWorkspaceRuntime } from './PosPaymentWorkspaceContainer';
+import { initOptionGroupsRuntime } from './PosOptionGroupsRuntime';
+import { initPosScheduleRuntime } from './schedule/ScheduleWorkspaceContainer';
 import { bootstrapPosApp } from './core/env-and-auth';
 import {
   getInitialTab,
@@ -33,6 +31,29 @@ import {
 } from './core/navigation-and-polling';
 import { callSymbol, resolveSymbol } from './core/runtime-helpers';
 
+// 2. Register feature runtime controllers before initial render
+installPosShellAlertApi();
+installPosLiveOrdersApi();
+installPosOrderDetailApi();
+installPosOrderDetailDialogsApi();
+initPosSettingsRuntime();
+initPosHistoryRuntime();
+initPosReportsRuntime();
+initPosAiSettingsRuntime();
+initPosPaymentWorkspaceRuntime();
+initOptionGroupsRuntime();
+initPosScheduleRuntime();
+
+// 3. Synchronously mount the single unified <PosApp /> tree into #pos-root
+const rootEl = document.getElementById('pos-root');
+if (rootEl) {
+  flushSync(() => {
+    createRoot(rootEl).render(<PosApp />);
+  });
+  callSymbol('syncPOSSettingsView');
+}
+
+// 4. Run dashboard startup & bootstrap
 function initializePosDashboard(): void {
   initSidebarState();
   const initialTab = getInitialTab();

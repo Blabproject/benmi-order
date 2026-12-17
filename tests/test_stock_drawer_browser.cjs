@@ -16,11 +16,11 @@ before(async () => {
     logLevel: 'silent',
     plugins: [react()],
     define: { 'process.env.NODE_ENV': JSON.stringify('production') },
-    resolve: { alias: { '@shared': path.join(root, 'frontend/shared') } },
+    resolve: { alias: { '@shared': path.join(root, 'frontend/shared'), '@pos': path.join(root, 'frontend/apps/pos') } },
     build: {
       write: false,
       lib: {
-        entry: path.join(root, 'frontend/apps/pos/menu-ui-bridge.tsx'),
+        entry: path.join(root, 'tests/helpers/menu-modals-test-entry.tsx'),
         name: 'PosMenuUi',
         formats: ['iife'],
         fileName: 'menu-ui-bridge'

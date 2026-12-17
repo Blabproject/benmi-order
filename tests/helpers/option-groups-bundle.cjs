@@ -2,13 +2,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const ENTRY = path.join(ROOT, 'frontend', 'apps', 'pos', 'option-groups-bridge.tsx');
+const ENTRY = path.join(ROOT, 'tests', 'helpers', 'option-groups-test-entry.tsx');
 const CACHE_DIR = path.join(ROOT, 'node_modules', '.cache');
 const CACHE_JS = path.join(CACHE_DIR, 'benmi-option-groups-test-bundle.iife.js');
 const CACHE_META = path.join(CACHE_DIR, 'benmi-option-groups-test-bundle.meta.json');
 
 const WATCHED_FILES = [
   ENTRY,
+  path.join(ROOT, 'frontend', 'apps', 'pos', 'PosOptionGroupsRuntime.tsx'),
   path.join(ROOT, 'frontend', 'apps', 'pos', 'option-groups-store.ts'),
   path.join(ROOT, 'frontend', 'apps', 'pos', 'PosOptionGroupsDrawer.tsx'),
   path.join(ROOT, 'frontend', 'apps', 'pos', 'PosOptionGroupsSidebar.tsx'),

@@ -1,12 +1,11 @@
-import { useRef, useState, type ReactNode } from 'react';
-import { flushSync } from 'react-dom';
-import { createRoot, type Root } from 'react-dom/client';
+import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { HistoryOrderDto } from '@shared/contracts/api';
 import { extractOrderChannelLabel, isDeliveryOrder } from '@shared/contracts/history-model';
 import { Button } from '@shared/ui/button';
 import { OrderDetailItems, prepareOrderItems } from './OrderDetailItems';
 import { TakeawayAddOnReview, type AddOnRequest, type TakeawayReviewData } from './TakeawayAddOnReview';
 import { ClockIcon, CloseIcon, ModifyIcon, ReceiptIcon, TagIcon } from '@shared/ui/PosIcons';
+import { flushSyncSafe } from './core/flush-sync';
 
 interface PrintItem { name?: string; price?: string | number; unitPrice?: string | number; quantity?: number }
 type ActionVariant = 'primary' | 'change' | 'danger' | 'blue';
@@ -299,20 +298,60 @@ function OrderDetail({ order, etaOrder, detail }: { order: HistoryOrderDto; etaO
   </div>;
 }
 
-const host = document.getElementById('reviewModal');
-let root: Root | undefined;
-let model: ReturnType<typeof readDetail>;
+interface OrderDetailSnapshot {
+  order: HistoryOrderDto;
+  etaOrder: HistoryOrderDto;
+  detail: ReturnType<typeof readDetail>;
+  revision: number;
+}
 
-Object.assign(window, {
-  PosOrderDetail: {
-    render(order: HistoryOrderDto, etaOrder = order, refreshItems = true) {
-      if (!host) return;
-      if (refreshItems || !model) model = readDetail(order);
-      flushSync(() => {
-        root ??= createRoot(host);
-        root.render(<OrderDetail order={order} etaOrder={etaOrder} detail={model} />);
-      });
-    },
-    clear() { root?.render(null); },
-  },
-});
+let detailState: OrderDetailSnapshot | null = null;
+let cachedDetailModel: ReturnType<typeof readDetail> | null = null;
+let detailRevision = 0;
+const detailListeners = new Set<() => void>();
+
+function emitDetail(next: OrderDetailSnapshot | null): void {
+  detailState = next;
+  flushSyncSafe(() => {
+    for (const listener of detailListeners) listener();
+  });
+}
+
+function subscribeDetail(listener: () => void): () => void {
+  detailListeners.add(listener);
+  return () => {
+    detailListeners.delete(listener);
+  };
+}
+
+function getDetailSnapshot(): OrderDetailSnapshot | null {
+  return detailState;
+}
+
+export function installPosOrderDetailApi(): void {
+  if (typeof window === 'undefined') return;
+  Object.assign(window, {
+    PosOrderDetail: {
+      render(order: HistoryOrderDto, etaOrder = order, refreshItems = true) {
+        if (refreshItems || !cachedDetailModel) {
+          cachedDetailModel = readDetail(order);
+        }
+        emitDetail({
+          order,
+          etaOrder,
+          detail: cachedDetailModel,
+          revision: ++detailRevision
+        });
+      },
+      clear() {
+        emitDetail(null);
+      }
+    }
+  });
+}
+
+export function PosOrderDetailSlot() {
+  const snapshot = useSyncExternalStore(subscribeDetail, getDetailSnapshot, getDetailSnapshot);
+  if (!snapshot) return null;
+  return <OrderDetail order={snapshot.order} etaOrder={snapshot.etaOrder} detail={snapshot.detail} />;
+}

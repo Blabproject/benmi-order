@@ -134,8 +134,7 @@ export default defineConfig({
     postcss: {
       plugins: [tailwindcss({
         content: [
-          './frontend/apps/pos/{PosHistoryPanel,history-bridge,settings-bridge,PosDisplaySettings,PosAiSettingsPanel,ItemDetailForm,MenuCatalogLists}.tsx',
-          './frontend/apps/pos/{settings,schedule}/**/*.tsx',
+          './frontend/apps/pos/**/*.tsx',
           './frontend/apps/staff-order/*.tsx',
           './frontend/shared/ui/*.tsx'
         ],

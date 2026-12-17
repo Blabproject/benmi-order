@@ -100,7 +100,10 @@ export function installPosCoreGlobals(): void {
       ? document.documentElement.classList.contains('pos-auth-locked')
       : false;
 
-  const initialTab = getInitialTab();
+  const initialTab =
+    typeof win.activeTab === 'string' && VALID_POS_TABS.includes(win.activeTab as (typeof VALID_POS_TABS)[number])
+      ? (win.activeTab as (typeof VALID_POS_TABS)[number])
+      : getInitialTab();
 
   const stateBindings: Record<string, unknown> = {
     WORKER_BASE: workerBase,

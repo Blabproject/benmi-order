@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { flushSync } from 'react-dom';
-import { createRoot, type Root } from 'react-dom/client';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { HistoryOrderDto } from '@shared/contracts/api';
 import { Button } from '@shared/ui/button';
 import { AlertTriangleIcon, BanIcon, BellOffIcon, ClockIcon, CloseIcon, HourglassIcon, MoonIcon } from '@shared/ui/PosIcons';
+import { flushSyncSafe } from './core/flush-sync';
 
 type MenuItem = { name: string; category: string };
 type StickerGroup = { title: string; options: string[] };
@@ -196,40 +195,84 @@ function QuickSticker() {
   </DialogContent>;
 }
 
-const ids: Record<DialogKind, string> = { change: 'changeModal', reject: 'rejectModal', sticker: 'quickStickerModal' };
-const roots: Partial<Record<DialogKind, Root>> = {};
-const views: Partial<Record<DialogKind, () => ReactNode>> = {};
-let instance = 0;
+interface DialogsSnapshot {
+  change: { key: number; order: HistoryOrderDto; base: Date } | null;
+  reject: { key: number } | null;
+  sticker: { key: number } | null;
+  revision: number;
+}
 
-function render(kind: DialogKind) {
-  const host = document.getElementById(ids[kind]);
-  if (!host || !views[kind]) return;
-  const view = views[kind];
-  flushSync(() => {
-    roots[kind] ??= createRoot(host);
-    roots[kind]?.render(view());
+let dialogsState: DialogsSnapshot = {
+  change: null,
+  reject: null,
+  sticker: null,
+  revision: 0
+};
+let instance = 0;
+const dialogsListeners = new Set<() => void>();
+
+function emitDialogs(next: DialogsSnapshot): void {
+  dialogsState = next;
+  flushSyncSafe(() => {
+    for (const listener of dialogsListeners) listener();
   });
 }
 
-Object.assign(window, { PosOrderDetailDialogs: {
-  openChange(order: HistoryOrderDto, base: Date) {
-    const key = ++instance;
-    views.change = () => <ChangeOrder key={key} order={order} base={base} />;
-    render('change');
-  },
-  openReject() {
-    const key = ++instance;
-    views.reject = () => <RejectOrder key={key} />;
-    render('reject');
-  },
-  openSticker() {
-    const key = ++instance;
-    views.sticker = () => <QuickSticker key={key} />;
-    render('sticker');
-  },
-  refresh() {
-    for (const kind of Object.keys(ids) as DialogKind[]) {
-      if (document.getElementById(ids[kind])?.style.display === 'flex') render(kind);
+function subscribeDialogs(listener: () => void): () => void {
+  dialogsListeners.add(listener);
+  return () => {
+    dialogsListeners.delete(listener);
+  };
+}
+
+function getDialogsSnapshot(): DialogsSnapshot {
+  return dialogsState;
+}
+
+export function installPosOrderDetailDialogsApi(): void {
+  if (typeof window === 'undefined') return;
+  Object.assign(window, {
+    PosOrderDetailDialogs: {
+      openChange(order: HistoryOrderDto, base: Date) {
+        emitDialogs({
+          ...dialogsState,
+          change: { key: ++instance, order, base },
+          revision: dialogsState.revision + 1
+        });
+      },
+      openReject() {
+        emitDialogs({
+          ...dialogsState,
+          reject: { key: ++instance },
+          revision: dialogsState.revision + 1
+        });
+      },
+      openSticker() {
+        emitDialogs({
+          ...dialogsState,
+          sticker: { key: ++instance },
+          revision: dialogsState.revision + 1
+        });
+      },
+      refresh() {
+        emitDialogs({
+          ...dialogsState,
+          revision: dialogsState.revision + 1
+        });
+      }
     }
-  },
-} });
+  });
+}
+
+export function PosOrderDetailDialogSlot({ kind }: { kind: DialogKind }) {
+  const snapshot = useSyncExternalStore(subscribeDialogs, getDialogsSnapshot, getDialogsSnapshot);
+  if (kind === 'change') {
+    return snapshot.change ? (
+      <ChangeOrder key={snapshot.change.key} order={snapshot.change.order} base={snapshot.change.base} />
+    ) : null;
+  }
+  if (kind === 'reject') {
+    return snapshot.reject ? <RejectOrder key={snapshot.reject.key} /> : null;
+  }
+  return snapshot.sticker ? <QuickSticker key={snapshot.sticker.key} /> : null;
+}

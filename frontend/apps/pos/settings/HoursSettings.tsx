@@ -1,6 +1,7 @@
 import { Button } from '@shared/ui/button';
 import { settingsActions as actions } from './settings-actions';
 import { SettingsPanel } from './SettingsPanel';
+import { PosHoursRowsSlot } from './PosSettingsWorkspace';
 
 export function HoursSettings() {
   return (
@@ -27,7 +28,9 @@ export function HoursSettings() {
         >儲存設定</Button>
       </div>
       <div style={{ padding: "20px" }}>
-        <div id="hours-settings-list" style={{ display: "flex", flexDirection: "column", gap: "12px" }} />
+        <div id="hours-settings-list" style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+          <PosHoursRowsSlot />
+        </div>
       </div>
     </SettingsPanel>
   );
