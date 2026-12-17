@@ -155,6 +155,12 @@ test("unknown or invalid tenants return 404 with no-store across POS, brand, and
   assert.equal(barePos.response.status, 200);
   assert.equal(barePos.fetchedConfigs.length, 0);
 
+  // Soft-deleted tenant (Worker returns 410 TENANT_DELETED) also returns 404
+  const deletedTenant = await dispatchWithConfig("https://pos.blabfood.app/miyansuo", { configStatus: 410 });
+  assert.equal(deletedTenant.response.status, 404);
+  assert.equal(deletedTenant.response.headers.get("cache-control"), "no-store");
+  assert.equal(new URL(deletedTenant.servedAsset).pathname, "/404.html");
+
   // Transient 503 from Worker fails open on POS so tablets are not bricked
   const transient = await dispatchWithConfig("https://pos.blabfood.app/bsc/orders", { configStatus: 503 });
   assert.equal(transient.response.status, 200);

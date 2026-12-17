@@ -70,7 +70,7 @@ async function validateTenantExists(url, tenantId) {
       init.signal = AbortSignal.timeout(8000);
     }
     const response = await fetch(`${workerOrigin}/api/config?tenant_id=${encodeURIComponent(tenantId)}`, init);
-    if (response.status === 404) return 'not_found';
+    if (response.status === 404 || response.status === 410) return 'not_found';
     if (response.ok) return 'ok';
     return 'unavailable';
   } catch {
@@ -132,7 +132,7 @@ async function serveCustomerOrder(context, url, tenantId) {
       cache: 'no-store', signal: AbortSignal.timeout(8000)
     });
     if (!response.ok) {
-      if (response.status === 404) return serveNotFound(context);
+      if (response.status === 404 || response.status === 410) return serveNotFound(context);
       return orderError('無法讀取店家設定，請稍後重試。', 503);
     }
     const config = await response.json();

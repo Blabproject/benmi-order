@@ -76,25 +76,27 @@ test('tenant conflict, unavailable config, assets and POST do not redirect',asyn
   }
 });
 
-test('order.blabfood.app returns 404.html with no-store when tenant does not exist', async () => {
-  const assets = [];
-  const sandbox = {
-    URL, Request, Response, Headers, AbortSignal,
-    serveExploreDiscovery, serveExploreHomeMarkdown, buildRobotsTxt,
-    acceptsMarkdown, appendVaryAccept, convertHtmlResponseToMarkdown,
-    fetch: async () => Response.json({ error: 'Tenant not found' }, { status: 404 }),
-  };
-  vm.runInNewContext(source, sandbox);
-  for (const path of ['/missing_shop', '/?tenant_id=missing_shop', '/?tenant_id=bad!tenant']) {
-    const response = await sandbox.onRequest({
-      request: new Request(`https://order.blabfood.app${path}`),
-      env: { ASSETS: { fetch: async (req) => { assets.push(new URL(req.url).pathname); return new Response('<html>404</html>', { headers: { 'Content-Type': 'text/html' } }); } } },
-      next: async () => new Response('next'),
-    });
-    assert.equal(response.status, 404, path);
-    assert.equal(response.headers.get('cache-control'), 'no-store', path);
+test('order.blabfood.app returns 404.html with no-store when tenant does not exist or is deleted (410)', async () => {
+  for (const workerStatus of [404, 410]) {
+    const assets = [];
+    const sandbox = {
+      URL, Request, Response, Headers, AbortSignal,
+      serveExploreDiscovery, serveExploreHomeMarkdown, buildRobotsTxt,
+      acceptsMarkdown, appendVaryAccept, convertHtmlResponseToMarkdown,
+      fetch: async () => Response.json({ error: workerStatus === 410 ? 'TENANT_DELETED' : 'Tenant not found' }, { status: workerStatus }),
+    };
+    vm.runInNewContext(source, sandbox);
+    for (const path of ['/missing_shop', '/?tenant_id=missing_shop', '/?tenant_id=bad!tenant']) {
+      const response = await sandbox.onRequest({
+        request: new Request(`https://order.blabfood.app${path}`),
+        env: { ASSETS: { fetch: async (req) => { assets.push(new URL(req.url).pathname); return new Response('<html>404</html>', { headers: { 'Content-Type': 'text/html' } }); } } },
+        next: async () => new Response('next'),
+      });
+      assert.equal(response.status, 404, `${workerStatus} ${path}`);
+      assert.equal(response.headers.get('cache-control'), 'no-store', `${workerStatus} ${path}`);
+    }
+    assert.ok(assets.every(p => p === '/404.html'));
   }
-  assert.ok(assets.every(p => p === '/404.html'));
 });
 
 async function dispatchBrand(path, { host = 'blabfood.app', method = 'GET' } = {}) {
