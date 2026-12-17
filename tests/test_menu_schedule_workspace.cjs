@@ -15,17 +15,17 @@ before(async () => {
       logLevel: 'silent',
       plugins: [react()],
       define: { 'process.env.NODE_ENV': JSON.stringify('production') },
-      resolve: { alias: { '@shared': resolve('frontend/shared') } },
+      resolve: { alias: { '@shared': resolve('frontend/shared'), '@pos': resolve('frontend/apps/pos') } },
       build: {
         write: false,
-        lib: { entry: 'frontend/apps/pos/schedule/bridge.tsx', name: 'PosSchedule', formats: ['iife'], fileName: 'schedule' }
+        lib: { entry: 'tests/helpers/schedule-test-entry.tsx', name: 'PosSchedule', formats: ['iife'], fileName: 'schedule' }
       }
     }),
     build({
       configFile: false,
       logLevel: 'silent',
       define: { 'process.env.NODE_ENV': JSON.stringify('production') },
-      resolve: { alias: { '@shared': resolve('frontend/shared') } },
+      resolve: { alias: { '@shared': resolve('frontend/shared'), '@pos': resolve('frontend/apps/pos') } },
       build: {
         write: false,
         lib: { entry: 'frontend/apps/pos/settings/controllers/index.ts', name: 'PosSettingsControllers', formats: ['iife'], fileName: 'settings-controllers' }
@@ -56,7 +56,8 @@ async function workspace(t, { noShifts = false, failShiftBootstrap = false } = {
   w.activeTab = 'menu-schedule'; w.isMenuLoadedCompletely = true;
   w.WORKER_BASE = 'https://worker.test'; w.getTenantIdFromUrl = () => 'store';
   w.confirm = () => true; w.alert = () => {};
-  w.eval(readFileSync('js/orders-i18n.js', 'utf8'));
+  const { getPosCoreCode } = require('./helpers/pos-core-loader.cjs');
+  w.eval(getPosCoreCode());
   w.eval(settingsBundle);
   w.PosSettingsControllers.installSettingsGlobals();
   w.fetch = async () => {
@@ -304,7 +305,8 @@ test('hours stay in Settings; CRUD, validation and draft retention live in the m
   const dom = new JSDOM('<div id="hours-settings-list"></div><button id="btn-save-hours">Save</button><div id="menu-schedule-workspace-root"><div id="menu-shifts-editor"></div></div>', { url:'https://pos.test',runScripts:'outside-only' });
   t.after(()=>dom.window.close()); const w=dom.window;
   w.currentTenantFeatures=['menu_schedule']; w.WORKER_BASE='https://worker.test'; w.getTenantIdFromUrl=()=> 'store'; w.alert=()=>{}; w.confirm=()=>true;
-  w.eval(readFileSync('js/orders-i18n.js','utf8'));
+  const { getPosCoreCode } = require('./helpers/pos-core-loader.cjs');
+  w.eval(getPosCoreCode());
   w.eval(readFileSync('js/menu-schedule.js','utf8'));
   w.eval(settingsBundle);
   w.PosSettingsControllers.installSettingsGlobals();
@@ -350,7 +352,8 @@ test('Screen 2 QR & Entrypoints supports channel creation with diningPolicy, tog
   w.alert = () => {};
   w.confirm = () => true;
   w.showToast = () => {};
-  w.eval(readFileSync('js/orders-i18n.js', 'utf8'));
+  const { getPosCoreCode } = require('./helpers/pos-core-loader.cjs');
+  w.eval(getPosCoreCode());
   w.eval(readFileSync('js/menu-schedule.js', 'utf8'));
   w.eval(settingsBundle);
   w.PosSettingsControllers.installSettingsGlobals();

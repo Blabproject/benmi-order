@@ -1,9 +1,8 @@
-import { StrictMode, useEffect, useSyncExternalStore } from 'react';
-import { flushSync } from 'react-dom';
-import { createRoot, type Root } from 'react-dom/client';
+import { useEffect, useSyncExternalStore } from 'react';
 import { clearElementChildren, resolveWorkerBase } from '@shared/infra/http';
 import { resolveOrderPaymentBadge } from '@shared/contracts/order-formatters';
 import { translatePos, type PosLocale } from '@shared/i18n/pos-dictionary';
+import { flushSyncSafe } from './core/flush-sync';
 import { PosPaymentWorkspace } from './PosPaymentWorkspace';
 import {
   createPaymentWorkspaceStore,
@@ -15,7 +14,7 @@ import {
   type RefundOrderTarget
 } from './payment-workspace-store';
 
-interface PosPaymentBridgeWindow extends Window {
+interface PosPaymentWindow extends Window {
   WORKER_BASE?: string;
   currentLang?: string;
   currentTenantId?: string;
@@ -55,8 +54,8 @@ interface PosPaymentBridgeWindow extends Window {
   };
 }
 
-function getPosWindow(): PosPaymentBridgeWindow {
-  return window as unknown as PosPaymentBridgeWindow;
+function getPosWindow(): PosPaymentWindow {
+  return window as unknown as PosPaymentWindow;
 }
 
 function readLocale(): PosLocale {
@@ -250,71 +249,14 @@ function createOrderReviewPaymentMount(store: PaymentWorkspaceStore) {
   };
 }
 
-function PosPaymentWorkspaceRoot({ store }: { store: PaymentWorkspaceStore }) {
-  const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+let sharedPaymentStore: PaymentWorkspaceStore | null = null;
+let paymentInitialized = false;
 
-  useEffect(() => {
-    syncExternalPaymentChrome(snapshot);
-  }, [snapshot]);
-
-  return (
-    <PosPaymentWorkspace
-      snapshot={snapshot}
-      onOpenSettings={() => getPosWindow().openPaymentSettingsFromWorkspace?.()}
-      onRefresh={() => {
-        void store.refreshAll();
-      }}
-      onLogin={() => {
-        void store.login();
-      }}
-      onStartPinChange={() => store.startPinChange()}
-      onSelectView={(view) => store.setView(view)}
-      onSelectRange={(days) => store.setRange(days)}
-      onApplyFilters={(filters) => store.applyFilters(filters)}
-      onLoadMore={() => {
-        void store.refreshData(true);
-      }}
-      onOpenDetail={(id) => {
-        void store.openDetail(id);
-      }}
-      onCloseDetail={() => store.closeDetail()}
-      onReconcileDetail={(id) => {
-        void store.reconcileDetail(id);
-      }}
-      onRefundDetail={(payment) => {
-        void store.refundDetail(payment);
-      }}
-      onOpenSupport={() => store.openSupport()}
-      onSubmitPrompt={(values) => store.submitPrompt(values)}
-      onDismissPrompt={() => store.dismissPrompt(null)}
-    />
-  );
-}
-
-let mountedRoot: Root | null = null;
-let isFlushing = false;
-
-function flushBridgeUpdate(fn: () => void): void {
-  if (isFlushing) {
-    fn();
-    return;
-  }
-  isFlushing = true;
-  try {
-    flushSync(fn);
-  } finally {
-    isFlushing = false;
-  }
-}
-
-/** Mounts React PaymentPOS workspace and registers global bridge methods for legacy POS tabs & modals. */
-export function mountPosPaymentWorkspaceBridge(
-  mountEl: HTMLElement | null = document.getElementById('pos-payment-workspace-react-root')
-): PaymentWorkspaceStore | null {
-  if (!mountEl) return null;
+export function initPosPaymentWorkspaceRuntime(): PaymentWorkspaceStore {
+  if (sharedPaymentStore && paymentInitialized) return sharedPaymentStore;
   const posWindow = getPosWindow();
 
-  const store = createPaymentWorkspaceStore({
+  const store = (sharedPaymentStore ??= createPaymentWorkspaceStore({
     getTenantId: readTenantId,
     getWorkerBase: readWorkerBase,
     getLocale: readLocale,
@@ -340,7 +282,8 @@ export function mountPosPaymentWorkspaceBridge(
         document.getElementById(changed ? 'payment-workspace-login' : 'payment-workspace-change-pin')?.focus();
       });
     }
-  });
+  }));
+  paymentInitialized = true;
 
   const mountOrderReviewPayment = createOrderReviewPaymentMount(store);
 
@@ -349,7 +292,14 @@ export function mountPosPaymentWorkspaceBridge(
     mount: mountOrderReviewPayment,
     badge: (order) => {
       const model = resolveOrderPaymentBadge(
-        order ? { status: order.status || '', payment: order.payment ? { ...order.payment, id: '', method: 'line_pay', amount: 0, currency: 'TWD', paidAt: null, refundedAmount: 0 } : undefined } : null,
+        order
+          ? {
+              status: order.status || '',
+              payment: order.payment
+                ? { ...order.payment, id: '', method: 'line_pay', amount: 0, currency: 'TWD', paidAt: null, refundedAmount: 0 }
+                : undefined
+            }
+          : null,
         readLocale()
       );
       if (!model) return '';
@@ -357,7 +307,7 @@ export function mountPosPaymentWorkspaceBridge(
     },
     translate: () => {
       const locale = readLocale();
-      flushBridgeUpdate(() => {
+      flushSyncSafe(() => {
         store.setLocale(locale);
       });
       syncExternalPaymentChrome(store.getSnapshot());
@@ -369,7 +319,7 @@ export function mountPosPaymentWorkspaceBridge(
     login: () => store.login(),
     startPinChange: () => store.startPinChange(),
     returnFromPinChange: (context, changed = false) => {
-      flushBridgeUpdate(() => {
+      flushSyncSafe(() => {
         store.returnFromPinChange(context, changed);
       });
     },
@@ -391,15 +341,6 @@ export function mountPosPaymentWorkspaceBridge(
     loadMore: () => store.refreshData(true)
   };
 
-  mountedRoot = createRoot(mountEl);
-  flushBridgeUpdate(() => {
-    mountedRoot?.render(
-      <StrictMode>
-        <PosPaymentWorkspaceRoot store={store} />
-      </StrictMode>
-    );
-  });
-
   // Preserve callback.name === 'tick' across Vite minification for Playwright polling verification.
   function tick() {
     store.tick();
@@ -416,10 +357,46 @@ export function mountPosPaymentWorkspaceBridge(
   return store;
 }
 
-if (typeof document !== 'undefined') {
-  if (document.getElementById('pos-payment-workspace-react-root')) {
-    mountPosPaymentWorkspaceBridge();
-  } else {
-    document.addEventListener('DOMContentLoaded', () => mountPosPaymentWorkspaceBridge(), { once: true });
-  }
+export function PosPaymentWorkspaceContainer() {
+  const store = initPosPaymentWorkspaceRuntime();
+  const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+
+  useEffect(() => {
+    syncExternalPaymentChrome(snapshot);
+  }, [snapshot]);
+
+  return (
+    <div id="pos-payment-workspace-react-root" className="pos-payment-workspace-mount blab-modern-root">
+      <PosPaymentWorkspace
+        snapshot={snapshot}
+        onOpenSettings={() => getPosWindow().openPaymentSettingsFromWorkspace?.()}
+        onRefresh={() => {
+          void store.refreshAll();
+        }}
+        onLogin={() => {
+          void store.login();
+        }}
+        onStartPinChange={() => store.startPinChange()}
+        onSelectView={(view) => store.setView(view)}
+        onSelectRange={(days) => store.setRange(days)}
+        onApplyFilters={(filters) => store.applyFilters(filters)}
+        onLoadMore={() => {
+          void store.refreshData(true);
+        }}
+        onOpenDetail={(id) => {
+          void store.openDetail(id);
+        }}
+        onCloseDetail={() => store.closeDetail()}
+        onReconcileDetail={(id) => {
+          void store.reconcileDetail(id);
+        }}
+        onRefundDetail={(payment) => {
+          void store.refundDetail(payment);
+        }}
+        onOpenSupport={() => store.openSupport()}
+        onSubmitPrompt={(values) => store.submitPrompt(values)}
+        onDismissPrompt={() => store.dismissPrompt(null)}
+      />
+    </div>
+  );
 }

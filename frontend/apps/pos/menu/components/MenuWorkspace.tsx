@@ -9,6 +9,7 @@ import {
 } from '../store';
 import { CatalogEditorPanel } from './CatalogEditorPanel';
 import { MenuDisplayOrderScreen } from './MenuDisplayOrderScreen';
+import { PosOptionGroupsSidebarSlot, PosOptionGroupsWorkspaceSlot } from '../../PosOptionGroupsRuntime';
 
 export function MenuWorkspace() {
   const categories = usePosMenuStore(s => s.categories);
@@ -270,7 +271,9 @@ export function MenuWorkspace() {
               className="panel-body menu-categories-body is-option-groups"
               id="menu-categories"
               style={{ padding: 0, background: '#fff' }}
-            />
+            >
+              <PosOptionGroupsSidebarSlot />
+            </div>
           ) : (
             <div
               key="products"
@@ -485,7 +488,9 @@ export function MenuWorkspace() {
           </div>
 
           {sidebarTab === 'options' ? (
-            <div key="options" className="panel-body menu-editor-body is-option-workspace" id="menu-editor-body" />
+            <div key="options" className="panel-body menu-editor-body is-option-workspace" id="menu-editor-body">
+              <PosOptionGroupsWorkspaceSlot />
+            </div>
           ) : (
             <div
               key="products"
