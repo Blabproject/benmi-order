@@ -211,6 +211,11 @@ async function swipeQueue(page, direction, options) {
     await snapshot(page, 'live-mobile-vi');
 
     await page.locator('#list-left [data-order-key="fixture-1"] .tile-customer').tap();
+    assert.equal(
+      await page.locator('#view-live .live-split').evaluate(node => node.classList.contains('is-animating')),
+      false,
+      'A clean single tap must not add is-animating (which reveals the hidden panel during touchend and breaks iOS Safari single-tap)'
+    );
     assert.equal(await page.locator('#review-customer').innerText(), 'Khách có tên rất dài để kiểm tra bố cục đơn hàng trên điện thoại');
     await page.evaluate(() => closeModal());
 

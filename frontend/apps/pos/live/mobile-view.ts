@@ -174,9 +174,18 @@ export function initLiveMobileSwipe(): void {
     return view?.querySelector('.live-split') ?? null;
   }
 
+  function scheduleSplitAnimationCleanup(split: Element | null): void {
+    if (!split) return;
+    split.classList.add('is-animating');
+    if (liveMobileAnimationTimer) clearTimeout(liveMobileAnimationTimer);
+    liveMobileAnimationTimer = setTimeout(() => {
+      split.classList.remove('is-animating');
+    }, 320);
+  }
+
   function clearGesture(): void {
     const split = getSplit();
-    if (split) {
+    if (split && (gesture?.horizontal || split.classList.contains('is-swiping'))) {
       split.classList.remove('is-swiping');
       const p = document.getElementById('live-panel-pending');
       const r = document.getElementById('live-panel-ready');
@@ -288,19 +297,20 @@ export function initLiveMobileSwipe(): void {
       return;
     }
     if (!swipe || elapsed > 800 || !sameStation) {
-      const split = getSplit();
-      if (split) {
-        split.classList.add('is-animating');
-        if (liveMobileAnimationTimer) clearTimeout(liveMobileAnimationTimer);
-        liveMobileAnimationTimer = setTimeout(() => {
-          split.classList.remove('is-animating');
-        }, 320);
+      // Only animate snap-back when a horizontal drag actually moved the panels.
+      // Toggling `is-animating` on a normal tap flips the hidden sibling panel's
+      // visibility during `touchend`, which causes iOS Safari/WebKit to suppress
+      // the first tap's synthetic `click` event (requiring a double-tap).
+      if (completed.horizontal) {
+        scheduleSplitAnimationCleanup(getSplit());
       }
       return;
     }
     const nextStation: LiveMobileStation = dx < 0 ? 'ready' : 'pending';
     if (nextStation !== currentStation) {
       setLiveMobileStation(nextStation);
+    } else if (completed.horizontal) {
+      scheduleSplitAnimationCleanup(getSplit());
     }
   }
 
