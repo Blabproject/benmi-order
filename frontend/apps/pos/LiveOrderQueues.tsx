@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from 'react';
-import type { HistoryOrderDto } from '@shared/contracts/api';
+import type { CancellationRequestDto, HistoryOrderDto } from '@shared/contracts/api';
 import { extractOrderChannelLabel, isDeliveryOrder } from '@shared/contracts/history-model';
 import { resolveOrderPaymentBadge } from '@shared/contracts/order-formatters';
-import { ClockIcon, DeliveryIcon, DineInIcon, EyeIcon, InboxIcon, ModifyIcon, ReceiptIcon, TagIcon, TakeawayIcon } from '@shared/ui/PosIcons';
+import { AlertTriangleIcon, ClockIcon, DeliveryIcon, DineInIcon, EyeIcon, InboxIcon, ModifyIcon, ReceiptIcon, TagIcon, TakeawayIcon } from '@shared/ui/PosIcons';
 import { Badge } from '@shared/ui/badge';
 import { Button } from '@shared/ui/button';
 import { Card } from '@shared/ui/card';
+import { openCancellationRequests, usePendingCancellation } from './cancellations/cancellations-store';
 import { flushSyncSafe } from './core/flush-sync';
 
 type Filter = 'all' | 'dine_in' | 'takeaway';
@@ -209,8 +210,34 @@ function EmptyQueue({ station }: { station: Station }) {
   );
 }
 
-function QueueAction({ order, station, dineIn }: { order: HistoryOrderDto; station: Station; dineIn: boolean }) {
+function QueueAction({
+  order,
+  station,
+  dineIn,
+  pendingCancellation,
+}: {
+  order: HistoryOrderDto;
+  station: Station;
+  dineIn: boolean;
+  pendingCancellation: CancellationRequestDto | null;
+}) {
   const { key, status } = order;
+  if (pendingCancellation) {
+    return (
+      <Button
+        variant="default"
+        className="btn tile-action-btn btn-action-cancel"
+        data-cancel-request={pendingCancellation.id}
+        onClick={event => {
+          event.stopPropagation();
+          openCancellationRequests(pendingCancellation.id);
+        }}
+      >
+        <AlertTriangleIcon size={16} />
+        <span>{t('cancelOpen')}</span>
+      </Button>
+    );
+  }
   if (station === 'pending' && status === 'NEW') {
     return (
       <Button
@@ -261,6 +288,7 @@ function OrderTile({ order, station, dineIn }: { order: HistoryOrderDto; station
   const pending = station === 'pending';
   const isNew = pending && order.status === 'NEW';
   const isUnreadAppend = pending && unacknowledgedAppends.has(order.key);
+  const pendingCancellation = usePendingCancellation(order.key);
   const hasTakeawayAddOn =
     (pending || dineIn) &&
     Boolean(
@@ -286,13 +314,17 @@ function OrderTile({ order, station, dineIn }: { order: HistoryOrderDto; station
 
   function open() {
     if (pending) unacknowledgedAppends.delete(order.key);
+    if (pendingCancellation) {
+      openCancellationRequests(pendingCancellation.id);
+      return;
+    }
     openReview(order.key);
   }
 
   return (
     <Card
       flush
-      className={`tile ${dineIn ? 'is-dine-in' : 'is-takeaway'}${isNew ? ' is-new' : ''}${isUnreadAppend ? ' is-append-new' : ''}`}
+      className={`tile ${dineIn ? 'is-dine-in' : 'is-takeaway'}${isNew ? ' is-new' : ''}${isUnreadAppend ? ' is-append-new' : ''}${pendingCancellation ? ' has-cancellation' : ''}`}
       data-order-key={order.key}
       role="group"
       tabIndex={0}
@@ -383,7 +415,7 @@ function OrderTile({ order, station, dineIn }: { order: HistoryOrderDto; station
         </div>
       </div>
       <div className="tile-actions">
-        <QueueAction order={order} station={station} dineIn={dineIn} />
+        <QueueAction order={order} station={station} dineIn={dineIn} pendingCancellation={pendingCancellation} />
       </div>
     </Card>
   );

@@ -12,6 +12,7 @@ import {
 } from './env-and-auth';
 import { sortByPickupTimeAsc, type OrderLike } from './order-formatters';
 import { usePosSessionStore, type PosTabId } from '../stores/pos-session-store';
+import { fetchCancellationRequests } from '../cancellations/cancellations-store';
 
 export const VALID_POS_TABS: PosTabId[] = [
   'live',
@@ -465,6 +466,7 @@ export async function fetchOrders(): Promise<void> {
   try {
     const takeaway = getWindowObj().TakeawayPOS as { refresh?: () => unknown } | undefined;
     void takeaway?.refresh?.();
+    void fetchCancellationRequests();
 
     const tenantId = getTenantIdFromUrl();
     if (!tenantId) return;

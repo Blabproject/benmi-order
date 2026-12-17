@@ -17,6 +17,7 @@ const PROTECTED_POS_ROUTES: ReadonlySet<string> = new Set([
   'GET /api/orders/history-summary',
   'GET /api/orders/by-date',
   'GET /api/orders/history-all',
+  'GET /api/order-cancellation-requests',
   'GET /api/reports/items-analytics',
   'POST /api/analytics/chat',
   'POST /api/analytics/chat/transcribe',
@@ -51,6 +52,12 @@ export function isProtectedPosRoute(method: string, path: string): boolean {
     return true;
   }
   if (upperMethod === 'POST' && /^\/api\/analytics\/chat\/actions\/[^/]+\/(confirm|cancel|undo)$/.test(path)) {
+    return true;
+  }
+  if (upperMethod === 'POST' && /^\/api\/order-cancellation-alerts\/[0-9a-f-]{36}\/acknowledge$/.test(path)) {
+    return true;
+  }
+  if (upperMethod === 'POST' && /^\/api\/order-cancellation-requests\/[0-9a-f-]{36}\/(resolve|retry-notification)$/.test(path)) {
     return true;
   }
   return false;

@@ -17,6 +17,10 @@ export interface Env extends Partial<Pick<RuntimeBindings,
   // Bindings
   AI?: Ai;
   AI_GATEWAY_ID?: string;
+  CANCELLATION_QUEUE?: Queue<import('../modules/order-cancellations').CancellationJob>;
+  CANCELLATION_ENGINE_ENABLED?: string;
+  CLEF_MODEL_VARIANT?: string;
+  LINE_WEBHOOK_SKIP_SIGNATURE?: string;
   ORDER_STATE: KVNamespace;
   DB: D1Database;
   IMAGES_BUCKET?: R2Bucket;

@@ -91,6 +91,12 @@ export function initPosAiSettingsRuntime(): AiSettingsBridgeStore {
       get aiAssistantWriteEnabled() {
         return store.getSnapshot().aiAssistantWriteEnabled;
       },
+      get cancellationDetection() {
+        return store.getSnapshot().cancellationDetection;
+      },
+      get cancellationDetectionAvailable() {
+        return store.getSnapshot().cancellationDetectionAvailable;
+      },
       get busy() {
         return store.getSnapshot().busy;
       },
@@ -153,11 +159,16 @@ export function PosAiSettingsWorkspace() {
         locale={snapshot.locale}
         analyticsChatEnabled={snapshot.analyticsChatEnabled}
         aiAssistantWriteEnabled={snapshot.aiAssistantWriteEnabled}
+        cancellationDetection={snapshot.cancellationDetection}
+        cancellationDetectionAvailable={snapshot.cancellationDetectionAvailable}
         onToggleSetting={(key, checked) => {
           void store.toggle(buildFetchDeps(), key, checked);
         }}
         onToggleAssistantWrite={checked => {
           void store.toggleAssistantWrite(buildFetchDeps(), checked);
+        }}
+        onToggleCancellationDetection={checked => {
+          void store.toggleCancellationDetection(buildFetchDeps(), checked);
         }}
         onRetry={() => {
           void store.load(buildFetchDeps());

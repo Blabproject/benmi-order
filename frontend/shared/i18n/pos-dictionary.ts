@@ -8,6 +8,7 @@ import settingsI18n from "../../../i18n/pos/locales/settings.json";
 import staffTablesI18n from "../../../i18n/pos/locales/staff-tables.json";
 import stockI18n from "../../../i18n/pos/locales/stock.json";
 import { AI_ANALYTICS_I18N } from "./pos/ai-analytics";
+import { CANCELLATIONS_I18N } from "./pos/cancellations";
 import { HISTORY_REPORTS_I18N } from "./pos/history-reports";
 import { MENU_QR_I18N } from "./pos/menu-qr";
 import { OPTION_GROUPS_I18N } from "./pos/option-groups";
@@ -27,6 +28,7 @@ const POS_ENTRIES = {
   ...stockI18n,
   ...HISTORY_REPORTS_I18N,
   ...AI_ANALYTICS_I18N,
+  ...CANCELLATIONS_I18N,
   ...OPTION_GROUPS_I18N,
   ...MENU_QR_I18N,
   ...PAYMENTS_I18N

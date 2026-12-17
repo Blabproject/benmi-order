@@ -87,7 +87,8 @@ export async function readVerifiedLineWebhook(request: Request, env: Env,
   const raw = await readBody(request);
   const secret = context?.lineChannelSecret;
   if (context?.lineRuntime && !secret) throw new LineRuntimeError('LINE_RUNTIME_CREDENTIALS_UNAVAILABLE');
-  if (secret) {
+  const skipSignature = env.LINE_WEBHOOK_SKIP_SIGNATURE === 'true' && !context?.lineRuntime;
+  if (secret && !skipSignature) {
     const signature = request.headers.get('x-line-signature');
     let valid = false;
     if (signature && /^[A-Za-z0-9+/]{43}=$/.test(signature)) {

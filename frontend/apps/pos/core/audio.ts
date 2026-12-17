@@ -60,6 +60,8 @@ export function installPosAudioGlobals(): void {
     startContinuousAlarm: () => posAudioController.startContinuousAlarm(),
     playNewOrderSound: () => posAudioController.playNewOrderSound(),
     playAlarmCycle: () => posAudioController.playAlarmCycle(),
+    playTone: (freq: number, dur: number, type?: OscillatorType, vol?: number) =>
+      posAudioController.playTone(freq, dur, type, vol),
     testSound: () => posAudioController.testSound(),
     startOrderShift,
     checkInitialSessionModal

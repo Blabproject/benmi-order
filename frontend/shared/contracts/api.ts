@@ -166,10 +166,69 @@ export type AiSettingKey =
 
 export type AiSettingsDto = Record<AiSettingKey, boolean>;
 
+export interface CancellationDetectionConfigDto {
+  enabled: boolean;
+  review: number;
+  clear: number;
+}
+
+export interface CancellationMessageDto {
+  request_id?: string;
+  message_id?: string;
+  message_text: string;
+  event_at: number;
+  unsent?: number;
+  decision_json?: string | null;
+}
+
+export interface CancellationRequestDto {
+  id: string;
+  tenant_id: string;
+  order_key: string;
+  user_id: string;
+  source: 'regex' | 'clef-flash' | 'legacy' | 'unavailable' | string;
+  probability: number | null;
+  clarity: 'clear' | 'review' | 'unavailable' | string;
+  selected_latest: number;
+  status: 'PENDING' | 'APPROVED' | 'DECLINED' | 'DISMISSED' | 'SUPERSEDED' | string;
+  version: number;
+  created_at: number;
+  updated_at: number;
+  latest_event_at: number;
+  resolved_at: number | null;
+  resolution_reason: string;
+  customer_withdrew?: number;
+  display_key: string;
+  customer_name: string;
+  pickup_time: string;
+  order_status: string;
+  total_amount: number;
+  order_content?: string;
+  dining_option?: string | null;
+  table_number?: string | null;
+  notification_status?: 'pending' | 'sending' | 'sent' | 'failed' | null;
+  messages: CancellationMessageDto[];
+}
+
+export interface CancellationTechnicalAlertDto {
+  id: string;
+  order_key: string;
+  error_code?: string;
+  created_at: number;
+  display_key: string;
+}
+
+export interface CancellationFeedResponseDto {
+  revision: number;
+  requests: CancellationRequestDto[];
+  technicalAlerts: CancellationTechnicalAlertDto[];
+}
+
 export interface SaveAiSettingsResponseDto {
   success: boolean;
   aiSettings?: AiSettingsDto;
   aiAssistantWriteEnabled?: boolean;
+  cancellationDetection?: CancellationDetectionConfigDto;
 }
 
 export interface TenantPublicConfigDto {
@@ -193,6 +252,8 @@ export interface TenantPublicConfigDto {
   analyticsChatEnabled?: boolean;
   analyticsChatDailyQuota?: number;
   aiAssistantWriteEnabled?: boolean;
+  cancellationDetection?: CancellationDetectionConfigDto;
+  cancellationDetectionAvailable?: boolean;
 }
 
 export interface StaffTableDto {

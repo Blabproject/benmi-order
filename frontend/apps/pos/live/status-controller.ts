@@ -1,4 +1,9 @@
 import { finishReviewFlow, getRemainingNewOrderKey, updateNewAlert } from './alerts-and-flow';
+import {
+  fetchCancellationRequests,
+  getPendingCancellation,
+  openCancellationRequests,
+} from '../cancellations/cancellations-store';
 import { posLiveStore } from './store';
 import {
   getPrinter,
@@ -18,6 +23,7 @@ export async function autoAcceptPendingOrders(): Promise<void> {
   const candidates = pendingNewOrders.filter(
     (order) =>
       order.source !== 'staff' &&
+      !getPendingCancellation(order.key) &&
       (!order.takeawayAddOnManaged || !takeawayPos?.requiresPairing?.()) &&
       !(order.is_modified || order.isModified) &&
       (order.takeawayAddOnManaged || (Number(order.round_count || order.roundCount) || 1) === 1)
@@ -106,6 +112,13 @@ export async function updateStatus(
       showToastFn?.(tr('takeawayAddOnResolveBeforeReady'), 'warning');
       return false;
     }
+    if (['ACCEPTED', 'DONE', 'PICKED_UP', 'PAID'].includes(status)) {
+      const pendingCancel = getPendingCancellation(key);
+      if (pendingCancel) {
+        if (!autoAccept) openCancellationRequests(pendingCancel.id);
+        return false;
+      }
+    }
 
     const staff = order?.source === 'staff';
     const getTenantIdFn = resolveSymbol<() => string>('getTenantIdFromUrl');
@@ -141,6 +154,23 @@ export async function updateStatus(
         ...(staff || managed ? { expectedRevision: order?.revision } : {}),
       }),
     });
+
+    if (response.status === 409) {
+      const conflictBody =
+        typeof response.clone === 'function'
+          ? ((await response.clone().json().catch(() => null)) as { code?: string } | null)
+          : null;
+      if (conflictBody?.code === 'CANCELLATION_PENDING') {
+        delete localOverrides[key];
+        await fetchCancellationRequests(true);
+        const pendingCancel = getPendingCancellation(key);
+        if (!autoAccept && pendingCancel) {
+          openCancellationRequests(pendingCancel.id);
+        }
+        showToastFn?.(tr('cancelHold'), 'warning');
+        return false;
+      }
+    }
 
     if (managed && !response.ok) {
       const result = (await response.json().catch(() => ({}))) as { code?: string };

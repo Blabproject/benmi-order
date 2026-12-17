@@ -1,4 +1,9 @@
-import type { AiSettingKey, AiSettingsDto, SaveAiSettingsResponseDto } from '@shared/contracts/api';
+import type {
+  AiSettingKey,
+  AiSettingsDto,
+  CancellationDetectionConfigDto,
+  SaveAiSettingsResponseDto,
+} from '@shared/contracts/api';
 import type { PosLocale } from '@shared/i18n/pos-dictionary';
 
 export type AiSettingsStatusKey =
@@ -14,6 +19,8 @@ export interface AiSettingsBridgeSnapshot {
   values: AiSettingsDto | null;
   analyticsChatEnabled: boolean;
   aiAssistantWriteEnabled: boolean;
+  cancellationDetection: CancellationDetectionConfigDto | null;
+  cancellationDetectionAvailable: boolean;
   busy: boolean;
   status: AiSettingsStatusKey;
   request: number;
@@ -33,6 +40,8 @@ export function createAiSettingsBridgeStore(options: { initialLocale?: PosLocale
   let values: AiSettingsDto | null = null;
   let analyticsChatEnabled = false;
   let aiAssistantWriteEnabled = true;
+  let cancellationDetection: CancellationDetectionConfigDto | null = null;
+  let cancellationDetectionAvailable = false;
   let busy = false;
   let status: AiSettingsStatusKey = 'aiLoading';
   let request = 0;
@@ -47,6 +56,8 @@ export function createAiSettingsBridgeStore(options: { initialLocale?: PosLocale
       values,
       analyticsChatEnabled,
       aiAssistantWriteEnabled,
+      cancellationDetection,
+      cancellationDetectionAvailable,
       busy,
       status,
       request,
@@ -103,6 +114,8 @@ export function createAiSettingsBridgeStore(options: { initialLocale?: PosLocale
           aiSettings?: AiSettingsDto;
           analyticsChatEnabled?: boolean;
           aiAssistantWriteEnabled?: boolean;
+          cancellationDetection?: CancellationDetectionConfigDto;
+          cancellationDetectionAvailable?: boolean;
         };
         if (!data.aiSettings || typeof data.aiSettings.enabled !== 'boolean') {
           throw new Error('AI settings unavailable');
@@ -112,6 +125,8 @@ export function createAiSettingsBridgeStore(options: { initialLocale?: PosLocale
         values = data.aiSettings;
         analyticsChatEnabled = Boolean(data.analyticsChatEnabled);
         aiAssistantWriteEnabled = data.aiAssistantWriteEnabled !== false;
+        cancellationDetection = data.cancellationDetection ?? { enabled: false, review: 0.6, clear: 0.9 };
+        cancellationDetectionAvailable = Boolean(data.cancellationDetectionAvailable);
         status = 'aiAutoSave';
       } catch {
         if (seq === request) status = 'aiLoadError';
@@ -184,6 +199,40 @@ export function createAiSettingsBridgeStore(options: { initialLocale?: PosLocale
         status = 'aiSaved';
       } catch {
         aiAssistantWriteEnabled = before;
+        status = 'aiSaveError';
+      } finally {
+        busy = false;
+        emit();
+      }
+    },
+
+    async toggleCancellationDetection(deps: AiSettingsFetchDependencies, checked: boolean): Promise<void> {
+      const currentTenant = deps.getCurrentTenantId ? deps.getCurrentTenantId() : deps.tenantId;
+      if (busy || !values || tenantId !== currentTenant) return;
+
+      const before = cancellationDetection ?? { enabled: false, review: 0.6, clear: 0.9 };
+      const nextPayload: CancellationDetectionConfigDto = { ...before, enabled: checked };
+      cancellationDetection = nextPayload;
+      busy = true;
+      status = 'aiSaving';
+      emit();
+
+      try {
+        const response = await deps.fetcher(
+          `${deps.workerBase}/api/config?tenant_id=${encodeURIComponent(tenantId)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ cancellationDetection: nextPayload })
+          }
+        );
+        if (!response.ok) throw new Error('Cancellation setting save failed');
+        const data = (await response.json()) as SaveAiSettingsResponseDto;
+        if (!data.success) throw new Error('Cancellation setting save failed');
+        cancellationDetection = data.cancellationDetection ?? nextPayload;
+        status = 'aiSaved';
+      } catch {
+        cancellationDetection = before;
         status = 'aiSaveError';
       } finally {
         busy = false;

@@ -49,6 +49,12 @@ for (const mode of ['dev', 'test', 'production']) {
     expected.EXPLORE_SEO_MODE = { type: 'text', value: { dev: 'off', test: 'pilot', production: 'public' }[mode] };
     expected.EXPLORE_SEO_PILOT_IDS = { type: 'text', value: '["maozhanggui","qiaqiamawan1","qiaqiamawan2"]' };
     expected.EXPLORE_SEO_EXCLUDED_IDS = { type: 'text', value: '["blab_demo"]' };
+    if (mode === 'test') {
+      expected.CANCELLATION_ENGINE_ENABLED = { type: 'text', value: 'true' };
+      expected.CLEF_MODEL_VARIANT = { type: 'text', value: '@cf/cloudflare/clef' };
+      expected.LINE_WEBHOOK_SKIP_SIGNATURE = { type: 'text', value: 'true' };
+      expected.CANCELLATION_QUEUE = { type: 'queue', name: 'order-cancellation-staging' };
+    }
     assert.match(worker.env.BUILD_COMMIT.value, /^[a-f0-9]{40}$/);
     assert.equal(worker.env.BUILD_ENVIRONMENT.value, mode === "test" ? "staging" : mode);
     assert.match(worker.env.BUILD_DIRTY.value, /^(true|false)$/);

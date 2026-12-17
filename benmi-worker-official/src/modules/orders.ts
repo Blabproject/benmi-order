@@ -1131,6 +1131,7 @@ export async function updateOrder(
   try {
     return await updateOrderInternal(request, env, ctx, tenantCtx, autoAccept);
   } catch (error) {
+    if (String(error).includes('CANCELLATION_PENDING')) return json({ error: 'Resolve cancellation request first', code: 'CANCELLATION_PENDING' }, 409);
     if (String(error).includes('TAKEAWAY_PENDING')) return json({ code: 'ADD_ON_PENDING' }, 409);
     if (String(error).includes('TAKEAWAY_CONFLICT')) return json({ code: 'ORDER_CONFLICT' }, 409);
     throw error;

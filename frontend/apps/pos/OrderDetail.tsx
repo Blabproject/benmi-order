@@ -5,6 +5,7 @@ import { Button } from '@shared/ui/button';
 import { OrderDetailItems, prepareOrderItems } from './OrderDetailItems';
 import { TakeawayAddOnReview, type AddOnRequest, type TakeawayReviewData } from './TakeawayAddOnReview';
 import { ClockIcon, CloseIcon, ModifyIcon, ReceiptIcon, TagIcon } from '@shared/ui/PosIcons';
+import { openCancellationRequests, usePendingCancellation } from './cancellations/cancellations-store';
 import { flushSyncSafe } from './core/flush-sync';
 
 interface PrintItem { name?: string; price?: string | number; unitPrice?: string | number; quantity?: number }
@@ -102,7 +103,19 @@ function PrintIcon({ size = 16 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><path d="M6 14h12v8H6z" /></svg>;
 }
 
-function DetailActions({ order, status, dineIn, hasPendingAddOn }: { order: HistoryOrderDto; status: string; dineIn: boolean; hasPendingAddOn?: boolean }) {
+function DetailActions({
+  order,
+  status,
+  dineIn,
+  hasPendingAddOn,
+  hasPendingCancellation,
+}: {
+  order: HistoryOrderDto;
+  status: string;
+  dineIn: boolean;
+  hasPendingAddOn?: boolean;
+  hasPendingCancellation?: boolean;
+}) {
   const [active, setActive] = useState('');
   const pending = useRef(false);
   const posWin = window as Window & {
@@ -124,7 +137,7 @@ function DetailActions({ order, status, dineIn, hasPendingAddOn }: { order: Hist
   function action(id: string, label: string, icon: ReactNode, run: () => void | Promise<void>, variant: ActionVariant = 'primary') {
     const style = variant === 'change' ? 'yellow' : variant === 'danger' ? 'danger' : 'primary';
     const lifecycle = variant === 'blue' ? 'primary btn-lifecycle-blue' : variant;
-    return <Button id={id} className={`btn btn-${style} btn-lifecycle-${lifecycle}`} disabled={Boolean(active)} aria-busy={active === id || undefined}
+    return <Button id={id} className={`btn btn-${style} btn-lifecycle-${lifecycle}`} disabled={Boolean(active) || Boolean(hasPendingCancellation)} aria-busy={active === id || undefined} title={hasPendingCancellation ? t('cancelHold') : undefined}
       onClick={async () => {
         if (pending.current) return;
         pending.current = true;
@@ -183,6 +196,7 @@ function DetailActions({ order, status, dineIn, hasPendingAddOn }: { order: Hist
 
 function OrderDetail({ order, etaOrder, detail }: { order: HistoryOrderDto; etaOrder: HistoryOrderDto; detail: ReturnType<typeof readDetail> }) {
   const dineIn = isOrderDineIn(order);
+  const pendingCancellation = usePendingCancellation(order.key);
   const table = getOrderTableNumber(order);
   const channelLabel = extractOrderChannelLabel(order);
   const takeawayPos = (window as Window & {
@@ -276,7 +290,22 @@ function OrderDetail({ order, etaOrder, detail }: { order: HistoryOrderDto; etaO
               )}
             </div>
           </div>
-          <DetailActions key={order.key} order={order} status={order.status} dineIn={dineIn} hasPendingAddOn={hasPendingAddOn} />
+          <div id="review-cancellation-summary" className="cancel-review-summary" hidden={!pendingCancellation}>
+            {pendingCancellation ? (
+              <>
+                <span>{t('cancelHold')}</span>
+                <Button
+                  type="button"
+                  className="btn"
+                  data-cancel-request={pendingCancellation.id}
+                  onClick={() => openCancellationRequests(pendingCancellation.id)}
+                >
+                  {t('cancelOpen')}
+                </Button>
+              </>
+            ) : null}
+          </div>
+          <DetailActions key={order.key} order={order} status={order.status} dineIn={dineIn} hasPendingAddOn={hasPendingAddOn} hasPendingCancellation={Boolean(pendingCancellation)} />
         </div>
         <div className="modal-print-toolbar">
           <div className="printer-reports" data-printer-reports="current" role="status" aria-live="polite" />
