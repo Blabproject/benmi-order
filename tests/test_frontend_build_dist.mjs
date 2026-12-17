@@ -101,6 +101,7 @@ test('Vite dist/ bundle coexists with legacy pages and serves POS React sandbox 
     'line-ordering.html',
     'landing-share-v1.jpg',
     'index.css',
+    '404.html',
     '_headers',
     '_routes.json',
     '_redirects',
@@ -110,7 +111,9 @@ test('Vite dist/ bundle coexists with legacy pages and serves POS React sandbox 
     assert.equal(fs.existsSync(path.join(distDir, requiredRel)), true, `dist/${requiredRel} must exist`);
   }
 
-  assert.match(fs.readFileSync(path.join(distDir, '_headers'), 'utf8'), /\/assets\/\*/);
+  const distHeaders = fs.readFileSync(path.join(distDir, '_headers'), 'utf8');
+  assert.match(distHeaders, /\/assets\/\*/);
+  assert.match(distHeaders, /\/404\.html[\s\S]*?Cache-Control:\s*no-store/);
   const routesJson = JSON.parse(fs.readFileSync(path.join(distDir, '_routes.json'), 'utf8'));
   assert.equal(routesJson.exclude.includes('/assets/*'), true);
 

@@ -9,6 +9,7 @@ import { defineConfig, transformWithOxc, type Plugin } from 'vite';
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
 const LEGACY_ROOT_FILES = [
+  '404.html',
   '_headers',
   '_redirects',
   '_routes.json',
