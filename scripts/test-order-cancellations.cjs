@@ -94,7 +94,7 @@ test('only an owned active order triggers classification; ended and other-tenant
 test('all five active statuses support requests and latest order is snapshotted',async t=>{
   const f=fixture(t);for(const [i,status] of ['NEW','ACCEPTED','DONE','WAITING_CUSTOMER_CHANGE','WAITING_CUSTOMER_REJECT'].entries())f.order('o'+i,status,user,'shop-a',100-i);
   await process(f,event('mình không qua lấy nữa được rồi'));assert.equal(f.row().order_key,'o4');assert.equal(f.row().selected_latest,1);
-  assert.equal(f.calls.length,1);assert.equal(f.calls[0].model,'@cf/cloudflare/clef-flash');assert(!('menu' in f.calls[0].input.state));
+  assert.equal(f.calls.length,1);assert.equal(f.calls[0].model,'@cf/cloudflare/clef-2');assert.equal(f.calls[0].input.model,'clef-2');assert(!('menu' in f.calls[0].input.state));
 });
 test('AI review, explicit order and negative results follow independent routing',async t=>{
   const f=fixture(t);f.order('o-old','NEW',user,'shop-a',120);f.order('o-new');f.setProbability(.72);
@@ -352,4 +352,29 @@ test('approving cancellation on staff-source order increments revision cleanly',
   const ord=f.db.prepare("SELECT status, revision FROM orders WHERE key='staff-1'").get();
   assert.equal(ord.status,'REJECTED');
   assert.equal(ord.revision,3);
+});
+
+test('Clef 2 model selector and classifierVersion resolution handle clef-2, clef, and clef-flash',async t=>{
+  assert.equal(intent.resolveClefModelSelector('@cf/cloudflare/clef-2'),'clef-2');
+  assert.equal(intent.resolveClefModelSelector('@cf/cloudflare/clef'),'clef');
+  assert.equal(intent.resolveClefModelSelector('@cf/cloudflare/clef-flash'),'clef-flash');
+
+  const f=fixture(t);f.order();
+  const dDefault=await intent.classifyCancellation('mình không qua lấy nữa được rồi','NEW',{review:.6,clear:.9},f.env,tenant);
+  assert.equal(f.calls[0].model,'@cf/cloudflare/clef-2');
+  assert.equal(f.calls[0].input.model,'clef-2');
+  assert.equal(dDefault.source,'clef-flash');
+  assert.equal(dDefault.classifierVersion,'clef-2-cancellation-v9-tw');
+
+  f.env.CLEF_MODEL_VARIANT='@cf/cloudflare/clef';
+  const dV1=await intent.classifyCancellation('mình không qua lấy nữa được rồi','NEW',{review:.6,clear:.9},f.env,tenant);
+  assert.equal(f.calls[1].model,'@cf/cloudflare/clef');
+  assert.equal(f.calls[1].input.model,'clef');
+  assert.equal(dV1.classifierVersion,'clef-27b-cancellation-v8-tw');
+
+  f.env.CLEF_MODEL_VARIANT='@cf/cloudflare/clef-flash';
+  const dFlash=await intent.classifyCancellation('mình không qua lấy nữa được rồi','NEW',{review:.6,clear:.9},f.env,tenant);
+  assert.equal(f.calls[2].model,'@cf/cloudflare/clef-flash');
+  assert.equal(f.calls[2].input.model,'clef-flash');
+  assert.equal(dFlash.classifierVersion,intent.CLASSIFIER_VERSION);
 });

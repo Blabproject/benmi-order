@@ -20,8 +20,9 @@ export interface ClefClassificationResult {
   raw?: unknown;
 }
 
-const CLEF_MODEL = '@cf/cloudflare/clef-flash';
-const CLEF_TIMEOUT_MS = 2500;
+export const CLEF_MODEL = '@cf/cloudflare/clef-2';
+export const CLEF_MODEL_SELECTOR = 'clef-2';
+const CLEF_TIMEOUT_MS = 3000;
 const CLEF_CONFIDENCE_THRESHOLD = 0.75;
 
 const VALID_INTENTS: ReadonlySet<string> = new Set([
@@ -212,6 +213,7 @@ export async function classifyPosAssistantIntent(
       'clef_gatekeeper'
     );
     const payload = {
+      model: CLEF_MODEL_SELECTOR,
       state: [
         `Store POS Assistant for "${tenantContext.brandName}".`,
         `AI stock write enabled for store: ${tenantContext.writeEnabled ? 'yes' : 'no'}.`,

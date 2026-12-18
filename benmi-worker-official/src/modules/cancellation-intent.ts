@@ -4,6 +4,11 @@ import { callAI } from '../integrations/groq';
 
 export type CancellationIntent = 'cancel' | 'possible_cancel' | 'withdraw_cancel' | 'other' | 'unavailable';
 export const CLASSIFIER_VERSION = 'clef-cancellation-v8-tw';
+export const DEFAULT_CLEF_MODEL = '@cf/cloudflare/clef-2';
+export function resolveClefModelSelector(model: string): string {
+  const tail = String(model || '').trim().split('/').pop() || '';
+  return tail || 'clef-2';
+}
 export interface CancellationScores { explicit_cancel: number; possible_cancel: number; withdraw_cancel: number }
 export interface CancellationDecision {
   source: 'regex' | 'clef-flash' | 'legacy' | 'unavailable';
@@ -100,13 +105,17 @@ export function readClefProbability(result: unknown, question: keyof Cancellatio
   if (typeof p !== 'number' || !Number.isFinite(p) || p < 0 || p > 1) throw new Error('CLEF_BAD_SCHEMA');
   return p;
 }
-export function readClefDecision(result: unknown, thresholds: CancellationThresholds, pending = false, modelShort = 'clef-flash'): CancellationDecision {
+export function readClefDecision(result: unknown, thresholds: CancellationThresholds, pending = false, modelShort = 'clef-2'): CancellationDecision {
   const scores: CancellationScores = { explicit_cancel: readClefProbability(result, 'explicit_cancel'),
     possible_cancel: readClefProbability(result, 'possible_cancel'), withdraw_cancel: readClefProbability(result, 'withdraw_cancel') };
   const { explicit_cancel: cancel, possible_cancel: possible, withdraw_cancel: withdraw } = scores;
-  const version = modelShort.includes('clef') && !modelShort.includes('flash')
-    ? 'clef-27b-cancellation-v8-tw'
-    : CLASSIFIER_VERSION;
+  const version = modelShort === 'clef-2'
+    ? 'clef-2-cancellation-v9-tw'
+    : modelShort === 'clef'
+      ? 'clef-27b-cancellation-v8-tw'
+      : modelShort === 'clef-omni'
+        ? 'clef-omni-cancellation-v8-tw'
+        : CLASSIFIER_VERSION;
   const base = { source: 'clef-flash' as const, scores, classifierVersion: version };
   if (pending && withdraw >= thresholds.review && Math.max(cancel, possible) >= thresholds.review)
     return { ...base, probability: Math.max(cancel, possible, withdraw), intent: 'possible_cancel', clarity: 'review', reasonCode: 'conflicting_signals' };
@@ -125,10 +134,9 @@ export async function classifyCancellation(text: string, orderStatus: string, th
   const start = Date.now(), state = clefState(text, orderStatus, context);
   try {
     if (!env.AI) throw new Error('CLEF_BINDING_UNAVAILABLE');
-    const model = (env.CLEF_MODEL_VARIANT || '@cf/cloudflare/clef-flash') as string;
-    const isFullClef = model.includes('clef') && !model.includes('flash');
-    const modelShort = isFullClef ? 'clef' : 'clef-flash';
-    const timeoutMs = isFullClef ? 4000 : 3000;
+    const model = (env.CLEF_MODEL_VARIANT || DEFAULT_CLEF_MODEL) as string;
+    const modelShort = resolveClefModelSelector(model);
+    const timeoutMs = modelShort === 'clef-flash' ? 3000 : 4000;
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const result = await Promise.race([

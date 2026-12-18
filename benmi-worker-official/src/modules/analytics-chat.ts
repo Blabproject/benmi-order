@@ -10,7 +10,7 @@ import type { Env } from '../types/env';
 import type { TenantContext } from '../types/tenant';
 import { json } from '../utils/http';
 import { buildAiGatewayRunOptions } from '../utils/ai-gateway';
-import { classifyPosAssistantIntent, type ClefClassificationResult } from './clef-decision';
+import { CLEF_MODEL, classifyPosAssistantIntent, type ClefClassificationResult } from './clef-decision';
 import {
   applyBulkMenuItemStockStatus,
   computeOutOfStockUntil,
@@ -1819,7 +1819,7 @@ export async function handleAnalyticsChat(
         reply: directRejectReply,
         highlights: [],
         tools_used: [],
-        model_used: '@cf/cloudflare/clef-flash',
+        model_used: CLEF_MODEL,
         clef_intent: clefResult.intent,
         clef_confidence: clefResult.confidence,
         decision_source: clefResult.decisionSource,
