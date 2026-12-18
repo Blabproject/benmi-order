@@ -395,7 +395,7 @@ test('handleAnalyticsChat executes multi-step tool calling loop and persists KV 
   let aiCallCount = 0;
   env.AI = {
     async run(model, payload) {
-      if (model === '@cf/cloudflare/clef-flash') {
+      if (model === '@cf/cloudflare/clef-2') {
         return {
           decisions: {
             intent: { value: 'analytics_read', confidence: 0.94 },
@@ -466,7 +466,7 @@ test('detectReplyLocale matches user message language and prompt enforces read-o
   let capturedSystemPrompt = '';
   env.AI = {
     async run(model, payload) {
-      if (model === '@cf/cloudflare/clef-flash') {
+      if (model === '@cf/cloudflare/clef-2') {
         return {
           decisions: {
             intent: { value: 'unsupported_write', confidence: 0.92 },
@@ -569,7 +569,7 @@ test('Clef gatekeeper enforces confidence threshold, injection block, and fallba
   let generativeCalled = false;
   env.AI = {
     async run(model) {
-      if (model === '@cf/cloudflare/clef-flash') {
+      if (model === '@cf/cloudflare/clef-2') {
         return {
           decisions: {
             intent: { value: 'stock_write', confidence: 0.88 },
@@ -620,10 +620,14 @@ test('Clef out_of_scope rejects unrelated requests without calling generative LL
   assert.equal(parsedOutOfScope.injectionFlag, false);
 
   let capturedCriteria = null;
+  let capturedModel = null;
+  let capturedPayloadModel = null;
   const clefClass = await classifyPosAssistantIntent(
     {
       AI: {
-        async run(_model, payload) {
+        async run(model, payload) {
+          capturedModel = model;
+          capturedPayloadModel = payload?.model || null;
           capturedCriteria = payload?.questions?.intent?.criteria || null;
           return {
             answers: {
@@ -637,6 +641,8 @@ test('Clef out_of_scope rejects unrelated requests without calling generative LL
     'write me a RSA 256 decryption feature',
     { writeEnabled: true, brandName: 'BLAB Demo' }
   );
+  assert.equal(capturedModel, '@cf/cloudflare/clef-2');
+  assert.equal(capturedPayloadModel, 'clef-2');
   assert.ok(capturedCriteria && typeof capturedCriteria.out_of_scope === 'string');
   assert.equal(clefClass.intent, 'out_of_scope');
   assert.equal(clefClass.allowReadTools, false);
@@ -647,7 +653,7 @@ test('Clef out_of_scope rejects unrelated requests without calling generative LL
   let generativeCalled = false;
   env.AI = {
     async run(model) {
-      if (model === '@cf/cloudflare/clef-flash') {
+      if (model === '@cf/cloudflare/clef-2') {
         return {
           answers: {
             intent: { choice: 'out_of_scope', confidence: 0.95 },
@@ -683,7 +689,7 @@ test('Clef out_of_scope rejects unrelated requests without calling generative LL
   const body = await res.json();
   assert.equal(generativeCalled, false);
   assert.equal(body.clef_intent, 'out_of_scope');
-  assert.equal(body.model_used, '@cf/cloudflare/clef-flash');
+  assert.equal(body.model_used, '@cf/cloudflare/clef-2');
   assert.deepEqual(body.tools_used, []);
   assert.deepEqual(body.highlights, []);
   assert.match(body.reply, /ngoài phạm vi kinh doanh/i);
@@ -695,7 +701,7 @@ test('Clef stock_write requires store toggle aiAssistantWriteEnabled', async () 
   let capturedToolsCount = -1;
   env.AI = {
     async run(model, payload) {
-      if (model === '@cf/cloudflare/clef-flash') {
+      if (model === '@cf/cloudflare/clef-2') {
         return {
           decisions: {
             intent: { value: 'stock_write', confidence: 0.93 },
@@ -760,7 +766,7 @@ test('Two-phase stock flow: propose -> confirm CAS -> KV invalidate -> undo exac
   let turn = 0;
   env.AI = {
     async run(model, payload) {
-      if (model === '@cf/cloudflare/clef-flash') {
+      if (model === '@cf/cloudflare/clef-2') {
         return {
           decisions: {
             intent: { value: 'stock_write', confidence: 0.95 },
@@ -962,7 +968,7 @@ test('Compact catalog 1-round injects full <=150 catalog and allows generic ambi
   let capturedToolNames = [];
   env.AI = {
     async run(model, payload) {
-      if (model === '@cf/cloudflare/clef-flash') {
+      if (model === '@cf/cloudflare/clef-2') {
         return {
           answers: {
             intent: { choice: 'stock_write', confidence: 0.98 },
@@ -1183,7 +1189,7 @@ test('Per-tenant AI token usage accounting, daily/monthly limits, zero-LLM rejec
   env.AI = {
     async run(model, _payload, options) {
       gatewayCalls.push({ model, options });
-      if (model === '@cf/cloudflare/clef-flash') {
+      if (model === '@cf/cloudflare/clef-2') {
         return {
           answers: {
             intent: { choice: 'analytics_read', confidence: 0.96 },
@@ -1242,7 +1248,7 @@ test('Per-tenant AI token usage accounting, daily/monthly limits, zero-LLM rejec
   // 3. Out-of-scope Clef reject consumes 0 LLM tokens and increments rejected_count
   env.AI = {
     async run(model) {
-      if (model === '@cf/cloudflare/clef-flash') {
+      if (model === '@cf/cloudflare/clef-2') {
         return {
           answers: {
             intent: { choice: 'out_of_scope', confidence: 0.95 },
@@ -1270,7 +1276,7 @@ test('Per-tenant AI token usage accounting, daily/monthly limits, zero-LLM rejec
   // 4. Second LLM turn pushes daily usage over 1200 -> subsequent request returns 429 ANALYTICS_DAILY_TOKEN_QUOTA_EXCEEDED
   env.AI = {
     async run(model) {
-      if (model === '@cf/cloudflare/clef-flash') {
+      if (model === '@cf/cloudflare/clef-2') {
         return {
           answers: {
             intent: { choice: 'analytics_read', confidence: 0.95 },

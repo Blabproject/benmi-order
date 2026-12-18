@@ -51,7 +51,7 @@ for (const mode of ['dev', 'test', 'production']) {
     expected.EXPLORE_SEO_EXCLUDED_IDS = { type: 'text', value: '["blab_demo"]' };
     if (mode === 'test') {
       expected.CANCELLATION_ENGINE_ENABLED = { type: 'text', value: 'true' };
-      expected.CLEF_MODEL_VARIANT = { type: 'text', value: '@cf/cloudflare/clef' };
+      expected.CLEF_MODEL_VARIANT = { type: 'text', value: '@cf/cloudflare/clef-2' };
       expected.LINE_WEBHOOK_SKIP_SIGNATURE = { type: 'text', value: 'true' };
       expected.CANCELLATION_QUEUE = { type: 'queue', name: 'order-cancellation-staging' };
     }
