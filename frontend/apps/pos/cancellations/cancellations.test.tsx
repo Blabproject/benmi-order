@@ -6,7 +6,6 @@ import { PosOrderDetailSlot, installPosOrderDetailApi } from '../OrderDetail';
 import { updateStatus } from '../live/status-controller';
 import { registerOrderModalEscHandler } from '../modals/order-detail-controller';
 import { usePosSessionStore } from '../stores/pos-session-store';
-import { CancellationBanner } from './CancellationBanner';
 import { CancellationModal } from './CancellationModal';
 import {
   fetchCancellationRequests,
@@ -72,7 +71,7 @@ describe('POS Cancellations UI & Store', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders banner counts, opens modal, displays customer messages and order context, and preserves reason on poll update', async () => {
+  it('opens modal list, displays customer messages and order context, and preserves reason on poll update', async () => {
     let record = makeRequest();
     let revision = 1;
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
@@ -92,22 +91,12 @@ describe('POS Cancellations UI & Store', () => {
     vi.stubGlobal('fetch', fetchMock);
     (window as unknown as Record<string, unknown>).posApiFetch = fetchMock;
 
-    render(
-      <>
-        <CancellationBanner />
-        <CancellationModal />
-      </>
-    );
+    render(<CancellationModal />);
 
     await fetchCancellationRequests(true);
 
     expect(getPendingCancellation('order-1')?.id).toBe(record.id);
-    const banner = document.getElementById('cancellation-banner');
-    expect(banner).not.toHaveAttribute('hidden');
-    expect(banner?.textContent).toContain('Có 1 yêu cầu hủy cần xử lý');
-    expect(banner?.textContent).toContain('Có 1 tin chưa phân loại được');
-
-    fireEvent.click(document.getElementById('cancellation-banner-open')!);
+    openCancellationRequests(null);
     expect(document.getElementById('cancellationModal')).toHaveStyle({ display: 'flex' });
 
     fireEvent.click(screen.getByRole('button', { name: /#1218-T001/ }));
@@ -348,43 +337,6 @@ describe('POS Cancellations UI & Store', () => {
     // Clicking tile opens CancellationModal instead of openReview
     fireEvent.click(tile);
     expect(openReview).not.toHaveBeenCalled();
-  });
-
-  it('opens single pending request directly from banner and uses list view when multiple or alerts exist', async () => {
-    let requests = [makeRequest()];
-    let technicalAlerts: Array<{ id: string; order_key: string; display_key: string; created_at: number }> = [];
-    const fetchMock = vi.fn(async () => {
-      return new Response(JSON.stringify({ revision: 1, requests, technicalAlerts }), {
-        status: 200,
-        headers: { ETag: '"cancel-single"' },
-      });
-    });
-    vi.stubGlobal('fetch', fetchMock);
-    (window as unknown as Record<string, unknown>).posApiFetch = fetchMock;
-
-    render(
-      <>
-        <CancellationBanner />
-        <CancellationModal />
-      </>
-    );
-
-    await fetchCancellationRequests(true);
-    fireEvent.click(document.getElementById('cancellation-banner-open')!);
-    expect(screen.getByText('Mình không qua lấy nữa được rồi')).toBeInTheDocument();
-    expect(document.getElementById('cancellation-back')).toBeInTheDocument();
-
-    fireEvent.click(document.getElementById('cancellation-close')!);
-
-    requests = [
-      makeRequest({ id: 'req-1', order_key: 'order-1', display_key: '1218-T001' }),
-      makeRequest({ id: 'req-2', order_key: 'order-2', display_key: '1218-T002', clarity: 'clear' }),
-    ];
-    technicalAlerts = [];
-    await fetchCancellationRequests(true);
-    fireEvent.click(document.getElementById('cancellation-banner-open')!);
-    expect(screen.getByRole('button', { name: /#1218-T001/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /#1218-T002/ })).toBeInTheDocument();
   });
 
   it('uses inline approve confirmation without window.confirm and localizes Vietnamese order content', async () => {

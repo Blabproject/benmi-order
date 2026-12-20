@@ -18,7 +18,6 @@ import { TakeawayDialogs } from './takeaway/TakeawayDialogs';
 import { BlabContactModal } from './modals/BlabContactModal';
 import { StartShiftModal } from './modals/StartShiftModal';
 import { StoreActivationModal } from './modals/StoreActivationModal';
-import { CancellationBanner } from './cancellations/CancellationBanner';
 import { CancellationModal } from './cancellations/CancellationModal';
 
 export function PosApp() {
@@ -63,7 +62,6 @@ export function PosApp() {
               hidden
               aria-live="polite"
             />
-            <CancellationBanner />
             <div className="dining-filter-bar" id="dining-filter-bar" hidden>
               <DiningFilters />
             </div>
