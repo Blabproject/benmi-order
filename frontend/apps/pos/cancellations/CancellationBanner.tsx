@@ -14,7 +14,8 @@ export function CancellationBanner() {
   const tr = (key: Parameters<typeof translatePos>[1], params?: Record<string, string | number>) =>
     translatePos(locale, key, params);
 
-  const pendingCount = getPendingCancellations(snapshot.requests).length;
+  const pendingRequests = getPendingCancellations(snapshot.requests);
+  const pendingCount = pendingRequests.length;
   const failedCount = snapshot.requests.filter((r) => r.notification_status === 'failed').length;
   const alertCount = snapshot.technicalAlerts.length;
   const visible = Boolean(pendingCount || failedCount || alertCount || snapshot.offline);
@@ -40,7 +41,16 @@ export function CancellationBanner() {
         className="btn"
         id="cancellation-banner-open"
         disabled={!snapshot.requests.length && !alertCount}
-        onClick={() => openCancellationRequests(null)}
+        onClick={() => {
+          const singlePending =
+            pendingRequests.length === 1 &&
+            failedCount === 0 &&
+            alertCount === 0 &&
+            !snapshot.offline
+              ? pendingRequests[0]
+              : null;
+          openCancellationRequests(singlePending ? singlePending.id : null);
+        }}
       >
         {tr('cancelOpen')}
       </Button>

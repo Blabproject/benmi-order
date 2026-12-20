@@ -99,4 +99,21 @@ export const CANCELLATIONS_I18N = {
     vi: "Lưu thất bại. Vui lòng liên hệ hỗ trợ để kiểm tra kết nối LINE của quán."
   },
   cancelSaved: { "zh-TW": "設定已儲存", vi: "Đã lưu cài đặt" },
+  cancelHandleOrder: { "zh-TW": "處理取消", vi: "Xử lý hủy" },
+  cancelApproveConfirmBtn: { "zh-TW": "確認取消訂單", vi: "Xác nhận hủy đơn" },
+  cancelDeclineConfirmBtn: { "zh-TW": "確認拒絕取消", vi: "Xác nhận từ chối" },
+  cancelStepBack: { "zh-TW": "返回", vi: "Quay lại" },
+  cancelReasonPlaceholder: {
+    "zh-TW": "例如：餐點已完成、正在製作中...",
+    vi: "VD: Món đã làm xong, đang chế biến..."
+  },
+  cancelQuickReasonDone: { "zh-TW": "餐點已完成", vi: "Món đã làm xong" },
+  cancelQuickReasonCooking: { "zh-TW": "正在製作中，無法取消", vi: "Đang chế biến, không thể hủy" },
+  cancelQuickReasonDelivered: { "zh-TW": "已交給外送員", vi: "Đã giao cho tài xế" },
+  cancelJustNow: { "zh-TW": "剛剛", vi: "Vừa xong" },
+  cancelMinutesAgo: { "zh-TW": "{count} 分鐘前", vi: "{count} phút trước" },
+  cancelHoursAgo: { "zh-TW": "{count} 小時前", vi: "{count} giờ trước" },
+  cancelLatestTag: { "zh-TW": "最新訊息", vi: "Tin mới nhất" },
+  cancelRetryAction: { "zh-TW": "重試", vi: "Thử lại" },
+  cancelMessagesHeading: { "zh-TW": "顧客訊息紀錄", vi: "Tin nhắn của khách" },
 } as const satisfies Record<string, Record<PosLocale, string>>;

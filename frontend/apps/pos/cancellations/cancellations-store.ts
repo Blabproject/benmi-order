@@ -16,6 +16,15 @@ import { callSymbol, getWindowObj, resolveSymbol, writeSymbol } from '../core/ru
 import { usePosSessionStore } from '../stores/pos-session-store';
 
 export type CancellationDecision = 'APPROVED' | 'DECLINED' | 'DISMISSED';
+export type CancellationTone = 'clear' | 'review' | 'withdrew';
+
+export function resolveCancellationTone(
+  req: Pick<CancellationRequestDto, 'customer_withdrew' | 'clarity'>
+): CancellationTone {
+  if (req.customer_withdrew) return 'withdrew';
+  if (req.clarity === 'clear') return 'clear';
+  return 'review';
+}
 
 export interface CancellationState {
   requests: CancellationRequestDto[];
@@ -233,7 +242,8 @@ export async function fetchCancellationRequests(
 export async function resolveCancellation(
   id: string,
   decision: CancellationDecision,
-  rawReason: string
+  rawReason: string,
+  options: { skipConfirm?: boolean } = {}
 ): Promise<boolean> {
   if (state.busy) return false;
   const req = state.requests.find((item) => item.id === id);
@@ -248,7 +258,7 @@ export async function resolveCancellation(
   const orderCode = resolveSymbol<{ format?: (k: string) => string }>('OrderCode');
   const displayLabel = orderCode?.format ? orderCode.format(req.display_key || req.order_key).replace(/^#/, '') : req.display_key;
 
-  if (decision === 'APPROVED') {
+  if (decision === 'APPROVED' && !options.skipConfirm) {
     const confirmFn = resolveSymbol<(m: string) => boolean>('confirm') || (typeof confirm === 'function' ? confirm : () => true);
     if (!confirmFn(trPos('cancelConfirm', { order: displayLabel }))) {
       return false;

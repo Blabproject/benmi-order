@@ -6,7 +6,12 @@ import { AlertTriangleIcon, ClockIcon, DeliveryIcon, DineInIcon, EyeIcon, InboxI
 import { Badge } from '@shared/ui/badge';
 import { Button } from '@shared/ui/button';
 import { Card } from '@shared/ui/card';
-import { openCancellationRequests, usePendingCancellation } from './cancellations/cancellations-store';
+import {
+  openCancellationRequests,
+  resolveCancellationTone,
+  useCancellationSnapshot,
+  usePendingCancellation,
+} from './cancellations/cancellations-store';
 import { flushSyncSafe } from './core/flush-sync';
 
 type Filter = 'all' | 'dine_in' | 'takeaway';
@@ -234,7 +239,7 @@ function QueueAction({
         }}
       >
         <AlertTriangleIcon size={16} />
-        <span>{t('cancelOpen')}</span>
+        <span>{t('cancelHandleOrder')}</span>
       </Button>
     );
   }
@@ -289,6 +294,7 @@ function OrderTile({ order, station, dineIn }: { order: HistoryOrderDto; station
   const isNew = pending && order.status === 'NEW';
   const isUnreadAppend = pending && unacknowledgedAppends.has(order.key);
   const pendingCancellation = usePendingCancellation(order.key);
+  const cancelTone = pendingCancellation ? resolveCancellationTone(pendingCancellation) : null;
   const hasTakeawayAddOn =
     (pending || dineIn) &&
     Boolean(
@@ -343,7 +349,7 @@ function OrderTile({ order, station, dineIn }: { order: HistoryOrderDto; station
   return (
     <Card
       flush
-      className={`tile ${dineIn ? 'is-dine-in' : 'is-takeaway'}${isNew ? ' is-new' : ''}${isUnreadAppend ? ' is-append-new' : ''}${pendingCancellation ? ' has-cancellation' : ''}`}
+      className={`tile ${dineIn ? 'is-dine-in' : 'is-takeaway'}${isNew ? ' is-new' : ''}${isUnreadAppend ? ' is-append-new' : ''}${pendingCancellation ? ` has-cancellation cancel-tone-${cancelTone}` : ''}`}
       data-order-key={order.key}
       role="group"
       tabIndex={0}
@@ -433,7 +439,7 @@ function OrderTile({ order, station, dineIn }: { order: HistoryOrderDto; station
           {total !== '-' && <span className="tile-price">{total}</span>}
         </div>
         {pendingCancellation && (
-          <div className="tile-cancel-note">
+          <div className={`tile-cancel-note cancel-tone-${cancelTone}`}>
             <AlertTriangleIcon size={13} />
             <span className="tile-cancel-label">{cancelStatusLabel}</span>
             {cancelLatestMessage && <span className="tile-cancel-message">· {cancelLatestMessage}</span>}
@@ -448,11 +454,24 @@ function OrderTile({ order, station, dineIn }: { order: HistoryOrderDto; station
 }
 
 function Queue({ orders, station, filter }: { orders: HistoryOrderDto[]; station: Station; filter: Filter }) {
+  const cancellationSnapshot = useCancellationSnapshot();
+  const pendingCancelKeys = new Set(
+    cancellationSnapshot.requests
+      .filter((r) => r.status === 'PENDING')
+      .map((r) => r.order_key)
+  );
   const entries = orders
     .map(order => ({ order, dineIn: isOrderDineIn(order) }))
     .filter(({ dineIn }) => filter === 'all' || (filter === 'dine_in' ? dineIn : !dineIn));
   if (!entries.length) return <EmptyQueue station={station} />;
-  return entries.map(({ order, dineIn }) => <OrderTile key={order.key} order={order} station={station} dineIn={dineIn} />);
+  const sortedEntries = [...entries].sort((a, b) => {
+    const aFlag = pendingCancelKeys.has(a.order.key) ? 0 : 1;
+    const bFlag = pendingCancelKeys.has(b.order.key) ? 0 : 1;
+    return aFlag - bFlag;
+  });
+  return sortedEntries.map(({ order, dineIn }) => (
+    <OrderTile key={order.key} order={order} station={station} dineIn={dineIn} />
+  ));
 }
 
 export function LiveQueueBody({ station }: { station: Station }) {
