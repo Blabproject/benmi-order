@@ -3,6 +3,7 @@ import { json } from '../utils/http';
 import { resolveTenantContext } from './tenant';
 import { TenantContext, resolveTenantOrderPrefix, tenantHasDineInPackage } from '../types/tenant';
 import { getStoredPassword } from './auth';
+import { formatPowerUserSessionPinHash, getPowerUserAuthConfig } from './power-user-auth';
 import { getNextDailyOrderSeq } from './orders';
 import { resolveOrderKey } from './order-identity';
 import { staffAccess, type StaffCapability } from './staff-access';
@@ -54,8 +55,9 @@ export async function checkStaffOrderingEnabled(env: Env, tenantId: string): Pro
 export async function verifyStaffSession(
   request: Request,
   env: Env,
-  tenantId: string
-): Promise<{ tokenHash: string; tenantId: string } | null> {
+  tenantId: string,
+  options?: { allowPowerUser?: boolean }
+): Promise<{ tokenHash: string; tenantId: string; authMode: 'store_pin' | 'power_user' } | null> {
   const authHeader = request.headers.get('Authorization') || request.headers.get('authorization');
   if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
 
@@ -66,13 +68,43 @@ export async function verifyStaffSession(
 
   if (!env.DB) return null;
   try {
-    const session = await env.DB.prepare(
-      `SELECT token_hash, tenant_id, pin_hash FROM staff_sessions
-       WHERE token_hash = ? AND tenant_id = ? AND revoked_at IS NULL AND datetime(expires_at) > datetime('now')`
-    ).bind(tokenHash, tenantId).first<{ token_hash: string; tenant_id: string; pin_hash: string }>();
+    let session: { token_hash: string; tenant_id: string; pin_hash: string; auth_mode?: string | null } | null = null;
+    try {
+      session = await env.DB.prepare(
+        `SELECT token_hash, tenant_id, pin_hash, auth_mode FROM staff_sessions
+         WHERE token_hash = ? AND tenant_id = ? AND revoked_at IS NULL AND datetime(expires_at) > datetime('now')`
+      ).bind(tokenHash, tenantId).first<{ token_hash: string; tenant_id: string; pin_hash: string; auth_mode?: string | null }>();
+    } catch (colErr) {
+      if (String(colErr).includes('no such column') && String(colErr).includes('auth_mode')) {
+        session = await env.DB.prepare(
+          `SELECT token_hash, tenant_id, pin_hash FROM staff_sessions
+           WHERE token_hash = ? AND tenant_id = ? AND revoked_at IS NULL AND datetime(expires_at) > datetime('now')`
+        ).bind(tokenHash, tenantId).first<{ token_hash: string; tenant_id: string; pin_hash: string }>();
+      } else {
+        throw colErr;
+      }
+    }
 
-    if (!session || session.pin_hash !== await sha256Hex(await getStoredPassword(env, tenantId, await resolveTenantContext(tenantId, env)))) return null;
-    return { tokenHash: session.token_hash, tenantId: session.tenant_id };
+    if (!session) return null;
+
+    const authMode: 'store_pin' | 'power_user' =
+      session.auth_mode === 'power_user' ? 'power_user' : 'store_pin';
+
+    if (authMode === 'power_user') {
+      if (!options?.allowPowerUser) return null;
+      const powerConfig = await getPowerUserAuthConfig(env);
+      if (
+        !powerConfig ||
+        Number(powerConfig.is_enabled) !== 1 ||
+        session.pin_hash !== formatPowerUserSessionPinHash(Number(powerConfig.hash_version) || 1)
+      ) {
+        return null;
+      }
+      return { tokenHash: session.token_hash, tenantId: session.tenant_id, authMode: 'power_user' };
+    }
+
+    if (session.pin_hash !== await sha256Hex(await getStoredPassword(env, tenantId, await resolveTenantContext(tenantId, env)))) return null;
+    return { tokenHash: session.token_hash, tenantId: session.tenant_id, authMode: 'store_pin' };
   } catch (err) {
     console.warn(`[Staff] Session verification error for ${tenantId}:`, err);
     return null;

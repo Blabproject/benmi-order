@@ -12,6 +12,8 @@ export type PosTabId =
   | 'menu-schedule'
   | 'staff-order';
 
+export type PosAuthMode = 'store_pin' | 'power_user' | null;
+
 export interface PosSessionSnapshot {
   tenantId: string;
   locale: PosLocale;
@@ -20,6 +22,7 @@ export interface PosSessionSnapshot {
   isNativeApp: boolean;
   isProdEnv: boolean;
   authToken: string;
+  authMode: PosAuthMode;
   activeTab: PosTabId;
 }
 
@@ -29,6 +32,7 @@ export interface PosSessionState extends PosSessionSnapshot {
   setWorkerBase: (workerBase: string) => void;
   setFeatures: (features: readonly string[]) => void;
   setAuthToken: (token: string) => void;
+  setAuthMode: (authMode: PosAuthMode) => void;
   setActiveTab: (tab: PosTabId) => void;
   hasFeature: (feature: string) => boolean;
   syncFromLegacyWindow: () => void;
@@ -75,6 +79,24 @@ function readStorageToken(tenantId: string): string {
   return '';
 }
 
+function readStorageAuthMode(tenantId: string): PosAuthMode {
+  if (!tenantId || typeof window === 'undefined') return null;
+  const storageKey = `pos_auth_mode_${tenantId}`;
+  try {
+    const localVal = window.localStorage?.getItem(storageKey)?.trim();
+    if (localVal === 'power_user' || localVal === 'store_pin') return localVal;
+  } catch {
+    // Ignore storage access restrictions.
+  }
+  try {
+    const sessionVal = window.sessionStorage?.getItem(storageKey)?.trim();
+    if (sessionVal === 'power_user' || sessionVal === 'store_pin') return sessionVal;
+  } catch {
+    // Ignore storage access restrictions.
+  }
+  return null;
+}
+
 function readTabFromWindow(win: LegacyPosWindow): PosTabId {
   const candidate = typeof win.activeTab === 'string' ? win.activeTab.trim() : '';
   if (VALID_TABS.has(candidate as PosTabId)) {
@@ -102,6 +124,7 @@ export function readLegacyPosWindowSnapshot(): PosSessionSnapshot {
       isNativeApp: false,
       isProdEnv: true,
       authToken: '',
+      authMode: null,
       activeTab: 'live'
     };
   }
@@ -136,6 +159,7 @@ export function readLegacyPosWindowSnapshot(): PosSessionSnapshot {
     isNativeApp: Boolean(win.IS_NATIVE_APP),
     isProdEnv: win.IS_PROD_ENV !== false,
     authToken: readStorageToken(tenantId),
+    authMode: readStorageAuthMode(tenantId),
     activeTab: readTabFromWindow(win)
   };
 }
@@ -147,6 +171,7 @@ export const usePosSessionStore = create<PosSessionState>((set, get) => ({
   setWorkerBase: workerBase => set({ workerBase: workerBase.trim() }),
   setFeatures: features => set({ features: [...features] }),
   setAuthToken: authToken => set({ authToken }),
+  setAuthMode: authMode => set({ authMode }),
   setActiveTab: activeTab => set({ activeTab }),
   hasFeature: feature => get().features.includes(feature),
   syncFromLegacyWindow: () => set(readLegacyPosWindowSnapshot())

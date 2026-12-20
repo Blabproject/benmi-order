@@ -106,10 +106,10 @@ export default {
         return handlePosSessionRoute(request, env, path, tenantCtx);
       }
 
-      // 4. Staff API Routes
+      // 4. Staff API Routes (strictly disallow Power User sessions)
       if (path.startsWith("/api/staff")) {
         if (!['/api/staff/capabilities', '/api/staff/session'].includes(path)) {
-          const staffAuthError = await requirePosSessionIfEnabled(request, env, tenantCtx);
+          const staffAuthError = await requirePosSessionIfEnabled(request, env, tenantCtx, { allowPowerUser: false });
           if (staffAuthError) return staffAuthError;
         }
         return handleStaffRoute(request, env, path, tenantCtx);
@@ -117,7 +117,7 @@ export default {
 
       // 5. API Endpoints
       if (isProtectedPosRoute(request.method, path)) {
-        const posAuthError = await requirePosSessionIfEnabled(request, env, tenantCtx);
+        const posAuthError = await requirePosSessionIfEnabled(request, env, tenantCtx, { allowPowerUser: true });
         if (posAuthError) return posAuthError;
       }
       if (request.method === "GET" && (path === "/api/table/status" || path === "/api/tables/status")) return getTableStatus(request, env, tenantCtx);

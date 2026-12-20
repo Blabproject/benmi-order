@@ -10,6 +10,7 @@ interface GlobalModalsHost extends Window {
   getTenantIdFromUrl?: () => string;
   isNativeAppPlatform?: () => boolean;
   setPosSessionToken?: (token: string, tenantId: string) => void;
+  setPosAuthMode?: (mode: 'store_pin' | 'power_user' | null, tenantId: string) => void;
   unlockPosAfterLogin?: (tenantId: string) => void;
   safePosStorageSet?: (key: string, value: string, tenantId: string, persistSession: boolean) => void;
 }
@@ -383,12 +384,14 @@ export async function submitStoreActivation(e?: Event): Promise<void> {
       const data = (await res.json().catch(() => ({ ok: false }))) as {
         ok?: boolean;
         token?: string;
+        auth_mode?: string;
         error?: string;
         message?: string;
       };
 
       if (res.ok && data && data.ok && data.token) {
         host.setPosSessionToken?.(data.token, tenantId);
+        host.setPosAuthMode?.(data.auth_mode === 'power_user' ? 'power_user' : 'store_pin', tenantId);
         if (inpPin) inpPin.value = '';
         closeStoreActivationModal();
         host.unlockPosAfterLogin?.(tenantId);
@@ -409,16 +412,20 @@ export async function submitStoreActivation(e?: Event): Promise<void> {
       return;
     }
 
-    const res = await fetch(
-      `${workerUrl}/api/auth?pw=${encodeURIComponent(pin)}&tenant_id=${encodeURIComponent(tenantId)}`
-    );
+    const res = await fetch(`${workerUrl}/api/auth`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pin, tenant_id: tenantId }),
+    });
     const data = (await res.json().catch(() => ({ ok: false }))) as {
       ok?: boolean;
+      auth_mode?: string;
       error?: string;
       message?: string;
     };
 
     if (res.ok && data && data.ok) {
+      host.setPosAuthMode?.(data.auth_mode === 'power_user' ? 'power_user' : 'store_pin', tenantId);
       let tenantRequiresSession = false;
       if (typeof localStorage !== 'undefined') {
         if (typeof host.safePosStorageSet === 'function') {
@@ -477,9 +484,11 @@ export async function submitStoreActivation(e?: Event): Promise<void> {
           const sessData = (await sessRes.json().catch(() => ({ ok: false }))) as {
             ok?: boolean;
             token?: string;
+            auth_mode?: string;
           };
           if (sessRes.ok && sessData && sessData.ok && sessData.token) {
             host.setPosSessionToken(sessData.token, tenantId);
+            host.setPosAuthMode?.(sessData.auth_mode === 'power_user' ? 'power_user' : 'store_pin', tenantId);
           }
         } catch {
           // Ignore session errors.

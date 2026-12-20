@@ -1102,5 +1102,17 @@
   "endTime": {
     "zh-TW": "結束時間",
     "vi": "Giờ kết thúc"
+  },
+  "powerUserBadge": {
+    "zh-TW": "Power User",
+    "vi": "Power User"
+  },
+  "powerUserSessionHint": {
+    "zh-TW": "目前使用平台 Power User 權限登入（4 小時有效），與門市 PIN 碼獨立，可隨時登出。",
+    "vi": "Đang đăng nhập bằng quyền Power User cấp nền tảng (hiệu lực 4 giờ), độc lập với mã PIN quán và có thể đăng xuất bất cứ lúc nào."
+  },
+  "powerUserLogoutBtn": {
+    "zh-TW": "登出",
+    "vi": "Đăng xuất"
   }
 }
