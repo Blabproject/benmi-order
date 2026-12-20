@@ -1,7 +1,7 @@
 import { createStore } from 'zustand/vanilla';
 import { useStore } from 'zustand';
 import type { DetailRound, HistoryOrderDto } from '@shared/contracts/api';
-import { printerService, type PrinterService } from '../printer';
+import { printerService, type PrinterService, type PrinterSettings, type PrinterStationKey } from '../printer';
 import type { AddOnRequest, DeclineReason, TakeawayReviewData } from '../TakeawayAddOnPrintHeader';
 
 export interface TakeawayAddOnRow extends AddOnRequest {
@@ -100,6 +100,7 @@ const pairingEnabled = false;
 let activeRefresh: Promise<void> | null = null;
 let queuedRefresh = false;
 const printing = new Set<string>();
+const attemptedAutoAcceptIds = new Set<string>();
 let currentSignature = '';
 let currentTenant: string | undefined;
 let confirmResolver: ((confirmed: boolean) => void) | null = null;
@@ -328,10 +329,68 @@ export async function decideAll(
   }
 }
 
-function ensureKitchen() {
+function getConfiguredPrintStations(): {
+  printer: PrinterService;
+  settings: PrinterSettings;
+  stations: PrinterStationKey[];
+} | null {
   const printer = getPrinter();
   const settings = printer?.getSettings();
-  return settings && printer.isStationConfigured('kitchen', settings.kitchen) ? settings : null;
+  if (!printer || !settings) return null;
+  const stations = (['cashier', 'kitchen'] as PrinterStationKey[]).filter((station) =>
+    printer.isStationConfigured(station, settings[station])
+  );
+  return stations.length ? { printer, settings, stations } : null;
+}
+
+function canActOnAddOn(row: TakeawayAddOnRow): boolean {
+  return row.orderStatus === 'ACCEPTED' || (row.orderStatus === 'DONE' && row.diningOption === 'dine_in');
+}
+
+function canAutoAcceptAddOns(
+  printerConfig: ReturnType<typeof getConfiguredPrintStations>
+): boolean {
+  if (!printerConfig) return false;
+  const { printer, settings } = printerConfig;
+  if (typeof printer.canAutoAcceptOrders === 'function') {
+    return printer.canAutoAcceptOrders();
+  }
+  return Boolean(settings.autoPrintNewOrders && settings.autoAcceptNewOrders);
+}
+
+function isPrintOutcomeSent(result: unknown): boolean {
+  const outcomes = Array.isArray(result) ? result : [result];
+  return (
+    outcomes.length > 0 &&
+    outcomes.every(
+      (outcome) =>
+        outcome &&
+        typeof outcome === 'object' &&
+        !(outcome as { simulated?: boolean }).simulated &&
+        (outcome as { success?: boolean }).success !== false
+    )
+  );
+}
+
+async function autoAcceptAddOn(row: TakeawayAddOnRow): Promise<boolean> {
+  try {
+    await call(
+      `/api/pos/orders/${encodeURIComponent(String(row.orderId || ''))}/add-ons/${encodeURIComponent(row.id)}`,
+      'PATCH',
+      {
+        expectedRevision: row.revision,
+        state: 'ACCEPTED',
+      }
+    );
+    return true;
+  } catch (error) {
+    console.warn('[TakeawayAddOn] Auto-accept skipped:', {
+      id: row.id,
+      orderId: row.orderId,
+      code: (error as Error)?.message || String(error),
+    });
+    return false;
+  }
 }
 
 export async function printAddOn(
@@ -340,11 +399,12 @@ export async function printAddOn(
 ): Promise<void> {
   const row = rawRow as TakeawayAddOnRow;
   if (printing.has(row.id)) return;
-  const settings = ensureKitchen();
-  if (!settings) {
+  const printerConfig = getConfiguredPrintStations();
+  if (!printerConfig) {
     notify('PrinterRequired');
     return;
   }
+  const { printer, settings, stations } = printerConfig;
   printing.add(row.id);
   const path = `/api/pos/takeaway-add-ons/${encodeURIComponent(row.id)}/print`;
   let claim: string | undefined;
@@ -359,33 +419,38 @@ export async function printAddOn(
       total: row.roundTotal,
     };
     const detailView = getHost().OrderDetailView;
-    const result = await getPrinter().printKitchenTicket(
-      {
-        key: row.orderKey,
-        displayKey: row.displayKey,
-        customer: row.customer,
-        time: row.pickupTime,
-        diningOption: row.diningOption || 'takeaway',
-        tableNumber: row.tableNumber || undefined,
-        total: row.roundTotal,
-        detailSnapshot: detailSnapshot as unknown as import('../printer').PrinterOrderSnapshot,
-        content: detailView ? detailView.text(detailSnapshot) : '',
-        note: detailView ? detailView.notes(detailSnapshot) : '',
-        takeawayAddOnRound: row.roundNumber ?? undefined,
-      },
-      settings.kitchen
-    );
-    const outcomes = Array.isArray(result) ? result : [result];
-    const sent =
-      outcomes.length > 0 &&
-      outcomes.every(
-        (outcome) =>
-          outcome &&
-          typeof outcome === 'object' &&
-          !(outcome as { simulated?: boolean }).simulated &&
-          (outcome as { success?: boolean }).success !== false
-      );
-    await call(path, 'POST', { action: sent ? 'sent' : 'uncertain', claim });
+    const ticket = {
+      key: row.orderKey,
+      displayKey: row.displayKey,
+      customer: row.customer,
+      time: row.pickupTime,
+      diningOption: row.diningOption || 'takeaway',
+      tableNumber: row.tableNumber || undefined,
+      total: row.roundTotal,
+      detailSnapshot: detailSnapshot as unknown as import('../printer').PrinterOrderSnapshot,
+      content: detailView ? detailView.text(detailSnapshot) : '',
+      note: detailView ? detailView.notes(detailSnapshot) : '',
+      takeawayAddOnRound: row.roundNumber ?? undefined,
+    };
+    let allSent = true;
+    for (const station of stations) {
+      try {
+        const result =
+          station === 'cashier'
+            ? await printer.printCashierReceipt(ticket, settings.cashier)
+            : await printer.printKitchenTicket(ticket, settings.kitchen);
+        if (!isPrintOutcomeSent(result)) allSent = false;
+      } catch (stationError) {
+        allSent = false;
+        console.error('[TakeawayAddOn] Station print failed:', {
+          id: row.id,
+          station,
+          error: stationError,
+        });
+      }
+    }
+    await call(path, 'POST', { action: allSent ? 'sent' : 'uncertain', claim });
+    if (!allSent) notify('PrintUnknown');
   } catch (error) {
     if (claim) {
       await call(path, 'POST', { action: 'uncertain', claim }).catch(() => {});
@@ -414,6 +479,7 @@ async function runRefreshPass(): Promise<void> {
   if (currentTenant !== tenant) {
     currentTenant = tenant;
     posTakeawayStore.setState({ requests: new Map() });
+    attemptedAutoAcceptIds.clear();
     currentSignature = '';
   }
   if (!active()) return;
@@ -428,14 +494,31 @@ async function runRefreshPass(): Promise<void> {
       getHost().renderAll?.();
       getHost().updateNewAlert?.();
     }
-    if (ensureKitchen()?.autoPrintNewOrders) {
+    const printerConfig = getConfiguredPrintStations();
+    if (printerConfig?.settings.autoPrintNewOrders) {
       for (const row of nextMap.values()) {
-        const canAutoPrint =
-          row.orderStatus === 'ACCEPTED' ||
-          (row.orderStatus === 'DONE' && row.diningOption === 'dine_in');
-        if (row.printState === 'QUEUED' && canAutoPrint && !printing.size) {
+        if (row.printState === 'QUEUED' && canActOnAddOn(row) && !printing.size) {
           void printAddOn(row);
         }
+      }
+    }
+    if (canAutoAcceptAddOns(printerConfig)) {
+      const seenOrders = new Set<string>();
+      let acceptedAny = false;
+      for (const row of nextMap.values()) {
+        if (!canAutoAcceptAddOns(getConfiguredPrintStations())) break;
+        if (row.state !== 'PENDING' || !canActOnAddOn(row)) continue;
+        if (seenOrders.has(row.orderId)) continue;
+        const attemptKey = JSON.stringify([row.id, row.revision]);
+        if (attemptedAutoAcceptIds.has(attemptKey)) continue;
+        seenOrders.add(row.orderId);
+        attemptedAutoAcceptIds.add(attemptKey);
+        const accepted = await autoAcceptAddOn(row);
+        if (accepted) acceptedAny = true;
+      }
+      if (acceptedAny) {
+        queuedRefresh = true;
+        refreshOrders();
       }
     }
   } catch {
@@ -501,6 +584,7 @@ export function resetTakeawayStateForTest(): void {
   activeRefresh = null;
   queuedRefresh = false;
   printing.clear();
+  attemptedAutoAcceptIds.clear();
   currentSignature = '';
   currentTenant = undefined;
   confirmResolver = null;

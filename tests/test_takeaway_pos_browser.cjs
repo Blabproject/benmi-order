@@ -354,3 +354,212 @@ test('pending takeaway add-ons hide the top banner, show tile badges, and ring v
   await page.locator('#review-takeaway-add-ons').getByText('加點紅茶', { exact: true }).waitFor();
   assert.deepEqual(errors, []);
 });
+
+test('auto mode prints add-on round to all configured stations (cashier + kitchen, or cashier-only) after manual accept', async t => {
+  const dist = getPosDistDir();
+  const browser = await browsers[process.env.TAKEAWAY_POS_BROWSER || 'chromium'].launch();
+  t.after(() => browser.close());
+
+  for (const stations of [['cashier', 'kitchen'], ['cashier']]) {
+    const page = await browser.newPage({ viewport: { width: 990, height: 820 }, hasTouch: true });
+    page.setDefaultTimeout(8000);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/*', route => {
+      const pathname = new URL(route.request().url()).pathname;
+      if (pathname === '/orders.html') {
+        const body = fs.readFileSync(path.join(dist, 'orders.html'), 'utf8')
+          .replace(/<script\b(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script>/gi, '');
+        return route.fulfill({ body, contentType: 'text/html' });
+      }
+      if (/^\/(js|css|assets)\/[\w.-]+$/.test(pathname)) return route.fulfill({ path: path.join(dist, pathname.slice(1)) });
+      return route.fulfill({ body: '', contentType: 'application/javascript' });
+    });
+    await page.addInitScript(() => {
+      window.cashierTickets = [];
+      window.kitchenTickets = [];
+      window.printActions = [];
+      const round1 = { roundNumber: 1, groups: [], note: '', total: 100, items: [{ lineId: 'old', itemId: 'meal',
+        name: '原訂餐點', quantity: 1, unitPrice: 100, subtotal: 100, note: '', portions: [{ groups: [] }] }] };
+      const round2 = { roundNumber: 2, groups: [], note: '', total: 35, items: [{ lineId: 'add', itemId: 'tea',
+        name: '加點綠茶', quantity: 1, unitPrice: 35, subtotal: 35, note: '', portions: [{ groups: [] }] }] };
+      const order = { key: 'order-s1', orderId: 'uuid-s1', displayKey: 'A1221-T1', status: 'ACCEPTED', diningOption: 'takeaway',
+        time: '2026-12-21 12:30', createdAt: Date.now(), total: 100, content: '原訂餐點', revision: 1, detailRevision: 1, roundCount: 1,
+        takeawayAddOnManaged: true, detailSnapshot: { schemaVersion: 1, total: 100, rounds: [round1] } };
+      const addOn = { id: 'addon-s1', orderKey: 'order-s1', orderId: 'uuid-s1', displayKey: 'A1221-T1',
+        pickupTime: '2026-12-21 12:30', state: 'PENDING', roundNumber: null, roundTotal: 35, round: round2,
+        diningOption: 'takeaway', orderStatus: 'ACCEPTED', revision: 1 };
+      window.fetch = async (url, options = {}) => {
+        const pathname = new URL(url).pathname;
+        const body = options.body ? JSON.parse(options.body) : null;
+        const res = data => new Response(JSON.stringify(data));
+        if (pathname === '/api/tenant/bootstrap' || pathname === '/api/config') return res({ tenant: { features: ['takeaway_add_ons'] }, features: ['takeaway_add_ons'] });
+        if (pathname === '/api/orders') return res([order]);
+        if (pathname === '/api/pos/takeaway-add-ons') return res({ requests: addOn.printState === 'SENT' ? [] : [addOn] });
+        if (pathname === '/api/pos/orders/uuid-s1/add-ons/addon-s1') {
+          addOn.state = 'ACCEPTED';
+          addOn.roundNumber = 2;
+          addOn.printState = 'QUEUED';
+          order.roundCount = 2;
+          order.total = 135;
+          order.revision++;
+          order.detailSnapshot = { schemaVersion: 1, total: 135, rounds: [round1, round2] };
+          return res({ request: addOn, revision: order.revision });
+        }
+        if (pathname === '/api/pos/takeaway-add-ons/addon-s1/print') {
+          window.printActions.push(body.action);
+          addOn.printState = body.action === 'claim' ? 'CLAIMED' : 'SENT';
+          return res(body.action === 'claim' ? { claim: 'lease-s1' } : { success: true });
+        }
+        return res({});
+      };
+    });
+    await page.goto('http://pos.test/orders.html?tenant_id=fixture');
+    await page.waitForFunction(() => Boolean(window.PosOrderDetail && window.PrinterService));
+    await page.evaluate(async enabledStations => {
+      window.PrinterService.getSettings = () => ({ cashier: {}, kitchen: {}, autoPrintNewOrders: true, autoAcceptNewOrders: false });
+      window.PrinterService.isStationConfigured = station => enabledStations.includes(station);
+      window.PrinterService.canAutoAcceptOrders = () => false;
+      window.PrinterService.printCashierReceipt = async order => { window.cashierTickets.push(order); return { success: true }; };
+      window.PrinterService.printKitchenTicket = async order => { window.kitchenTickets.push(order); return { success: true }; };
+      await fetchOrders();
+      await window.TakeawayPOS.refresh();
+      dismissNewAlert();
+    }, stations);
+
+    // Must NOT auto-accept in 'auto' mode
+    assert.deepEqual(await page.evaluate(() => ({ c: window.cashierTickets.length, k: window.kitchenTickets.length })), { c: 0, k: 0 });
+    await page.locator('.tile[data-order-key="order-s1"]').click();
+    await page.locator('#review-takeaway-add-ons').getByRole('button', { name: '接受加點' }).click();
+    await page.waitForFunction(() => window.printActions.includes('sent'));
+
+    const result = await page.evaluate(() => ({
+      cashier: window.cashierTickets.map(t => ({ total: t.total, round: t.takeawayAddOnRound })),
+      kitchen: window.kitchenTickets.map(t => ({ total: t.total, round: t.takeawayAddOnRound })),
+      actions: window.printActions,
+    }));
+    assert.deepEqual(result.actions, ['claim', 'sent']);
+    assert.deepEqual(result.cashier, [{ total: 35, round: 2 }]);
+    assert.deepEqual(result.kitchen, stations.includes('kitchen') ? [{ total: 35, round: 2 }] : []);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+});
+
+test('auto-accept mode automatically accepts and prints add-on rounds sequentially, waits for NEW base orders, and skips 409 conflicts silently', async t => {
+  const dist = getPosDistDir();
+  const browser = await browsers[process.env.TAKEAWAY_POS_BROWSER || 'chromium'].launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 990, height: 820 }, hasTouch: true });
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route('**/*', route => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname === '/orders.html') {
+      const body = fs.readFileSync(path.join(dist, 'orders.html'), 'utf8')
+        .replace(/<script\b(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script>/gi, '');
+      return route.fulfill({ body, contentType: 'text/html' });
+    }
+    if (/^\/(js|css|assets)\/[\w.-]+$/.test(pathname)) return route.fulfill({ path: path.join(dist, pathname.slice(1)) });
+    return route.fulfill({ body: '', contentType: 'application/javascript' });
+  });
+  await page.addInitScript(() => {
+    window.cashierTickets = [];
+    window.kitchenTickets = [];
+    window.acceptCalls = [];
+    window.toasts = [];
+    const round1 = { roundNumber: 1, groups: [], note: '', total: 100, items: [] };
+    const roundA = { roundNumber: 2, groups: [], note: '', total: 30, items: [{ lineId: 'a', itemId: 'tea',
+      name: '加點紅茶', quantity: 1, unitPrice: 30, subtotal: 30, note: '', portions: [{ groups: [] }] }] };
+    const roundB = { roundNumber: 3, groups: [], note: '', total: 40, items: [{ lineId: 'b', itemId: 'milk',
+      name: '加點奶茶', quantity: 1, unitPrice: 40, subtotal: 40, note: '', portions: [{ groups: [] }] }] };
+    const orderAcc = { key: 'order-aa1', orderId: 'uuid-aa1', displayKey: 'A1221-AA1', status: 'ACCEPTED', diningOption: 'takeaway',
+      time: '2026-12-21 13:00', createdAt: Date.now(), total: 100, content: '原訂', revision: 1, detailRevision: 1, roundCount: 1,
+      takeawayAddOnManaged: true, detailSnapshot: { schemaVersion: 1, total: 100, rounds: [round1] } };
+    const orderNew = { key: 'order-aa2', orderId: 'uuid-aa2', displayKey: 'A1221-AA2', status: 'NEW', diningOption: 'takeaway',
+      time: '2026-12-21 13:10', createdAt: Date.now(), total: 100, content: '原訂', revision: 1, detailRevision: 1, roundCount: 1,
+      takeawayAddOnManaged: true, detailSnapshot: { schemaVersion: 1, total: 100, rounds: [round1] } };
+    const order409 = { key: 'order-aa3', orderId: 'uuid-aa3', displayKey: 'A1221-AA3', status: 'DONE', diningOption: 'dine_in',
+      time: '2026-12-21 13:20', createdAt: Date.now(), total: 100, content: '原訂', revision: 5, detailRevision: 1, roundCount: 1,
+      takeawayAddOnManaged: true, detailSnapshot: { schemaVersion: 1, total: 100, rounds: [round1] } };
+    const addOns = [
+      { id: 'aa-1', orderKey: 'order-aa1', orderId: 'uuid-aa1', displayKey: 'A1221-AA1', pickupTime: '2026-12-21 13:00',
+        state: 'PENDING', roundNumber: null, roundTotal: 30, round: roundA, diningOption: 'takeaway', orderStatus: 'ACCEPTED', revision: 1 },
+      { id: 'aa-2', orderKey: 'order-aa1', orderId: 'uuid-aa1', displayKey: 'A1221-AA1', pickupTime: '2026-12-21 13:00',
+        state: 'PENDING', roundNumber: null, roundTotal: 40, round: roundB, diningOption: 'takeaway', orderStatus: 'ACCEPTED', revision: 1 },
+      { id: 'aa-new', orderKey: 'order-aa2', orderId: 'uuid-aa2', displayKey: 'A1221-AA2', pickupTime: '2026-12-21 13:10',
+        state: 'PENDING', roundNumber: null, roundTotal: 30, round: roundA, diningOption: 'takeaway', orderStatus: 'NEW', revision: 1 },
+      { id: 'aa-409', orderKey: 'order-aa3', orderId: 'uuid-aa3', displayKey: 'A1221-AA3', pickupTime: '2026-12-21 13:20',
+        state: 'PENDING', roundNumber: null, roundTotal: 30, round: roundA, diningOption: 'dine_in', orderStatus: 'DONE', revision: 5 },
+    ];
+    window.fetch = async (url, options = {}) => {
+      const pathname = new URL(url).pathname;
+      const body = options.body ? JSON.parse(options.body) : null;
+      const res = (data, status = 200) => new Response(JSON.stringify(data), { status });
+      if (pathname === '/api/tenant/bootstrap' || pathname === '/api/config') return res({ tenant: { features: ['takeaway_add_ons'] }, features: ['takeaway_add_ons'] });
+      if (pathname === '/api/orders') return res([orderAcc, orderNew, order409]);
+      if (pathname === '/api/orders/auto-accept') return res({ code: 'ORDER_CONFLICT' }, 409);
+      if (pathname === '/api/pos/takeaway-add-ons') return res({ requests: addOns.filter(a => a.printState !== 'SENT') });
+      const decideMatch = /^\/api\/pos\/orders\/([\w-]+)\/add-ons\/([\w-]+)$/.exec(pathname);
+      if (decideMatch) {
+        const [, oid, aid] = decideMatch;
+        window.acceptCalls.push({ oid, aid, body });
+        if (aid === 'aa-409') return res({ code: 'ORDER_CONFLICT' }, 409);
+        const row = addOns.find(a => a.id === aid);
+        if (body.expectedRevision !== row.revision) return res({ code: 'ORDER_CONFLICT' }, 409);
+        orderAcc.roundCount++;
+        orderAcc.revision++;
+        row.state = 'ACCEPTED';
+        row.roundNumber = orderAcc.roundCount;
+        row.printState = 'QUEUED';
+        for (const sibling of addOns) {
+          if (sibling.orderId === oid) sibling.revision = orderAcc.revision;
+        }
+        return res({ request: row, revision: orderAcc.revision });
+      }
+      const printMatch = /^\/api\/pos\/takeaway-add-ons\/([\w-]+)\/print$/.exec(pathname);
+      if (printMatch) {
+        const row = addOns.find(a => a.id === printMatch[1]);
+        row.printState = body.action === 'claim' ? 'CLAIMED' : 'SENT';
+        return res(body.action === 'claim' ? { claim: 'lease-' + row.id } : { success: true });
+      }
+      return res({});
+    };
+  });
+  await page.goto('http://pos.test/orders.html?tenant_id=fixture');
+  await page.waitForFunction(() => Boolean(window.PosOrderDetail && window.PrinterService));
+  await page.evaluate(async () => {
+    window.showToast = (msg, kind) => window.toasts.push({ msg, kind });
+    window.PrinterService.getSettings = () => ({ cashier: {}, kitchen: {}, autoPrintNewOrders: true, autoAcceptNewOrders: true });
+    window.PrinterService.isStationConfigured = () => true;
+    window.PrinterService.canAutoAcceptOrders = () => true;
+    window.PrinterService.printCashierReceipt = async order => { window.cashierTickets.push(order); return { success: true }; };
+    window.PrinterService.printKitchenTicket = async order => { window.kitchenTickets.push(order); return { success: true }; };
+    await window.TakeawayPOS.refresh();
+  });
+  await page.waitForFunction(() => window.cashierTickets.length === 2 && window.kitchenTickets.length === 2);
+  // Refresh again to verify 409 conflict is NOT replayed
+  await page.evaluate(() => window.TakeawayPOS.refresh());
+  const evidence = await page.evaluate(() => ({
+    acceptCalls: window.acceptCalls,
+    cashier: window.cashierTickets.map(t => ({ key: t.key, round: t.takeawayAddOnRound, total: t.total })),
+    kitchen: window.kitchenTickets.map(t => ({ key: t.key, round: t.takeawayAddOnRound, total: t.total })),
+    toasts: window.toasts,
+  }));
+  assert.deepEqual(evidence.acceptCalls, [
+    { oid: 'uuid-aa1', aid: 'aa-1', body: { expectedRevision: 1, state: 'ACCEPTED' } },
+    { oid: 'uuid-aa3', aid: 'aa-409', body: { expectedRevision: 5, state: 'ACCEPTED' } },
+    { oid: 'uuid-aa1', aid: 'aa-2', body: { expectedRevision: 2, state: 'ACCEPTED' } },
+  ]);
+  assert.deepEqual(evidence.cashier, [
+    { key: 'order-aa1', round: 2, total: 30 },
+    { key: 'order-aa1', round: 3, total: 40 },
+  ]);
+  assert.deepEqual(evidence.kitchen, [
+    { key: 'order-aa1', round: 2, total: 30 },
+    { key: 'order-aa1', round: 3, total: 40 },
+  ]);
+  assert.deepEqual(evidence.toasts, []);
+  assert.deepEqual(errors, []);
+});

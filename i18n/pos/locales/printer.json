@@ -1,7 +1,7 @@
 {
   "takeawayAddOnPrinterRequired": {
-    "zh-TW": "請先設定廚房印表機。",
-    "vi": "Hãy cấu hình máy in bếp."
+    "zh-TW": "請先啟用並設定出單印表機。",
+    "vi": "Hãy bật và cấu hình máy in."
   },
   "langBtn": {
     "zh-TW": "Tiếng Việt",

@@ -272,6 +272,8 @@ export function drawReceiptToCanvas(
       'normal',
       true
     );
+  } else if (order.takeawayAddOnRound) {
+    row(`加點 · 第 ${order.takeawayAddOnRound} 輪`, 45, '', 'normal', true);
   }
   divider();
 
