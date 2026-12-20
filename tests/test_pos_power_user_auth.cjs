@@ -237,3 +237,20 @@ test('Global IP rate limit blocks brute-force Power User guesses across tenants'
   const body = await blocked.json();
   assert.equal(body.error, 'POS_LOGIN_RATE_LIMIT');
 });
+
+test('8-digit Power User password (e.g. 88888888) works when tenant uses a different store PIN', async t => {
+  const f = await setupPowerUserFixture(t, { password: '88888888' });
+  const res = await posLogin(f, '88888888', 'a');
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.auth_mode, 'power_user');
+
+  // If store PIN itself equals 88888888, store_pin takes precedence
+  await f.env.ORDER_STATE.put('tenant:b:password', '88888888');
+  const resStore = await posLogin(f, '88888888', 'b');
+  assert.equal(resStore.status, 200);
+  const bodyStore = await resStore.json();
+  assert.equal(bodyStore.ok, true);
+  assert.equal(bodyStore.auth_mode, 'store_pin');
+});

@@ -1,7 +1,7 @@
 import { Env } from '../types/env';
 
 export const POWER_USER_AUTH_ID = 'pos_power_user';
-export const POWER_USER_MIN_LENGTH = 12;
+export const POWER_USER_MIN_LENGTH = 4;
 export const POWER_USER_MAX_LENGTH = 128;
 export const POWER_USER_PBKDF2_ITERATIONS = 100000;
 export const POWER_USER_SESSION_TTL_MS = 4 * 3600 * 1000;
