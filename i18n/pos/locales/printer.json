@@ -39,6 +39,10 @@
     "zh-TW": "裁切前進紙／底部留白 (mm)",
     "vi": "Đẩy giấy / chừa khoảng trắng trước khi cắt (mm)"
   },
+  "printerFeedBeforeCutHint": {
+    "zh-TW": "若底部內容太靠近刀口，可增加此值",
+    "vi": "Tăng giá trị này nếu nội dung phía dưới quá sát đường cắt"
+  },
   "tocPrinter": {
     "zh-TW": "出單與印表機",
     "vi": "Máy in & Xuất vé"
