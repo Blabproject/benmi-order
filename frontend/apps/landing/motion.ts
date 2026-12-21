@@ -44,6 +44,29 @@ export function initScrollReveals(): () => void {
       return;
     }
 
+    const vh = window.innerHeight || 900;
+    const pendingGroups: HTMLElement[] = [];
+    const pendingStandalone: HTMLElement[] = [];
+
+    // Reveal above-the-fold targets synchronously before enabling `.has-reveal`
+    // so hero headings and copy never paint at `opacity: 0` (preserving LCP).
+    for (const group of groups) {
+      if (group.getBoundingClientRect().top < vh * 0.96) {
+        revealGroup(group);
+      } else {
+        pendingGroups.push(group);
+      }
+    }
+    for (const node of standalone) {
+      if (node.getBoundingClientRect().top < vh * 0.96) {
+        node.classList.add('is-revealed');
+      } else {
+        pendingStandalone.push(node);
+      }
+    }
+
+    if (!pendingGroups.length && !pendingStandalone.length) return;
+
     root.classList.add('has-reveal');
     observer = new IntersectionObserver(
       entries => {
@@ -61,21 +84,8 @@ export function initScrollReveals(): () => void {
       { threshold: 0.05, rootMargin: '0px 0px -24px 0px' },
     );
 
-    const vh = window.innerHeight || 900;
-    for (const group of groups) {
-      if (group.getBoundingClientRect().top < vh * 0.96) {
-        window.requestAnimationFrame(() => revealGroup(group));
-      } else {
-        observer.observe(group);
-      }
-    }
-    for (const node of standalone) {
-      if (node.getBoundingClientRect().top < vh * 0.96) {
-        window.requestAnimationFrame(() => node.classList.add('is-revealed'));
-      } else {
-        observer.observe(node);
-      }
-    }
+    for (const group of pendingGroups) observer.observe(group);
+    for (const node of pendingStandalone) observer.observe(node);
   };
 
   const onMotionChange = (event: MediaQueryListEvent): void => {

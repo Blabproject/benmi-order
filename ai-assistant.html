@@ -13,15 +13,80 @@
   <meta property="og:title" content="Blab AI 營運助手｜在 POS 開口查營運">
   <meta property="og:description" content="查營收、看熱銷、核對售完餐點。用三個情境認識 Blab POS AI 營運助手。">
   <meta property="og:url" content="https://blabfood.app/ai-assistant">
+  <meta property="og:image" content="https://blabfood.app/landing-share-v1.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Blab 的 LINE 取餐號碼 D021 與 POS 訂單畫面">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Blab AI 營運助手｜在 POS 開口查營運">
+  <meta name="twitter:description" content="查營收、看熱銷、核對售完餐點。用三個情境認識 Blab POS AI 營運助手。">
+  <meta name="twitter:image" content="https://blabfood.app/landing-share-v1.jpg">
+  <meta name="twitter:image:alt" content="Blab 的 LINE 取餐號碼 D021 與 POS 訂單畫面">
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "WebPage",
-      "url": "https://blabfood.app/ai-assistant",
-      "name": "Blab AI 營運助手",
-      "inLanguage": "zh-Hant-TW",
-      "isPartOf": { "@id": "https://blabfood.app/#website" },
-      "publisher": { "@id": "https://blabfood.app/#organization" }
+      "@graph": [
+        {
+          "@type": "WebPage",
+          "@id": "https://blabfood.app/ai-assistant#webpage",
+          "url": "https://blabfood.app/ai-assistant",
+          "name": "Blab AI 營運助手",
+          "description": "在 Blab POS 用文字或語音查營收、熱銷餐點與尖峰時段。餐點售完或恢復供應時，先核對提案，再確認套用。",
+          "inLanguage": "zh-Hant-TW",
+          "isPartOf": { "@id": "https://blabfood.app/#website" },
+          "publisher": { "@id": "https://blabfood.app/#organization" },
+          "about": { "@id": "https://blabfood.app/#software" },
+          "breadcrumb": { "@id": "https://blabfood.app/ai-assistant#breadcrumb" }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "@id": "https://blabfood.app/ai-assistant#breadcrumb",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "首頁",
+              "item": "https://blabfood.app/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "AI 營運助手",
+              "item": "https://blabfood.app/ai-assistant"
+            }
+          ]
+        },
+        {
+          "@type": "FAQPage",
+          "@id": "https://blabfood.app/ai-assistant#faq",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "在哪裡開啟 AI 營運助手？",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "門市啟用功能後，可從 Blab POS 側邊欄的「AI 助手」開啟。功能目前在開發環境測試，可透過 LINE 詢問體驗方式。"
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "助手會直接修改菜單嗎？",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "售完與恢復供應會先呈現待確認提案。您可以檢查品項、取消提案，或確認套用選取的品項。"
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "語音輸入需要什麼？",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "需使用支援錄音的瀏覽器，並允許麥克風權限。也可以直接輸入文字。"
+              }
+            }
+          ]
+        }
+      ]
     }
   </script>
   <link rel="stylesheet" href="/frontend/apps/landing/landing.css">

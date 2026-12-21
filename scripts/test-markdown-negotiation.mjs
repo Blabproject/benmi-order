@@ -32,6 +32,7 @@ test('htmlToMarkdown converts brand HTML pages into clean, compact Markdown', ()
   assert.match(landingMd, /url: "https:\/\/blabfood\.app\/"/);
   assert.match(landingMd, /# 客人用 LINE 點餐/);
   assert.match(landingMd, /### 顧客點餐/);
+  assert.match(landingMd, /步驟一：外帶預訂/);
   assert.match(landingMd, /### 需要 LINE 官方帳號嗎？/);
   assert.doesNotMatch(landingMd, /<svg|<script|<style|iso-flow-1|sticky-contact|跳到主要內容/);
   assert.ok(landingMd.length < landingHtml.length * 0.25);
@@ -112,7 +113,6 @@ test('brand routes negotiate text/markdown while keeping HTML default and Vary: 
   // Agent request returns Markdown + token count + Vary: Accept + Content-Signal
   for (const [url, expectedHeading] of [
     ['https://blabfood.app/', /# 客人用 LINE 點餐/],
-    ['https://www.blabfood.app/', /# 客人用 LINE 點餐/],
     ['https://blabfood.app/line-ordering', /# Blab LINE 點餐系統/],
     ['https://blabfood.app/ai-assistant', /# 店裡的數字/],
   ]) {
@@ -131,6 +131,11 @@ test('brand routes negotiate text/markdown while keeping HTML default and Vary: 
     assert.equal(headRes.headers.get('x-markdown-tokens'), mdRes.headers.get('x-markdown-tokens'), `HEAD ${url}`);
     assert.equal(await headRes.text(), '', `HEAD ${url}`);
   }
+
+  // www.blabfood.app redirects permanently even when Accept: text/markdown is requested
+  const wwwMd = await onRequest(makeCtx('https://www.blabfood.app/', { accept: 'text/markdown' }));
+  assert.equal(wwwMd.status, 308);
+  assert.equal(wwwMd.headers.get('location'), 'https://blabfood.app/');
 
   // Non-HTML discovery & redirects remain unchanged even when Accept includes text/markdown
   const robots = await onRequest(makeCtx('https://blabfood.app/robots.txt', { accept: 'text/markdown, */*;q=0.8' }));

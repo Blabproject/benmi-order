@@ -3,6 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blab｜台灣餐飲 LINE 點餐與雲端 POS</title>
+  <meta name="description" content="客人用 LINE 點餐，櫃檯直接接單。外帶預訂、店內掃碼與取餐通知，都能用 Blab 串起來。">
+  <link rel="canonical" href="https://blabfood.app/">
   <script>
     (function () {
       var orderKey = /^(?:tenant(?:_id)?|mode|order_key|key|parent_order_key|parent_display_key|display_key|table(?:_number)?|takeaway|lang|collection|shift|ch|channel|tag|code|state|access_token|id_token|liff\..+|liffClientId|liffRedirectUri)$/;
@@ -16,8 +19,6 @@
       }
     })();
   </script>
-  <title>Blab｜台灣餐飲 LINE 點餐與雲端 POS</title>
-  <meta name="description" content="客人用 LINE 點餐，櫃檯直接接單。外帶預訂、店內掃碼與取餐通知，都能用 Blab 串起來。">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="zh_TW">
   <meta property="og:title" content="Blab｜客人用 LINE 點餐，櫃檯直接接單">
@@ -28,7 +29,11 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Blab 的 LINE 取餐號碼 D021 與 POS 訂單畫面">
-  <link rel="canonical" href="https://blabfood.app/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Blab｜客人用 LINE 點餐，櫃檯直接接單">
+  <meta name="twitter:description" content="用同一筆外帶訂單，看 LINE 點餐、POS 接單和取餐通知怎麼串起來。">
+  <meta name="twitter:image" content="https://blabfood.app/landing-share-v1.jpg">
+  <meta name="twitter:image:alt" content="Blab 的 LINE 取餐號碼 D021 與 POS 訂單畫面">
   <link rel="icon" type="image/png" sizes="192x192" href="/blab-favicon.png">
   <script type="application/ld+json">
     {
@@ -39,6 +44,7 @@
           "@id": "https://blabfood.app/#website",
           "url": "https://blabfood.app/",
           "name": "Blab",
+          "description": "台灣餐飲 LINE 點餐與雲端 POS",
           "inLanguage": "zh-Hant-TW",
           "publisher": { "@id": "https://blabfood.app/#organization" }
         },
@@ -47,8 +53,79 @@
           "@id": "https://blabfood.app/#organization",
           "url": "https://blabfood.app/",
           "name": "Blab",
+          "alternateName": ["Blab POS", "Blab 餐飲系統", "Blabfood"],
           "logo": "https://blabfood.app/blab-favicon.png",
-          "description": "Blab 提供台灣餐飲業者 LINE 點餐、雲端 POS 與取餐通知。"
+          "description": "Blab 提供台灣餐飲業者 LINE 點餐、雲端 POS 與取餐通知。",
+          "email": "blab.taiwan@gmail.com",
+          "areaServed": { "@type": "Country", "name": "Taiwan" },
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "contactType": "sales",
+            "url": "https://line.me/ti/p/8k-DsB-f5Y",
+            "email": "blab.taiwan@gmail.com",
+            "availableLanguage": ["zh-Hant", "vi"]
+          }
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": "https://blabfood.app/#software",
+          "name": "Blab LINE 點餐與雲端 POS",
+          "applicationCategory": "BusinessApplication",
+          "applicationSubCategory": "Restaurant POS & LINE Ordering",
+          "operatingSystem": "Web, iOS, Android, LINE LIFF",
+          "inLanguage": "zh-Hant-TW",
+          "url": "https://blabfood.app/",
+          "image": "https://blabfood.app/landing-share-v1.jpg",
+          "provider": { "@id": "https://blabfood.app/#organization" },
+          "areaServed": { "@type": "Country", "name": "Taiwan" },
+          "availableLanguage": ["zh-Hant", "vi"],
+          "featureList": [
+            "LINE 點餐（免下載 App）",
+            "外帶預約取餐",
+            "內用桌邊掃碼點餐",
+            "雲端平板 POS 接單",
+            "出單機與標籤機列印整合",
+            "LINE 取餐通知",
+            "AI 營運助手"
+          ]
+        },
+        {
+          "@type": "FAQPage",
+          "@id": "https://blabfood.app/#faq",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "需要 LINE 官方帳號嗎？",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "如果希望顧客從您的 LINE 官方帳號進入菜單，並收到 LINE 取餐通知，需要先完成 LINE 串接。諮詢時可以一起確認您現有的帳號和設定。"
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "可以用現有的平板和出單機嗎？",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "可以先用現有平板查看 Blab POS。若需要列印，請提供設備型號和連線方式，確認您的出單機或標籤機是否適用。"
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "設定菜單要準備什麼？",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "先準備品項、價格、客製選項及營業時間。如果已有紙本菜單、照片或試算表，諮詢時可以帶著一起確認。"
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "建置和使用費用怎麼算？",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "請透過 LINE 告訴我們店型、需要的點餐方式和設備，我們會依您的使用需求說明適用方案與費用。"
+              }
+            }
+          ]
         }
       ]
     }

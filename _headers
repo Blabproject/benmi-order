@@ -25,6 +25,21 @@
   Cache-Control: public, max-age=0, must-revalidate
 /marketplace
   Cache-Control: public, max-age=0, must-revalidate
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+/orders
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+/orders.html
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+/staff-order
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+/staff-order.html
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
 /payment-result
   Cache-Control: no-store
   Referrer-Policy: no-referrer

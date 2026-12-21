@@ -12,7 +12,7 @@ const VOID_TAGS = new Set([
 
 const RAW_TEXT_TAGS = new Set(['script', 'style', 'noscript', 'template', 'textarea', 'title']);
 
-const SKIP_TAGS = new Set(['script', 'style', 'noscript', 'template', 'svg', 'canvas', 'iframe', 'head']);
+const SKIP_TAGS = new Set(['script', 'style', 'noscript', 'template', 'canvas', 'iframe', 'head']);
 
 const BLOCK_TAGS = new Set([
   'address', 'article', 'aside', 'blockquote', 'dd', 'details', 'dialog', 'div',
@@ -385,6 +385,7 @@ function renderInline(nodes, ctx) {
     if (child.type !== 'element' || shouldSkipNode(child, ctx.insideMain)) continue;
 
     const tag = child.tag;
+    if (tag === 'svg') continue;
     if (tag === 'br') {
       parts.push('  \n');
       continue;
@@ -551,6 +552,15 @@ function renderBlock(node, ctx) {
 
   if (node.tag === 'hr') return '---\n\n';
 
+  if (node.tag === 'svg') {
+    const titleNode = findElements(node, n => n.tag === 'title')[0];
+    const descNode = findElements(node, n => n.tag === 'desc')[0];
+    const titleText = titleNode ? collapseInlineText(getTextContent(titleNode)).trim() : '';
+    const descText = descNode ? collapseInlineText(getTextContent(descNode)).trim() : '';
+    if (!descText) return '';
+    return titleText ? `**${titleText}**：${descText}\n\n` : `${descText}\n\n`;
+  }
+
   if (node.tag === 'pre') {
     const raw = getTextContent(node).replace(/^\n+|\n+$/g, '');
     return raw ? `\`\`\`\n${raw}\n\`\`\`\n\n` : '';
@@ -651,7 +661,7 @@ function renderBlocks(nodes, ctx) {
 
   for (const node of nodes) {
     if (node.type === 'element' && shouldSkipNode(node, ctx.insideMain)) continue;
-    const isBlockElement = node.type === 'element' && (BLOCK_TAGS.has(node.tag) || node.tag === 'button' || node.tag === 'body');
+    const isBlockElement = node.type === 'element' && (BLOCK_TAGS.has(node.tag) || node.tag === 'button' || node.tag === 'body' || node.tag === 'svg');
     if (isBlockElement) {
       flushInline();
       const rendered = renderBlock(node, ctx);

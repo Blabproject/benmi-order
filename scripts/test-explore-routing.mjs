@@ -61,6 +61,7 @@ test("pos.blabfood.app serves orders at root, /:tenant/orders, and /:tenant whil
     assert.equal(new URL(result.servedAsset).pathname, "/orders", `Expected /orders for ${url}`);
     assert.equal(new URL(result.servedAsset).search, expectedSearch, `Expected search ${expectedSearch} for ${url}`);
     assert.equal(result.response.headers.get("location"), null);
+    assert.equal(result.response.headers.get("x-robots-tag"), "noindex, nofollow", `Expected noindex for ${url}`);
   }
 });
 
@@ -89,6 +90,7 @@ test("POS staff mode serves the shared customer menu instead of the dashboard", 
     assert.equal(result.response.status, 200);
     assert.equal(new URL(result.servedAsset).pathname, '/');
     assert.equal(result.response.headers.get('location'), null);
+    assert.equal(result.response.headers.get('x-robots-tag'), 'noindex, nofollow');
   }
 });
 
