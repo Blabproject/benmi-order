@@ -1,3 +1,7 @@
+/* ==========================================================================
+ * AUTO-GENERATED from styles/client-my-orders/ — DO NOT EDIT DIRECTLY.
+ * Edit styles/client-my-orders/*.css and run: npm run build:css
+ * ========================================================================== */
 [data-my-orders-count][hidden], #my-orders-current-count[hidden], .my-orders-header-button[hidden] { display: none; }
 body:has(#desktop-center-auth-overlay[style*="flex"]) #desktop-auth-bar:has(.my-orders-header-button:not([hidden])) { z-index: 10001; }
 

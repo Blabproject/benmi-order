@@ -1,0 +1,184 @@
+
+/* Customer order cancellation controls & modal */
+.my-orders-cancel-section {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--mo-border);
+}
+.my-orders-cancel-card-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1.5px solid #fecaca;
+  border-radius: 12px;
+  background: #fff;
+  color: #dc2626;
+  font-size: .92rem;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 200ms ease;
+}
+.my-orders-cancel-card-action:hover {
+  background: #fef2f2;
+  border-color: #f87171;
+}
+.my-orders-cancel-card-action.is-highlighted,
+.my-orders-cancel-banner.is-highlighted {
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.28);
+  border-color: #dc2626;
+  animation: my-orders-cancel-pulse 1.2s ease-out 2;
+}
+@keyframes my-orders-cancel-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.42); }
+  100% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .my-orders-cancel-card-action.is-highlighted,
+  .my-orders-cancel-banner.is-highlighted { animation: none; }
+}
+.my-orders-cancel-banner {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  font-size: .86rem;
+  font-weight: 700;
+  line-height: 1.45;
+  border: 1px solid var(--mo-amber-border);
+  background: var(--mo-amber-bg);
+  color: #92400e;
+}
+.my-orders-cancel-banner[data-tone="withdrew"] {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1e40af;
+}
+.my-orders-cancel-banner[data-tone="declined"] {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+.my-orders-cancel-banner-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.my-orders-cancel-banner-head svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.my-orders-cancel-banner-reason {
+  margin: 0;
+  font-size: .82rem;
+  font-weight: 600;
+}
+.my-orders-cancel-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.my-orders-cancel-withdraw-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #d97706;
+  border-radius: 10px;
+  background: #fff;
+  color: #92400e;
+  font-size: .88rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+.my-orders-cancel-withdraw-btn:hover { background: #fff7ed; }
+.my-orders-cancel-withdraw-btn:disabled { opacity: .6; cursor: default; }
+.my-orders-cancel-banner-err {
+  margin: 0;
+  font-size: .8rem;
+  font-weight: 600;
+  color: #dc2626;
+}
+.my-orders-cancel-list-row {
+  margin-top: 10px;
+}
+dialog.my-orders-cancel-dialog {
+  width: min(400px, calc(100vw - 28px));
+}
+.my-orders-cancel-order-meta {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: #f1f5f9;
+  color: #0f172a;
+  font-size: .82rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.my-orders-cancel-order-meta[hidden] { display: none; }
+.my-orders-cancel-label {
+  margin: 4px 0 0;
+  font-size: .82rem;
+  font-weight: 700;
+  color: #334155;
+}
+.my-orders-cancel-chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.my-orders-cancel-chips button {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 650;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.my-orders-cancel-chips button[aria-pressed="true"] {
+  border-color: #dc2626;
+  background: #fef2f2;
+  color: #991b1b;
+  font-weight: 750;
+}
+.my-orders-cancel-chips button:focus-visible { outline: 2px solid #1674cc; outline-offset: 2px; }
+.my-orders-cancel-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #fff;
+  color: #172133;
+  font: inherit;
+  font-size: .9rem;
+  line-height: 1.45;
+  resize: vertical;
+  min-height: 76px;
+}
+.my-orders-cancel-textarea:focus-visible { outline: 2px solid #1674cc; outline-offset: 1px; border-color: #1674cc; }
+.my-orders-cancel-error {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  font-size: .82rem;
+  font-weight: 650;
+}
+.my-orders-cancel-error[hidden] { display: none; }
+.my-orders-confirm-discard:disabled { opacity: .65; cursor: default; }

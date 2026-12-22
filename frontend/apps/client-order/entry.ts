@@ -1,5 +1,6 @@
 import type { CheckoutV2Mode } from './core/types';
 import { isCircuitBreakerTripped, markCircuitBreakerTripped, reportCircuitBreakerTelemetry } from './components/CircuitBreaker';
+import { initCustomerMyOrders } from './my-orders';
 
 function hasWebAssemblySupport(): boolean {
   return typeof WebAssembly === 'object' && typeof WebAssembly.instantiate === 'function';
@@ -320,4 +321,5 @@ export function initClientOrderEntry(): void {
   }, 100);
 }
 
+initCustomerMyOrders();
 initClientOrderEntry();

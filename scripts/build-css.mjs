@@ -31,6 +31,11 @@ const TARGETS = [
     name: 'client',
     sourceDir: path.join(ROOT, 'styles', 'client'),
     outputFile: path.join(ROOT, 'index.css')
+  },
+  {
+    name: 'client-my-orders',
+    sourceDir: path.join(ROOT, 'styles', 'client-my-orders'),
+    outputFile: path.join(ROOT, 'css', 'client-my-orders.css')
   }
 ];
 
