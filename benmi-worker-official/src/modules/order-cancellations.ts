@@ -5,6 +5,7 @@ import { json, corsHeaders } from '../utils/http';
 import { cancellationRegex, regexDecision, CLASSIFIER_VERSION, classifyCancellation, type CancellationDecision } from './cancellation-intent';
 import { resolveTenantContext } from './tenant';
 import { getLineToken, handleLineEvents, normalizeLineText } from './line';
+import { buildCancellationPromptFlexMessage, type CancellationPromptFlexPayload } from './line/templates/order-cancellation';
 
 export interface CancellationJob { kind: 'classify' | 'notify'; tenantId: string; id: string }
 interface CancellationConfig { enabled: boolean; review: number; clear: number }
@@ -19,8 +20,92 @@ interface RequestRow {
   selected_latest: number; resolution_reason: string;
 }
 const ACTIVE = "('NEW','ACCEPTED','DONE','WAITING_CUSTOMER_CHANGE','WAITING_CUSTOMER_REJECT')";
+const ACTIVE_STATUSES = new Set(['NEW', 'ACCEPTED', 'DONE', 'WAITING_CUSTOMER_CHANGE', 'WAITING_CUSTOMER_REJECT']);
 const RETRY_WINDOW = 23 * 3600000;
+const PROMPT_PUSH_WINDOW_MS = 15 * 60 * 1000;
+const PROMPT_PUSH_COOLDOWN_SEC = 180;
+const CHAT_CONTEXT_WINDOW_MS = 30 * 60 * 1000;
+const ALLOWED_REASON_CODES = new Set(['wrong_item', 'duplicate_order', 'cannot_pickup', 'other', '']);
 const errorCode = (error: unknown) => error instanceof Error ? error.message.startsWith('CANCELLATION_') ? error.message : 'PROCESSING_ERROR' : 'PROCESSING_ERROR';
+
+export type CustomerCancellationStatus = 'NONE' | 'PENDING' | 'DECLINED' | 'APPROVED' | 'DISMISSED' | 'SUPERSEDED';
+export interface CustomerCancellationSummary {
+  status: 'PENDING' | 'DECLINED';
+  customerWithdrew: boolean;
+  resolutionReason: string;
+}
+export interface CustomerOrderCancellationState {
+  enabled: boolean;
+  canCancel: boolean;
+  canWithdraw: boolean;
+  status: CustomerCancellationStatus;
+  customerWithdrew: boolean;
+  resolutionReason: string;
+  requestedAt: number | null;
+  resolvedAt: number | null;
+}
+
+const privateJson = (data: unknown, status = 200) => json(data, status, { 'Cache-Control': 'private, no-store' });
+
+function formatReasonLabel(reasonCode: string, locale: string | undefined): string {
+  if (locale === 'vi') {
+    switch (reasonCode) {
+      case 'wrong_item': return 'Đặt nhầm món';
+      case 'duplicate_order': return 'Đặt trùng đơn';
+      case 'cannot_pickup': return 'Không kịp qua lấy';
+      case 'other': return 'Lý do khác';
+      default: return '';
+    }
+  }
+  if (locale === 'en') {
+    switch (reasonCode) {
+      case 'wrong_item': return 'Wrong items';
+      case 'duplicate_order': return 'Duplicate order';
+      case 'cannot_pickup': return 'Cannot pick up';
+      case 'other': return 'Other';
+      default: return '';
+    }
+  }
+  switch (reasonCode) {
+    case 'wrong_item': return '點錯品項';
+    case 'duplicate_order': return '重複下單';
+    case 'cannot_pickup': return '臨時無法取餐';
+    case 'other': return '其他原因';
+    default: return '';
+  }
+}
+
+function formatCustomerCancelMessage(reasonCode: string, note: string, locale: string | undefined): string {
+  const reasonLabel = formatReasonLabel(reasonCode, locale);
+  if (locale === 'vi') {
+    const parts: string[] = [];
+    if (reasonLabel) parts.push(`Lý do: ${reasonLabel}`);
+    if (note) parts.push(`Ghi chú: ${note}`);
+    return parts.length ? `Khách yêu cầu hủy trên trang Đơn của tôi (${parts.join(' · ')})` : 'Khách gửi yêu cầu hủy từ trang Đơn của tôi.';
+  }
+  if (locale === 'en') {
+    const parts: string[] = [];
+    if (reasonLabel) parts.push(`Reason: ${reasonLabel}`);
+    if (note) parts.push(`Note: ${note}`);
+    return parts.length ? `Customer requested cancellation on My Orders (${parts.join(' · ')})` : 'Customer requested cancellation on My Orders.';
+  }
+  const parts: string[] = [];
+  if (reasonLabel) parts.push(`原因：${reasonLabel}`);
+  if (note) parts.push(`備註：${note}`);
+  return parts.length ? `顧客於訂單頁面申請取消（${parts.join(' · ')}）` : '顧客透過訂單頁面申請取消。';
+}
+
+function formatCustomerWithdrawMessage(locale: string | undefined): string {
+  if (locale === 'vi') return 'Khách đã chọn giữ lại đơn trên trang Đơn của tôi (chờ quán xác nhận).';
+  if (locale === 'en') return 'Customer chose to keep this order on My Orders (awaiting store confirmation).';
+  return '顧客已於訂單頁面選擇保留訂單，請店家確認後繼續製作。';
+}
+
+async function deterministicRetryKey(tenantId: string, eventId: string): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`cancel-prompt:${tenantId}:${eventId}`)));
+  const hex = Array.from(digest.slice(0, 16), b => b.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
 
 export async function getCancellationConfig(env: Env, tenantId: string): Promise<CancellationConfig> {
   if (env.CANCELLATION_ENGINE_ENABLED !== 'true') return { enabled: false, review: .6, clear: .9 };
@@ -44,10 +129,82 @@ function customerText(tenant: TenantContext, kind: string, displayKey: string, r
   return vi ? `Quán chưa thể hủy đơn #${code} vì ${reason}.` : `店家無法取消訂單 #${code}，原因：${reason}。`;
 }
 
-async function dispatchJob(env: Env, job: CancellationJob): Promise<void> {
+async function dispatchJob(env: Env, job: CancellationJob, delaySeconds?: number): Promise<void> {
   // Failed enqueue is recovered from the committed D1 inbox/outbox by cron.
-  try { await env.CANCELLATION_QUEUE?.send(job); }
+  try {
+    if (delaySeconds && delaySeconds > 0) await env.CANCELLATION_QUEUE?.send(job, { delaySeconds });
+    else await env.CANCELLATION_QUEUE?.send(job);
+  }
   catch { console.error(JSON.stringify({ event: 'cancellation_enqueue_failed', tenantId: job.tenantId, kind: job.kind })); }
+}
+
+async function deliverCancellationPromptFlex(
+  env: Env,
+  tenant: TenantContext,
+  event: EventRow,
+  claim: string,
+  flex: CancellationPromptFlexPayload,
+  allowPushFallback: boolean
+): Promise<{ delivered: boolean; method: 'reply' | 'push' | 'cooldown_skipped' | 'expired' | 'no_token' | 'failed' }> {
+  const token = await getLineToken(env, tenant);
+  if (!token) return { delivered: false, method: 'no_token' };
+  const messages = [{ type: 'flex', altText: flex.altText, contents: flex.contents }];
+
+  if (event.reply_token) {
+    // Consume the reply token atomically so retries never reuse it.
+    await env.DB.prepare('UPDATE cancellation_events SET reply_token=NULL WHERE tenant_id=? AND event_id=? AND claim_id=?')
+      .bind(tenant.tenantId, event.event_id, claim).run();
+    try {
+      const response = await fetch('https://api.line.me/v2/bot/message/reply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ replyToken: event.reply_token, messages }),
+        signal: AbortSignal.timeout(8000),
+      });
+      const ok = response.ok;
+      await response.body?.cancel();
+      if (ok) return { delivered: true, method: 'reply' };
+    } catch {
+      // Fall through to guarded push fallback below if allowed.
+    }
+  }
+
+  if (!allowPushFallback) return { delivered: false, method: 'failed' };
+  if (Date.now() - event.event_at > PROMPT_PUSH_WINDOW_MS) return { delivered: false, method: 'expired' };
+
+  const cooldownKey = `cancel_prompt_push:${tenant.tenantId}:${event.user_id}`;
+  try {
+    if (await env.ORDER_STATE?.get(cooldownKey)) {
+      return { delivered: false, method: 'cooldown_skipped' };
+    }
+  } catch {
+    // If KV read fails, still attempt a single keyed push.
+  }
+
+  try {
+    const retryKey = await deterministicRetryKey(tenant.tenantId, event.event_id);
+    const response = await fetch('https://api.line.me/v2/bot/message/push', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        'X-Line-Retry-Key': retryKey,
+      },
+      body: JSON.stringify({ to: event.user_id, messages }),
+      signal: AbortSignal.timeout(8000),
+    });
+    const accepted = response.ok || (response.status === 409 && !!response.headers.get('x-line-accepted-request-id'));
+    await response.body?.cancel();
+    if (accepted) {
+      try {
+        await env.ORDER_STATE?.put(cooldownKey, '1', { expirationTtl: PROMPT_PUSH_COOLDOWN_SEC });
+      } catch { /* non-fatal */ }
+      return { delivered: true, method: 'push' };
+    }
+    return { delivered: false, method: 'failed' };
+  } catch {
+    return { delivered: false, method: 'failed' };
+  }
 }
 
 /** Returns true when this event has been durably routed to the new flow. */
@@ -102,8 +259,15 @@ export async function receiveCancellationEvent(
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).bind(tenant.tenantId,eventId,event.message.id,event.source.userId,candidate.key,
       !reference && candidates.results.length > 1 ? 1 : 0,normalizedText,at,event.replyToken || null,
       decision ? JSON.stringify(decision) : null,Date.now(),Date.now()).run();
-  if (decision) ctx.waitUntil(processCancellationEvent(env,tenant.tenantId,eventId));
-  else await dispatchJob(env,{kind:'classify',tenantId:tenant.tenantId,id:eventId});
+  if (decision) {
+    ctx.waitUntil(processCancellationEvent(env, tenant.tenantId, eventId));
+  } else if (env.CANCELLATION_INLINE_FAST_PATH !== 'false' && typeof ctx?.waitUntil === 'function') {
+    // Run Clef 2 inline to answer within the free LINE replyToken window; delayed queue job recovers if interrupted.
+    ctx.waitUntil(processCancellationEvent(env, tenant.tenantId, eventId));
+    await dispatchJob(env, { kind: 'classify', tenantId: tenant.tenantId, id: eventId }, 10);
+  } else {
+    await dispatchJob(env, { kind: 'classify', tenantId: tenant.tenantId, id: eventId });
+  }
   return true;
 }
 
@@ -116,8 +280,8 @@ export async function processCancellationEvent(env: Env, tenantId: string, event
   try {
     const tenant = await resolveTenantContext(tenantId,env);
     const config = await getCancellationConfig(env,tenantId);
-    const order = await env.DB.prepare(`SELECT status,display_key,order_content,total_amount FROM orders WHERE tenant_id=? AND key=? AND user_id=? AND status IN ${ACTIVE}`)
-      .bind(tenantId,event.order_key,event.user_id).first<{status:string;display_key:string;order_content?:string;total_amount?:number}>();
+    const order = await env.DB.prepare(`SELECT key,order_id,status,display_key,pickup_time,order_content,total_amount FROM orders WHERE tenant_id=? AND key=? AND user_id=? AND status IN ${ACTIVE}`)
+      .bind(tenantId,event.order_key,event.user_id).first<{key:string;order_id?:string|null;status:string;display_key:string;pickup_time?:string|null;order_content?:string;total_amount?:number}>();
     if (!tenant || !config.enabled || !order || !event.message_text) {
       await finishEvent(env,event,'ignored'); return;
     }
@@ -193,40 +357,82 @@ export async function processCancellationEvent(env: Env, tenantId: string, event
       ]);
       return;
     }
-    const id = open?.id || crypto.randomUUID();
-    const clarity = decision.clarity;
-    await env.DB.batch([
-      env.DB.prepare(`INSERT INTO order_cancellation_requests
-        (id,tenant_id,order_key,user_id,source,probability,clarity,selected_latest,created_at,updated_at,latest_event_at,latest_event_id,decision_json)
-        SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM orders WHERE tenant_id=? AND key=? AND user_id=? AND status IN ${ACTIVE})
-        AND EXISTS(SELECT 1 FROM cancellation_events WHERE tenant_id=? AND event_id=? AND claim_id=? AND status='processing')
-        AND NOT EXISTS(SELECT 1 FROM order_cancellation_requests WHERE tenant_id=? AND order_key=? AND status!='PENDING' AND resolved_at>=?)
-        ON CONFLICT(tenant_id,order_key) WHERE status='PENDING' DO UPDATE SET
-          source=CASE WHEN (excluded.latest_event_at>latest_event_at OR (excluded.latest_event_at=latest_event_at AND excluded.latest_event_id>latest_event_id)) THEN excluded.source ELSE source END,
-          probability=CASE WHEN (excluded.latest_event_at>latest_event_at OR (excluded.latest_event_at=latest_event_at AND excluded.latest_event_id>latest_event_id)) THEN excluded.probability ELSE probability END,
-          clarity=CASE WHEN (excluded.latest_event_at>latest_event_at OR (excluded.latest_event_at=latest_event_at AND excluded.latest_event_id>latest_event_id)) THEN excluded.clarity ELSE clarity END,
-          customer_withdrew=CASE WHEN excluded.latest_event_at>latest_event_at OR (excluded.latest_event_at=latest_event_at AND excluded.latest_event_id>latest_event_id) THEN 0 ELSE customer_withdrew END,
-          decision_json=CASE WHEN excluded.latest_event_at>latest_event_at OR (excluded.latest_event_at=latest_event_at AND excluded.latest_event_id>latest_event_id) THEN excluded.decision_json ELSE decision_json END,
-          latest_event_id=CASE WHEN excluded.latest_event_at>latest_event_at OR (excluded.latest_event_at=latest_event_at AND excluded.latest_event_id>latest_event_id) THEN excluded.latest_event_id ELSE latest_event_id END,
-          latest_event_at=MAX(latest_event_at,excluded.latest_event_at),updated_at=excluded.updated_at,version=version+1`)
-        .bind(id,tenantId,event.order_key,event.user_id,decision.source,decision.probability,clarity,event.selected_latest,now,now,event.event_at,eventId,JSON.stringify(decision),
-          tenantId,event.order_key,event.user_id,tenantId,eventId,claim,tenantId,event.order_key,event.event_at),
-      env.DB.prepare(`INSERT OR IGNORE INTO cancellation_request_messages(tenant_id,event_id,request_id,message_id,message_text,event_at,decision_json)
-        SELECT ?,?,id,?,?,?,? FROM order_cancellation_requests WHERE tenant_id=? AND order_key=? AND status='PENDING'
-        AND EXISTS(SELECT 1 FROM cancellation_events WHERE tenant_id=? AND event_id=? AND claim_id=? AND status='processing')`)
-        .bind(tenantId,eventId,event.message_id,event.message_text,event.event_at,JSON.stringify(decision),tenantId,event.order_key,tenantId,eventId,claim),
-      env.DB.prepare(`INSERT OR IGNORE INTO cancellation_notifications(id,tenant_id,request_id,user_id,kind,message_text,retry_key,reply_token,created_at)
-        SELECT id||':received',tenant_id,id,user_id,'received',?,?,?,? FROM order_cancellation_requests
-        WHERE tenant_id=? AND order_key=? AND status='PENDING'
-        AND EXISTS(SELECT 1 FROM cancellation_events WHERE tenant_id=? AND event_id=? AND claim_id=? AND status='processing')`)
-        .bind(customerText(tenant,clarity === 'clear' ? 'clear' : 'review',order.display_key),crypto.randomUUID(),event.reply_token,now,tenantId,event.order_key,tenantId,eventId,claim),
-      env.DB.prepare("UPDATE cancellation_events SET status='done',reply_token=NULL,claim_id=NULL,lease_until=0 WHERE tenant_id=? AND event_id=? AND claim_id=?")
-        .bind(tenantId,eventId,claim)
-    ]);
-    const request = await env.DB.prepare("SELECT id FROM order_cancellation_requests WHERE tenant_id=? AND order_key=? AND status='PENDING'")
-      .bind(tenantId,event.order_key).first<{id:string}>();
-    if (request) await deliverCancellationNotification(env,tenantId,request.id+':received');
-    console.log(JSON.stringify({event:'cancellation_detected',tenantId,source:decision.source,clarity,probability:decision.probability,scores:decision.scores,intent:decision.intent,classifierVersion:decision.classifierVersion,reasonCode:decision.reasonCode,latencyMs:Date.now()-now,webhookToPosMs:Date.now()-event.event_at}));
+    if (open) {
+      // Follow-up cancellation chat on an already-PENDING order stays attached to the POS thread.
+      const clarity = decision.clarity;
+      await env.DB.batch([
+        env.DB.prepare(`UPDATE order_cancellation_requests SET
+            source=CASE WHEN (?>latest_event_at OR (?=latest_event_at AND ?>latest_event_id)) THEN ? ELSE source END,
+            probability=CASE WHEN (?>latest_event_at OR (?=latest_event_at AND ?>latest_event_id)) THEN ? ELSE probability END,
+            clarity=CASE WHEN (?>latest_event_at OR (?=latest_event_at AND ?>latest_event_id)) THEN ? ELSE clarity END,
+            customer_withdrew=CASE WHEN (?>latest_event_at OR (?=latest_event_at AND ?>latest_event_id)) THEN 0 ELSE customer_withdrew END,
+            decision_json=CASE WHEN (?>latest_event_at OR (?=latest_event_at AND ?>latest_event_id)) THEN ? ELSE decision_json END,
+            latest_event_id=CASE WHEN (?>latest_event_at OR (?=latest_event_at AND ?>latest_event_id)) THEN ? ELSE latest_event_id END,
+            latest_event_at=MAX(latest_event_at,?),updated_at=?,version=version+1
+          WHERE tenant_id=? AND id=? AND status='PENDING'
+          AND EXISTS(SELECT 1 FROM cancellation_events WHERE tenant_id=? AND event_id=? AND claim_id=? AND status='processing')`)
+          .bind(
+            event.event_at,event.event_at,eventId,decision.source,
+            event.event_at,event.event_at,eventId,decision.probability,
+            event.event_at,event.event_at,eventId,clarity,
+            event.event_at,event.event_at,eventId,
+            event.event_at,event.event_at,eventId,JSON.stringify(decision),
+            event.event_at,event.event_at,eventId,eventId,
+            event.event_at,now,
+            tenantId,open.id,tenantId,eventId,claim
+          ),
+        env.DB.prepare(`INSERT OR IGNORE INTO cancellation_request_messages(tenant_id,event_id,request_id,message_id,message_text,event_at,decision_json)
+          SELECT ?,?,id,?,?,?,? FROM order_cancellation_requests WHERE tenant_id=? AND id=? AND status='PENDING'
+          AND EXISTS(SELECT 1 FROM cancellation_events WHERE tenant_id=? AND event_id=? AND claim_id=? AND status='processing')`)
+          .bind(tenantId,eventId,event.message_id,event.message_text,event.event_at,JSON.stringify(decision),tenantId,open.id,tenantId,eventId,claim),
+      ]);
+      const pendingFlex = buildCancellationPromptFlexMessage({
+        tenantCtx: tenant,
+        mode: 'pending',
+        order: {
+          key: order.key,
+          orderId: order.order_id || order.key,
+          displayKey: order.display_key,
+          pickupTime: order.pickup_time,
+          total: order.total_amount,
+          status: order.status,
+        },
+      });
+      // Follow-up on an already-PENDING request only uses free reply; no paid push.
+      const delivery = await deliverCancellationPromptFlex(env, tenant, event, claim, pendingFlex, false);
+      await finishEvent(env, event, 'done');
+      console.log(JSON.stringify({event:'cancellation_followup_attached',tenantId,source:decision.source,clarity,probability:decision.probability,intent:decision.intent,deliveryMethod:delivery.method,classifierVersion:decision.classifierVersion,latencyMs:Date.now()-now}));
+      return;
+    }
+
+    // Two-step customer confirmation flow: do NOT hold the order or alert POS until the customer confirms in My Orders.
+    const activeOrdersResult = await env.DB.prepare(`SELECT key,order_id,display_key,status,pickup_time,total_amount
+      FROM orders WHERE tenant_id=? AND user_id=? AND status IN ${ACTIVE} AND (source IS NULL OR source<>'staff')
+      ORDER BY unixepoch(created_at) DESC,rowid DESC LIMIT 20`)
+      .bind(tenantId, event.user_id)
+      .all<{key:string;order_id?:string|null;display_key:string;status:string;pickup_time?:string|null;total_amount?:number}>();
+    const activeOrders = activeOrdersResult.results.length
+      ? activeOrdersResult.results
+      : [{ key: order.key, order_id: order.order_id || order.key, display_key: order.display_key, status: order.status, pickup_time: order.pickup_time, total_amount: order.total_amount }];
+    const matchedTarget = activeOrders.find(o => o.key === event.order_key);
+    const useSingle = activeOrders.length === 1 || (!event.selected_latest && Boolean(matchedTarget));
+    const targetOrder = matchedTarget || activeOrders[0];
+    const promptFlex = buildCancellationPromptFlexMessage({
+      tenantCtx: tenant,
+      mode: useSingle ? 'single' : 'multiple',
+      order: {
+        key: targetOrder.key,
+        orderId: targetOrder.order_id || targetOrder.key,
+        displayKey: targetOrder.display_key,
+        pickupTime: targetOrder.pickup_time,
+        total: targetOrder.total_amount,
+        status: targetOrder.status,
+      },
+      activeCount: activeOrders.length,
+    });
+    const delivery = await deliverCancellationPromptFlex(env, tenant, event, claim, promptFlex, true);
+    await finishEvent(env, event, 'done');
+    console.log(JSON.stringify({event:'cancellation_prompt_sent',tenantId,mode:useSingle?'single':'multiple',activeCount:activeOrders.length,deliveryMethod:delivery.method,source:decision.source,clarity:decision.clarity,probability:decision.probability,scores:decision.scores,intent:decision.intent,classifierVersion:decision.classifierVersion,reasonCode:decision.reasonCode,latencyMs:Date.now()-now,webhookToPromptMs:Date.now()-event.event_at}));
   } catch (error) {
     await env.DB.prepare("UPDATE cancellation_events SET status='pending',claim_id=NULL,lease_until=0,next_attempt_at=? WHERE tenant_id=? AND event_id=? AND claim_id=?")
       .bind(Date.now()+30000,tenantId,eventId,claim).run();
@@ -409,5 +615,236 @@ export async function recoverCancellations(env:Env):Promise<void> {
   await env.DB.prepare("UPDATE cancellation_events SET message_text='',reply_token=NULL WHERE status IN ('done','ignored','dead') AND created_at<? AND message_text!=''").bind(now-86400000).run();
   await env.DB.prepare('DELETE FROM cancellation_technical_alerts WHERE acknowledged_at IS NOT NULL AND acknowledged_at<?').bind(now-30*86400000).run();
   await env.DB.prepare('DELETE FROM cancellation_unsent_messages WHERE created_at<?').bind(now-30*86400000).run();
+}
+
+export async function getCustomerCancellationSummaryMap(
+  env: Env,
+  tenantId: string,
+  orderKeys: string[]
+): Promise<Map<string, CustomerCancellationSummary>> {
+  const result = new Map<string, CustomerCancellationSummary>();
+  if (!orderKeys.length) return result;
+  try {
+    const placeholders = orderKeys.map(() => '?').join(',');
+    const rows = await env.DB.prepare(`SELECT order_key,status,customer_withdrew,resolution_reason,updated_at
+      FROM order_cancellation_requests
+      WHERE tenant_id=? AND order_key IN (${placeholders}) AND status IN ('PENDING','DECLINED')
+      ORDER BY (status='PENDING') DESC,updated_at DESC`)
+      .bind(tenantId, ...orderKeys)
+      .all<{ order_key: string; status: 'PENDING' | 'DECLINED'; customer_withdrew: number; resolution_reason: string; updated_at: number }>();
+    for (const row of rows.results) {
+      if (!result.has(row.order_key)) {
+        result.set(row.order_key, {
+          status: row.status,
+          customerWithdrew: row.customer_withdrew === 1,
+          resolutionReason: row.resolution_reason || '',
+        });
+      }
+    }
+  } catch {
+    // Graceful fallback if cancellation tables are not migrated in a local fixture.
+  }
+  return result;
+}
+
+export async function getCustomerOrderCancellationState(
+  env: Env,
+  tenantId: string,
+  orderKey: string,
+  orderStatus: string
+): Promise<CustomerOrderCancellationState> {
+  let enabled = false;
+  try {
+    enabled = (await getCancellationConfig(env, tenantId)).enabled;
+  } catch {
+    enabled = false;
+  }
+  const activeOrder = ACTIVE_STATUSES.has(orderStatus);
+  try {
+    const row = await env.DB.prepare(`SELECT status,customer_withdrew,resolution_reason,created_at,resolved_at
+      FROM order_cancellation_requests
+      WHERE tenant_id=? AND order_key=?
+      ORDER BY (status='PENDING') DESC,updated_at DESC,rowid DESC LIMIT 1`)
+      .bind(tenantId, orderKey)
+      .first<{ status: Exclude<CustomerCancellationStatus, 'NONE'>; customer_withdrew: number; resolution_reason: string; created_at: number; resolved_at: number | null }>();
+    const status: CustomerCancellationStatus = row?.status || 'NONE';
+    const customerWithdrew = row?.customer_withdrew === 1;
+    return {
+      enabled,
+      canCancel: enabled && activeOrder && status !== 'PENDING' && status !== 'DECLINED',
+      canWithdraw: enabled && activeOrder && status === 'PENDING' && !customerWithdrew,
+      status,
+      customerWithdrew,
+      resolutionReason: row?.resolution_reason || '',
+      requestedAt: row?.created_at ?? null,
+      resolvedAt: row?.resolved_at ?? null,
+    };
+  } catch {
+    return {
+      enabled,
+      canCancel: enabled && activeOrder,
+      canWithdraw: false,
+      status: 'NONE',
+      customerWithdrew: false,
+      resolutionReason: '',
+      requestedAt: null,
+      resolvedAt: null,
+    };
+  }
+}
+
+export async function submitCustomerCancellationRequest(
+  request: Request,
+  env: Env,
+  tenant: TenantContext,
+  userId: string,
+  orderRow: { key: string; status: string; display_key: string | null }
+): Promise<Response> {
+  const config = await getCancellationConfig(env, tenant.tenantId);
+  if (!config.enabled) return privateJson({ code: 'CANCELLATION_DISABLED' }, 403);
+  if (!ACTIVE_STATUSES.has(orderRow.status)) return privateJson({ code: 'ORDER_NOT_CANCELLABLE' }, 409);
+
+  const existing = await env.DB.prepare(`SELECT id,status,resolution_reason FROM order_cancellation_requests
+    WHERE tenant_id=? AND order_key=? ORDER BY (status='PENDING') DESC,updated_at DESC,rowid DESC LIMIT 1`)
+    .bind(tenant.tenantId, orderRow.key)
+    .first<{ id: string; status: string; resolution_reason: string }>();
+  if (existing?.status === 'PENDING') {
+    const cancellation = await getCustomerOrderCancellationState(env, tenant.tenantId, orderRow.key, orderRow.status);
+    return privateJson({ code: 'CANCELLATION_ALREADY_PENDING', cancellation }, 409);
+  }
+  if (existing?.status === 'DECLINED') {
+    const cancellation = await getCustomerOrderCancellationState(env, tenant.tenantId, orderRow.key, orderRow.status);
+    return privateJson({ code: 'CANCELLATION_DECLINED', resolutionReason: existing.resolution_reason || '', cancellation }, 409);
+  }
+
+  const rawBody = await request.json().catch(() => ({})) as { reasonCode?: unknown; note?: unknown; locale?: unknown } | null;
+  const reasonCode = typeof rawBody?.reasonCode === 'string' ? rawBody.reasonCode.trim() : '';
+  if (!ALLOWED_REASON_CODES.has(reasonCode)) return privateJson({ code: 'INVALID_REASON' }, 400);
+  const note = typeof rawBody?.note === 'string' ? rawBody.note.trim() : '';
+  if (note.length > 300) return privateJson({ code: 'INVALID_NOTE' }, 400);
+  const rawLocale = typeof rawBody?.locale === 'string' ? rawBody.locale.toLowerCase() : '';
+  const msgLocale = rawLocale.startsWith('vi') ? 'vi' : rawLocale.startsWith('en') ? 'en' : rawLocale.startsWith('zh') ? 'zh-TW' : (tenant.locale || 'zh-TW');
+
+  const now = Date.now();
+  const requestId = crypto.randomUUID();
+  const uiEventId = `ui:${requestId}`;
+  const decisionPayload = JSON.stringify({
+    source: 'customer_ui',
+    reasonCode,
+    note,
+    intent: 'cancel',
+    clarity: 'clear',
+    classifierVersion: 'customer-my-orders-v1',
+  });
+  const submittedText = formatCustomerCancelMessage(reasonCode, note, msgLocale);
+
+  // Gather up to 3 recent un-unsent LINE chat cancellation messages for staff context.
+  const recentEvents = await env.DB.prepare(`SELECT e.event_id,e.message_id,e.message_text,e.event_at,e.decision_json
+    FROM cancellation_events e
+    WHERE e.tenant_id=? AND e.user_id=? AND e.status='done' AND e.message_text!='' AND e.event_at>=?
+      AND NOT EXISTS(SELECT 1 FROM cancellation_unsent_messages u WHERE u.tenant_id=e.tenant_id AND u.user_id=e.user_id AND u.message_id=e.message_id)
+    ORDER BY e.event_at DESC,e.event_id DESC LIMIT 10`)
+    .bind(tenant.tenantId, userId, now - CHAT_CONTEXT_WINDOW_MS)
+    .all<{ event_id: string; message_id: string; message_text: string; event_at: number; decision_json: string | null }>();
+  const contextMessages = recentEvents.results
+    .filter(ev => {
+      try {
+        const d = ev.decision_json ? JSON.parse(ev.decision_json) as { intent?: string } : null;
+        return d?.intent === 'cancel' || d?.intent === 'possible_cancel';
+      } catch {
+        return false;
+      }
+    })
+    .slice(0, 3)
+    .reverse();
+
+  // Keep source='regex' to satisfy D1 CHECK constraint; exact origin 'customer_ui' lives in decision_json.
+  // Intentionally do NOT insert a kind='received' LINE push notification to avoid paid push costs.
+  const statements = [
+    env.DB.prepare(`INSERT INTO order_cancellation_requests
+      (id,tenant_id,order_key,user_id,source,probability,clarity,selected_latest,created_at,updated_at,latest_event_at,latest_event_id,decision_json)
+      SELECT ?,?,?,?,'regex',1,'clear',0,?,?,?,?,?
+      WHERE EXISTS(SELECT 1 FROM orders WHERE tenant_id=? AND key=? AND user_id=? AND status IN ${ACTIVE})
+        AND NOT EXISTS(SELECT 1 FROM order_cancellation_requests WHERE tenant_id=? AND order_key=? AND status='PENDING')`)
+      .bind(requestId, tenant.tenantId, orderRow.key, userId, now, now, now, uiEventId, decisionPayload,
+        tenant.tenantId, orderRow.key, userId, tenant.tenantId, orderRow.key),
+    ...contextMessages.map(ev =>
+      env.DB.prepare(`INSERT OR IGNORE INTO cancellation_request_messages(tenant_id,event_id,request_id,message_id,message_text,event_at,decision_json)
+        SELECT ?,?,id,?,?,?,? FROM order_cancellation_requests WHERE tenant_id=? AND id=? AND status='PENDING'`)
+        .bind(tenant.tenantId, ev.event_id, ev.message_id, ev.message_text, ev.event_at, ev.decision_json, tenant.tenantId, requestId)
+    ),
+    env.DB.prepare(`INSERT OR IGNORE INTO cancellation_request_messages(tenant_id,event_id,request_id,message_id,message_text,event_at,decision_json)
+      SELECT ?,?,id,?,?,?,? FROM order_cancellation_requests WHERE tenant_id=? AND id=? AND status='PENDING'`)
+      .bind(tenant.tenantId, uiEventId, uiEventId, submittedText, now, decisionPayload, tenant.tenantId, requestId),
+  ];
+
+  try {
+    const batchResults = await env.DB.batch(statements);
+    if (!batchResults[0].meta.changes) {
+      const latestOrder = await env.DB.prepare('SELECT status FROM orders WHERE tenant_id=? AND key=? AND user_id=?')
+        .bind(tenant.tenantId, orderRow.key, userId).first<{ status: string }>();
+      if (!latestOrder || !ACTIVE_STATUSES.has(latestOrder.status)) {
+        return privateJson({ code: 'ORDER_NOT_CANCELLABLE' }, 409);
+      }
+      const cancellation = await getCustomerOrderCancellationState(env, tenant.tenantId, orderRow.key, latestOrder.status);
+      return privateJson({ code: 'CANCELLATION_ALREADY_PENDING', cancellation }, 409);
+    }
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : '';
+    if (msg.includes('UNIQUE') || msg.includes('idx_cancel_one_pending')) {
+      const cancellation = await getCustomerOrderCancellationState(env, tenant.tenantId, orderRow.key, orderRow.status);
+      return privateJson({ code: 'CANCELLATION_ALREADY_PENDING', cancellation }, 409);
+    }
+    throw error;
+  }
+
+  const cancellation = await getCustomerOrderCancellationState(env, tenant.tenantId, orderRow.key, orderRow.status);
+  return privateJson({ ok: true, cancellation });
+}
+
+export async function withdrawCustomerCancellationRequest(
+  env: Env,
+  tenant: TenantContext,
+  userId: string,
+  orderRow: { key: string; status: string },
+  rawLocale?: string
+): Promise<Response> {
+  const row = await env.DB.prepare(`SELECT id,customer_withdrew FROM order_cancellation_requests
+    WHERE tenant_id=? AND order_key=? AND user_id=? AND status='PENDING' LIMIT 1`)
+    .bind(tenant.tenantId, orderRow.key, userId)
+    .first<{ id: string; customer_withdrew: number }>();
+  if (!row) {
+    const cancellation = await getCustomerOrderCancellationState(env, tenant.tenantId, orderRow.key, orderRow.status);
+    return privateJson({ code: 'CANCELLATION_NOT_PENDING', cancellation }, 409);
+  }
+  if (row.customer_withdrew === 1) {
+    const cancellation = await getCustomerOrderCancellationState(env, tenant.tenantId, orderRow.key, orderRow.status);
+    return privateJson({ ok: true, alreadyWithdrew: true, cancellation });
+  }
+
+  const normLocale = String(rawLocale || '').toLowerCase();
+  const msgLocale = normLocale.startsWith('vi') ? 'vi' : normLocale.startsWith('en') ? 'en' : normLocale.startsWith('zh') ? 'zh-TW' : (tenant.locale || 'zh-TW');
+  const now = Date.now();
+  const eventId = `ui-withdraw:${crypto.randomUUID()}`;
+  const decisionPayload = JSON.stringify({
+    source: 'customer_ui',
+    intent: 'withdraw_cancel',
+    clarity: 'review',
+    classifierVersion: 'customer-my-orders-v1',
+  });
+  const text = formatCustomerWithdrawMessage(msgLocale);
+
+  await env.DB.batch([
+    env.DB.prepare(`UPDATE order_cancellation_requests
+      SET customer_withdrew=1,version=version+1,updated_at=?,latest_event_at=MAX(latest_event_at,?),latest_event_id=?,decision_json=?
+      WHERE id=? AND tenant_id=? AND status='PENDING'`)
+      .bind(now, now, eventId, decisionPayload, row.id, tenant.tenantId),
+    env.DB.prepare(`INSERT OR IGNORE INTO cancellation_request_messages(tenant_id,event_id,request_id,message_id,message_text,event_at,decision_json)
+      SELECT ?,?,id,?,?,?,? FROM order_cancellation_requests WHERE id=? AND tenant_id=? AND status='PENDING'`)
+      .bind(tenant.tenantId, eventId, eventId, text, now, decisionPayload, row.id, tenant.tenantId),
+  ]);
+
+  const cancellation = await getCustomerOrderCancellationState(env, tenant.tenantId, orderRow.key, orderRow.status);
+  return privateJson({ ok: true, cancellation });
 }
 

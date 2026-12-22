@@ -583,5 +583,125 @@
     "zh-TW": "請重新確認付款",
     "en": "Please check payment status",
     "vi": "Vui lòng kiểm tra lại thanh toán"
+  },
+  "my_orders_cancel_btn": {
+    "zh-TW": "申請取消訂單",
+    "en": "Request cancellation",
+    "vi": "Yêu cầu hủy đơn"
+  },
+  "my_orders_cancel_dialog_title": {
+    "zh-TW": "申請取消訂單",
+    "en": "Request order cancellation",
+    "vi": "Xác nhận yêu cầu hủy đơn"
+  },
+  "my_orders_cancel_dialog_desc": {
+    "zh-TW": "訂單尚未取消，送出後需由店家確認是否可取消。",
+    "en": "Your order is not canceled yet. The store will review and confirm your request.",
+    "vi": "Đơn chưa bị hủy ngay. Quán sẽ kiểm tra và xác nhận yêu cầu của bạn."
+  },
+  "my_orders_cancel_reason_label": {
+    "zh-TW": "選擇取消原因（選填）",
+    "en": "Reason (optional)",
+    "vi": "Chọn lý do hủy (tùy chọn)"
+  },
+  "my_orders_cancel_reason_wrong_item": {
+    "zh-TW": "點錯品項",
+    "en": "Wrong items",
+    "vi": "Đặt nhầm món"
+  },
+  "my_orders_cancel_reason_duplicate_order": {
+    "zh-TW": "重複下單",
+    "en": "Duplicate order",
+    "vi": "Đặt trùng đơn"
+  },
+  "my_orders_cancel_reason_cannot_pickup": {
+    "zh-TW": "臨時無法取餐",
+    "en": "Cannot pick up",
+    "vi": "Không kịp qua lấy"
+  },
+  "my_orders_cancel_reason_other": {
+    "zh-TW": "其他原因",
+    "en": "Other",
+    "vi": "Lý do khác"
+  },
+  "my_orders_cancel_note_placeholder": {
+    "zh-TW": "補充說明（選填，最多 300 字）",
+    "en": "Additional note (optional, max 300 chars)",
+    "vi": "Ghi chú thêm (tùy chọn, tối đa 300 ký tự)"
+  },
+  "my_orders_cancel_keep_order": {
+    "zh-TW": "返回",
+    "en": "Back",
+    "vi": "Quay lại"
+  },
+  "my_orders_cancel_submit": {
+    "zh-TW": "送出取消申請",
+    "en": "Submit request",
+    "vi": "Gửi yêu cầu hủy"
+  },
+  "my_orders_cancel_submitting": {
+    "zh-TW": "送出中...",
+    "en": "Submitting...",
+    "vi": "Đang gửi..."
+  },
+  "my_orders_cancel_pending_banner": {
+    "zh-TW": "已送出取消申請，正在等候店家確認",
+    "en": "Cancellation requested — awaiting store confirmation",
+    "vi": "Đã gửi yêu cầu hủy — đang chờ quán xác nhận"
+  },
+  "my_orders_cancel_withdrew_banner": {
+    "zh-TW": "已通知店家保留訂單，正在等候店家確認",
+    "en": "Requested to keep order — awaiting store confirmation",
+    "vi": "Đã báo giữ lại đơn — đang chờ quán xác nhận"
+  },
+  "my_orders_cancel_withdraw_btn": {
+    "zh-TW": "改為保留訂單",
+    "en": "Keep this order",
+    "vi": "Giữ lại đơn"
+  },
+  "my_orders_cancel_declined_banner": {
+    "zh-TW": "店家無法取消此訂單",
+    "en": "Store could not cancel this order",
+    "vi": "Quán không thể hủy đơn này"
+  },
+  "my_orders_cancel_declined_reason": {
+    "zh-TW": "原因：{reason}",
+    "en": "Reason: {reason}",
+    "vi": "Lý do: {reason}"
+  },
+  "my_orders_cancel_list_pending": {
+    "zh-TW": "取消申請待店家確認",
+    "en": "Cancellation pending",
+    "vi": "Yêu cầu hủy chờ quán duyệt"
+  },
+  "my_orders_cancel_list_withdrew": {
+    "zh-TW": "已通知保留訂單，待確認",
+    "en": "Keep-order notice sent",
+    "vi": "Đã báo giữ lại đơn, chờ duyệt"
+  },
+  "my_orders_cancel_list_declined": {
+    "zh-TW": "取消申請未通過",
+    "en": "Cancellation declined",
+    "vi": "Yêu cầu hủy bị từ chối"
+  },
+  "my_orders_cancel_err_already_pending": {
+    "zh-TW": "此訂單已有進行中的取消申請。",
+    "en": "A cancellation request is already pending.",
+    "vi": "Đơn này đang có yêu cầu hủy chờ duyệt."
+  },
+  "my_orders_cancel_err_declined": {
+    "zh-TW": "店家先前已婉拒取消此訂單。",
+    "en": "The store previously declined cancelling this order.",
+    "vi": "Quán đã từ chối yêu cầu hủy cho đơn này."
+  },
+  "my_orders_cancel_err_unavailable": {
+    "zh-TW": "目前無法送出取消申請，請稍後再試或直接聯繫店家。",
+    "en": "Unable to submit request right now. Please try again or contact the store.",
+    "vi": "Không thể gửi yêu cầu hủy lúc này. Vui lòng thử lại hoặc liên hệ quán."
+  },
+  "my_orders_cancel_withdraw_err": {
+    "zh-TW": "目前無法送出保留通知，請稍後再試。",
+    "en": "Unable to send keep-order notice right now.",
+    "vi": "Không thể gửi yêu cầu giữ lại đơn lúc này."
   }
 }

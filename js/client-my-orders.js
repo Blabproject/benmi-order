@@ -29,7 +29,22 @@
     let placedTimer = null;
     let addOnDraft = null;
     let pendingAddOnEntryId = null;
+    let pendingCancelEntryId = null;
+    let highlightCancelTarget = false;
+    let cancelDialogOrder = null;
+    let cancelReasonCode = '';
+    let cancelSubmitting = false;
     let account = null;
+    const cancelDialog = document.getElementById('my-orders-cancel-dialog');
+    const cancelTitle = document.getElementById('my-orders-cancel-title');
+    const cancelOrderMeta = document.getElementById('my-orders-cancel-order-meta');
+    const cancelDesc = document.getElementById('my-orders-cancel-desc');
+    const cancelReasonLabel = document.getElementById('my-orders-cancel-reason-label');
+    const cancelReasonButtons = cancelDialog ? [...cancelDialog.querySelectorAll('[data-cancel-reason]')] : [];
+    const cancelNoteInput = document.getElementById('my-orders-cancel-note');
+    const cancelError = document.getElementById('my-orders-cancel-error');
+    const cancelKeepButton = document.getElementById('my-orders-cancel-keep');
+    const cancelSubmitButton = document.getElementById('my-orders-cancel-submit');
     let refreshing = false;
     const detailCache = new Map();
     const openDetails = new Set();
@@ -203,6 +218,7 @@
                 const tenant = getTenantIdFromUrl();
                 try {
                     if (pendingAddOnEntryId) sessionStorage.setItem('my_orders_addon:' + tenant, pendingAddOnEntryId);
+                    else if (pendingCancelEntryId) sessionStorage.setItem('my_orders_cancel:' + tenant, pendingCancelEntryId);
                     else sessionStorage.setItem('my_orders_tab:' + tenant, tab);
                 } catch {}
                 close();
@@ -559,10 +575,61 @@
                 statusRow.append(banner);
                 card.append(statusRow);
             }
+            if (!detail && order.cancellationSummary) {
+                const cs = order.cancellationSummary;
+                const cancelRow = node('div', 'my-orders-cancel-list-row');
+                const banner = node('div', 'my-orders-addon-banner');
+                banner.dataset.tone = cs.status === 'DECLINED' ? 'declined' : 'waiting';
+                const labelKey = cs.status === 'DECLINED'
+                    ? 'cancel_list_declined'
+                    : cs.customerWithdrew ? 'cancel_list_withdrew' : 'cancel_list_pending';
+                banner.append(clockIcon(), node('span', '', tx(labelKey)));
+                cancelRow.append(banner);
+                card.append(cancelRow);
+            }
         }
 
         if (detail) {
+            const cancelState = detail.cancellation;
+            if (cancelState && (cancelState.status === 'PENDING' || cancelState.status === 'DECLINED')) {
+                const banner = node('div', 'my-orders-cancel-banner');
+                banner.dataset.tone = cancelState.status === 'DECLINED'
+                    ? 'declined'
+                    : cancelState.customerWithdrew ? 'withdrew' : 'waiting';
+                const headRow = node('div', 'my-orders-cancel-banner-head');
+                const headKey = cancelState.status === 'DECLINED'
+                    ? 'cancel_declined_banner'
+                    : cancelState.customerWithdrew ? 'cancel_withdrew_banner' : 'cancel_pending_banner';
+                headRow.append(clockIcon(), node('span', '', tx(headKey)));
+                banner.append(headRow);
+                if (cancelState.status === 'DECLINED' && cancelState.resolutionReason) {
+                    banner.append(node('p', 'my-orders-cancel-banner-reason', tx('cancel_declined_reason', { reason: cancelState.resolutionReason })));
+                }
+                if (cancelState.canWithdraw) {
+                    const withdrawErr = node('p', 'my-orders-cancel-banner-err');
+                    withdrawErr.hidden = true;
+                    const withdrawBtn = node('button', 'my-orders-cancel-withdraw-btn', tx('cancel_withdraw_btn'));
+                    withdrawBtn.type = 'button';
+                    withdrawBtn.id = 'my-orders-cancel-withdraw';
+                    withdrawBtn.addEventListener('click', () => {
+                        void handleWithdrawCancellation(detail.order.id, withdrawBtn, withdrawErr);
+                    });
+                    const actionsWrap = node('div', 'my-orders-cancel-banner-actions');
+                    actionsWrap.append(withdrawBtn);
+                    banner.append(actionsWrap, withdrawErr);
+                }
+                card.append(banner);
+            }
             card.append(orderSections(detail));
+            if (cancelState?.canCancel) {
+                const cancelSection = node('div', 'my-orders-cancel-section');
+                const cancelBtn = node('button', 'my-orders-cancel-card-action', tx('cancel_btn'));
+                cancelBtn.type = 'button';
+                cancelBtn.id = 'my-orders-cancel-trigger';
+                cancelBtn.addEventListener('click', () => openCancelDialog(detail));
+                cancelSection.append(cancelBtn);
+                card.append(cancelSection);
+            }
             return card;
         }
 
@@ -634,9 +701,128 @@
         footer.hidden = false;
     }
 
+    function syncCancelDialogCopy() {
+        if (!cancelDialog) return;
+        if (cancelTitle) cancelTitle.textContent = tx('cancel_dialog_title');
+        if (cancelDesc) cancelDesc.textContent = tx('cancel_dialog_desc');
+        if (cancelReasonLabel) cancelReasonLabel.textContent = tx('cancel_reason_label');
+        for (const btn of cancelReasonButtons) {
+            const key = btn.dataset.cancelReason || '';
+            btn.textContent = tx('cancel_reason_' + key);
+            btn.setAttribute('aria-pressed', String(cancelReasonCode === key));
+        }
+        if (cancelNoteInput) cancelNoteInput.placeholder = tx('cancel_note_placeholder');
+        if (cancelKeepButton) cancelKeepButton.textContent = tx('cancel_keep_order');
+        if (cancelSubmitButton) cancelSubmitButton.textContent = tx(cancelSubmitting ? 'cancel_submitting' : 'cancel_submit');
+    }
+
+    function openCancelDialog(detail) {
+        if (!cancelDialog || typeof cancelDialog.showModal !== 'function' || !detail?.order) return;
+        cancelDialogOrder = detail.order;
+        cancelReasonCode = '';
+        cancelSubmitting = false;
+        if (cancelNoteInput) cancelNoteInput.value = '';
+        if (cancelError) {
+            cancelError.textContent = '';
+            cancelError.hidden = true;
+        }
+        if (cancelOrderMeta) {
+            const orderCode = code(detail.order);
+            const metaText = [orderCode ? '#' + orderCode : '', money(detail.order.total)].filter(Boolean).join(' · ');
+            cancelOrderMeta.textContent = metaText;
+            cancelOrderMeta.hidden = !metaText;
+        }
+        if (cancelKeepButton) cancelKeepButton.disabled = false;
+        if (cancelSubmitButton) cancelSubmitButton.disabled = false;
+        syncCancelDialogCopy();
+        cancelDialog.showModal();
+    }
+
+    async function handleSubmitCancellation() {
+        if (!cancelDialogOrder || cancelSubmitting) return;
+        const targetId = cancelDialogOrder.id;
+        const note = cancelNoteInput ? cancelNoteInput.value.trim() : '';
+        cancelSubmitting = true;
+        if (cancelError) cancelError.hidden = true;
+        if (cancelKeepButton) cancelKeepButton.disabled = true;
+        if (cancelSubmitButton) {
+            cancelSubmitButton.disabled = true;
+            cancelSubmitButton.textContent = tx('cancel_submitting');
+        }
+        try {
+            await request('/' + encodeURIComponent(targetId) + '/cancellation', {}, {
+                reasonCode: cancelReasonCode,
+                note,
+                locale: document.documentElement.lang || 'zh-TW',
+            });
+            cancelDialog?.close();
+            await loadDetail(targetId, { fromList });
+            void refresh();
+        } catch (error) {
+            const errCode = error?.message || '';
+            if (errCode === 'LINE_LOGIN_REQUIRED') {
+                cancelDialog?.close();
+                pendingCancelEntryId = targetId;
+                showError(error, () => loadDetail(targetId, { fromList }));
+                return;
+            }
+            if (errCode === 'CANCELLATION_ALREADY_PENDING' || errCode === 'CANCELLATION_DECLINED') {
+                cancelDialog?.close();
+                await loadDetail(targetId, { fromList });
+                void refresh();
+                return;
+            }
+            if (cancelError) {
+                cancelError.textContent = tx('cancel_err_unavailable');
+                cancelError.hidden = false;
+            }
+        } finally {
+            cancelSubmitting = false;
+            if (cancelKeepButton) cancelKeepButton.disabled = false;
+            if (cancelSubmitButton) {
+                cancelSubmitButton.disabled = false;
+                cancelSubmitButton.textContent = tx('cancel_submit');
+            }
+        }
+    }
+
+    async function handleWithdrawCancellation(orderId, button, errNode) {
+        if (!orderId || button.disabled) return;
+        button.disabled = true;
+        if (errNode) errNode.hidden = true;
+        try {
+            await request('/' + encodeURIComponent(orderId) + '/cancellation/withdraw', {}, {
+                locale: document.documentElement.lang || 'zh-TW',
+            });
+            await loadDetail(orderId, { fromList });
+            void refresh();
+        } catch (error) {
+            if (error?.message === 'LINE_LOGIN_REQUIRED') {
+                pendingCancelEntryId = orderId;
+                showError(error, () => loadDetail(orderId, { fromList }));
+                return;
+            }
+            button.disabled = false;
+            if (errNode) {
+                errNode.textContent = tx('cancel_withdraw_err');
+                errNode.hidden = false;
+            }
+        }
+    }
+
     function orderChanged(current, previous) {
         return !current || current.status !== previous.status || Number(current.total) !== Number(previous.total)
             || current.revision !== previous.revision;
+    }
+
+    function cancellationSummaryChanged(current, detail) {
+        const cs = current?.cancellationSummary;
+        const dc = detail?.cancellation;
+        const csStatus = cs?.status || 'NONE';
+        const dcStatus = dc?.status === 'PENDING' || dc?.status === 'DECLINED' ? dc.status : 'NONE';
+        if (csStatus !== dcStatus) return true;
+        if (csStatus === 'PENDING' && Boolean(cs?.customerWithdrew) !== Boolean(dc?.customerWithdrew)) return true;
+        return false;
     }
 
     function discardStaleDetails(orders) {
@@ -672,6 +858,9 @@
         setTab(next);
         selected = lastDetail = null;
         pendingAddOnEntryId = null;
+        pendingCancelEntryId = null;
+        highlightCancelTarget = false;
+        cancelDialogOrder = null;
         fromList = false;
         syncBackControl();
         if (!append) {
@@ -706,6 +895,17 @@
         content.replaceChildren(trackingCard(detail.order, detail));
         if (!terminal.has(detail.order.status)) content.append(node('p', 'my-orders-refresh', tx('auto')));
         renderFooter(detail);
+        if (highlightCancelTarget) {
+            highlightCancelTarget = false;
+            const target = content.querySelector('#my-orders-cancel-trigger') || content.querySelector('.my-orders-cancel-banner');
+            if (target) {
+                target.classList.add('is-highlighted');
+                try { target.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch { target.scrollIntoView(); }
+                if (typeof target.focus === 'function' && target.id === 'my-orders-cancel-trigger') {
+                    try { target.focus({ preventScroll: true }); } catch {}
+                }
+            }
+        }
     }
 
     async function loadDetail(id, options = {}) {
@@ -715,6 +915,8 @@
         selected = id;
         lastDetail = null;
         fromList = Boolean(options.fromList);
+        if (options.highlightCancel) highlightCancelTarget = true;
+        pendingCancelEntryId = options.highlightCancel ? id : null;
         syncBackControl();
         message('loading');
         content.scrollTop = 0;
@@ -722,6 +924,7 @@
         try {
             const detail = await request('/detail', { id });
             if (generation !== view) return;
+            pendingCancelEntryId = null;
             setTab(terminal.has(detail.order.status) ? 'history' : 'current');
             lastDetail = detail;
             renderDetail(detail);
@@ -868,6 +1071,9 @@
         view++;
         selected = lastDetail = null;
         pendingAddOnEntryId = null;
+        pendingCancelEntryId = null;
+        highlightCancelTarget = false;
+        cancelDialogOrder = null;
         fromList = false;
         navigating = false;
         detailCache.clear();
@@ -882,14 +1088,14 @@
         void refresh();
     }
 
-    function open(opener = null, id = null, next = 'current') {
+    function open(opener = null, id = null, next = 'current', options = {}) {
         if (!dialog.open) {
             if (typeof dialog.showModal !== 'function') return false;
             trigger = opener;
             dialog.showModal();
             ((back.hidden && closeButton) ? closeButton : back).focus();
         }
-        if (id) void loadDetail(id, { fromList: false });
+        if (id) void loadDetail(id, { fromList: false, highlightCancel: Boolean(options.highlightCancel) });
         else if (accessToken()) void loadList(next);
         else {
             setTab(next);
@@ -925,8 +1131,9 @@
                     lastDetail.addOn?.pendingCount
                     || lastDetail.addOn?.request?.state === 'PENDING'
                     || lastDetail.addOn?.requests?.some(r => r.state === 'PENDING')
+                    || lastDetail.cancellation?.status === 'PENDING'
                 );
-                if (hasPendingDetail || orderChanged(current, lastDetail.order)) {
+                if (hasPendingDetail || orderChanged(current, lastDetail.order) || cancellationSummaryChanged(current, lastDetail)) {
                     const detail = await request('/detail', { id: selected });
                     if (generation !== view) return;
                     const wasTerminal = terminal.has(lastDetail.order.status);
@@ -1067,6 +1274,14 @@
     closeButton?.addEventListener('click', close);
     tabs.forEach(button => button.addEventListener('click', () => loadList(button.dataset.ordersTab)));
     dialog.addEventListener('close', closed);
+    cancelReasonButtons.forEach(btn => btn.addEventListener('click', () => {
+        const key = btn.dataset.cancelReason || '';
+        cancelReasonCode = cancelReasonCode === key ? '' : key;
+        cancelReasonButtons.forEach(other => other.setAttribute('aria-pressed', String(other.dataset.cancelReason === cancelReasonCode)));
+    }));
+    cancelKeepButton?.addEventListener('click', () => cancelDialog?.close());
+    cancelSubmitButton?.addEventListener('click', () => { void handleSubmitCancellation(); });
+    cancelDialog?.addEventListener('close', () => { cancelDialogOrder = null; cancelSubmitting = false; });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });
     window.addEventListener('pageshow', () => { void refresh(); });
     window.setInterval(() => { if (activeOrder || dialog.open) void refresh(); }, 30000);
@@ -1128,13 +1343,19 @@
             : new URLSearchParams(location.search);
         const deepLink = location.hash.match(/^#my-orders(?:\/([a-zA-Z0-9_-]{1,160}))?$/);
         const paramOrderId = (urlParams.get('order_id') || '').trim();
-        const addOnEntryId = urlParams.get('mode') === 'add_on' && /^[a-zA-Z0-9_-]{1,160}$/.test(paramOrderId)
+        const rawMode = (urlParams.get('mode') || '').trim();
+        const addOnEntryId = rawMode === 'add_on' && /^[a-zA-Z0-9_-]{1,160}$/.test(paramOrderId)
             ? paramOrderId : null;
-        if (addOnEntryId) {
+        const cancelEntryId = rawMode === 'cancel' && /^[a-zA-Z0-9_-]{1,160}$/.test(paramOrderId)
+            ? paramOrderId : null;
+        const openMyOrdersFromLink = rawMode === 'my_orders';
+        if (addOnEntryId || cancelEntryId || openMyOrdersFromLink) {
             try {
                 const cleanUrl = new URL(location.href);
-                cleanUrl.searchParams.delete('order_id');
-                if (cleanUrl.searchParams.get('mode') === 'add_on') cleanUrl.searchParams.delete('mode');
+                if (addOnEntryId || cancelEntryId) cleanUrl.searchParams.delete('order_id');
+                if (['add_on', 'cancel', 'my_orders'].includes(cleanUrl.searchParams.get('mode') || '')) {
+                    cleanUrl.searchParams.delete('mode');
+                }
                 history.replaceState(history.state, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
             } catch {}
         }
@@ -1147,19 +1368,29 @@
             const tenant = getTenantIdFromUrl();
             let savedTab;
             let savedAddOnId;
+            let savedCancelId;
             if (token) {
                 const tabKey = 'my_orders_tab:' + tenant;
                 const addOnKey = 'my_orders_addon:' + tenant;
+                const cancelKey = 'my_orders_cancel:' + tenant;
                 try {
                     savedTab = sessionStorage.getItem(tabKey);
                     sessionStorage.removeItem(tabKey);
                     savedAddOnId = sessionStorage.getItem(addOnKey);
                     sessionStorage.removeItem(addOnKey);
+                    savedCancelId = sessionStorage.getItem(cancelKey);
+                    sessionStorage.removeItem(cancelKey);
                 } catch {}
             }
             const targetAddOnId = addOnEntryId || savedAddOnId;
+            const targetCancelId = cancelEntryId || savedCancelId;
             if (!dialog.open && !addOnDraft) {
                 if (targetAddOnId) await enterAddOnFromDeepLink(targetAddOnId);
+                else if (targetCancelId) {
+                    if (!token) pendingCancelEntryId = targetCancelId;
+                    open(null, token ? targetCancelId : null, 'current', { highlightCancel: Boolean(token) });
+                }
+                else if (openMyOrdersFromLink) open(headerButton, null, 'current');
                 else if (deepLink) open(null, token ? deepLink[1] : null);
                 else if (savedTab === 'current' || savedTab === 'history') open(headerButton, null, savedTab);
             }

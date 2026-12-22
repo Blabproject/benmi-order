@@ -8,6 +8,13 @@ import { hasDbTable } from './operating-shifts';
 import { orderRoundsReady } from './order-rounds';
 import { customerAddOnDetail, submitTakeawayAddOn } from './takeaway-add-ons';
 import { verifyLineCustomer } from './line-customer-identity';
+import {
+  getCustomerCancellationSummaryMap,
+  getCustomerOrderCancellationState,
+  submitCustomerCancellationRequest,
+  withdrawCustomerCancellationRequest,
+  type CustomerCancellationSummary,
+} from './order-cancellations';
 
 const active = "('NEW','ACCEPTED','WAITING_CUSTOMER_CHANGE','WAITING_CUSTOMER_REJECT','DONE')";
 const history = "('PICKED_UP','PAID','REJECTED','EXPIRED','FORCE_REJECT')";
@@ -67,7 +74,9 @@ async function listOrders(env: Env, tenant: string, user: string, params: URLSea
   const keys = orders.map(row => row.key);
   const summaries = new Map<string, { count: number; names: string[] }>();
   const addOnSummaries = new Map<string, { state: string; roundTotal: number; count?: number }>();
+  let cancellationSummaries = new Map<string, CustomerCancellationSummary>();
   if (keys.length) {
+    if (current) cancellationSummaries = await getCustomerCancellationSummaryMap(env, tenant, keys);
     const placeholders = keys.map(() => '?').join(',');
     const { results } = await env.DB.prepare(`SELECT order_key,SUM(quantity) AS count,MIN(item_name) AS first_name,
       MAX(item_name) AS last_name FROM order_items WHERE tenant_id=? AND order_key IN (${placeholders})
@@ -128,6 +137,7 @@ async function listOrders(env: Env, tenant: string, user: string, params: URLSea
       ...projectOrder(row),
       ...summaries.get(row.key),
       ...(addOnSummaries.has(row.key) ? { addOnSummary: addOnSummaries.get(row.key) } : {}),
+      ...(cancellationSummaries.has(row.key) ? { cancellationSummary: cancellationSummaries.get(row.key) } : {}),
     })),
     activeCount: (totals.results[0] as { count: number }).count,
     nextCursor: rows.results.length > pageSize && last ? { before: last.created_at, beforeKey: last.key } : null,
@@ -144,21 +154,29 @@ async function getOwnedOrder(env: Env, tenant: string, user: string, id: string)
 async function orderDetail(env: Env, context: TenantContext, row: CustomerOrderRow, user: string) {
   const tenant = context.tenantId;
   const managed = row.order_id ? await customerAddOnDetail(env, context, row.order_id, user) : undefined;
-  if (managed) return privateJson({
-    order: { ...projectOrder(row), status: managed.status, total: managed.total, pickupTime: managed.pickupTime, revision: managed.revision },
-    snapshot: managed.snapshot, addOn: managed.addOn,
-  });
+  if (managed) {
+    const cancellation = await getCustomerOrderCancellationState(env, tenant, row.key, managed.status);
+    return privateJson({
+      order: { ...projectOrder(row), status: managed.status, total: managed.total, pickupTime: managed.pickupTime, revision: managed.revision },
+      snapshot: managed.snapshot, addOn: managed.addOn, cancellation,
+    });
+  }
   const detail = await readDetail(env, tenant, row.key);
-  if (detail) return privateJson({ order: projectOrder(row), snapshot: detail.snapshot });
+  if (detail) {
+    const cancellation = await getCustomerOrderCancellationState(env, tenant, row.key, row.status);
+    return privateJson({ order: projectOrder(row), snapshot: detail.snapshot, cancellation });
+  }
 
   const { results } = await env.DB.prepare(`SELECT order_key,item_name,quantity,unit_price,subtotal,selected_options,notes
     FROM order_items WHERE tenant_id=? AND order_key=? ORDER BY round_number,rowid LIMIT 500`)
     .bind(tenant, row.key).all<ItemSummary>();
   const legacy = results.length ? null : await env.DB.prepare('SELECT order_content FROM orders WHERE tenant_id=? AND key=?')
     .bind(tenant, row.key).first<{ order_content: string }>();
+  const cancellation = await getCustomerOrderCancellationState(env, tenant, row.key, row.status);
   return privateJson({ order: projectOrder(row), items: results.map(({ item_name, quantity, unit_price, subtotal, selected_options, notes }) =>
     ({ name: item_name, quantity, unitPrice: unit_price, subtotal, options: selected_options, note: notes })),
-    legacyContent: (legacy?.order_content || '').split('\n').filter(line => !/^\s*(?:訂單參考|確認參考|Order reference|Mã tham chiếu)\s*[:：]/i.test(line)).join('\n') });
+    legacyContent: (legacy?.order_content || '').split('\n').filter(line => !/^\s*(?:訂單參考|確認參考|Order reference|Mã tham chiếu)\s*[:：]/i.test(line)).join('\n'),
+    cancellation });
 }
 
 async function quoteReorder(request: Request, env: Env, tenant: TenantContext, row: CustomerOrderRow) {
@@ -205,7 +223,9 @@ export async function handleCustomerOrders(request: Request, env: Env, tenant: T
   const detail = request.method === 'GET' && path === '/api/customer/orders/detail';
   const reorder = request.method === 'POST' && path === '/api/customer/orders/reorder';
   const append = request.method === 'POST' && /^\/api\/customer\/orders\/([\w-]+)\/(?:add-ons|rounds)$/.exec(path);
-  if (!list && !detail && !reorder && !append) return privateJson({ code: 'NOT_FOUND' }, 404);
+  const cancelSubmit = request.method === 'POST' && /^\/api\/customer\/orders\/([\w-]+)\/cancellation$/.exec(path);
+  const cancelWithdraw = request.method === 'POST' && /^\/api\/customer\/orders\/([\w-]+)\/cancellation\/withdraw$/.exec(path);
+  if (!list && !detail && !reorder && !append && !cancelSubmit && !cancelWithdraw) return privateJson({ code: 'NOT_FOUND' }, 404);
   const token = request.headers.get('Authorization')?.match(/^Bearer ([^\s]+)$/i)?.[1];
   if (!token) return privateJson({ code: 'LINE_LOGIN_REQUIRED' }, 401);
 
@@ -218,6 +238,17 @@ export async function handleCustomerOrders(request: Request, env: Env, tenant: T
   if (!user) return privateJson({ code: 'LINE_LOGIN_REQUIRED' }, 401);
   try {
     if (append) return await submitTakeawayAddOn(request, env, tenant, user, append[1]);
+    if (cancelSubmit) {
+      const order = await getOwnedOrder(env, tenant.tenantId, user, cancelSubmit[1]);
+      if (!order) return privateJson({ code: 'ORDER_NOT_FOUND' }, 404);
+      return await submitCustomerCancellationRequest(request, env, tenant, user, order);
+    }
+    if (cancelWithdraw) {
+      const order = await getOwnedOrder(env, tenant.tenantId, user, cancelWithdraw[1]);
+      if (!order) return privateJson({ code: 'ORDER_NOT_FOUND' }, 404);
+      const body = await request.json().catch(() => ({})) as { locale?: string } | null;
+      return await withdrawCustomerCancellationRequest(env, tenant, user, order, body?.locale);
+    }
     if (list) return await listOrders(env, tenant.tenantId, user, url.searchParams);
     const order = await getOwnedOrder(env, tenant.tenantId, user, url.searchParams.get('id') || '');
     if (!order) return privateJson({ code: 'ORDER_NOT_FOUND' }, 404);

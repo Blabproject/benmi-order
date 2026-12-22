@@ -9,7 +9,7 @@
     <link rel="preload" href="/index.css?v=20261211_css_modular_v1" as="style">
     <link rel="preload" href="/js/store-notice-format.js?v=20261111_store_notice_v1" as="script">
     <link rel="preload" href="/js/menu-schedule.js?v=20261207_switcher_default_v2" as="script">
-    <link rel="preload" href="/js/client-i18n.js?v=20261211_i18n_modular_v1" as="script">
+    <link rel="preload" href="/js/client-i18n.js?v=20261222_customer_cancel_v1" as="script">
     <link rel="preload" href="/js/client-core.js?v=20261209_liff_portal_url_v1" as="script">
     <link rel="preload" href="/js/client-menu.js?v=20261206_takeaway_add_ons_v1" as="script">
     <link rel="stylesheet" href="/index.css?v=20261211_css_modular_v1">
@@ -212,7 +212,7 @@
     </script>
     <script src="/js/orders-display.js?v=20261121_settings_react_v1" data-staff-only></script>
 <link rel="stylesheet" href="/css/client-option-groups.css?v=20261118_multi_portion_copy_v1">
-  <link rel="stylesheet" href="/css/client-my-orders.css?v=20261207_order_rounds_v1">
+  <link rel="stylesheet" href="/css/client-my-orders.css?v=20261222_customer_cancel_v1">
   <link rel="stylesheet" href="/css/payments.css?v=20261118_webview_compat_v1">
 </head>
 
@@ -1025,6 +1025,27 @@
         </form>
     </dialog>
 
+    <dialog id="my-orders-cancel-dialog" class="my-orders-confirm-dialog my-orders-cancel-dialog" aria-labelledby="my-orders-cancel-title">
+        <div class="my-orders-confirm-form my-orders-cancel-form">
+            <h2 id="my-orders-cancel-title"></h2>
+            <p id="my-orders-cancel-order-meta" class="my-orders-cancel-order-meta" hidden></p>
+            <p id="my-orders-cancel-desc"></p>
+            <p id="my-orders-cancel-reason-label" class="my-orders-cancel-label"></p>
+            <div id="my-orders-cancel-reasons" class="my-orders-cancel-chips" role="group" aria-labelledby="my-orders-cancel-reason-label">
+                <button type="button" data-cancel-reason="wrong_item" aria-pressed="false"></button>
+                <button type="button" data-cancel-reason="duplicate_order" aria-pressed="false"></button>
+                <button type="button" data-cancel-reason="cannot_pickup" aria-pressed="false"></button>
+                <button type="button" data-cancel-reason="other" aria-pressed="false"></button>
+            </div>
+            <textarea id="my-orders-cancel-note" class="my-orders-cancel-textarea" maxlength="300" rows="3"></textarea>
+            <p id="my-orders-cancel-error" class="my-orders-cancel-error" role="alert" hidden></p>
+            <div class="my-orders-confirm-actions">
+                <button type="button" id="my-orders-cancel-keep" class="my-orders-confirm-keep"></button>
+                <button type="button" id="my-orders-cancel-submit" class="my-orders-confirm-discard"></button>
+            </div>
+        </div>
+    </dialog>
+
     <div id="custom-alert" class="custom-alert-overlay">
         <div class="custom-alert-box">
             <div class="custom-alert-header" data-i18n="alert_header">提醒</div>
@@ -1195,7 +1216,7 @@
     <script src="/js/menu-schedule.js?v=20261207_switcher_default_v2"></script>
     <script src="/js/client-pricing-wasm.js?v=20261128_category_bundle_v1"></script>
     <script src="/js/store-notice-format.js?v=20261111_store_notice_v1"></script>
-    <script src="/js/client-i18n.js?v=20261211_i18n_modular_v1"></script>
+    <script src="/js/client-i18n.js?v=20261222_customer_cancel_v1"></script>
     <script src="/js/client-core.js?v=20261209_liff_portal_url_v1"></script>
     <script src="/js/client-menu.js?v=20261206_takeaway_add_ons_v1"></script>
     <script src="/js/client-customizations.js?v=20261118_multi_portion_copy_v1"></script>
@@ -1242,7 +1263,7 @@
   <script src="/js/payment-session.js?v=20261127_webview_compat_v1"></script>
   <script src="/js/payment-view.js?v=20261101_payment_result_v1"></script>
   <script src="/js/payment-actions.js?v=20261109_order_code_v1"></script>
-  <script src="/js/client-my-orders.js?v=20261213_v2_addon_v1"></script>
+  <script src="/js/client-my-orders.js?v=20261222_customer_cancel_v1"></script>
   <script src="/js/client-payments.js?v=20261205_liff_menu_refresh_v1"></script>
     <script type="module" src="/frontend/apps/staff-order/entry.ts"></script>
     <script type="module" src="/frontend/apps/client-order/entry.ts"></script>
