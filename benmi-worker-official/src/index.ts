@@ -45,14 +45,17 @@ import {
   recoverCancellations,
   type CancellationJob,
 } from './modules/order-cancellations';
-import { expirePastDayOrders } from './modules/order-expiry';
+import { ORDER_EXPIRY_CRON, expirePastDayOrders } from './modules/order-expiry';
 
 export default {
-  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+  async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    if (controller.cron === ORDER_EXPIRY_CRON) {
+      ctx.waitUntil(expirePastDayOrders(env));
+      return;
+    }
     ctx.waitUntil(processPendingOrderReceipts(env));
     ctx.waitUntil(processPayments(env));
     ctx.waitUntil(recoverCancellations(env));
-    ctx.waitUntil(expirePastDayOrders(env));
   },
   async queue(batch: MessageBatch<CancellationJob>, env: Env): Promise<void> {
     await processCancellationQueue(batch, env);

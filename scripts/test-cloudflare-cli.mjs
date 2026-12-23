@@ -64,6 +64,8 @@ for (const mode of ['dev', 'test', 'production']) {
     assert.equal(worker.observability.logs.invocationLogs, original.observability.logs.invocation_logs);
     assert.equal(worker.observability.headSamplingRate, original.observability.head_sampling_rate);
     assert.equal(worker.observability.traces.enabled, original.observability.traces.enabled);
+    const scheduled = worker.triggers.filter(t => t.type === 'scheduled').map(t => t.schedule);
+    assert.deepEqual(scheduled, ['* * * * *', '0 */6 * * *']);
   });
 }
 

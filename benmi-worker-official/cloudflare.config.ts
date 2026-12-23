@@ -28,6 +28,7 @@ export default (ctx: ConfigContext) => {
 					previewUrls: true,
 					triggers: [
 						triggers.scheduled({ schedule: "* * * * *" }),
+						triggers.scheduled({ schedule: "0 */6 * * *" }),
 						triggers.queue({
 							name: "order-cancellation-staging",
 							deadLetterQueue: "order-cancellation-staging-dlq",
@@ -110,7 +111,10 @@ export default (ctx: ConfigContext) => {
 					entrypoint: "src/index.ts",
 					workersDev: true,
 					previewUrls: true,
-					triggers: [triggers.scheduled({ schedule: "* * * * *" })],
+					triggers: [
+						triggers.scheduled({ schedule: "* * * * *" }),
+						triggers.scheduled({ schedule: "0 */6 * * *" }),
+					],
 					observability: {
 						enabled: true,
 						headSamplingRate: 1,
@@ -184,6 +188,7 @@ export default (ctx: ConfigContext) => {
 					triggers: [
 						triggers.fetch({ pattern: "blabfood.app/webhook/*", zone: "blabfood.app" }),
 						triggers.scheduled({ schedule: "* * * * *" }),
+						triggers.scheduled({ schedule: "0 */6 * * *" }),
 					],
 					observability: {
 						enabled: true,

@@ -1,5 +1,7 @@
 import type { Env } from '../types/env';
 
+export const ORDER_EXPIRY_CRON = '0 */6 * * *';
+
 const ACTIVE_ROLLOVER_STATUSES = "('NEW','ACCEPTED','DONE','WAITING_CUSTOMER_CHANGE','WAITING_CUSTOMER_REJECT')";
 const TAIPEI_OFFSET_MS = 8 * 3600 * 1000;
 const LATE_NIGHT_GRACE_MS = 4 * 3600 * 1000;
