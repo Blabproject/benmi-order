@@ -29,24 +29,94 @@ function formatEventTime(ts: number, locale: PosLocale): string {
   }
 }
 
-function formatRelativeTime(ts: number, locale: PosLocale): string {
+function formatPickupDisplay(raw: string): string {
+  const value = String(raw || '').trim();
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}:\d{2})/);
+  if (match) {
+    return `${match[4]} · ${match[3]}/${match[2]}`;
+  }
+  return value;
+}
+
+function formatMessageTime(ts: number, locale: PosLocale): string {
+  const date = new Date(ts);
+  if (Number.isNaN(date.getTime())) {
+    return String(ts);
+  }
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const hhmm = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
   const diffMs = Date.now() - ts;
   if (!Number.isFinite(diffMs) || diffMs < 0) {
-    return formatEventTime(ts, locale);
+    return `${hhmm} · ${pad(date.getDate())}/${pad(date.getMonth() + 1)}`;
   }
-  const absolute = formatEventTime(ts, locale);
   const diffMinutes = Math.floor(diffMs / 60000);
   if (diffMinutes < 1) {
-    return `${translatePos(locale, 'cancelJustNow')} · ${absolute}`;
+    return `${hhmm} · ${translatePos(locale, 'cancelJustNow')}`;
   }
   if (diffMinutes < 60) {
-    return `${translatePos(locale, 'cancelMinutesAgo', { count: diffMinutes })} · ${absolute}`;
+    return `${hhmm} · ${translatePos(locale, 'cancelMinutesAgo', { count: diffMinutes })}`;
   }
   const diffHours = Math.floor(diffMinutes / 60);
   if (diffHours < 24) {
-    return `${translatePos(locale, 'cancelHoursAgo', { count: diffHours })} · ${absolute}`;
+    return `${hhmm} · ${translatePos(locale, 'cancelHoursAgo', { count: diffHours })}`;
   }
-  return absolute;
+  return `${hhmm} · ${pad(date.getDate())}/${pad(date.getMonth() + 1)}`;
+}
+
+function countOrderItems(content: string): number {
+  const helper = resolveSymbol<(text: string) => number>('countItemsFromContent');
+  if (typeof helper === 'function') {
+    const counted = helper(content);
+    if (Number.isFinite(counted) && counted > 0) return counted;
+  }
+  const lines = String(content || '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && !/^\[[^\]]+\]$/.test(line));
+  let total = 0;
+  for (const line of lines) {
+    const qtyMatch = line.match(/^(\d+)\s*(?:份\s*[x×]|phần\s*[×x]|[x×])\s*/i);
+    total += qtyMatch ? Number(qtyMatch[1]) : 1;
+  }
+  return total;
+}
+
+function UndoReturnIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <polyline points="9 14 4 9 9 4" />
+      <path d="M20 20v-7a4 4 0 0 0-4-4H4" />
+    </svg>
+  );
+}
+
+function BackArrowIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M19 12H5" />
+      <path d="M12 19l-7-7 7-7" />
+    </svg>
+  );
 }
 
 function localizeOrderContent(content: string, locale: PosLocale): string {
@@ -167,6 +237,10 @@ export function CancellationModal() {
     ? latestOrders?.find((o) => o.key === selectedRequest.order_key) || null
     : null;
   const orderContent = liveOrder?.content || selectedRequest?.order_content || '';
+  const itemCount = countOrderItems(orderContent);
+  const orderedMessages = selectedRequest && Array.isArray(selectedRequest.messages)
+    ? [...selectedRequest.messages].reverse()
+    : [];
 
   const currentReason = selectedRequest ? reasonsById[selectedRequest.id] || '' : '';
 
@@ -205,11 +279,31 @@ export function CancellationModal() {
       {snapshot.modalOpen ? (
         <div className="cancel-dialog">
           <div className="cancel-dialog-header">
-            <h2 id="cancellation-title">{tr('cancelTitle')}</h2>
+            <div className="cancel-dialog-title-group">
+              {selectedRequest && listRows.length > 1 && (
+                <Button
+                  type="button"
+                  className="btn btn-ghost cancel-back-btn"
+                  id="cancellation-back"
+                  aria-label={tr('cancelBack')}
+                  title={tr('cancelBack')}
+                  disabled={snapshot.busy}
+                  onClick={() => selectCancellationRequest(null)}
+                >
+                  <BackArrowIcon />
+                </Button>
+              )}
+              <h2 id="cancellation-title">{tr('cancelTitle')}</h2>
+              {selectedRequest && (
+                <span className="cancel-dialog-order-code">
+                  #{formatOrderCode(selectedRequest.display_key || selectedRequest.order_key)}
+                </span>
+              )}
+            </div>
             <Button
               ref={closeButtonRef}
               type="button"
-              className="btn btn-ghost"
+              className="btn cancel-close-btn"
               id="cancellation-close"
               disabled={snapshot.busy}
               onClick={() => closeCancellationRequests()}
@@ -218,7 +312,10 @@ export function CancellationModal() {
             </Button>
           </div>
 
-          <div className="cancel-dialog-body" id="cancellation-body">
+          <div
+            className={`cancel-dialog-body${selectedRequest ? ' is-detail' : ''}`}
+            id="cancellation-body"
+          >
             {!selectedRequest ? (
               listRows.length > 0 || snapshot.technicalAlerts.length > 0 ? (
                 <>
@@ -295,52 +392,84 @@ export function CancellationModal() {
             ) : (
               <div className="cancel-detail-grid">
                 <section className="cancel-order-context">
-                  <Button
-                    type="button"
-                    className="btn btn-ghost"
-                    id="cancellation-back"
-                    disabled={snapshot.busy}
-                    onClick={() => selectCancellationRequest(null)}
-                  >
-                    {tr('cancelBack')}
-                  </Button>
-                  <h3>#{formatOrderCode(selectedRequest.display_key || selectedRequest.order_key)}</h3>
-                  <p>{selectedRequest.customer_name}</p>
-                  <dl>
+                  <div className="cancel-customer-name">{selectedRequest.customer_name}</div>
+                  <dl className="cancel-order-meta">
                     <dt>{tr('cancelOrderState')}</dt>
                     <dd>{tr(resolveOrderStateKey(selectedRequest.order_status))}</dd>
                     <dt>{tr('cancelPickup')}</dt>
-                    <dd>{selectedRequest.pickup_time}</dd>
+                    <dd>{formatPickupDisplay(selectedRequest.pickup_time)}</dd>
                     <dt>{tr('cancelTotal')}</dt>
                     <dd>${Number(selectedRequest.total_amount || 0).toLocaleString()}</dd>
                   </dl>
+                  <div className="cancel-order-items-card">
+                    {itemCount > 0 && (
+                      <div className="cancel-items-count">
+                        {tr('cancelItemCount', { count: itemCount })}
+                      </div>
+                    )}
+                    <div className="cancel-order-scroll">
+                      <pre className="cancel-order-content">
+                        {localizeOrderContent(orderContent, locale)}
+                      </pre>
+                    </div>
+                  </div>
                   {Boolean(selectedRequest.selected_latest) && (
                     <p className="cancel-latest-note">{tr('cancelLatest')}</p>
                   )}
-                  <div className="cancel-order-scroll">
-                    <pre className="cancel-order-content">
-                      {localizeOrderContent(orderContent, locale)}
-                    </pre>
-                  </div>
                 </section>
 
                 <section className="cancel-decision-panel">
-                  <p
-                    className={`cancel-clarity${
-                      selectedRequest.status === 'PENDING'
-                        ? ` cancel-tone-${resolveCancellationTone(selectedRequest)}`
-                        : ''
-                    }`}
-                  >
-                    {selectedRequest.status === 'PENDING'
-                      ? tr(resolveBadgeKey(selectedRequest))
-                      : tr(resolveStatusKey(selectedRequest.status))}
-                  </p>
-                  {selectedRequest.status === 'PENDING' && Boolean(selectedRequest.customer_withdrew) && (
-                    <p className="cancel-update-note cancel-tone-withdrew" role="status">
-                      {tr('cancelWithdrewHint')}
-                    </p>
-                  )}
+                  <div className="cancel-intent-block">
+                    {selectedRequest.status === 'PENDING' ? (
+                      selectedRequest.customer_withdrew ? (
+                        <>
+                          <div className="cancel-intent-title cancel-tone-withdrew">
+                            <UndoReturnIcon />
+                            <span>{tr('cancelWithdrew')}</span>
+                          </div>
+                          <p className="cancel-intent-desc">{tr('cancelWithdrewHint')}</p>
+                        </>
+                      ) : (
+                        <div
+                          className={`cancel-intent-title cancel-tone-${resolveCancellationTone(selectedRequest)}`}
+                        >
+                          {tr(resolveBadgeKey(selectedRequest))}
+                        </div>
+                      )
+                    ) : (
+                      <>
+                        <div className="cancel-intent-title">
+                          {tr(resolveStatusKey(selectedRequest.status))}
+                        </div>
+                        {selectedRequest.resolution_reason ? (
+                          <p className="cancel-intent-desc">{selectedRequest.resolution_reason}</p>
+                        ) : null}
+                        <p className="cancel-intent-desc" role="status">
+                          {tr(
+                            selectedRequest.notification_status === 'sent'
+                              ? 'cancelSent'
+                              : selectedRequest.notification_status === 'failed'
+                                ? 'cancelSendFailed'
+                                : selectedRequest.status === 'DISMISSED' ||
+                                    selectedRequest.status === 'SUPERSEDED'
+                                  ? 'cancelNoSend'
+                                  : 'cancelSending'
+                          )}
+                        </p>
+                        {selectedRequest.notification_status === 'failed' && (
+                          <Button
+                            type="button"
+                            className="btn cancel-retry-btn"
+                            id="cancellation-retry"
+                            disabled={snapshot.busy}
+                            onClick={() => void retryCancellationNotification(selectedRequest.id)}
+                          >
+                            {tr('cancelRetry')}
+                          </Button>
+                        )}
+                      </>
+                    )}
+                  </div>
                   {snapshot.changedNotice && (
                     <p className="cancel-update-note" role="status">
                       {tr('cancelChanged')}
@@ -349,112 +478,80 @@ export function CancellationModal() {
 
                   <h4 className="cancel-messages-heading">{tr('cancelMessagesHeading')}</h4>
                   <div className="cancel-message-list">
-                    {(() => {
-                      const msgs = Array.isArray(selectedRequest.messages) ? selectedRequest.messages : [];
-                      return msgs.map((m, idx) => {
-                        const isLatest = idx === msgs.length - 1;
-                        return (
-                          <article
-                            key={m.message_id || `${m.event_at}-${idx}`}
-                            className={isLatest ? 'is-latest' : undefined}
-                          >
-                            <div className="cancel-message-meta">
-                              <time>{formatRelativeTime(m.event_at, locale)}</time>
-                              {isLatest && (
-                                <span className="cancel-latest-pill">{tr('cancelLatestTag')}</span>
-                              )}
-                            </div>
-                            <p>
-                              {m.unsent
-                                ? tr('cancelUnsent')
-                                : m.message_text || tr('cancelRemoved')}
-                            </p>
-                          </article>
-                        );
-                      });
-                    })()}
-                  </div>
-
-                  <div id="cancellation-error" className="cancel-error" role="alert">
-                    {snapshot.error || ''}
-                  </div>
-
-                  {selectedRequest.status === 'PENDING' ? (
-                    <>
-                      <p className="cancel-hold-note">{tr('cancelHold')}</p>
-                      {pendingAction === 'DECLINE' && (
-                        <div className="cancel-decline-panel">
-                          <div className="cancel-quick-reasons">
-                            {quickReasonKeys.map((key) => {
-                              const text = tr(key);
-                              return (
-                                <button
-                                  key={key}
-                                  type="button"
-                                  className="cancel-quick-chip"
-                                  disabled={snapshot.busy}
-                                  onClick={() => {
-                                    setReasonsById((prev) => ({
-                                      ...prev,
-                                      [selectedRequest.id]: text,
-                                    }));
-                                    reasonInputRef.current?.focus();
-                                  }}
-                                >
-                                  {text}
-                                </button>
-                              );
-                            })}
-                          </div>
-                          <label htmlFor="cancellation-reason">{tr('cancelReason')}</label>
-                          <textarea
-                            ref={reasonInputRef}
-                            id="cancellation-reason"
-                            aria-required="true"
-                            placeholder={tr('cancelReasonPlaceholder')}
-                            maxLength={500}
-                            rows={3}
-                            value={currentReason}
-                            disabled={snapshot.busy}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setReasonsById((prev) => ({ ...prev, [selectedRequest.id]: val }));
-                            }}
-                          />
-                          <div className="cancel-char-count">{currentReason.length}/500</div>
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      {selectedRequest.resolution_reason ? (
-                        <p>{selectedRequest.resolution_reason}</p>
-                      ) : null}
-                      <p role="status">
-                        {tr(
-                          selectedRequest.notification_status === 'sent'
-                            ? 'cancelSent'
-                            : selectedRequest.notification_status === 'failed'
-                              ? 'cancelSendFailed'
-                              : selectedRequest.status === 'DISMISSED' ||
-                                  selectedRequest.status === 'SUPERSEDED'
-                                ? 'cancelNoSend'
-                                : 'cancelSending'
-                        )}
-                      </p>
-                      {selectedRequest.notification_status === 'failed' && (
-                        <Button
-                          type="button"
-                          className="btn"
-                          id="cancellation-retry"
-                          disabled={snapshot.busy}
-                          onClick={() => void retryCancellationNotification(selectedRequest.id)}
+                    {orderedMessages.map((m, idx) => {
+                      const isLatest = idx === 0;
+                      return (
+                        <article
+                          key={m.message_id || `${m.event_at}-${idx}`}
+                          className={isLatest ? 'is-latest' : undefined}
                         >
-                          {tr('cancelRetry')}
-                        </Button>
-                      )}
-                    </>
-                  )}
+                          <p>
+                            {m.unsent
+                              ? tr('cancelUnsent')
+                              : m.message_text || tr('cancelRemoved')}
+                          </p>
+                          <div className="cancel-message-meta">
+                            <time>{formatMessageTime(m.event_at, locale)}</time>
+                            {isLatest && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="cancel-latest-tag">{tr('cancelLatestTag')}</span>
+                              </>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+
+                  {snapshot.error ? (
+                    <div id="cancellation-error" className="cancel-error" role="alert">
+                      {snapshot.error}
+                    </div>
+                  ) : null}
+
+                  {selectedRequest.status === 'PENDING' && pendingAction === 'DECLINE' ? (
+                    <div className="cancel-decline-panel">
+                      <div className="cancel-quick-reasons">
+                        {quickReasonKeys.map((key) => {
+                          const text = tr(key);
+                          return (
+                            <button
+                              key={key}
+                              type="button"
+                              className="cancel-quick-chip"
+                              disabled={snapshot.busy}
+                              onClick={() => {
+                                setReasonsById((prev) => ({
+                                  ...prev,
+                                  [selectedRequest.id]: text,
+                                }));
+                                reasonInputRef.current?.focus();
+                              }}
+                            >
+                              {text}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <label htmlFor="cancellation-reason">{tr('cancelReason')}</label>
+                      <textarea
+                        ref={reasonInputRef}
+                        id="cancellation-reason"
+                        aria-required="true"
+                        placeholder={tr('cancelReasonPlaceholder')}
+                        maxLength={500}
+                        rows={3}
+                        value={currentReason}
+                        disabled={snapshot.busy}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setReasonsById((prev) => ({ ...prev, [selectedRequest.id]: val }));
+                        }}
+                      />
+                      <div className="cancel-char-count">{currentReason.length}/500</div>
+                    </div>
+                  ) : null}
                 </section>
               </div>
             )}
@@ -471,6 +568,14 @@ export function CancellationModal() {
                   </p>
                   <Button
                     type="button"
+                    className="btn cancel-decline"
+                    disabled={snapshot.busy}
+                    onClick={() => setPendingAction(null)}
+                  >
+                    {tr('cancelStepBack')}
+                  </Button>
+                  <Button
+                    type="button"
                     className="btn cancel-approve"
                     data-cancel-confirm="APPROVED"
                     disabled={snapshot.busy}
@@ -478,17 +583,17 @@ export function CancellationModal() {
                   >
                     {tr('cancelApproveConfirmBtn')}
                   </Button>
+                </div>
+              ) : pendingAction === 'DECLINE' ? (
+                <div className="cancel-decision-actions">
                   <Button
                     type="button"
-                    className="btn btn-ghost"
+                    className="btn cancel-decline"
                     disabled={snapshot.busy}
                     onClick={() => setPendingAction(null)}
                   >
                     {tr('cancelStepBack')}
                   </Button>
-                </div>
-              ) : pendingAction === 'DECLINE' ? (
-                <div className="cancel-decision-actions">
                   <Button
                     type="button"
                     className="btn cancel-decline-submit"
@@ -498,26 +603,9 @@ export function CancellationModal() {
                   >
                     {tr('cancelDeclineConfirmBtn')}
                   </Button>
-                  <Button
-                    type="button"
-                    className="btn btn-ghost"
-                    disabled={snapshot.busy}
-                    onClick={() => setPendingAction(null)}
-                  >
-                    {tr('cancelStepBack')}
-                  </Button>
                 </div>
               ) : (
                 <div className="cancel-decision-actions">
-                  <Button
-                    type="button"
-                    className="btn cancel-approve"
-                    data-cancel-decision="APPROVED"
-                    disabled={snapshot.busy}
-                    onClick={() => setPendingAction('APPROVE')}
-                  >
-                    {tr('cancelApprove')}
-                  </Button>
                   <Button
                     type="button"
                     className="btn cancel-decline"
@@ -529,12 +617,12 @@ export function CancellationModal() {
                   </Button>
                   <Button
                     type="button"
-                    className="btn btn-ghost"
-                    data-cancel-decision="DISMISSED"
+                    className="btn cancel-approve"
+                    data-cancel-decision="APPROVED"
                     disabled={snapshot.busy}
-                    onClick={() => void handleDecision('DISMISSED')}
+                    onClick={() => setPendingAction('APPROVE')}
                   >
-                    {tr('cancelDismiss')}
+                    {tr('cancelApprove')}
                   </Button>
                 </div>
               )}

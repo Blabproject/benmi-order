@@ -123,7 +123,11 @@ describe('POS Cancellations UI & Store', () => {
     expect((screen.getByLabelText('Lý do từ chối hủy (bắt buộc)') as HTMLTextAreaElement).value).toBe('Đã bắt đầu làm món');
     expect(screen.getByText('Thôi giữ lại giúp mình nhé')).toBeInTheDocument();
     expect(screen.getByText(/Khách thay đổi ý định/)).toBeInTheDocument();
-    expect(screen.getByText('Tin mới nhất')).toBeInTheDocument();
+    expect(screen.getByText('Mới nhất')).toBeInTheDocument();
+    const messageArticles = Array.from(document.querySelectorAll('.cancel-message-list article'));
+    expect(messageArticles).toHaveLength(2);
+    expect(messageArticles[0]?.textContent).toContain('Thôi giữ lại giúp mình nhé');
+    expect(messageArticles[1]?.textContent).toContain('Mình không qua lấy nữa được rồi');
   });
 
   it('validates decline reason, handles 409 conflict, and switches to zh-TW cleanly', async () => {
@@ -179,8 +183,8 @@ describe('POS Cancellations UI & Store', () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes('/resolve')) {
-        record = { ...record, status: 'DISMISSED', version: 2 };
-        return new Response(JSON.stringify({ success: true, status: 'DISMISSED' }), { status: 200 });
+        record = { ...record, status: 'APPROVED', version: 2, notification_status: 'sent' };
+        return new Response(JSON.stringify({ success: true, status: 'APPROVED' }), { status: 200 });
       }
       return new Response(JSON.stringify({ revision: 2, requests: [record], technicalAlerts: [] }), {
         status: 200,
@@ -208,10 +212,12 @@ describe('POS Cancellations UI & Store', () => {
     expect(dismissReview).not.toHaveBeenCalled();
 
     openCancellationRequests(record.id);
-    fireEvent.click(screen.getByRole('button', { name: 'Không phải yêu cầu hủy' }));
+    expect(screen.queryByRole('button', { name: 'Không phải yêu cầu hủy' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Đồng ý hủy đơn' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận hủy đơn' }));
 
     await waitFor(() => {
-      expect(screen.getByText('Đã xác nhận không phải yêu cầu hủy')).toBeInTheDocument();
+      expect(screen.getByText('Đã đồng ý hủy')).toBeInTheDocument();
     });
     expect(screen.queryByText(/Tin nhắn hoặc kết quả đã cập nhật/)).not.toBeInTheDocument();
     reviewModal.remove();

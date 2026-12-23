@@ -4,10 +4,10 @@ export const CANCELLATIONS_I18N = {
   cancelTitle: { "zh-TW": "取消申請", vi: "Yêu cầu hủy đơn" },
   cancelClear: { "zh-TW": "顧客申請取消", vi: "Khách yêu cầu hủy" },
   cancelReview: { "zh-TW": "請向顧客確認", vi: "Cần xác nhận với khách" },
-  cancelWithdrew: { "zh-TW": "顧客撤回取消", vi: "Khách thay đổi ý định (rút lại huỷ)" },
+  cancelWithdrew: { "zh-TW": "顧客撤回取消", vi: "Khách thay đổi ý định (rút lại hủy)" },
   cancelWithdrewHint: {
-    "zh-TW": "顧客表示仍要領餐，請先確認最新訊息，再處理此申請。",
-    vi: "Khách cho biết vẫn muốn nhận món. Xem tin mới trước khi xử lý yêu cầu."
+    "zh-TW": "顧客仍希望取餐。處理前請先查看最新訊息。",
+    vi: "Khách vẫn muốn nhận món. Xem tin mới nhất trước khi xử lý."
   },
   cancelTechnicalCount: {
     "zh-TW": "有 {count} 則訊息尚未完成辨識",
@@ -113,7 +113,8 @@ export const CANCELLATIONS_I18N = {
   cancelJustNow: { "zh-TW": "剛剛", vi: "Vừa xong" },
   cancelMinutesAgo: { "zh-TW": "{count} 分鐘前", vi: "{count} phút trước" },
   cancelHoursAgo: { "zh-TW": "{count} 小時前", vi: "{count} giờ trước" },
-  cancelLatestTag: { "zh-TW": "最新訊息", vi: "Tin mới nhất" },
+  cancelLatestTag: { "zh-TW": "最新", vi: "Mới nhất" },
+  cancelItemCount: { "zh-TW": "{count} 項餐點", vi: "{count} món" },
   cancelRetryAction: { "zh-TW": "重試", vi: "Thử lại" },
   cancelMessagesHeading: { "zh-TW": "顧客訊息紀錄", vi: "Tin nhắn của khách" },
 } as const satisfies Record<string, Record<PosLocale, string>>;
