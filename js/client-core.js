@@ -1670,7 +1670,7 @@ function getLiffLoginRedirectUri() {
     if (!activeLiffConfig?.liffEndpointUrl) throw new Error('LINE endpoint configuration unavailable');
     const target = new URL(activeLiffConfig.liffEndpointUrl);
     const current = new URL(window.location.href);
-    const businessKeys = ['mode', 'order_key', 'key', 'parent_order_key', 'parent_display_key', 'display_key', 'table', 'table_number', 'takeaway', 'lang', 'collection', 'shift', 'ch', 'channel', 'tag'];
+    const businessKeys = ['mode', 'order_id', 'order_key', 'key', 'parent_order_key', 'parent_display_key', 'display_key', 'table', 'table_number', 'takeaway', 'lang', 'collection', 'shift', 'ch', 'channel', 'tag'];
     const hashParams = new URLSearchParams(current.hash.replace(/^#/, ''));
     businessKeys.forEach(key => {
         const value = current.searchParams.get(key) ?? hashParams.get(key);

@@ -206,17 +206,22 @@ export async function withdrawCustomerCancellationRequest(
   orderRow: { key: string; status: string },
   rawLocale?: string
 ): Promise<Response> {
-  const row = await env.DB.prepare(`SELECT id,customer_withdrew FROM order_cancellation_requests
-    WHERE tenant_id=? AND order_key=? AND user_id=? AND status='PENDING' LIMIT 1`)
+  const row = await env.DB.prepare(`SELECT id,status,customer_withdrew FROM order_cancellation_requests
+    WHERE tenant_id=? AND order_key=? AND user_id=?
+    ORDER BY (status='PENDING') DESC,updated_at DESC,rowid DESC LIMIT 1`)
     .bind(tenant.tenantId, orderRow.key, userId)
-    .first<{ id: string; customer_withdrew: number }>();
+    .first<{ id: string; status: string; customer_withdrew: number }>();
   if (!row) {
     const cancellation = await getCustomerOrderCancellationState(env, tenant.tenantId, orderRow.key, orderRow.status);
     return privateJson({ code: 'CANCELLATION_NOT_PENDING', cancellation }, 409);
   }
-  if (row.customer_withdrew === 1) {
+  if (row.status === 'DISMISSED' && row.customer_withdrew === 1) {
     const cancellation = await getCustomerOrderCancellationState(env, tenant.tenantId, orderRow.key, orderRow.status);
     return privateJson({ ok: true, alreadyWithdrew: true, cancellation });
+  }
+  if (row.status !== 'PENDING') {
+    const cancellation = await getCustomerOrderCancellationState(env, tenant.tenantId, orderRow.key, orderRow.status);
+    return privateJson({ code: 'CANCELLATION_NOT_PENDING', cancellation }, 409);
   }
 
   const normLocale = String(rawLocale || '').toLowerCase();
@@ -226,19 +231,21 @@ export async function withdrawCustomerCancellationRequest(
   const decisionPayload = JSON.stringify({
     source: 'customer_ui',
     intent: 'withdraw_cancel',
-    clarity: 'review',
+    clarity: 'clear',
     classifierVersion: 'customer-my-orders-v1',
   });
   const text = formatCustomerWithdrawMessage(msgLocale);
 
+  // Explicit authenticated UI withdraw deterministically closes the request as DISMISSED,
+  // releasing the POS order hold immediately so staff can proceed with the order.
   await env.DB.batch([
-    env.DB.prepare(`UPDATE order_cancellation_requests
-      SET customer_withdrew=1,version=version+1,updated_at=?,latest_event_at=MAX(latest_event_at,?),latest_event_id=?,decision_json=?
-      WHERE id=? AND tenant_id=? AND status='PENDING'`)
-      .bind(now, now, eventId, decisionPayload, row.id, tenant.tenantId),
     env.DB.prepare(`INSERT OR IGNORE INTO cancellation_request_messages(tenant_id,event_id,request_id,message_id,message_text,event_at,decision_json)
       SELECT ?,?,id,?,?,?,? FROM order_cancellation_requests WHERE id=? AND tenant_id=? AND status='PENDING'`)
       .bind(tenant.tenantId, eventId, eventId, text, now, decisionPayload, row.id, tenant.tenantId),
+    env.DB.prepare(`UPDATE order_cancellation_requests
+      SET status='DISMISSED',customer_withdrew=1,resolved_at=?,version=version+1,updated_at=?,latest_event_at=MAX(latest_event_at,?),latest_event_id=?,decision_json=?
+      WHERE id=? AND tenant_id=? AND status='PENDING'`)
+      .bind(now, now, now, eventId, decisionPayload, row.id, tenant.tenantId),
   ]);
 
   const cancellation = await getCustomerOrderCancellationState(env, tenant.tenantId, orderRow.key, orderRow.status);

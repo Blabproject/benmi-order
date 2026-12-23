@@ -566,6 +566,19 @@ export function initCustomerMyOrders(): void {
     },
   };
 
+  function cleanDeepLinkParams(cleanOrderId: boolean): void {
+    try {
+      const cleanUrl = new URL(location.href);
+      if (cleanOrderId) cleanUrl.searchParams.delete('order_id');
+      if (['add_on', 'cancel', 'my_orders'].includes(cleanUrl.searchParams.get('mode') || '')) {
+        cleanUrl.searchParams.delete('mode');
+      }
+      history.replaceState(history.state, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+    } catch {
+      // Ignore history failures.
+    }
+  }
+
   function bootDeepLinks(): void {
     const urlParams = typeof w.getClientUrlParams === 'function'
       ? w.getClientUrlParams()
@@ -576,23 +589,33 @@ export function initCustomerMyOrders(): void {
     const addOnEntryId = rawMode === 'add_on' && /^[a-zA-Z0-9_-]{1,160}$/.test(paramOrderId) ? paramOrderId : null;
     const cancelEntryId = rawMode === 'cancel' && /^[a-zA-Z0-9_-]{1,160}$/.test(paramOrderId) ? paramOrderId : null;
     const openMyOrdersFromLink = rawMode === 'my_orders';
-    if (addOnEntryId || cancelEntryId || openMyOrdersFromLink) {
-      try {
-        const cleanUrl = new URL(location.href);
-        if (addOnEntryId || cancelEntryId) cleanUrl.searchParams.delete('order_id');
-        if (['add_on', 'cancel', 'my_orders'].includes(cleanUrl.searchParams.get('mode') || '')) {
-          cleanUrl.searchParams.delete('mode');
-        }
-        history.replaceState(history.state, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
-      } catch {
-        // Ignore history failures.
-      }
+    const isDirectOrdersEntry = Boolean(cancelEntryId || openMyOrdersFromLink);
+
+    // Open My Orders immediately in a clean loading state for cancel/my_orders deep links
+    // so customers do not see the menu page flash while LIFF initializes.
+    let preOpenedDirect = false;
+    if (isDirectOrdersEntry && !dialog!.open && !addOn.isActive() && typeof dialog!.showModal === 'function') {
+      setTab('current');
+      dialog!.showModal();
+      syncBackControl();
+      message('loading');
+      preOpenedDirect = true;
     }
-    Promise.allSettled([
+
+    // Only add_on mode needs the menu catalog before entering; cancel/my_orders only need LIFF auth.
+    const readinessPromises: Promise<unknown>[] = [
       w.ensureLiffReady ? w.ensureLiffReady() : Promise.resolve(),
-      w.menuPromise || Promise.resolve(),
-    ]).then(async () => {
+    ];
+    if (!isDirectOrdersEntry) {
+      readinessPromises.push(w.menuPromise || Promise.resolve());
+    }
+
+    Promise.allSettled(readinessPromises).then(async () => {
       await Promise.resolve();
+      if (w.__ORDER_DOMAIN_HANDOFF) return;
+      if (addOnEntryId || cancelEntryId || openMyOrdersFromLink) {
+        cleanDeepLinkParams(Boolean(addOnEntryId || cancelEntryId));
+      }
       const token = accessToken();
       const tenant = getTenantId();
       let savedTab: string | null = null;
@@ -615,7 +638,7 @@ export function initCustomerMyOrders(): void {
       }
       const targetAddOnId = addOnEntryId || savedAddOnId;
       const targetCancelId = cancelEntryId || savedCancelId;
-      if (!dialog!.open && !addOn.isActive()) {
+      if ((preOpenedDirect ? dialog!.open : !dialog!.open) && !addOn.isActive()) {
         if (targetAddOnId) await addOn.enterFromDeepLink(targetAddOnId);
         else if (targetCancelId) {
           if (!token) cancellation.setPendingEntryId(targetCancelId);

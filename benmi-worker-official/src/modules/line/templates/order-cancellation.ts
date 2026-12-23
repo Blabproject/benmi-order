@@ -28,8 +28,9 @@ export function buildCustomerCancelUrl(
   orderId?: string | null
 ): string {
   const rawBase =
+    (tenantCtx?.liffId ? `https://liff.line.me/${encodeURIComponent(tenantCtx.liffId)}` : '') ||
     tenantCtx?.liffUrl ||
-    (tenantCtx?.liffId ? `https://liff.line.me/${tenantCtx.liffId}` : 'https://liff.line.me/');
+    'https://liff.line.me/';
   const tenantId = tenantCtx?.tenantId || 'benmi';
   const targetId = typeof orderId === 'string' ? orderId.trim() : '';
 

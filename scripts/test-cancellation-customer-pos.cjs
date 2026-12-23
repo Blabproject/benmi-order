@@ -39,25 +39,40 @@ test('My Orders submit creates PENDING request, holds order, attaches recent LIN
   const w1 = await withdrawUi(f, 'order-1', 'vi');
   assert.equal(w1.status, 200);
   const wb1 = await w1.json();
+  assert.equal(wb1.cancellation.status, 'DISMISSED');
   assert.equal(wb1.cancellation.customerWithdrew, true);
   assert.equal(wb1.cancellation.canWithdraw, false);
-  assert.throws(() => f.db.exec("UPDATE orders SET status='DONE'"), /CANCELLATION_PENDING/);
+  assert.equal(wb1.cancellation.canCancel, true);
+  // Explicit UI withdraw immediately releases the POS order hold so staff can mark the order DONE.
+  f.db.exec("UPDATE orders SET status='DONE' WHERE key='order-1'");
+  assert.equal(f.db.prepare("SELECT status FROM orders WHERE key='order-1'").get().status, 'DONE');
   const w2 = await withdrawUi(f, 'order-1', 'vi');
+  assert.equal(w2.status, 200);
   assert.equal((await w2.json()).alreadyWithdrew, true);
 
   const listRes = await customerOrders.handleCustomerOrders(customerReq('/api/customer/orders?tenant_id=shop-a&tab=current'), f.env, tenant);
   assert.equal(listRes.status, 200);
   const listBody = await listRes.json();
-  assert.equal(listBody.orders[0].cancellationSummary.status, 'PENDING');
-  assert.equal(listBody.orders[0].cancellationSummary.customerWithdrew, true);
+  assert.equal(listBody.orders[0].cancellationSummary, undefined);
 
   const detailRes = await customerOrders.handleCustomerOrders(customerReq('/api/customer/orders/detail?tenant_id=shop-a&id=order-1'), f.env, tenant);
   assert.equal(detailRes.status, 200);
   const detailBody = await detailRes.json();
-  assert.equal(detailBody.cancellation.status, 'PENDING');
+  assert.equal(detailBody.cancellation.status, 'DISMISSED');
   assert.equal(detailBody.cancellation.customerWithdrew, true);
+  assert.equal(detailBody.cancellation.canCancel, true);
 
-  const dec = await resolve(f, 'DECLINED', f.row().version, 'Đã làm xong món');
+  // Customer can submit a fresh cancellation request later, and POS DECLINED blocks further attempts.
+  f.db.exec("UPDATE orders SET status='ACCEPTED' WHERE key='order-1'");
+  const resubmit = await submitUi(f, 'order-1', { reasonCode: 'other', note: 'Vẫn cần hủy', locale: 'vi' });
+  assert.equal(resubmit.status, 200);
+  const latestPending = f.db.prepare("SELECT id, version FROM order_cancellation_requests WHERE order_key='order-1' AND status='PENDING'").get();
+  const dec = await cancellation.resolveCancellationRequest(
+    request({ decision: 'DECLINED', expected_version: latestPending.version, reason: 'Đã làm xong món' }),
+    f.env,
+    tenant,
+    latestPending.id
+  );
   assert.equal(dec.status, 200);
   const afterDecDetail = await (await customerOrders.handleCustomerOrders(customerReq('/api/customer/orders/detail?tenant_id=shop-a&id=order-1'), f.env, tenant)).json();
   assert.equal(afterDecDetail.cancellation.status, 'DECLINED');
@@ -80,7 +95,9 @@ test('follow-up LINE chat on already-PENDING order attaches to POS thread and re
   assert(f.sends[0].url.endsWith('/reply'));
   assert.equal(f.sends[0].body.messages[0].type, 'flex');
 
-  await receive(f, event('đừng hủy đơn', 'event-withdraw'));
+  const withdrawEv = event('đừng hủy đơn', 'event-withdraw');
+  withdrawEv.timestamp = Date.now() + 1000;
+  await receive(f, withdrawEv);
   assert.equal(f.row().customer_withdrew, 1);
   assert(f.row().version > v0);
   assert.throws(() => f.db.exec("UPDATE orders SET status='ACCEPTED'"), /CANCELLATION_PENDING/);
