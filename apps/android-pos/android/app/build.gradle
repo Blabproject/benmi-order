@@ -11,7 +11,7 @@ android {
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
         def env = System.getenv('APP_ENV') ?: ''
-        applicationId = (env == 'dev-local' || env == 'dev') ? "com.benmi.pos.dev" : (env == 'pilot' ? "com.benmi.pos.pilot" : "com.blabfood.pos")
+        applicationId = (env == 'dev-local' || env == 'dev') ? "com.benmi.pos.dev" : (env == 'pilot' ? "com.benmi.pos.pilot" : "app.blabfood.pos")
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 34
