@@ -193,8 +193,9 @@ test('brand discovery serves text and XML with the canonical homepage URL', asyn
     '<loc>https://blabfood.app/</loc>',
     '<loc>https://blabfood.app/line-ordering</loc>',
     '<loc>https://blabfood.app/ai-assistant</loc>',
+    '<loc>https://blabfood.app/privacy</loc>',
   ]);
-  assert.equal((sitemapXml.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g) || []).length, 3);
+  assert.equal((sitemapXml.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g) || []).length, 4);
   const { response: head } = await dispatchBrand('/sitemap.xml', { method: 'HEAD' });
   assert.equal(head.headers.get('content-type'), sitemap.headers.get('content-type'));
   assert.equal(await head.text(), '');
@@ -220,12 +221,14 @@ test('brand discovery serves text and XML with the canonical homepage URL', asyn
   }
 });
 
-test('product guide and ai-assistant aliases redirect permanently and retain campaign parameters', async () => {
+test('product guide, ai-assistant, and privacy aliases redirect permanently and retain campaign parameters', async () => {
   for (const [aliasPath, expected] of [
     ['/line-ordering.html', '/line-ordering'],
     ['/line-ordering/', '/line-ordering'],
     ['/ai-assistant.html', '/ai-assistant'],
     ['/ai-assistant/', '/ai-assistant'],
+    ['/privacy.html', '/privacy'],
+    ['/privacy/', '/privacy'],
   ]) {
     for (const host of ['blabfood.app', 'www.blabfood.app']) {
       const { response } = await dispatchBrand(`${aliasPath}?utm_source=line`, { host });
@@ -235,6 +238,7 @@ test('product guide and ai-assistant aliases redirect permanently and retain cam
   }
   assert.equal(await (await dispatchBrand('/line-ordering.html', { host: 'benmi-order.pages.dev' })).response.text(), 'next');
   assert.equal(await (await dispatchBrand('/ai-assistant.html', { host: 'benmi-order.pages.dev' })).response.text(), 'next');
+  assert.equal(await (await dispatchBrand('/privacy.html', { host: 'benmi-order.pages.dev' })).response.text(), 'next');
 });
 
 test('brand HTML pages include valid SEO metadata, social cards, and structured data', () => {
@@ -269,5 +273,14 @@ test('brand HTML pages include valid SEO metadata, social cards, and structured 
   const aiTypes = parseJsonLd(aiHtml)['@graph'].map(node => node['@type']);
   for (const type of ['WebPage', 'BreadcrumbList', 'FAQPage']) {
     assert.ok(aiTypes.includes(type), `ai-assistant.html missing JSON-LD ${type}`);
+  }
+
+  const privacyHtml = readPage('privacy.html');
+  assert.match(privacyHtml, /<link rel="canonical" href="https:\/\/blabfood\.app\/privacy">/);
+  assert.match(privacyHtml, /app\.blabfood\.pos/);
+  assert.match(privacyHtml, /blab\.taiwan@gmail\.com/);
+  const privacyTypes = parseJsonLd(privacyHtml)['@graph'].map(node => node['@type']);
+  for (const type of ['WebPage', 'BreadcrumbList']) {
+    assert.ok(privacyTypes.includes(type), `privacy.html missing JSON-LD ${type}`);
   }
 });
