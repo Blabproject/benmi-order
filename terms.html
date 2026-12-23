@@ -23,6 +23,7 @@
   <meta name="twitter:image" content="https://blabfood.app/landing-share-v1.jpg">
   <link rel="stylesheet" href="/frontend/apps/landing/landing.css">
   <link rel="stylesheet" href="/frontend/apps/landing/privacy.css">
+  <script type="module" src="/frontend/apps/landing/legal-toc.ts"></script>
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -86,7 +87,7 @@
       </ul>
       <p class="privacy-sidebar-label">本頁目錄</p>
       <ul class="privacy-sidebar-list">
-        <li><a href="#definitions">1. 名詞定義</a></li>
+        <li><a href="#definitions" aria-current="location">1. 名詞定義</a></li>
         <li><a href="#service">2. 服務內容</a></li>
         <li><a href="#accounts">3. 帳號與使用資格</a></li>
         <li><a href="#fees">4. 費用與付款</a></li>
@@ -112,7 +113,7 @@
         <p class="privacy-lead">歡迎使用 BLAB 線上點餐系統（以下稱「本服務」）。本服務由 <strong>本米股份有限公司</strong>（統一編號：<code>60769775</code>，以下稱「BLAB」或「我們」）提供。您下載、安裝或使用 BLAB App、BLAB 訂單管理後台，或透過 LINE／LIFF 使用 BLAB 點餐頁面，即表示您已閱讀並同意本條款。若您不同意，請勿使用本服務。</p>
       </header>
 
-      <section id="definitions" class="privacy-section" aria-labelledby="definitions-title">
+      <section id="definitions" class="privacy-section" tabindex="-1" aria-labelledby="definitions-title">
         <h2 id="definitions-title">1. 名詞定義</h2>
         <ul class="privacy-list">
           <li><strong>商家：</strong> 使用 BLAB 接收與管理訂單的餐飲業者及其授權人員。</li>
@@ -122,7 +123,7 @@
         </ul>
       </section>
 
-      <section id="service" class="privacy-section" aria-labelledby="service-title">
+      <section id="service" class="privacy-section" tabindex="-1" aria-labelledby="service-title">
         <h2 id="service-title">2. 服務內容</h2>
         <ol class="privacy-ol">
           <li>BLAB 提供軟體工具，包含 LINE／LIFF 線上點餐頁、菜單與營業時段設定、訂單管理、取餐時間管理、列印（出單／標籤）、庫存與取消申請處理等功能。實際提供之功能以服務方案及產品畫面為準。</li>
@@ -131,7 +132,7 @@
         </ol>
       </section>
 
-      <section id="accounts" class="privacy-section" aria-labelledby="accounts-title">
+      <section id="accounts" class="privacy-section" tabindex="-1" aria-labelledby="accounts-title">
         <h2 id="accounts-title">3. 帳號與使用資格</h2>
         <ol class="privacy-ol">
           <li>商家須提供真實、正確且完整的店家資料，資料變更時應及時更新。</li>
@@ -141,7 +142,7 @@
         </ol>
       </section>
 
-      <section id="fees" class="privacy-section" aria-labelledby="fees-title">
+      <section id="fees" class="privacy-section" tabindex="-1" aria-labelledby="fees-title">
         <h2 id="fees-title">4. 費用與付款</h2>
         <ol class="privacy-ol">
           <li>BLAB App 可免費下載。使用本服務之費用依《服務方案確認單》約定；本 App 不透過 Google Play 內購收費。</li>
@@ -150,7 +151,7 @@
         </ol>
       </section>
 
-      <section id="conduct" class="privacy-section" aria-labelledby="conduct-title">
+      <section id="conduct" class="privacy-section" tabindex="-1" aria-labelledby="conduct-title">
         <h2 id="conduct-title">5. 商家責任與禁止事項</h2>
         <p>商家同意：</p>
         <ol class="privacy-ol">
@@ -163,7 +164,7 @@
         <p>商家違反本條款，BLAB 得暫停或終止服務，並保留追究責任之權利。</p>
       </section>
 
-      <section id="orders" class="privacy-section" aria-labelledby="orders-title">
+      <section id="orders" class="privacy-section" tabindex="-1" aria-labelledby="orders-title">
         <h2 id="orders-title">6. 顧客訂單與取消</h2>
         <ol class="privacy-ol">
           <li>顧客下單後，訂單內容與取餐時間以商家確認為準。商家得因缺貨或營運因素，建議調整取餐時間或更換品項，並經顧客同意。</li>
@@ -172,17 +173,17 @@
         </ol>
       </section>
 
-      <section id="third-party" class="privacy-section" aria-labelledby="third-party-title">
+      <section id="third-party" class="privacy-section" tabindex="-1" aria-labelledby="third-party-title">
         <h2 id="third-party-title">7. 第三方服務</h2>
         <p>本服務整合第三方服務，包括但不限於 LINE、LINE Pay、Google Play、Cloudflare 等。第三方服務之使用，另受其各自條款與隱私權政策拘束，其中斷、規則變更或費用調整，非 BLAB 所能控制。LINE 官方帳號之訊息額度與費用，由商家依其與 LINE 之方案自行負擔。</p>
       </section>
 
-      <section id="hardware" class="privacy-section" aria-labelledby="hardware-title">
+      <section id="hardware" class="privacy-section" tabindex="-1" aria-labelledby="hardware-title">
         <h2 id="hardware-title">8. 列印與硬體</h2>
         <p>BLAB App 支援特定規格之印表機（例如藍牙或 USB 之出單機、標籤機）。我們不保證與所有品牌或型號相容，亦不就硬體本身之故障、耗材或連線環境負責。</p>
       </section>
 
-      <section id="availability" class="privacy-section" aria-labelledby="availability-title">
+      <section id="availability" class="privacy-section" tabindex="-1" aria-labelledby="availability-title">
         <h2 id="availability-title">9. 服務可用性與維護</h2>
         <ol class="privacy-ol">
           <li>我們將以合理努力維持服務穩定，但不保證服務不中斷或無錯誤。</li>
@@ -191,7 +192,7 @@
         </ol>
       </section>
 
-      <section id="data" class="privacy-section" aria-labelledby="data-title">
+      <section id="data" class="privacy-section" tabindex="-1" aria-labelledby="data-title">
         <h2 id="data-title">10. 資料與個人資料保護</h2>
         <ol class="privacy-ol">
           <li>商家上傳之菜單、訂單與營業資料，其權利歸商家所有。商家授權 BLAB 為提供、維護及改善本服務之目的使用這些資料。</li>
@@ -201,12 +202,12 @@
         </ol>
       </section>
 
-      <section id="ip" class="privacy-section" aria-labelledby="ip-title">
+      <section id="ip" class="privacy-section" tabindex="-1" aria-labelledby="ip-title">
         <h2 id="ip-title">11. 智慧財產權</h2>
         <p>本服務之軟體、介面、商標、標識及相關內容之智慧財產權，歸 BLAB 或其授權人所有。除本條款明示授權外，商家不得複製、修改、散布或再授權。商家取得非專屬、不可轉讓、不可再授權、僅供自身營業使用之使用權。</p>
       </section>
 
-      <section id="liability" class="privacy-section" aria-labelledby="liability-title">
+      <section id="liability" class="privacy-section" tabindex="-1" aria-labelledby="liability-title">
         <h2 id="liability-title">12. 免責與責任限制</h2>
         <ol class="privacy-ol">
           <li>本服務依「現況」提供。在法律允許之範圍內，BLAB 不就特定用途之適用性、營收成果或訂單數量作出保證。</li>
@@ -215,7 +216,7 @@
         </ol>
       </section>
 
-      <section id="termination" class="privacy-section" aria-labelledby="termination-title">
+      <section id="termination" class="privacy-section" tabindex="-1" aria-labelledby="termination-title">
         <h2 id="termination-title">13. 終止</h2>
         <ol class="privacy-ol">
           <li>商家得隨時停止使用本服務，並依《服務方案確認單》辦理終止。</li>
@@ -224,17 +225,17 @@
         </ol>
       </section>
 
-      <section id="changes" class="privacy-section" aria-labelledby="changes-title">
+      <section id="changes" class="privacy-section" tabindex="-1" aria-labelledby="changes-title">
         <h2 id="changes-title">14. 條款修改</h2>
         <p>我們得修改本條款，並於生效前至少 30 日於 App 內公告或以電子郵件通知。商家於修改生效後繼續使用本服務，視為同意修改後條款；不同意者得依第 13 條終止。</p>
       </section>
 
-      <section id="law" class="privacy-section" aria-labelledby="law-title">
+      <section id="law" class="privacy-section" tabindex="-1" aria-labelledby="law-title">
         <h2 id="law-title">15. 準據法與管轄</h2>
         <p>本條款以中華民國法律為準據法。因本條款所生之爭議，雙方同意以 <strong>臺灣臺北地方法院</strong> 為第一審管轄法院，但法律另有強制規定者，從其規定。</p>
       </section>
 
-      <section id="contact" class="privacy-section" aria-labelledby="contact-title">
+      <section id="contact" class="privacy-section" tabindex="-1" aria-labelledby="contact-title">
         <h2 id="contact-title">16. 聯絡方式</h2>
         <ul class="privacy-list">
           <li><strong>營運主體：</strong> 本米股份有限公司（統一編號：<code>60769775</code>）</li>

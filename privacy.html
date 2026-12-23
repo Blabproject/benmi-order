@@ -23,6 +23,7 @@
   <meta name="twitter:image" content="https://blabfood.app/landing-share-v1.jpg">
   <link rel="stylesheet" href="/frontend/apps/landing/landing.css">
   <link rel="stylesheet" href="/frontend/apps/landing/privacy.css">
+  <script type="module" src="/frontend/apps/landing/legal-toc.ts"></script>
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -86,7 +87,7 @@
       </ul>
       <p class="privacy-sidebar-label">本頁目錄</p>
       <ul class="privacy-sidebar-list">
-        <li><a href="#scope">適用範圍</a></li>
+        <li><a href="#scope" aria-current="location">適用範圍</a></li>
         <li><a href="#collection">我們收集的資料</a></li>
         <li><a href="#permissions">應用程式權限</a></li>
         <li><a href="#usage">資料用途與分享</a></li>
@@ -105,13 +106,13 @@
         <p class="privacy-lead"><strong>本米股份有限公司</strong>（統一編號：<code>60769775</code>，以下稱「BLAB」或「我們」）非常重視合作店家、門市人員與點餐顧客的個人資料及隱私保護。本隱私權政策說明當您使用 Blab 相關網站（<code>blabfood.app</code>、<code>pos.blabfood.app</code>、<code>order.blabfood.app</code>、<code>explore.blabfood.app</code>）、LINE 點餐服務，以及 Android 應用程式 <strong>Blab POS</strong>（套件名稱：<code>app.blabfood.pos</code>）時，我們如何收集、使用、保護、分享與刪除您的資料。</p>
       </header>
 
-      <section id="scope" class="privacy-section" aria-labelledby="scope-title">
+      <section id="scope" class="privacy-section" tabindex="-1" aria-labelledby="scope-title">
         <h2 id="scope-title">適用範圍</h2>
         <p>本政策適用於所有透過 Blab 平台與 <strong>Blab POS</strong>（<code>app.blabfood.pos</code>）處理之資料，包含門市人員在平板或手機裝置使用 POS 接單、管理菜單、連接熱感出單機與標籤機、操作 AI 營運助手，以及顧客透過合作店家之 LINE 官方帳號、點餐連結或桌邊 QR Code 瀏覽菜單與送出訂單的相關流程。</p>
         <p>當您開始使用本服務或安裝 Blab POS 應用程式，即表示您已閱讀並了解本政策內容。本政策不適用於非由我們營運或控管之第三方網站與服務。</p>
       </section>
 
-      <section id="collection" class="privacy-section" aria-labelledby="collection-title">
+      <section id="collection" class="privacy-section" tabindex="-1" aria-labelledby="collection-title">
         <h2 id="collection-title">我們收集的資料類型</h2>
         <p>我們僅在提供餐飲點餐、雲端 POS 接單、出單列印與系統維運所必需的範圍內收集與處理資料，且<strong>不會出售個人資料</strong>，亦未於應用程式內嵌入任何第三方廣告追蹤 SDK。</p>
 
@@ -130,7 +131,7 @@
         <p><strong>系統維運紀錄。</strong> 為確保服務穩定、排除故障及防範異常攻擊，伺服器會記錄基本 HTTP 連線中繼資料，包含來源 IP 位址、存取時間、裝置或瀏覽器類型及回應狀態碼。</p>
       </section>
 
-      <section id="permissions" class="privacy-section" aria-labelledby="permissions-title">
+      <section id="permissions" class="privacy-section" tabindex="-1" aria-labelledby="permissions-title">
         <h2 id="permissions-title">Blab POS Android 應用程式權限說明</h2>
         <p>Blab POS（<code>app.blabfood.pos</code>）僅請求門市 POS 營運與硬體連線所需的系統權限：</p>
         <ul class="privacy-list">
@@ -141,7 +142,7 @@
         </ul>
       </section>
 
-      <section id="usage" class="privacy-section" aria-labelledby="usage-title">
+      <section id="usage" class="privacy-section" tabindex="-1" aria-labelledby="usage-title">
         <h2 id="usage-title">我們如何使用與分享資料</h2>
         <p>我們使用收集到的資料以提供、維護及改善 Blab 平台功能，包含即時呈現顧客訂單、推播 LINE 取餐通知、驅動櫃檯出單機列印、支援門市查詢營收報表與 AI 營運助手，以及偵測並防堵未經授權之存取。</p>
 
@@ -156,7 +157,7 @@
         </ul>
       </section>
 
-      <section id="summary-table" class="privacy-section" aria-labelledby="summary-table-title">
+      <section id="summary-table" class="privacy-section" tabindex="-1" aria-labelledby="summary-table-title">
         <h2 id="summary-table-title">資料收集與第三方處理總覽</h2>
         <p>下表整理 Blab 與 Blab POS（<code>app.blabfood.pos</code>）所涉及之主要資料類別、系統權限與對應之服務供應商類別，方便店家與使用者快速查核：</p>
 
@@ -201,25 +202,25 @@
         </div>
       </section>
 
-      <section id="security" class="privacy-section" aria-labelledby="security-title">
+      <section id="security" class="privacy-section" tabindex="-1" aria-labelledby="security-title">
         <h2 id="security-title">資訊安全保護措施</h2>
         <p>我們採取合理的技術與管理措施保護您的資料安全，包含全面使用 HTTPS／TLS 加密傳輸、多租戶資料庫隔離架構、經權杖與權限驗證之 API 存取控制，以及定期檢視系統安全性。</p>
         <p>儘管我們致力於維護資料安全，網際網路傳輸仍無法保證百分之百無風險。建議合作店家定期更新管理驗證碼，並妥善保管門市 POS 平板與網路環境之存取權限。</p>
       </section>
 
-      <section id="retention" class="privacy-section" aria-labelledby="retention-title">
+      <section id="retention" class="privacy-section" tabindex="-1" aria-labelledby="retention-title">
         <h2 id="retention-title">資料保存期限與刪除申請</h2>
         <p><strong>本機裝置資料清除。</strong> 儲存於平板或手機內的門市配對資訊、螢幕方向及印表機設定，您可隨時於 Blab POS「設定」中執行解除配對，或直接解除安裝應用程式以完整清除。</p>
         <p><strong>雲端資料保存與行使權利。</strong> 我們僅於提供服務、營運對帳及遵守台灣《個人資料保護法》與相關法規要求之期間內保存雲端資料。合作店家或使用者得隨時請求查詢、閱覽、補充、更正、停止處理或刪除您的帳戶與相關資料。</p>
         <p><strong>如何提出刪除申請。</strong> 請來信至 <a href="mailto:blab.taiwan@gmail.com">blab.taiwan@gmail.com</a>（或透過 <a href="https://line.me/ti/p/8k-DsB-f5Y" target="_blank" rel="noopener noreferrer">Blab LINE 官方諮詢</a> 聯繫），並提供您的店家識別碼（Tenant ID）與聯絡方式。我們於核實身分後，將在合理期間內完成處理並回覆結果。</p>
       </section>
 
-      <section id="children" class="privacy-section" aria-labelledby="children-title">
+      <section id="children" class="privacy-section" tabindex="-1" aria-labelledby="children-title">
         <h2 id="children-title">兒童隱私保護</h2>
         <p>Blab 與 Blab POS 為專供餐飲業者營運使用之商業工具，並非針對未滿 13 歲之兒童設計，我們亦不會故意收集兒童之個人資料。若您發現有未成年人在未經法定代理人同意下向我們提供個人資料，請立即聯繫我們，我們將儘速刪除相關紀錄。</p>
       </section>
 
-      <section id="contact" class="privacy-section" aria-labelledby="contact-title">
+      <section id="contact" class="privacy-section" tabindex="-1" aria-labelledby="contact-title">
         <h2 id="contact-title">政策修訂與聯絡我們</h2>
         <p>我們可能因應功能更新、服務調整或法規異動而修訂本隱私權政策。修訂後的版本將直接發布於 <code>https://blabfood.app/privacy</code> 並更新頁首之「最後更新日期」。</p>
         <p>若您對本隱私權政策、<strong>Blab POS</strong>（<code>app.blabfood.pos</code>）之資料處理方式有任何疑問或建議，歡迎透過以下方式聯繫我們：</p>
