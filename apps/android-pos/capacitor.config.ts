@@ -21,7 +21,7 @@ const getRemoteUrl = (env: string): string | undefined => {
 const remoteUrl = getRemoteUrl(appEnv);
 
 const config: CapacitorConfig = {
-  appId: (appEnv === 'dev-local' || appEnv === 'dev') ? 'com.benmi.pos.dev' : appEnv === 'pilot' ? 'com.benmi.pos.pilot' : 'com.benmi.pos',
+  appId: (appEnv === 'dev-local' || appEnv === 'dev') ? 'com.benmi.pos.dev' : appEnv === 'pilot' ? 'com.benmi.pos.pilot' : 'com.blabfood.pos',
   appName: (appEnv === 'dev-local' || appEnv === 'dev') ? 'Blab POS Dev' : appEnv === 'pilot' ? 'Blab POS Pilot' : 'Blab POS',
   webDir: 'dist',
   server: {

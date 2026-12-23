@@ -1,15 +1,21 @@
 apply plugin: 'com.android.application'
 
+def keystorePropertiesFile = file('../local-signing/keystore.properties')
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+
 android {
     namespace "com.benmi.pos"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
         def env = System.getenv('APP_ENV') ?: ''
-        applicationId = (env == 'dev-local' || env == 'dev') ? "com.benmi.pos.dev" : (env == 'pilot' ? "com.benmi.pos.pilot" : "com.benmi.pos")
+        applicationId = (env == 'dev-local' || env == 'dev') ? "com.benmi.pos.dev" : (env == 'pilot' ? "com.benmi.pos.pilot" : "com.blabfood.pos")
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 32
-        versionName "1.1.4"
+        versionCode 34
+        versionName "1.1.6"
         manifestPlaceholders = [posAppLabel: (env == 'dev-local' || env == 'dev') ? 'Blab POS Dev' : (env == 'pilot' ? 'Blab POS Pilot' : 'Blab POS')]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -18,8 +24,21 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (keystorePropertiesFile.exists()) {
+            release {
+                storeFile file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            if (keystorePropertiesFile.exists()) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
