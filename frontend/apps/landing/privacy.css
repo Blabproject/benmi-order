@@ -1,13 +1,13 @@
-/* Editorial legal document layout inspired by owner.com/privacy-policy */
+/* Editorial legal document layout using Blab's warm paper brand palette */
 
 .privacy-page {
-  background: #ffffff;
-  color: #161b18;
+  background: var(--paper);
+  color: var(--ink);
 }
 
 .privacy-page .site-header {
-  background: #ffffff;
-  border-bottom: 1px solid #ecefe9;
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
 }
 
 .privacy-shell {
@@ -15,7 +15,7 @@
   margin-inline: auto;
   padding-block: clamp(48px, 6.5vw, 84px) clamp(64px, 8vw, 112px);
   display: grid;
-  grid-template-columns: 184px minmax(0, 1fr);
+  grid-template-columns: 192px minmax(0, 1fr);
   gap: clamp(32px, 5vw, 76px);
   align-items: start;
 }
@@ -26,15 +26,17 @@
   padding-top: 12px;
 }
 
-.privacy-sidebar-list {
+.legal-doc-nav {
   list-style: none;
-  margin: 0;
-  padding: 0;
+  margin: 0 0 24px;
+  padding: 0 0 20px;
+  border-bottom: 1px solid var(--rule);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
+.legal-doc-nav a,
 .privacy-sidebar-list a {
   position: relative;
   display: inline-flex;
@@ -43,21 +45,24 @@
   font-size: 0.92rem;
   line-height: 1.45;
   font-weight: 500;
-  color: #64706a;
+  color: var(--soft-ink);
   text-decoration: none;
   transition: color 0.15s ease;
 }
 
+.legal-doc-nav a:hover,
 .privacy-sidebar-list a:hover {
-  color: #161b18;
+  color: var(--ink);
 }
 
+.legal-doc-nav a[aria-current="page"],
 .privacy-sidebar-list a[aria-current="location"],
 .privacy-sidebar-list a.is-active {
   color: var(--green);
-  font-weight: 650;
+  font-weight: 700;
 }
 
+.legal-doc-nav a[aria-current="page"]::before,
 .privacy-sidebar-list a[aria-current="location"]::before,
 .privacy-sidebar-list a.is-active::before {
   content: "";
@@ -66,6 +71,23 @@
   border-radius: 50%;
   background: var(--green);
   flex: 0 0 auto;
+}
+
+.privacy-sidebar-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.privacy-sidebar-label {
+  margin: 0 0 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--soft-ink);
 }
 
 .privacy-article {
@@ -82,48 +104,48 @@
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 1.18;
-  color: #111613;
+  color: var(--ink);
   text-wrap: balance;
 }
 
 .privacy-updated {
-  margin-top: 24px;
-  font-size: 0.98rem;
+  margin-top: 20px;
+  font-size: 0.96rem;
   line-height: 1.6;
-  color: #5b6761;
+  color: var(--soft-ink);
 }
 
 .privacy-lead {
   margin-top: 24px;
   font-size: 1rem;
   line-height: 1.82;
-  color: #3f4b46;
+  color: var(--soft-ink);
   text-wrap: pretty;
   overflow-wrap: break-word;
 }
 
 .privacy-section {
-  margin-top: clamp(36px, 4.5vw, 52px);
+  margin-top: clamp(34px, 4.4vw, 50px);
   scroll-margin-top: 28px;
 }
 
 .privacy-section h2 {
-  font-size: clamp(1.45rem, 1.2rem + 0.9vw, 1.8rem);
-  font-weight: 750;
+  font-size: clamp(1.38rem, 1.16rem + 0.8vw, 1.72rem);
+  font-weight: 760;
   letter-spacing: -0.025em;
   line-height: 1.32;
-  color: #111613;
-  margin-bottom: 18px;
+  color: var(--ink);
+  margin-bottom: 16px;
   text-wrap: balance;
 }
 
 .privacy-section h3 {
-  font-size: clamp(1.12rem, 1rem + 0.35vw, 1.24rem);
+  font-size: clamp(1.1rem, 0.98rem + 0.35vw, 1.22rem);
   font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.4;
-  color: #161b18;
-  margin-top: 28px;
+  color: var(--ink);
+  margin-top: 26px;
   margin-bottom: 12px;
   text-wrap: balance;
 }
@@ -131,25 +153,25 @@
 .privacy-section p {
   font-size: 1rem;
   line-height: 1.82;
-  color: #3f4b46;
+  color: var(--soft-ink);
   text-wrap: pretty;
   overflow-wrap: break-word;
 }
 
 .privacy-section p + p {
-  margin-top: 18px;
+  margin-top: 16px;
 }
 
 .privacy-section strong,
 .privacy-lead strong {
-  color: #111613;
+  color: var(--ink);
   font-weight: 700;
 }
 
 .privacy-article a {
   color: var(--green);
   text-decoration: none;
-  font-weight: 500;
+  font-weight: 600;
   overflow-wrap: break-word;
 }
 
@@ -161,12 +183,12 @@
 .privacy-article code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.9em;
-  color: #161b18;
+  color: var(--ink);
 }
 
 .privacy-list {
   list-style: none;
-  margin: 18px 0 0;
+  margin: 16px 0 0;
   padding: 0;
 }
 
@@ -175,7 +197,7 @@
   padding-inline-start: 22px;
   font-size: 1rem;
   line-height: 1.82;
-  color: #3f4b46;
+  color: var(--soft-ink);
   text-wrap: pretty;
   overflow-wrap: break-word;
 }
@@ -195,20 +217,44 @@
   margin-top: 12px;
 }
 
-/* Owner.com-style hairline legal summary table with responsive container query */
+.privacy-ol {
+  margin: 16px 0 0;
+  padding-inline-start: 1.45em;
+  list-style-type: decimal;
+}
+
+.privacy-ol li {
+  font-size: 1rem;
+  line-height: 1.82;
+  color: var(--soft-ink);
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+  padding-inline-start: 4px;
+}
+
+.privacy-ol li::marker {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.privacy-ol li + li {
+  margin-top: 12px;
+}
+
+/* Hairline legal summary table matched to Blab's warm paper theme */
 .policy-table-wrap {
   margin-top: 24px;
   max-inline-size: 100%;
   overflow-x: auto;
   container-type: inline-size;
-  border-radius: 6px;
+  border-radius: 8px;
 }
 
 .policy-table {
   width: 100%;
   border-collapse: collapse;
-  border: 1px solid #e6e8e3;
-  background: #ffffff;
+  border: 1px solid var(--rule);
+  background: var(--light);
   font-size: 0.94rem;
   line-height: 1.7;
   text-align: start;
@@ -227,11 +273,11 @@
 }
 
 .policy-table thead th {
-  background: #faf9f5;
-  color: #111613;
+  background: #f1efe4;
+  color: var(--ink);
   font-weight: 700;
   padding: 15px 18px;
-  border: 1px solid #e6e8e3;
+  border: 1px solid var(--rule);
   vertical-align: top;
   text-wrap: balance;
 }
@@ -239,15 +285,15 @@
 .policy-table tbody th,
 .policy-table tbody td {
   padding: 15px 18px;
-  border: 1px solid #e6e8e3;
+  border: 1px solid var(--rule);
   vertical-align: top;
-  color: #3f4b46;
+  color: var(--soft-ink);
   overflow-wrap: break-word;
 }
 
 .policy-table tbody th {
-  color: #111613;
-  font-weight: 650;
+  color: var(--ink);
+  font-weight: 700;
   width: 24%;
 }
 
@@ -268,6 +314,7 @@
 
   .policy-table {
     border: 0;
+    background: transparent;
   }
 
   .policy-table thead {
@@ -275,22 +322,23 @@
   }
 
   .policy-table tbody tr {
-    border: 1px solid #e6e8e3;
+    border: 1px solid var(--rule);
     border-radius: 8px;
+    background: var(--light);
     overflow: hidden;
     margin-block-end: 16px;
   }
 
   .policy-table tbody th {
-    background: #faf9f5;
+    background: #f1efe4;
     border: 0;
-    border-bottom: 1px solid #e6e8e3;
+    border-bottom: 1px solid var(--rule);
     width: 100%;
   }
 
   .policy-table tbody td {
     border: 0;
-    border-bottom: 1px solid #f0f2ee;
+    border-bottom: 1px solid var(--rule);
     width: 100%;
   }
 
@@ -303,7 +351,7 @@
     display: block;
     font-size: 0.82rem;
     font-weight: 700;
-    color: #5b6761;
+    color: var(--ink);
     margin-bottom: 4px;
   }
 
@@ -312,14 +360,14 @@
     display: block;
     font-size: 0.82rem;
     font-weight: 700;
-    color: #5b6761;
+    color: var(--ink);
     margin-bottom: 4px;
   }
 }
 
 .privacy-cta-band {
-  border-top: 1px solid #ecefe9;
-  background: #ffffff;
+  border-top: 1px solid var(--rule);
+  background: var(--light);
   padding-block: clamp(56px, 7vw, 88px);
   text-align: center;
 }
@@ -334,7 +382,7 @@
   font-weight: 800;
   letter-spacing: -0.035em;
   line-height: 1.24;
-  color: #111613;
+  color: var(--ink);
   text-wrap: balance;
 }
 
@@ -342,7 +390,7 @@
   margin-top: 14px;
   font-size: 1rem;
   line-height: 1.75;
-  color: #5b6761;
+  color: var(--soft-ink);
 }
 
 .privacy-cta-actions {
@@ -364,7 +412,15 @@
     position: static;
     padding-top: 0;
     padding-bottom: 20px;
-    border-bottom: 1px solid #ecefe9;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .legal-doc-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    margin-bottom: 16px;
+    padding-bottom: 14px;
   }
 
   .privacy-sidebar-list {

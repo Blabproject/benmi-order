@@ -161,6 +161,7 @@ export default defineConfig({
         'ai-assistant': path.resolve(rootDir, 'ai-assistant.html'),
         'line-ordering': path.resolve(rootDir, 'line-ordering.html'),
         privacy: path.resolve(rootDir, 'privacy.html'),
+        terms: path.resolve(rootDir, 'terms.html'),
         orders: path.resolve(rootDir, 'orders.html'),
         'payment-result': path.resolve(rootDir, 'payment-result.html'),
         marketplace: path.resolve(rootDir, 'marketplace.html')

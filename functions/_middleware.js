@@ -22,7 +22,8 @@ const BRAND_LANDING_PATHS = new Set(["/landing", "/landing/", "/landing.html"]);
 const BRAND_GUIDE_PATH = "/line-ordering";
 const BRAND_AI_PATH = "/ai-assistant";
 const BRAND_PRIVACY_PATH = "/privacy";
-const BRAND_SITEMAP_PATHS = ["/", BRAND_GUIDE_PATH, BRAND_AI_PATH, BRAND_PRIVACY_PATH];
+const BRAND_TERMS_PATH = "/terms";
+const BRAND_SITEMAP_PATHS = ["/", BRAND_GUIDE_PATH, BRAND_AI_PATH, BRAND_PRIVACY_PATH, BRAND_TERMS_PATH];
 const BRAND_SITEMAP_LASTMOD = "2026-12-23";
 const BRAND_DISCOVERY_PATHS = new Set(["/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt"]);
 const CAMPAIGN_PARAM = /^(?:utm_[a-z0-9_]+|gclid|gbraid|wbraid|fbclid|msclkid)$/i;
@@ -34,6 +35,7 @@ function normalizeBrandPathname(pathname) {
   if (pathname === `${BRAND_GUIDE_PATH}/` || pathname === `${BRAND_GUIDE_PATH}.html`) return BRAND_GUIDE_PATH;
   if (pathname === `${BRAND_AI_PATH}/` || pathname === `${BRAND_AI_PATH}.html`) return BRAND_AI_PATH;
   if (pathname === `${BRAND_PRIVACY_PATH}/` || pathname === `${BRAND_PRIVACY_PATH}.html`) return BRAND_PRIVACY_PATH;
+  if (pathname === `${BRAND_TERMS_PATH}/` || pathname === `${BRAND_TERMS_PATH}.html`) return BRAND_TERMS_PATH;
   return pathname;
 }
 
@@ -49,7 +51,10 @@ function isBrandRedirectablePath(pathname) {
     pathname === `${BRAND_AI_PATH}.html` ||
     pathname === BRAND_PRIVACY_PATH ||
     pathname === `${BRAND_PRIVACY_PATH}/` ||
-    pathname === `${BRAND_PRIVACY_PATH}.html`;
+    pathname === `${BRAND_PRIVACY_PATH}.html` ||
+    pathname === BRAND_TERMS_PATH ||
+    pathname === `${BRAND_TERMS_PATH}/` ||
+    pathname === `${BRAND_TERMS_PATH}.html`;
 }
 
 function withNoIndexHeader(response) {
@@ -75,6 +80,7 @@ function buildBrandLlmsTxt() {
     "- [LINE 點餐系統指南](https://blabfood.app/line-ordering): 外帶預約取餐、內用桌邊 QR Code 掃碼、LINE 取餐通知與導入前準備清單。",
     "- [AI 營運助手](https://blabfood.app/ai-assistant): 在 Blab POS 用文字或語音查詢營收、熱銷排行與尖峰時段，並先核對再套用售完／恢復供應（目前開發環境測試中）。",
     "- [隱私權政策](https://blabfood.app/privacy): Blab 與 Blab POS（app.blabfood.pos）的資料收集、權限用途、分享與刪除說明。",
+    "- [服務條款](https://blabfood.app/terms): 本米股份有限公司提供之 BLAB 線上點餐系統與 BLAB App 服務條款。",
     "",
     "## 生態與完整文件",
     "",
@@ -321,6 +327,8 @@ const RESERVED_POS_PATHS = new Set([
   "landing.html",
   "privacy",
   "privacy.html",
+  "terms",
+  "terms.html",
   "payment-result",
   "staff-order",
   "favicon.ico",

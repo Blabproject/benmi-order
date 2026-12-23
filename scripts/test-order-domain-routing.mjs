@@ -194,8 +194,9 @@ test('brand discovery serves text and XML with the canonical homepage URL', asyn
     '<loc>https://blabfood.app/line-ordering</loc>',
     '<loc>https://blabfood.app/ai-assistant</loc>',
     '<loc>https://blabfood.app/privacy</loc>',
+    '<loc>https://blabfood.app/terms</loc>',
   ]);
-  assert.equal((sitemapXml.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g) || []).length, 4);
+  assert.equal((sitemapXml.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g) || []).length, 5);
   const { response: head } = await dispatchBrand('/sitemap.xml', { method: 'HEAD' });
   assert.equal(head.headers.get('content-type'), sitemap.headers.get('content-type'));
   assert.equal(await head.text(), '');
@@ -229,6 +230,8 @@ test('product guide, ai-assistant, and privacy aliases redirect permanently and 
     ['/ai-assistant/', '/ai-assistant'],
     ['/privacy.html', '/privacy'],
     ['/privacy/', '/privacy'],
+    ['/terms.html', '/terms'],
+    ['/terms/', '/terms'],
   ]) {
     for (const host of ['blabfood.app', 'www.blabfood.app']) {
       const { response } = await dispatchBrand(`${aliasPath}?utm_source=line`, { host });
@@ -239,6 +242,7 @@ test('product guide, ai-assistant, and privacy aliases redirect permanently and 
   assert.equal(await (await dispatchBrand('/line-ordering.html', { host: 'benmi-order.pages.dev' })).response.text(), 'next');
   assert.equal(await (await dispatchBrand('/ai-assistant.html', { host: 'benmi-order.pages.dev' })).response.text(), 'next');
   assert.equal(await (await dispatchBrand('/privacy.html', { host: 'benmi-order.pages.dev' })).response.text(), 'next');
+  assert.equal(await (await dispatchBrand('/terms.html', { host: 'benmi-order.pages.dev' })).response.text(), 'next');
 });
 
 test('brand HTML pages include valid SEO metadata, social cards, and structured data', () => {
@@ -282,5 +286,14 @@ test('brand HTML pages include valid SEO metadata, social cards, and structured 
   const privacyTypes = parseJsonLd(privacyHtml)['@graph'].map(node => node['@type']);
   for (const type of ['WebPage', 'BreadcrumbList']) {
     assert.ok(privacyTypes.includes(type), `privacy.html missing JSON-LD ${type}`);
+  }
+
+  const termsHtml = readPage('terms.html');
+  assert.match(termsHtml, /<link rel="canonical" href="https:\/\/blabfood\.app\/terms">/);
+  assert.match(termsHtml, /60769775/);
+  assert.match(termsHtml, /本米股份有限公司/);
+  const termsTypes = parseJsonLd(termsHtml)['@graph'].map(node => node['@type']);
+  for (const type of ['WebPage', 'BreadcrumbList']) {
+    assert.ok(termsTypes.includes(type), `terms.html missing JSON-LD ${type}`);
   }
 });
