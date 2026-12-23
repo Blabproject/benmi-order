@@ -116,6 +116,15 @@ export function StoreActivationModal() {
             <span id="i18n-btn-submit-activation-text">{tr('btnSubmitActivation')}</span>
           </button>
         </form>
+        <a
+          id="pos-activation-privacy-link"
+          className="store-activation-privacy-link"
+          href="https://blabfood.app/privacy"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {tr('privacyPolicyLink')}
+        </a>
       </div>
     </div>
   );

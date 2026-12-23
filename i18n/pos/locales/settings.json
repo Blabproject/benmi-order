@@ -866,5 +866,17 @@
   "btnItemSettings": {
     "zh-TW": "設定",
     "vi": "Cài đặt"
+  },
+  "privacyPolicyLink": {
+    "zh-TW": "隱私權政策",
+    "vi": "Chính sách quyền riêng tư"
+  },
+  "privacyPolicyTitle": {
+    "zh-TW": "隱私權政策",
+    "vi": "Chính sách quyền riêng tư"
+  },
+  "privacyPolicyDesc": {
+    "zh-TW": "檢視 Blab POS 的資料收集、裝置權限用途與刪除申請說明。",
+    "vi": "Xem cách Blab POS thu thập dữ liệu, sử dụng quyền thiết bị và yêu cầu xóa dữ liệu."
   }
 }

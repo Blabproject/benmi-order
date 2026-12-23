@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
+import { translatePos } from '@shared/i18n/pos-dictionary';
 import { Input } from '@shared/ui/input';
 import { Button } from '@shared/ui/button';
+import { usePosSessionStore } from '../stores/pos-session-store';
 import { settingsActions as actions } from './settings-actions';
 import { SettingsPanel } from './SettingsPanel';
 
 export function DeviceSettings() {
+  const locale = usePosSessionStore((s) => s.locale);
+  const trPos = (key: Parameters<typeof translatePos>[1]) => translatePos(locale, key);
   const getShowLogout = () => {
     if (typeof window === 'undefined') return false;
     const w = window as unknown as {
@@ -171,6 +175,19 @@ export function DeviceSettings() {
             onClick={() => actions.promptUnlinkStoreDevice()}
             id="i18n-btn-unlink-store"
           >切換門市 / 解除綁定</Button>
+        </div>
+        <div style={{ borderTop: "1px solid #f1f5f9", paddingTop: "16px", marginTop: "16px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "16px", flexWrap: "wrap" }}>
+          <div>
+            <div style={{ fontSize: "var(--pos-text-body)", fontWeight: "700", color: "#1e293b" }} id="i18n-privacy-policy-title">{trPos('privacyPolicyTitle')}</div>
+            <div style={{ fontSize: "var(--pos-text-meta)", color: "#64748b", marginTop: "2px" }} id="i18n-privacy-policy-desc">{trPos('privacyPolicyDesc')}</div>
+          </div>
+          <a
+            id="pos-settings-privacy-link"
+            href="https://blabfood.app/privacy"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ minHeight: "48px", padding: "0 20px", fontSize: "var(--pos-text-body)", fontWeight: "700", color: "#0f172a", background: "#f8fafc", border: "1.5px solid #cbd5e1", borderRadius: "10px", textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box" }}
+          >{trPos('privacyPolicyLink')}</a>
         </div>
       </div>
     </SettingsPanel>

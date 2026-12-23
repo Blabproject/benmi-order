@@ -2060,6 +2060,29 @@ html.pos-auth-locked .store-activation-modal.pin-only-mode.force-show {
   box-shadow: 0 2px 8px rgba(0, 185, 0, 0.3);
 }
 
+.store-activation-privacy-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 0 12px;
+  font-size: var(--pos-text-meta);
+  font-weight: 600;
+  color: #64748b;
+  text-decoration: none;
+  border-radius: 8px;
+  transition: color 0.15s ease;
+}
+
+.store-activation-privacy-link:hover,
+.store-activation-privacy-link:focus-visible {
+  color: #0f172a;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  outline: none;
+}
+
 /* Modal Overlay & Base */
 .modal {
   display: none;
