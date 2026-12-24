@@ -35,7 +35,7 @@
           "name": "隱私權政策｜Blab POS",
           "description": "Blab（blabfood.app）與 Blab POS Android 應用程式（app.blabfood.pos）的隱私權政策與資料處理說明。",
           "inLanguage": "zh-Hant-TW",
-          "dateModified": "2026-12-23",
+          "dateModified": "2026-12-24",
           "isPartOf": { "@id": "https://blabfood.app/#website" },
           "publisher": { "@id": "https://blabfood.app/#organization" },
           "breadcrumb": { "@id": "https://blabfood.app/privacy#breadcrumb" }
@@ -94,7 +94,7 @@
         <li><a href="#summary-table">資料處理總覽</a></li>
         <li><a href="#security">資訊安全保護</a></li>
         <li><a href="#retention">保存與刪除申請</a></li>
-        <li><a href="#children">兒童隱私</a></li>
+        <li><a href="#children">適用年齡與未成年人</a></li>
         <li><a href="#contact">聯絡我們</a></li>
       </ul>
     </aside>
@@ -102,7 +102,7 @@
     <article class="privacy-article" aria-labelledby="policy-title">
       <header class="privacy-header">
         <h1 id="policy-title">隱私權政策</h1>
-        <p class="privacy-updated">最後更新日期：2026 年 12 月 23 日</p>
+        <p class="privacy-updated">最後更新日期：2026 年 12 月 24 日</p>
         <p class="privacy-lead"><strong>本米股份有限公司</strong>（統一編號：<code>60769775</code>，以下稱「BLAB」或「我們」）非常重視合作店家、門市人員與點餐顧客的個人資料及隱私保護。本隱私權政策說明當您使用 Blab 相關網站（<code>blabfood.app</code>、<code>pos.blabfood.app</code>、<code>order.blabfood.app</code>、<code>explore.blabfood.app</code>）、LINE 點餐服務，以及 Android 應用程式 <strong>Blab POS</strong>（套件名稱：<code>app.blabfood.pos</code>）時，我們如何收集、使用、保護、分享與刪除您的資料。</p>
       </header>
 
@@ -114,15 +114,23 @@
 
       <section id="collection" class="privacy-section" tabindex="-1" aria-labelledby="collection-title">
         <h2 id="collection-title">我們收集的資料類型</h2>
-        <p>我們僅在提供餐飲點餐、雲端 POS 接單、出單列印與系統維運所必需的範圍內收集與處理資料，且<strong>不會出售個人資料</strong>，亦未於應用程式內嵌入任何第三方廣告追蹤 SDK。</p>
+        <p>我們僅在提供餐飲點餐、雲端 POS 接單、出單列印、每日庫存管理、營業報表與系統維運所必需的範圍內收集與處理資料，且<strong>不會出售個人資料</strong>，亦未於應用程式內嵌入任何第三方廣告追蹤 SDK。</p>
+
+        <h3>資料控制與委託處理角色</h3>
+        <p><strong>顧客訂單資料由合作商家蒐集，BLAB 受託處理。</strong> 顧客透過合作商家之 LINE 官方帳號、點餐連結或桌邊 QR Code 下單時，相關個人資料係由<strong>該合作商家</strong>為其營業目的所蒐集，BLAB 僅作為技術服務提供者<strong>受商家委託處理</strong>，並將訂單資料傳送／分享予該筆訂單所屬之合作商家以利接單、備餐、外送與交付。合作商家應依台灣《個人資料保護法》向顧客履行告知義務。</p>
 
         <h3>店家帳戶與裝置設定資料</h3>
         <p><strong>門市配對與驗證資訊。</strong> 啟用 Blab POS 時，系統會處理您的店家識別碼（Tenant ID）、門市管理驗證碼或登入憑證（經伺服器端驗證保護），並於裝置本機儲存配對狀態，以便您重新開啟應用程式時直接進入所屬門市畫面。</p>
         <p><strong>裝置與列印偏好設定。</strong> 包含螢幕鎖定方向設定、區域網路印表機 IP 位址與連接埠（例如 TCP 9100）、已配對藍牙出單機或標籤機識別資訊、紙張寬度與標籤偏移校正參數。</p>
 
-        <h3>訂單與門市營運資料</h3>
-        <p><strong>點餐與出單內容。</strong> 顧客透過 LINE 點餐或店員於櫃檯建單時，我們會處理餐點品項、加料與客製選項、備註文字、外帶取餐時間、內用桌號、訂單金額與付款狀態，以利門市接單、備餐、列印出單及查詢歷史訂單。</p>
-        <p><strong>顧客通知識別碼。</strong> 若合作店家完成 LINE 官方帳號串接，系統會使用必要之 LINE 對話識別資訊，於餐點狀態更新或備餐完成時推播訂單與取餐通知。</p>
+        <h3>顧客與訂單營運資料</h3>
+        <p><strong>點餐、顧客識別與外送資料。</strong> 顧客透過 LINE 點餐或店員於櫃檯建單時，依實際下單類型，系統可能處理下列欄位：</p>
+        <ul class="privacy-list">
+          <li><strong>顧客識別資訊：</strong> LINE <code>userId</code>（僅透過 LINE／LIFF 下單時取得）及 LINE 顯示名稱／顧客姓名。</li>
+          <li><strong>外送聯絡資訊（僅限外送訂單提供時）：</strong> 收件人姓名、聯絡電話、外送地址及選填之統一編號。</li>
+          <li><strong>訂單與出單內容：</strong> 餐點品項、加料與客製選項、備註文字、用餐方式（外帶／內用／外送）、取餐時間、內用桌號、訂單金額、訂單狀態、取消原因與付款狀態。</li>
+        </ul>
+        <p><strong>通知用途。</strong> 若合作店家完成 LINE 官方帳號串接，系統會使用必要之 LINE <code>userId</code>，於餐點狀態更新或備餐完成時推播訂單與取餐通知。</p>
 
         <h3>語音輸入音訊（選用功能）</h3>
         <p><strong>AI 營運助手語音轉文字。</strong> 僅當門市人員主動點擊 Blab POS 內「AI 營運助手」的麥克風按鈕時，系統才會暫時擷取語音片段並傳送至語音辨識服務轉為文字查詢。本應用程式不會在背景錄音，也不會將音訊用於廣告投放或建立個人輪廓。</p>
@@ -147,12 +155,14 @@
         <p>我們使用收集到的資料以提供、維護及改善 Blab 平台功能，包含即時呈現顧客訂單、推播 LINE 取餐通知、驅動櫃檯出單機列印、支援門市查詢營收報表與 AI 營運助手，以及偵測並防堵未經授權之存取。</p>
 
         <h3>第三方服務供應商</h3>
-        <p>我們不會將您的資料出售予任何第三方，僅於實現上述服務目的之必要範圍內，將資料交由下列類型之受託技術服務供應商處理：</p>
+        <p>我們不會將您的資料出售予任何第三方，僅於實現上述服務目的之必要範圍內，將資料交由下列對象或第三方技術服務供應商處理：</p>
         <ul class="privacy-list">
+          <li><strong>對應之合作商家：</strong> 顧客於點餐頁送出訂單時，系統會將該筆訂單與顧客提供之資訊分享予所屬合作商家，以利門市接單、備餐、外送聯繫與售後處理。</li>
           <li><strong>雲端基礎設施與邊緣儲存：</strong> Cloudflare（Workers、Pages、D1 資料庫、KV 快取），提供網站與 API 託管、資料儲存、HTTPS 加密防護及低延遲傳輸。</li>
           <li><strong>訊息與點餐平台：</strong> LINE（LINE Messaging API／LIFF），於合作店家啟用 LINE 串接時，用於開啟點餐頁面並傳送訂單與取餐通知。</li>
           <li><strong>AI 運算與語音辨識服務：</strong> 僅在門市主動操作 AI 營運助手或語音輸入時，經由後端安全通道傳送至平台配置之 AI／語音轉文字服務供應商（例如 Groq）進行即時推論與轉寫。</li>
-          <li><strong>線上金流服務：</strong> 當店家啟用線上付款功能（例如 LINE Pay）時，付款流程由金流服務商直接處理，Blab 不會儲存顧客的完整信用卡號或銀行帳密。</li>
+          <li><strong>線上金流服務：</strong> 當店家啟用線上付款功能（例如 LINE Pay）時，付款流程由金流服務商直接處理，BLAB 不會儲存顧客的完整信用卡號或銀行帳密。</li>
+          <li><strong>應用程式發佈平台：</strong> Google Play，作為 Blab POS Android 應用程式（<code>app.blabfood.pos</code>）之發佈與更新管道。</li>
           <li><strong>法律遵循與安全必要：</strong> 依中華民國相關法令規定、法院裁判或主管機關合法要求時，我們得於法定範圍內提供必要資料。</li>
         </ul>
       </section>
@@ -178,9 +188,9 @@
                 <td>驗證門市存取權限、保存本機列印與顯示設定；由 Cloudflare 託管雲端驗證與設定服務。</td>
               </tr>
               <tr>
-                <th scope="row">訂單與營運資料</th>
-                <td>品項、客製選項、備註、取餐時段、桌號、金額、付款狀態</td>
-                <td>處理點餐、櫃檯 POS 接單、出單列印與歷史查詢；由 Cloudflare 儲存，啟用時搭配 LINE 通知與 LINE Pay 金流服務。</td>
+                <th scope="row">顧客與訂單資料（受商家委託處理）</th>
+                <td>LINE <code>userId</code>（若有）、顯示名稱／顧客姓名、外送訂單之收件人／電話／地址／選填統一編號、品項、客製選項、備註、用餐方式、取餐時段、桌號、金額、付款狀態</td>
+                <td>分享予該筆訂單所屬之合作商家以供接單、備餐與聯繫，並由 Cloudflare 儲存；啟用時搭配 LINE 通知與 LINE Pay 金流服務。</td>
               </tr>
               <tr>
                 <th scope="row">藍牙與網路權限</th>
@@ -211,13 +221,13 @@
       <section id="retention" class="privacy-section" tabindex="-1" aria-labelledby="retention-title">
         <h2 id="retention-title">資料保存期限與刪除申請</h2>
         <p><strong>本機裝置資料清除。</strong> 儲存於平板或手機內的門市配對資訊、螢幕方向及印表機設定，您可隨時於 Blab POS「設定」中執行解除配對，或直接解除安裝應用程式以完整清除。</p>
-        <p><strong>雲端資料保存與行使權利。</strong> 我們僅於提供服務、營運對帳及遵守台灣《個人資料保護法》與相關法規要求之期間內保存雲端資料。合作店家或使用者得隨時請求查詢、閱覽、補充、更正、停止處理或刪除您的帳戶與相關資料。</p>
-        <p><strong>如何提出刪除申請。</strong> 請來信至 <a href="mailto:blab.taiwan@gmail.com">blab.taiwan@gmail.com</a>（或透過 <a href="https://line.me/ti/p/8k-DsB-f5Y" target="_blank" rel="noopener noreferrer">Blab LINE 官方諮詢</a> 聯繫），並提供您的店家識別碼（Tenant ID）與聯絡方式。我們於核實身分後，將在合理期間內完成處理並回覆結果。</p>
+        <p><strong>雲端資料保存與服務終止後刪除。</strong> 我們僅於提供服務、營運對帳及遵守台灣《個人資料保護法》與相關法規要求之期間內保存雲端資料。<strong>服務終止後，合作商家得於 30 日內匯出其資料；期滿後，我們將予以刪除或去識別化處理，但法令另有要求保存者除外。</strong></p>
+        <p><strong>行使權利與提出刪除申請。</strong> 合作店家或使用者得隨時請求查詢、閱覽、補充、更正、停止處理或刪除您的帳戶與相關資料。請來信至 <a href="mailto:admin@blabfood.app">admin@blabfood.app</a> 或 <a href="mailto:blab.taiwan@gmail.com">blab.taiwan@gmail.com</a>（或透過 <a href="https://line.me/ti/p/8k-DsB-f5Y" target="_blank" rel="noopener noreferrer">BLAB LINE 官方諮詢</a> 聯繫），並提供您的店家識別碼（Tenant ID）與聯絡方式。我們將於核實身分後 <strong>30 日內</strong> 完成處理並回覆結果。</p>
       </section>
 
       <section id="children" class="privacy-section" tabindex="-1" aria-labelledby="children-title">
-        <h2 id="children-title">兒童隱私保護</h2>
-        <p>Blab 與 Blab POS 為專供餐飲業者營運使用之商業工具，並非針對未滿 13 歲之兒童設計，我們亦不會故意收集兒童之個人資料。若您發現有未成年人在未經法定代理人同意下向我們提供個人資料，請立即聯繫我們，我們將儘速刪除相關紀錄。</p>
+        <h2 id="children-title">適用年齡與未成年人保護</h2>
+        <p>BLAB 與 Blab POS 為專供餐飲業者營運使用之商業工具，<strong>使用對象須年滿 18 歲或為依法設立之事業</strong>，並非針對未滿 18 歲之未成年人或兒童設計，我們亦不會故意收集未滿 18 歲使用者之個人資料。若您發現有未成年人在未經法定代理人同意下向我們提供個人資料，請立即聯繫我們，我們將於核實後 30 日內刪除相關紀錄。</p>
       </section>
 
       <section id="contact" class="privacy-section" tabindex="-1" aria-labelledby="contact-title">
