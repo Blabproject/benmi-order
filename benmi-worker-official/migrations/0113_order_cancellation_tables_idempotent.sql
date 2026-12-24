@@ -1,13 +1,15 @@
--- Additive rollout: migration first, then backend, then POS; enable per tenant.
-ALTER TABLE tenant_config ADD COLUMN cancellation_detection_enabled INTEGER NOT NULL DEFAULT 0 CHECK(cancellation_detection_enabled IN (0,1));
-ALTER TABLE tenant_config ADD COLUMN cancellation_review_threshold REAL NOT NULL DEFAULT 0.60 CHECK(cancellation_review_threshold > 0 AND cancellation_review_threshold < 1);
-ALTER TABLE tenant_config ADD COLUMN cancellation_clear_threshold REAL NOT NULL DEFAULT 0.90 CHECK(cancellation_clear_threshold > cancellation_review_threshold AND cancellation_clear_threshold <= 1);
+-- Idempotent production-safe migration for order cancellation engine.
+-- Note: tenant_config columns (cancellation_detection_enabled, cancellation_review_threshold,
+-- cancellation_clear_threshold) already exist on blab-db-production and blab-db-test, and the
+-- old 0066/0067 filenames collided with 0066_optional_migrated_option_groups.sql and 0067_tenant_lifecycle.sql.
+-- This migration creates all cancellation tables, indexes, and triggers safely with IF NOT EXISTS.
 
-CREATE TABLE cancellation_feed_versions (
+CREATE TABLE IF NOT EXISTS cancellation_feed_versions (
   tenant_id TEXT PRIMARY KEY REFERENCES tenants(id) ON DELETE CASCADE,
   revision INTEGER NOT NULL DEFAULT 0
 );
-CREATE TABLE cancellation_events (
+
+CREATE TABLE IF NOT EXISTS cancellation_events (
   tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
   event_id TEXT NOT NULL,
   message_id TEXT NOT NULL,
@@ -26,18 +28,19 @@ CREATE TABLE cancellation_events (
   created_at INTEGER NOT NULL,
   PRIMARY KEY(tenant_id,event_id)
 );
-CREATE INDEX idx_cancel_events_due ON cancellation_events(status,next_attempt_at,lease_until);
-CREATE INDEX idx_cancel_events_message ON cancellation_events(tenant_id,user_id,message_id);
-CREATE TABLE cancellation_unsent_messages (
+CREATE INDEX IF NOT EXISTS idx_cancel_events_due ON cancellation_events(status,next_attempt_at,lease_until);
+CREATE INDEX IF NOT EXISTS idx_cancel_events_message ON cancellation_events(tenant_id,user_id,message_id);
+
+CREATE TABLE IF NOT EXISTS cancellation_unsent_messages (
   tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
   user_id TEXT NOT NULL,
   message_id TEXT NOT NULL,
   created_at INTEGER NOT NULL,
   PRIMARY KEY(tenant_id,user_id,message_id)
 );
-CREATE INDEX idx_orders_cancel_customer ON orders(tenant_id,user_id,status,created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_orders_cancel_customer ON orders(tenant_id,user_id,status,created_at DESC);
 
-CREATE TABLE order_cancellation_requests (
+CREATE TABLE IF NOT EXISTS order_cancellation_requests (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
   order_key TEXT NOT NULL REFERENCES orders(key) ON DELETE CASCADE,
@@ -53,11 +56,15 @@ CREATE TABLE order_cancellation_requests (
   latest_event_at INTEGER NOT NULL,
   resolved_at INTEGER,
   resolution_reason TEXT NOT NULL DEFAULT '',
-  resolution_token TEXT
+  resolution_token TEXT,
+  customer_withdrew INTEGER NOT NULL DEFAULT 0 CHECK(customer_withdrew IN (0,1)),
+  latest_event_id TEXT NOT NULL DEFAULT '',
+  decision_json TEXT
 );
-CREATE UNIQUE INDEX idx_cancel_one_pending ON order_cancellation_requests(tenant_id,order_key) WHERE status='PENDING';
-CREATE INDEX idx_cancel_requests_tenant ON order_cancellation_requests(tenant_id,status,updated_at DESC);
-CREATE TABLE cancellation_request_messages (
+CREATE UNIQUE INDEX IF NOT EXISTS idx_cancel_one_pending ON order_cancellation_requests(tenant_id,order_key) WHERE status='PENDING';
+CREATE INDEX IF NOT EXISTS idx_cancel_requests_tenant ON order_cancellation_requests(tenant_id,status,updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS cancellation_request_messages (
   tenant_id TEXT NOT NULL,
   event_id TEXT NOT NULL,
   request_id TEXT NOT NULL REFERENCES order_cancellation_requests(id) ON DELETE CASCADE,
@@ -65,10 +72,12 @@ CREATE TABLE cancellation_request_messages (
   message_text TEXT NOT NULL,
   event_at INTEGER NOT NULL,
   unsent INTEGER NOT NULL DEFAULT 0,
+  decision_json TEXT,
   PRIMARY KEY(tenant_id,event_id)
 );
-CREATE INDEX idx_cancel_messages_request ON cancellation_request_messages(request_id,event_at);
-CREATE TABLE cancellation_notifications (
+CREATE INDEX IF NOT EXISTS idx_cancel_messages_request ON cancellation_request_messages(request_id,event_at);
+
+CREATE TABLE IF NOT EXISTS cancellation_notifications (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
   request_id TEXT NOT NULL REFERENCES order_cancellation_requests(id) ON DELETE CASCADE,
@@ -86,35 +95,56 @@ CREATE TABLE cancellation_notifications (
   last_error TEXT,
   UNIQUE(request_id,kind)
 );
-CREATE INDEX idx_cancel_notifications_due ON cancellation_notifications(status,next_attempt_at,lease_until);
+CREATE INDEX IF NOT EXISTS idx_cancel_notifications_due ON cancellation_notifications(status,next_attempt_at,lease_until);
 
-CREATE TRIGGER cancel_request_insert_revision AFTER INSERT ON order_cancellation_requests BEGIN
+CREATE TABLE IF NOT EXISTS cancellation_technical_alerts (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  event_id TEXT NOT NULL,
+  order_key TEXT NOT NULL REFERENCES orders(key) ON DELETE CASCADE,
+  error_code TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  acknowledged_at INTEGER,
+  UNIQUE(tenant_id,event_id),
+  FOREIGN KEY(tenant_id,event_id) REFERENCES cancellation_events(tenant_id,event_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_cancel_alerts_tenant ON cancellation_technical_alerts(tenant_id,acknowledged_at,created_at);
+
+CREATE TRIGGER IF NOT EXISTS cancel_request_insert_revision AFTER INSERT ON order_cancellation_requests BEGIN
   INSERT INTO cancellation_feed_versions(tenant_id,revision) VALUES(NEW.tenant_id,1)
   ON CONFLICT(tenant_id) DO UPDATE SET revision=revision+1;
 END;
-CREATE TRIGGER cancel_request_update_revision AFTER UPDATE ON order_cancellation_requests BEGIN
+CREATE TRIGGER IF NOT EXISTS cancel_request_update_revision AFTER UPDATE ON order_cancellation_requests BEGIN
   INSERT INTO cancellation_feed_versions(tenant_id,revision) VALUES(NEW.tenant_id,1)
   ON CONFLICT(tenant_id) DO UPDATE SET revision=revision+1;
 END;
-CREATE TRIGGER cancel_notification_revision AFTER UPDATE OF status ON cancellation_notifications BEGIN
+CREATE TRIGGER IF NOT EXISTS cancel_notification_revision AFTER UPDATE OF status ON cancellation_notifications BEGIN
   INSERT INTO cancellation_feed_versions(tenant_id,revision) VALUES(NEW.tenant_id,1)
   ON CONFLICT(tenant_id) DO UPDATE SET revision=revision+1;
 END;
 -- D1 is the authority: an older POS or stale save cannot advance a held order.
-CREATE TRIGGER cancel_block_order_progress BEFORE UPDATE OF status ON orders
+CREATE TRIGGER IF NOT EXISTS cancel_block_order_progress BEFORE UPDATE OF status ON orders
 WHEN NEW.status != OLD.status AND NEW.status IN ('ACCEPTED','DONE','PICKED_UP','PAID')
 AND EXISTS(SELECT 1 FROM order_cancellation_requests WHERE tenant_id=OLD.tenant_id AND order_key=OLD.key AND status='PENDING')
 BEGIN SELECT RAISE(ABORT,'CANCELLATION_PENDING'); END;
-CREATE TRIGGER cancel_close_terminal_order AFTER UPDATE OF status ON orders
+CREATE TRIGGER IF NOT EXISTS cancel_close_terminal_order AFTER UPDATE OF status ON orders
 WHEN NEW.status IN ('REJECTED','FORCE_REJECT','EXPIRED','PICKED_UP','PAID')
 BEGIN
   UPDATE order_cancellation_requests SET status='SUPERSEDED',version=version+1,
     resolved_at=CAST(unixepoch('subsec')*1000 AS INTEGER),updated_at=CAST(unixepoch('subsec')*1000 AS INTEGER)
     WHERE tenant_id=NEW.tenant_id AND order_key=NEW.key AND status='PENDING';
 END;
-CREATE TRIGGER cancel_order_context_revision AFTER UPDATE OF status,pickup_time,total_amount ON orders
+CREATE TRIGGER IF NOT EXISTS cancel_order_context_revision AFTER UPDATE OF status,pickup_time,total_amount ON orders
 WHEN EXISTS(SELECT 1 FROM order_cancellation_requests WHERE tenant_id=NEW.tenant_id AND order_key=NEW.key)
 BEGIN
+  INSERT INTO cancellation_feed_versions(tenant_id,revision) VALUES(NEW.tenant_id,1)
+  ON CONFLICT(tenant_id) DO UPDATE SET revision=revision+1;
+END;
+CREATE TRIGGER IF NOT EXISTS cancel_alert_insert_revision AFTER INSERT ON cancellation_technical_alerts BEGIN
+  INSERT INTO cancellation_feed_versions(tenant_id,revision) VALUES(NEW.tenant_id,1)
+  ON CONFLICT(tenant_id) DO UPDATE SET revision=revision+1;
+END;
+CREATE TRIGGER IF NOT EXISTS cancel_alert_ack_revision AFTER UPDATE OF acknowledged_at ON cancellation_technical_alerts BEGIN
   INSERT INTO cancellation_feed_versions(tenant_id,revision) VALUES(NEW.tenant_id,1)
   ON CONFLICT(tenant_id) DO UPDATE SET revision=revision+1;
 END;

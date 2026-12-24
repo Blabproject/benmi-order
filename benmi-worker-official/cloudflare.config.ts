@@ -189,6 +189,14 @@ export default (ctx: ConfigContext) => {
 						triggers.fetch({ pattern: "blabfood.app/webhook/*", zone: "blabfood.app" }),
 						triggers.scheduled({ schedule: "* * * * *" }),
 						triggers.scheduled({ schedule: "0 */6 * * *" }),
+						triggers.queue({
+							name: "order-cancellation-production",
+							deadLetterQueue: "order-cancellation-production-dlq",
+							maxBatchSize: 5,
+							maxBatchTimeout: 1,
+							maxRetries: 3,
+							retryDelay: 30,
+						}),
 					],
 					observability: {
 						enabled: true,
@@ -218,6 +226,11 @@ export default (ctx: ConfigContext) => {
 						PRICING_ENGINE: bindings.worker({ worker: "benmi-pricing-rs" }),
 						AI: bindings.ai(),
 						AI_GATEWAY_ID: bindings.text("blab-ai-prod"),
+						CANCELLATION_ENGINE_ENABLED: bindings.text("true"),
+						CLEF_MODEL_VARIANT: bindings.text("@cf/cloudflare/clef-2"),
+						CANCELLATION_QUEUE: bindings.queue({
+							name: "order-cancellation-production",
+						}),
 						MULTILINGUAL_TENANTS: bindings.text('["blab_demo"]'),
 						LINE_RUNTIME_ENABLED: bindings.text("false"),
 						LINE_RUNTIME_TENANTS: bindings.text("[]"),

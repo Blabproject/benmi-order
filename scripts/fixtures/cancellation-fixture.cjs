@@ -39,8 +39,10 @@ function fixture(t, opts = {}) {
     CREATE TABLE line_order_receipts(id TEXT,tenant_id TEXT,user_id TEXT,order_key TEXT,flow TEXT,created_at INTEGER);
     CREATE TABLE order_items(tenant_id TEXT,order_key TEXT,item_name TEXT,quantity INTEGER,unit_price REAL,subtotal REAL,selected_options TEXT,notes TEXT,round_number INTEGER DEFAULT 1);
     CREATE TABLE order_detail_snapshots(tenant_id TEXT,order_key TEXT,schema_version INTEGER,revision INTEGER DEFAULT 0,snapshot_json TEXT,PRIMARY KEY(tenant_id,order_key));`);
-  db.exec(fs.readFileSync(path.join(ROOT, 'benmi-worker-official/migrations/0066_order_cancellation_requests.sql'), 'utf8'));
-  db.exec(fs.readFileSync(path.join(ROOT, 'benmi-worker-official/migrations/0067_cancellation_intent_improvements.sql'), 'utf8'));
+  db.exec(`ALTER TABLE tenant_config ADD COLUMN cancellation_detection_enabled INTEGER NOT NULL DEFAULT 0 CHECK(cancellation_detection_enabled IN (0,1));
+    ALTER TABLE tenant_config ADD COLUMN cancellation_review_threshold REAL NOT NULL DEFAULT 0.60 CHECK(cancellation_review_threshold > 0 AND cancellation_review_threshold < 1);
+    ALTER TABLE tenant_config ADD COLUMN cancellation_clear_threshold REAL NOT NULL DEFAULT 0.90 CHECK(cancellation_clear_threshold > cancellation_review_threshold AND cancellation_clear_threshold <= 1);`);
+  db.exec(fs.readFileSync(path.join(ROOT, 'benmi-worker-official/migrations/0113_order_cancellation_tables_idempotent.sql'), 'utf8'));
   db.exec("UPDATE tenant_config SET cancellation_detection_enabled=1 WHERE tenant_id='shop-a'");
   const calls = [], jobs = [];
   const kv = new Map();

@@ -55,6 +55,11 @@ for (const mode of ['dev', 'test', 'production']) {
       expected.LINE_WEBHOOK_SKIP_SIGNATURE = { type: 'text', value: 'true' };
       expected.CANCELLATION_QUEUE = { type: 'queue', name: 'order-cancellation-staging' };
     }
+    if (mode === 'production') {
+      expected.CANCELLATION_ENGINE_ENABLED = { type: 'text', value: 'true' };
+      expected.CLEF_MODEL_VARIANT = { type: 'text', value: '@cf/cloudflare/clef-2' };
+      expected.CANCELLATION_QUEUE = { type: 'queue', name: 'order-cancellation-production' };
+    }
     assert.match(worker.env.BUILD_COMMIT.value, /^[a-f0-9]{40}$/);
     assert.equal(worker.env.BUILD_ENVIRONMENT.value, mode === "test" ? "staging" : mode);
     assert.match(worker.env.BUILD_DIRTY.value, /^(true|false)$/);
