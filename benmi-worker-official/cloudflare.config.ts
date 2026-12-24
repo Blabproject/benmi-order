@@ -167,7 +167,10 @@ export default (ctx: ConfigContext) => {
 					entrypoint: "src/index.ts",
 					workersDev: true,
 					previewUrls: true,
-					triggers: [triggers.scheduled({ schedule: "* * * * *" })],
+					triggers: [
+						triggers.fetch({ pattern: "blabfood.app/webhook/*", zone: "blabfood.app" }),
+						triggers.scheduled({ schedule: "* * * * *" }),
+					],
 					observability: {
 						enabled: true,
 						headSamplingRate: 1,
