@@ -8,6 +8,7 @@ import { customerOrderConfig } from '../utils/order-domain';
 import { createTenantRepository } from '../repositories/tenant.repository';
 import { parseAISettings, validAISettingsPatch } from './ai-settings';
 import { isAnalyticsChatEnabled } from './analytics-chat';
+import { getCancellationConfig } from './order-cancellations';
 import { isMultilingualCanaryEnabled, parseSupportedLocales } from './menu-i18n';
 import {
   loadTenantOperatingShifts,
@@ -104,6 +105,8 @@ export async function getConfig(
 
   return json({
     tenantId,
+    cancellationDetection: await getCancellationConfig(env, tenantId),
+    cancellationDetectionAvailable: env.CANCELLATION_ENGINE_ENABLED === 'true' && (env.LINE_WEBHOOK_SKIP_SIGNATURE === 'true' || !!tenantCtx?.lineChannelSecret),
     aiSettings: parseAISettings(domainRow.ai_settings, domainRow.ai_order_redirect_enabled),
     liffId: domainRow.liff_id || null,
     ...orderConfig,
@@ -199,6 +202,30 @@ export async function updateConfig(
       }
     }
     const tenantRepo = createTenantRepository(env.DB, env.ORDER_STATE, env);
+
+    const cancellation = payload.cancellationDetection;
+    if (cancellation !== undefined) {
+      if (
+        !cancellation ||
+        typeof cancellation.enabled !== 'boolean' ||
+        typeof cancellation.review !== 'number' ||
+        typeof cancellation.clear !== 'number' ||
+        !Number.isFinite(cancellation.review) ||
+        !Number.isFinite(cancellation.clear) ||
+        cancellation.review <= 0 ||
+        cancellation.review >= cancellation.clear ||
+        cancellation.clear > 1
+      ) {
+        return json({ error: 'Invalid cancellation thresholds' }, 400);
+      }
+      if (
+        cancellation.enabled &&
+        (env.CANCELLATION_ENGINE_ENABLED !== 'true' ||
+          (env.LINE_WEBHOOK_SKIP_SIGNATURE !== 'true' && !tenantCtx?.lineChannelSecret))
+      ) {
+        return json({ error: 'Cancellation detection requires an enabled engine and configured LINE channel secret' }, 400);
+      }
+    }
 
     let aiSettings: string | undefined;
     let aiOrderRedirectEnabled: boolean | undefined;
@@ -315,10 +342,20 @@ export async function updateConfig(
       brandName
     });
 
+    if (cancellation !== undefined) {
+      await env.DB.prepare(
+        `UPDATE tenant_config SET cancellation_detection_enabled=?, cancellation_review_threshold=?, cancellation_clear_threshold=?, updated_at=datetime('now') WHERE tenant_id=?`
+      ).bind(cancellation.enabled ? 1 : 0, cancellation.review, cancellation.clear, tenantId).run();
+      await env.ORDER_STATE.delete(`tenant:${tenantId}:config_cache`);
+    }
+
     await invalidateBootstrapCache(tenantId, env);
     await invalidateMarketplaceCache(env);
 
     const responseBody: Record<string, any> = { success: true };
+    if (cancellation !== undefined) {
+      responseBody.cancellationDetection = await getCancellationConfig(env, tenantId);
+    }
     if (payload.operatingHours !== undefined) {
       const snapshot = hasMenuSchedule ? await readScheduleContext(env.DB, tenantId) : null;
       responseBody.scheduleRevision = snapshot?.revision;

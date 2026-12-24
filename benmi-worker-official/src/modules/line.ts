@@ -1,5 +1,6 @@
 import OrderCode from '../../../js/order-code.js';
 import { handleOrderReceiptWebhook, handleOrderReceiptPageWebhook, prepareOrderReceipt, deliverOrderReceipt } from './line-order-receipts';
+import { receiveCancellationEvent, unsendCancellationMessage } from './order-cancellations';
 import { resolveOrderKey, findOrderForCustomer, isOrderId } from './order-identity';
 import { Env } from '../types/env';
 import { TenantContext, resolveTenantOrderPrefix, generateStandardOrderId } from '../types/tenant';
@@ -472,9 +473,7 @@ export async function handleLineWebhook(
     const status = error instanceof LineRuntimeError ? error.status : 503;
     return Response.json({ error: code }, { status });
   }
-  const events = Array.isArray(body.events) ? body.events : [];
   const tenantId = tenantCtx?.tenantId || getTenantId(request);
-  const brandName = tenantCtx?.brandName || tenantId;
 
   // Read the current policy from D1 so a stale tenant KV context cannot undo a POS switch.
   try {
@@ -490,6 +489,24 @@ export async function handleLineWebhook(
     return Response.json({ error: 'AI_SETTINGS_UNAVAILABLE' }, { status: 503 });
   }
 
+  const cancellationAllowed = Boolean(tenantCtx?.lineChannelSecret) || env.LINE_WEBHOOK_SKIP_SIGNATURE === 'true';
+  return handleLineEvents(body, env, ctx, tenantCtx, cancellationAllowed, false, tenantId);
+}
+
+// Internal continuation for a classified non-cancellation; never exposed as an API.
+export async function handleLineEvents(
+  body: { events?: any[] },
+  env: Env,
+  ctx: ExecutionContext,
+  tenantCtx?: TenantContext | null,
+  cancellationAllowed = false,
+  skipCancellation = false,
+  fallbackTenantId = ''
+): Promise<Response> {
+  const events = Array.isArray(body.events) ? body.events : [];
+  const tenantId = tenantCtx?.tenantId || fallbackTenantId;
+  const brandName = tenantCtx?.brandName || tenantId;
+
   for (const event of events) {
     if (!event) continue;
 
@@ -497,6 +514,11 @@ export async function handleLineWebhook(
     const source = event.source || {};
     const userId = source.userId;
     if (!userId) continue;
+
+    if (event.type === 'unsend' && cancellationAllowed && tenantCtx && event.unsend?.messageId) {
+      await unsendCancellationMessage(env, tenantCtx.tenantId, userId, event.unsend.messageId);
+      continue;
+    }
 
     // 0.1) Handle postback events (e.g. Progress Check, Reject/Change Agree/Disagree button taps)
     if (event.type === "postback") {
@@ -691,15 +713,28 @@ export async function handleLineWebhook(
       continue;
     }
 
-    if (message.type !== "text") continue;
+    if (message.type !== "text" || typeof message.text !== 'string') continue;
 
-    const userText = message.text || "";
+    const userText = normalizeLineText(message.text || "");
     const draftKey = `draft:${userId}`;
 
-    if (await handleOrderReceiptWebhook(env, tenantCtx, userId, normalizeLineText(userText), replyToken)) {
+    if (await handleOrderReceiptWebhook(env, tenantCtx, userId, userText, replyToken)) {
       await env.DB.prepare("DELETE FROM pending_actions WHERE tenant_id = ? AND user_id = ?").bind(tenantId, userId).run();
       try { await env.ORDER_STATE.delete(draftKey); } catch { }
       continue;
+    }
+
+    const pendingMapBeforeDraft = await getPendingMap(env, tenantId, userId);
+    const hasPendingAction = Object.keys(pendingMapBeforeDraft).length > 0;
+    const structuredNotification =
+      userText.includes('訂單編號：') ||
+      userText.includes('[加點') ||
+      userText.includes('加點成功') ||
+      userText.includes('加點餐點') ||
+      userText.includes('[更換品項') ||
+      userText.includes('更換品項內容');
+    if (!skipCancellation && cancellationAllowed && source.type === 'user' && tenantCtx && !hasPendingAction && !structuredNotification) {
+      if (await receiveCancellationEvent(env, tenantCtx, event, ctx)) continue;
     }
 
     // 0.2) Handle text progress triggers (e.g. 查詢進度 / 進度 / tiến độ / check progress)
@@ -1114,8 +1149,6 @@ export async function handleLineWebhook(
 
     // 0.5) If no pending action exists, a stale draft may be classified for LIFF redirect.
     // Pending actions must win so a change/reject response can never enter the generic order flow.
-    const pendingMapBeforeDraft = await getPendingMap(env, tenantId, userId);
-    const hasPendingAction = Object.keys(pendingMapBeforeDraft).length > 0;
     const draftRaw = !aiReplyEnabled(tenantCtx, 'orderRedirect') || hasPendingAction
       ? null
       : await env.ORDER_STATE.get(draftKey);

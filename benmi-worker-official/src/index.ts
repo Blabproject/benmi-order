@@ -36,11 +36,24 @@ import { getTableStatus } from './modules/tables';
 import { requestOrderReceiptPush, processPendingOrderReceipts } from './modules/line-order-receipts';
 import { recordLiffClientError } from './modules/line-client-telemetry';
 import { recordCheckoutTelemetryEvent } from './modules/checkout-telemetry';
+import {
+  getCancellationRequests,
+  acknowledgeCancellationAlert,
+  resolveCancellationRequest,
+  retryCancellationNotification,
+  processCancellationQueue,
+  recoverCancellations,
+  type CancellationJob,
+} from './modules/order-cancellations';
 
 export default {
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(processPendingOrderReceipts(env));
     ctx.waitUntil(processPayments(env));
+    ctx.waitUntil(recoverCancellations(env));
+  },
+  async queue(batch: MessageBatch<CancellationJob>, env: Env): Promise<void> {
+    await processCancellationQueue(batch, env);
   },
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     try {
@@ -121,6 +134,15 @@ export default {
         if (posAuthError) return posAuthError;
       }
       if (request.method === "GET" && (path === "/api/table/status" || path === "/api/tables/status")) return getTableStatus(request, env, tenantCtx);
+      if (request.method === "GET" && path === "/api/order-cancellation-requests") return getCancellationRequests(request, env, tenantCtx);
+      const alertRoute = path.match(/^\/api\/order-cancellation-alerts\/([0-9a-f-]{36})\/acknowledge$/);
+      if (request.method === "POST" && alertRoute) return acknowledgeCancellationAlert(request, env, tenantCtx, alertRoute[1]);
+      const cancellationRoute = path.match(/^\/api\/order-cancellation-requests\/([0-9a-f-]{36})\/(resolve|retry-notification)$/);
+      if (request.method === "POST" && cancellationRoute) {
+        return cancellationRoute[2] === 'resolve'
+          ? resolveCancellationRequest(request, env, tenantCtx, cancellationRoute[1])
+          : retryCancellationNotification(request, env, tenantCtx, cancellationRoute[1]);
+      }
       if (request.method === "POST" && path === "/api/line/order-receipt/push") return requestOrderReceiptPush(request, env, tenantCtx);
       if (request.method === "POST" && path === "/api/line/client-error") return recordLiffClientError(request, tenantCtx);
       if (request.method === "POST" && path === "/api/telemetry/checkout-event") return recordCheckoutTelemetryEvent(request, tenantCtx);
@@ -194,6 +216,7 @@ export default {
       return new Response("Not Found", { status: 404, headers: corsHeaders() });
     } catch (err: any) {
       if (err instanceof LineRuntimeError) return json({ error: err.code }, err.status);
+      if (String(err?.message).includes('CANCELLATION_PENDING')) return json({ error: 'Resolve cancellation request first', code: 'CANCELLATION_PENDING' }, 409);
       console.error("[Fatal API Error]", err);
       return json({ error: err.message || "Internal Server Error", stack: err.stack }, 500);
     }

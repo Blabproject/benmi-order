@@ -95,4 +95,26 @@ describe('PosAiSettingsPanel', () => {
     fireEvent.click(writeSwitch);
     expect(onToggleAssistantWrite).toHaveBeenCalledWith(false);
   });
+
+  it('renders and toggles cancellation detection switch when available', () => {
+    const onToggleCancellation = vi.fn();
+    render(
+      <PosAiSettingsPanel
+        values={SAMPLE_VALUES}
+        busy={false}
+        status="aiAutoSave"
+        locale="vi"
+        cancellationDetection={{ enabled: true, review: 0.6, clear: 0.9 }}
+        cancellationDetectionAvailable={true}
+        onToggleSetting={vi.fn()}
+        onToggleCancellationDetection={onToggleCancellation}
+        onRetry={vi.fn()}
+      />
+    );
+
+    const cancelSwitch = screen.getByRole('switch', { name: 'Yêu cầu hủy qua LINE' });
+    expect(cancelSwitch).toBeChecked();
+    fireEvent.click(cancelSwitch);
+    expect(onToggleCancellation).toHaveBeenCalledWith(false);
+  });
 });

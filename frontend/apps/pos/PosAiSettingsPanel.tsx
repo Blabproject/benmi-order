@@ -1,7 +1,7 @@
 import { Button } from '@shared/ui/button';
 import { Card } from '@shared/ui/card';
 import { Switch } from '@shared/ui/switch';
-import type { AiSettingKey, AiSettingsDto } from '@shared/contracts/api';
+import type { AiSettingKey, AiSettingsDto, CancellationDetectionConfigDto } from '@shared/contracts/api';
 import { translatePos, type PosLocale, type PosTranslationKey } from '@shared/i18n/pos-dictionary';
 import type { AiSettingsStatusKey } from './ai-settings-store';
 
@@ -15,6 +15,9 @@ export interface PosAiSettingsPanelProps {
   analyticsChatEnabled?: boolean;
   aiAssistantWriteEnabled?: boolean;
   onToggleAssistantWrite?: (checked: boolean) => void;
+  cancellationDetection?: CancellationDetectionConfigDto | null;
+  cancellationDetectionAvailable?: boolean;
+  onToggleCancellationDetection?: (checked: boolean) => void;
 }
 
 const BEHAVIOR_ROWS: ReadonlyArray<{
@@ -47,7 +50,10 @@ export function PosAiSettingsPanel({
   onRetry,
   analyticsChatEnabled,
   aiAssistantWriteEnabled,
-  onToggleAssistantWrite
+  onToggleAssistantWrite,
+  cancellationDetection,
+  cancellationDetectionAvailable,
+  onToggleCancellationDetection
 }: PosAiSettingsPanelProps) {
   const t = (key: PosTranslationKey) => translatePos(locale, key);
   const masterDisabled = busy || !values;
@@ -213,6 +219,39 @@ export function PosAiSettingsPanel({
                 onCheckedChange={checked => onToggleAssistantWrite(checked)}
               />
             </label>
+          </Card>
+        )}
+
+        {onToggleCancellationDetection && (
+          <Card flush className="ai-master-panel">
+            <label
+              className={
+                busy || !values || !cancellationDetectionAvailable
+                  ? 'ai-switch-row ai-switch-disabled'
+                  : 'ai-switch-row'
+              }
+              htmlFor="cancellation-setting-enabled"
+            >
+              <span className="ai-switch-copy">
+                <strong id="cancellation-label-enabled">{t('cancelSettingTitle')}</strong>
+                <span id="cancellation-hint-enabled">{t('cancelSettingHint')}</span>
+              </span>
+              <Switch
+                className="ai-switch-track"
+                id="cancellation-setting-enabled"
+                data-ai-setting="cancellationDetection"
+                aria-labelledby="cancellation-label-enabled"
+                aria-describedby="cancellation-hint-enabled"
+                checked={Boolean(cancellationDetection?.enabled)}
+                disabled={busy || !values || !cancellationDetectionAvailable}
+                onCheckedChange={checked => onToggleCancellationDetection(checked)}
+              />
+            </label>
+            {!cancellationDetectionAvailable && values ? (
+              <p id="cancellation-setting-status" className="ai-section-hint">
+                {t('cancelUnavailableSetting')}
+              </p>
+            ) : null}
           </Card>
         )}
 

@@ -12,6 +12,7 @@ export interface PosAudioController {
   startContinuousAlarm: () => void;
   playNewOrderSound: () => Promise<void>;
   playAlarmCycle: () => void;
+  playTone: (frequency: number, durationMs: number, type?: OscillatorType, volume?: number) => void;
   testSound: () => Promise<void>;
   isUnlocked: () => boolean;
   attachUnlockListeners: (target?: Pick<Document, 'addEventListener' | 'removeEventListener'>) => () => void;
@@ -174,6 +175,7 @@ export function createPosAudioController(options: PosAudioControllerOptions = {}
     startContinuousAlarm,
     playNewOrderSound,
     playAlarmCycle,
+    playTone,
     testSound,
     isUnlocked: () => soundUnlocked,
     attachUnlockListeners

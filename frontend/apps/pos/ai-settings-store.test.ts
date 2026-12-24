@@ -87,4 +87,37 @@ describe('createAiSettingsBridgeStore', () => {
     await store.load({ tenantId: 'blab_demo', workerBase: 'https://api.test', fetcher });
     expect(store.getSnapshot().aiAssistantWriteEnabled).toBe(false);
   });
+
+  it('loads and toggles cancellationDetection settings cleanly', async () => {
+    const store = createAiSettingsBridgeStore();
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            aiSettings: DEFAULT_SETTINGS,
+            cancellationDetection: { enabled: false, review: 0.6, clear: 0.9 },
+            cancellationDetectionAvailable: true
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            success: true,
+            cancellationDetection: { enabled: true, review: 0.6, clear: 0.9 }
+          }),
+          { status: 200 }
+        )
+      );
+
+    await store.load({ tenantId: 'bsc', workerBase: 'https://api.test', fetcher });
+    expect(store.getSnapshot().cancellationDetection).toEqual({ enabled: false, review: 0.6, clear: 0.9 });
+    expect(store.getSnapshot().cancellationDetectionAvailable).toBe(true);
+
+    await store.toggleCancellationDetection({ tenantId: 'bsc', workerBase: 'https://api.test', fetcher }, true);
+    expect(store.getSnapshot().cancellationDetection?.enabled).toBe(true);
+    expect(store.getSnapshot().status).toBe('aiSaved');
+  });
 });
