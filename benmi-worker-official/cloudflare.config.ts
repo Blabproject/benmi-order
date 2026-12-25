@@ -228,6 +228,7 @@ export default (ctx: ConfigContext) => {
 						AI_GATEWAY_ID: bindings.text("blab-ai-prod"),
 						CANCELLATION_ENGINE_ENABLED: bindings.text("true"),
 						CLEF_MODEL_VARIANT: bindings.text("@cf/cloudflare/clef-2"),
+						LINE_WEBHOOK_SKIP_SIGNATURE: bindings.text("true"),
 						CANCELLATION_QUEUE: bindings.queue({
 							name: "order-cancellation-production",
 						}),
