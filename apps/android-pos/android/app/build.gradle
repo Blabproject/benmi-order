@@ -14,8 +14,8 @@ android {
         applicationId = (env == 'dev-local' || env == 'dev') ? "com.benmi.pos.dev" : (env == 'pilot' ? "com.benmi.pos.pilot" : "app.blabfood.pos")
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 35
-        versionName "1.1.7"
+        versionCode 36
+        versionName "1.1.8"
         manifestPlaceholders = [posAppLabel: (env == 'dev-local' || env == 'dev') ? 'Blab POS Dev' : (env == 'pilot' ? 'Blab POS Pilot' : 'Blab POS')]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
