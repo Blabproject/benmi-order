@@ -246,11 +246,11 @@ export function StoreInfoSettings() {
             >儲存地址</Button>
           </div>
           <div>
-            <Input
-              type="text"
+            <Textarea
               id="setting-store-address-input"
               className="form-input"
-              style={{ width: "100%", boxSizing: "border-box", padding: "12px 14px", fontSize: "var(--pos-text-body)", fontWeight: "600" }}
+              rows={3}
+              style={{ width: "100%", boxSizing: "border-box", height: "auto", padding: "12px 14px", fontSize: "var(--pos-text-body)", fontWeight: "600", minHeight: "96px", resize: "vertical", fontFamily: "inherit", lineHeight: "1.5" }}
               placeholder="請輸入門市地址（例如：新北市土城區中央路二段135號）"
             />
           </div>

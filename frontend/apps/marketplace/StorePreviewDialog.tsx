@@ -192,7 +192,7 @@ export function StorePreviewDialog({ tenant, locale, apiBase, onClose }: StorePr
                 <div>
                   <strong>{dict.modalAddress}:</strong>
                   <br />
-                  <span>{tenant.storeAddress || dict.defaultLocation}</span>
+                  <span style={{ whiteSpace: 'pre-line' }}>{tenant.storeAddress || dict.defaultLocation}</span>
                   <br />
                   <a
                     className="maps-link"

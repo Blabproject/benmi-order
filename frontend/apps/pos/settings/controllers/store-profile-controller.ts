@@ -409,8 +409,8 @@ export async function saveOperatingHours(
 }
 
 export async function saveStoreAddressSetting(): Promise<void> {
-  const addrInput = inputById('setting-store-address-input');
-  const newAddress = addrInput ? addrInput.value.trim() : '';
+  const addrInput = byId<HTMLTextAreaElement>('setting-store-address-input');
+  const newAddress = addrInput ? addrInput.value.replace(/\r\n/g, '\n').trim() : '';
   const btn = buttonById('btn-save-address-setting');
   const oldText = btn ? btn.innerText : '';
   if (btn) {
@@ -736,9 +736,9 @@ export async function saveAllStoreInfoSettings(): Promise<void> {
 
   const tenantId = getTenantId();
   const workerBase = getWorkerBase();
-  const addrInput = inputById('setting-store-address-input');
+  const addrInput = byId<HTMLTextAreaElement>('setting-store-address-input');
   const annInput = inputById('setting-store-announcement-input');
-  const newAddress = addrInput ? addrInput.value.trim() : '';
+  const newAddress = addrInput ? addrInput.value.replace(/\r\n/g, '\n').trim() : '';
   const newAnnouncement = annInput ? annInput.value.trim() : '';
 
   try {
@@ -817,7 +817,7 @@ export async function loadOperatingHours(deps: StoreProfileControllerDeps): Prom
         logoUrl?: string | null;
       };
       if (cached.storeAddress !== undefined && cached.storeAddress !== null) {
-        const addrInput = inputById('setting-store-address-input');
+        const addrInput = byId<HTMLTextAreaElement>('setting-store-address-input');
         if (addrInput && !addrInput.value) addrInput.value = cached.storeAddress || '';
       }
       if (cached.announcement !== undefined && cached.announcement !== null) {
@@ -912,7 +912,7 @@ export async function loadOperatingHours(deps: StoreProfileControllerDeps): Prom
               : 'open';
       }
       if (data.storeAddress !== undefined && data.storeAddress !== null) {
-        const addrInput = inputById('setting-store-address-input');
+        const addrInput = byId<HTMLTextAreaElement>('setting-store-address-input');
         if (addrInput) addrInput.value = String(data.storeAddress || '');
       }
       if (data.announcement !== undefined && data.announcement !== null) {
