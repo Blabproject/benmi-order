@@ -77,6 +77,75 @@ test('expirePastDayOrders moves past-day stale active orders to EXPIRED while pr
   assert.equal(res2.skippedFuturePickup, 1);
 });
 
+test('expirePastDayOrders satisfies orders_staff_revision_guard, skips soft-deleted tenants, and isolates poisoned rows', async t => {
+  const f = fixture(t);
+
+  // Install the exact production triggers that guard orders updates
+  f.db.exec(`
+    CREATE TRIGGER orders_staff_revision_guard
+    BEFORE UPDATE OF revision,status,total_amount,order_content,note,round_count,detail_revision,source,table_id,table_number ON orders
+    WHEN OLD.source='staff' OR NEW.source='staff'
+    BEGIN
+      SELECT CASE WHEN NEW.revision<0 OR NEW.revision<>OLD.revision+1
+        THEN RAISE(ABORT,'STAFF_REVISION_CONFLICT') END;
+      SELECT CASE WHEN OLD.status IN ('PAID','REJECTED','PICKED_UP','EXPIRED','FORCE_REJECT')
+        THEN RAISE(ABORT,'ORDER_LOCKED') END;
+    END;
+
+    CREATE TRIGGER lifecycle_orders_update BEFORE UPDATE ON orders
+    WHEN EXISTS(SELECT 1 FROM tenant_lifecycle WHERE tenant_id=NEW.tenant_id AND state<>'active')
+      OR EXISTS(SELECT 1 FROM tenant_lifecycle WHERE tenant_id=OLD.tenant_id AND state<>'active')
+    BEGIN SELECT RAISE(ABORT,'TENANT_DELETED'); END;
+  `);
+
+  const nowMs = Date.parse('2026-12-26T12:00:00Z');
+
+  // 1. Stale staff order (source='staff', revision=2) -> MUST EXPIRE and bump revision to 3
+  f.db.prepare(`INSERT INTO orders(key,tenant_id,user_id,customer_name,pickup_time,total_amount,order_content,status,display_key,order_id,business_date,created_at,source,revision)
+    VALUES('ord-old-staff','shop-a',NULL,'Table 5','15:15',200,'Meal','DONE','ord-old-staff','ord-old-staff','2026-11-08','2026-11-08 07:15:56','staff',2)`).run();
+
+  // 2. Stale customer order on active tenant -> MUST EXPIRE and bump revision
+  f.order('ord-old-customer', 'NEW', user, 'shop-a');
+  f.db.exec("UPDATE orders SET business_date='2026-12-24', created_at='2026-12-24 08:00:00', pickup_time='2026-12-24 17:00' WHERE key='ord-old-customer'");
+
+  // 3. Stale order on a soft-deleted tenant (shop-b) -> MUST BE SKIPPED without rolling back shop-a
+  f.order('ord-deleted-tenant', 'DONE', user, 'shop-b');
+  f.db.exec("UPDATE orders SET business_date='2026-12-20', created_at='2026-12-20 06:00:00', pickup_time='2026-12-20 14:00' WHERE key='ord-deleted-tenant'");
+  f.db.exec("UPDATE tenant_lifecycle SET state='deleted' WHERE tenant_id='shop-b'");
+
+  const res = await orderExpiry.expirePastDayOrders(f.env, nowMs);
+  assert.equal(res.expiredCount, 2);
+  assert.equal(res.failedCount, 0);
+
+  const staffRow = f.db.prepare("SELECT status, revision FROM orders WHERE key='ord-old-staff'").get();
+  assert.equal(staffRow.status, 'EXPIRED');
+  assert.equal(staffRow.revision, 3);
+
+  const customerRow = f.db.prepare("SELECT status, revision FROM orders WHERE key='ord-old-customer'").get();
+  assert.equal(customerRow.status, 'EXPIRED');
+  assert.equal(customerRow.revision, 1);
+
+  const deletedTenantRow = f.db.prepare("SELECT status FROM orders WHERE key='ord-deleted-tenant'").get();
+  assert.equal(deletedTenantRow.status, 'DONE');
+
+  // 4. Poison-pill isolation: if one order hits an unexpected DB trigger abort, other valid orders still expire
+  f.order('ord-poison', 'NEW', user, 'shop-a');
+  f.db.exec("UPDATE orders SET business_date='2026-12-21', created_at='2026-12-21 04:00:00', pickup_time='12:00' WHERE key='ord-poison'");
+  f.order('ord-healthy', 'DONE', user, 'shop-a');
+  f.db.exec("UPDATE orders SET business_date='2026-12-22', created_at='2026-12-22 04:00:00', pickup_time='12:00' WHERE key='ord-healthy'");
+  f.db.exec(`
+    CREATE TRIGGER test_poison_order BEFORE UPDATE ON orders
+    WHEN OLD.key='ord-poison'
+    BEGIN SELECT RAISE(ABORT,'UNEXPECTED_ROW_ERROR'); END;
+  `);
+
+  const res2 = await orderExpiry.expirePastDayOrders(f.env, nowMs);
+  assert.equal(res2.expiredCount, 1);
+  assert.equal(res2.failedCount, 1);
+  assert.equal(f.db.prepare("SELECT status FROM orders WHERE key='ord-healthy'").get().status, 'EXPIRED');
+  assert.equal(f.db.prepare("SELECT status FROM orders WHERE key='ord-poison'").get().status, 'NEW');
+});
+
 test('hasFutureOrTodayPickupDate handles ISO, slash dates, and short times', () => {
   assert.equal(orderExpiry.hasFutureOrTodayPickupDate('2026-12-23 12:00', '2026-12-23'), true);
   assert.equal(orderExpiry.hasFutureOrTodayPickupDate('2026/12/24 18:00', '2026-12-23'), true);

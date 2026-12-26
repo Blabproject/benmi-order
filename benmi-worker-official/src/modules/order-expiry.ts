@@ -1,4 +1,5 @@
 import type { Env } from '../types/env';
+import { hasDbTable } from './operating-shifts';
 
 export const ORDER_EXPIRY_CRON = '0 */6 * * *';
 
@@ -10,6 +11,7 @@ const BATCH_LIMIT = 200;
 export interface ExpirePastDayOrdersResult {
   expiredCount: number;
   skippedFuturePickup: number;
+  failedCount: number;
 }
 
 function formatUtcTimestamp(ms: number): string {
@@ -48,25 +50,30 @@ export function hasFutureOrTodayPickupDate(pickupTime: string | null | undefined
  * - D1 trigger cancel_close_terminal_order automatically supersedes any lingering PENDING cancellation request.
  */
 export async function expirePastDayOrders(env: Env, nowMs = Date.now()): Promise<ExpirePastDayOrdersResult> {
-  if (!env.DB) return { expiredCount: 0, skippedFuturePickup: 0 };
+  if (!env.DB) return { expiredCount: 0, skippedFuturePickup: 0, failedCount: 0 };
 
   const todayTwStr = formatBusinessDateUtc8(nowMs);
   const graceCutoffUtc = formatUtcTimestamp(nowMs - LATE_NIGHT_GRACE_MS);
+  const hasLifecycleTable = await hasDbTable(env.DB, 'tenant_lifecycle');
+  const activeTenantGuard = hasLifecycleTable
+    ? `AND NOT EXISTS (SELECT 1 FROM tenant_lifecycle tl WHERE tl.tenant_id = o.tenant_id AND tl.state <> 'active')`
+    : '';
 
   const candidates = await env.DB.prepare(
-    `SELECT tenant_id, key, pickup_time
-     FROM orders
-     WHERE status IN ${ACTIVE_ROLLOVER_STATUSES}
-       AND COALESCE(NULLIF(business_date, ''), date(created_at, '+8 hours')) < ?
-       AND created_at <= ?
-     ORDER BY created_at ASC
+    `SELECT o.tenant_id, o.key, o.pickup_time
+     FROM orders o
+     WHERE o.status IN ${ACTIVE_ROLLOVER_STATUSES}
+       AND COALESCE(NULLIF(o.business_date, ''), date(o.created_at, '+8 hours')) < ?
+       AND o.created_at <= ?
+       ${activeTenantGuard}
+     ORDER BY o.created_at ASC
      LIMIT ?`
   )
     .bind(todayTwStr, graceCutoffUtc, BATCH_LIMIT)
     .all<{ tenant_id: string; key: string; pickup_time: string | null }>();
 
   const rows = candidates.results || [];
-  if (!rows.length) return { expiredCount: 0, skippedFuturePickup: 0 };
+  if (!rows.length) return { expiredCount: 0, skippedFuturePickup: 0, failedCount: 0 };
 
   let skippedFuturePickup = 0;
   const eligible: Array<{ tenant_id: string; key: string }> = [];
@@ -78,35 +85,66 @@ export async function expirePastDayOrders(env: Env, nowMs = Date.now()): Promise
     eligible.push({ tenant_id: row.tenant_id, key: row.key });
   }
 
-  if (!eligible.length) return { expiredCount: 0, skippedFuturePickup };
+  if (!eligible.length) return { expiredCount: 0, skippedFuturePickup, failedCount: 0 };
 
-  const statements = eligible.flatMap((row) => [
+  const buildOrderStatements = (row: { tenant_id: string; key: string }) => [
     env.DB.prepare(
       `UPDATE orders
-       SET status = 'EXPIRED', updated_at = strftime('%Y-%m-%d %H:%M:%f', 'now')
+       SET status = 'EXPIRED',
+           revision = COALESCE(revision, 0) + 1,
+           updated_at = strftime('%Y-%m-%d %H:%M:%f', 'now')
        WHERE tenant_id = ? AND key = ? AND status IN ${ACTIVE_ROLLOVER_STATUSES}`
     ).bind(row.tenant_id, row.key),
     env.DB.prepare(
       `DELETE FROM pending_actions WHERE tenant_id = ? AND order_key = ?`
     ).bind(row.tenant_id, row.key),
-  ]);
+  ];
 
-  const results = await env.DB.batch(statements);
   let expiredCount = 0;
-  for (let i = 0; i < results.length; i += 2) {
-    expiredCount += results[i]?.meta?.changes || 0;
+  let failedCount = 0;
+  try {
+    const results = await env.DB.batch(eligible.flatMap(buildOrderStatements));
+    for (let i = 0; i < results.length; i += 2) {
+      expiredCount += results[i]?.meta?.changes || 0;
+    }
+  } catch (batchError) {
+    console.warn(
+      JSON.stringify({
+        event: 'orders_past_day_expire_batch_fallback',
+        todayBusinessDate: todayTwStr,
+        eligibleCount: eligible.length,
+        error: batchError instanceof Error ? batchError.message : String(batchError),
+      })
+    );
+    for (const row of eligible) {
+      try {
+        const results = await env.DB.batch(buildOrderStatements(row));
+        expiredCount += results[0]?.meta?.changes || 0;
+      } catch (rowError) {
+        failedCount += 1;
+        console.error(
+          JSON.stringify({
+            event: 'orders_past_day_expire_row_failed',
+            tenantId: row.tenant_id,
+            orderKey: row.key,
+            error: rowError instanceof Error ? rowError.message : String(rowError),
+          })
+        );
+      }
+    }
   }
 
-  if (expiredCount > 0) {
+  if (expiredCount > 0 || failedCount > 0) {
     console.log(
       JSON.stringify({
         event: 'orders_past_day_expired',
         todayBusinessDate: todayTwStr,
         expiredCount,
         skippedFuturePickup,
+        failedCount,
       })
     );
   }
 
-  return { expiredCount, skippedFuturePickup };
+  return { expiredCount, skippedFuturePickup, failedCount };
 }
