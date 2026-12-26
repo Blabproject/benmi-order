@@ -4,6 +4,7 @@ import { normalizeStoreStatus } from '../types/tenant';
 import { json } from '../utils/http';
 import { parseOperatingHours } from './bootstrap';
 import { createTenantRepository } from '../repositories';
+import { sanitizeStoredGoogleMapsUrl } from '../utils/google-maps';
 
 export interface MarketplaceTenantItem {
   tenantId: string;
@@ -12,6 +13,7 @@ export interface MarketplaceTenantItem {
   brandColor: string;
   logoUrl: string | null;
   storeAddress: string | null;
+  googleMapsUrl?: string | null;
   latitude: number | null;
   longitude: number | null;
   operatingHours: string | null;
@@ -196,6 +198,7 @@ export async function getMarketplaceTenants(request: Request, env: Env): Promise
         brandColor: row.brand_color || '#00b900',
         logoUrl,
         storeAddress: row.store_address || null,
+        googleMapsUrl: sanitizeStoredGoogleMapsUrl(row.google_maps_url),
         latitude: row.latitude !== null && row.latitude !== undefined ? Number(row.latitude) : null,
         longitude: row.longitude !== null && row.longitude !== undefined ? Number(row.longitude) : null,
         operatingHours: row.operating_hours || null,

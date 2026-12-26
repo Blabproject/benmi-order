@@ -146,8 +146,23 @@ describe('marketplace contracts', () => {
   });
 
   it('builds Google Maps directions URLs safely', () => {
-    expect(buildGoogleMapsDirectionsUrl(SAMPLE_TENANTS[0]!)).toContain(
-      encodeURIComponent('新北市土城區學府路一段100號')
+    expect(buildGoogleMapsDirectionsUrl(SAMPLE_TENANTS[0]!)).toBe(
+      `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent('Benmi 越式法國麵包 新北市土城區學府路一段100號')}`
+    );
+    expect(
+      buildGoogleMapsDirectionsUrl({
+        ...SAMPLE_TENANTS[0]!,
+        googleMapsUrl: 'https://maps.app.goo.gl/BenmiPlace'
+      })
+    ).toBe('https://maps.app.goo.gl/BenmiPlace');
+    expect(
+      buildGoogleMapsDirectionsUrl({
+        ...SAMPLE_TENANTS[0]!,
+        googleMapsUrl: 'https://evil.example.com/phish',
+        storeAddress: '新北市土城區學府路一段100號\n2樓'
+      })
+    ).toBe(
+      `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent('Benmi 越式法國麵包 新北市土城區學府路一段100號')}`
     );
   });
 });

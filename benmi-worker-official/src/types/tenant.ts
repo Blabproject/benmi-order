@@ -32,6 +32,7 @@ export interface TenantContext {
   brandColor: string;
   logoUrl?: string | null;
   storeAddress: string | null;
+  googleMapsUrl?: string | null;
   announcement?: string | null;
   storeNotice?: StoreNotice | null;
   // Business Config

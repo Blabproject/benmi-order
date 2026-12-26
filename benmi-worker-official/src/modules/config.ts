@@ -5,6 +5,7 @@ import { TenantContext, tenantHasFeature, normalizeDineInTableMode, normalizeSto
 import { invalidateBootstrapCache, parseOperatingHours } from './bootstrap';
 import { invalidateMarketplaceCache } from './marketplace';
 import { customerOrderConfig } from '../utils/order-domain';
+import { extractAndNormalizeGoogleMapsUrl, sanitizeStoredGoogleMapsUrl } from '../utils/google-maps';
 import { createTenantRepository } from '../repositories/tenant.repository';
 import { parseAISettings, validAISettingsPatch } from './ai-settings';
 import { isAnalyticsChatEnabled } from './analytics-chat';
@@ -149,6 +150,7 @@ export async function getConfig(
     paymentMethods: domainRow.payment_methods ? (typeof domainRow.payment_methods === 'string' ? JSON.parse(domainRow.payment_methods) : domainRow.payment_methods) : (tenantCtx?.paymentMethods || ['line_pay']),
     logoUrl: domainRow.logo_url || tenantCtx?.logoUrl || null,
     storeAddress: domainRow.store_address || tenantCtx?.storeAddress || null,
+    googleMapsUrl: sanitizeStoredGoogleMapsUrl(domainRow.google_maps_url ?? tenantCtx?.googleMapsUrl),
     announcement: domainRow.announcement !== undefined && domainRow.announcement !== null ? domainRow.announcement : (tenantCtx?.announcement || null),
     storeNotice: parseStoreNotice(domainRow.store_notice)
   }, 200, { 'Cache-Control': 'no-store' });
@@ -317,6 +319,15 @@ export async function updateConfig(
       }
     }
 
+    let parsedGoogleMapsUrl: string | null | undefined;
+    if (payload.googleMapsUrl !== undefined) {
+      const mapsResult = extractAndNormalizeGoogleMapsUrl(payload.googleMapsUrl);
+      if (!mapsResult.ok) {
+        return json({ error: mapsResult.error }, 400);
+      }
+      parsedGoogleMapsUrl = mapsResult.value;
+    }
+
     await tenantRepo.updateTenantConfig(tenantId, {
       operatingHours: payload.operatingHours,
       scheduleRevision: payload.scheduleRevision,
@@ -330,6 +341,7 @@ export async function updateConfig(
       liffId: payload.liffId,
       logoUrl: payload.logoUrl,
       storeAddress: payload.storeAddress,
+      ...(payload.googleMapsUrl !== undefined ? { googleMapsUrl: parsedGoogleMapsUrl } : {}),
       announcement: payload.announcement,
       storeNotice,
       aiSettings,

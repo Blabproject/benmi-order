@@ -8,6 +8,7 @@ export interface TenantConfigRow extends OrderDomainRow {
   brand_color?: string | null;
   logo_url?: string | null;
   store_address?: string | null;
+  google_maps_url?: string | null;
   announcement?: string | null;
   store_notice?: string | null;
   ai_settings?: string | null;
@@ -76,6 +77,7 @@ export interface UpdateTenantConfigInput {
   liffId?: string | null;
   logoUrl?: string | null;
   storeAddress?: string | null;
+  googleMapsUrl?: string | null;
   announcement?: string | null;
   /** Serialized StoreNotice JSON; '' clears the notice. */
   storeNotice?: string | null;
@@ -128,6 +130,7 @@ export interface MarketplaceTenantConfigRow extends OrderDomainRow {
   brand_color: string | null;
   logo_url: string | null;
   store_address: string | null;
+  google_maps_url?: string | null;
   operating_hours: string | null;
   delivery_policy: string | null;
   allow_dine_in: number | boolean;

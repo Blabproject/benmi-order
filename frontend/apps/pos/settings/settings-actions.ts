@@ -39,6 +39,9 @@ interface SettingsActions {
   savePaymentMethodsSetting(): void;
   saveScheduledPickupSetting(): void;
   saveStoreAddressSetting(): void;
+  normalizeStoreMapsUrlInput(): void;
+  syncStoreMapsUrlTestButton(): void;
+  testStoreMapsUrlSetting(): void;
   saveStoreAnnouncementSetting(): void;
   saveStoreLogoSetting(): void;
   saveStoreNoticeSetting(): void;

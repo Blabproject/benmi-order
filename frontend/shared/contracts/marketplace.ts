@@ -1,4 +1,5 @@
 import type { RuntimeEnvironment } from '@shared/infra/http';
+import { buildStoreGoogleMapsQuery, sanitizeGoogleMapsUrl } from './google-maps';
 
 export type MarketplaceLocale = 'zh-TW' | 'vi';
 
@@ -26,6 +27,7 @@ export interface MarketplaceTenantDto {
   brandColor: string;
   logoUrl: string | null;
   storeAddress: string | null;
+  googleMapsUrl?: string | null;
   latitude: number | null;
   longitude: number | null;
   operatingHours: string | null;
@@ -252,10 +254,15 @@ export function filterMarketplaceTenants(
   });
 }
 
-/** Builds a Google Maps navigation link from store address or coordinates. */
+/** Builds a Google Maps link preferring an explicit place URL, then brand+address search/directions, then coordinates. */
 export function buildGoogleMapsDirectionsUrl(tenant: MarketplaceTenantDto): string {
-  if (tenant.storeAddress) {
-    return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(tenant.storeAddress)}`;
+  const direct = sanitizeGoogleMapsUrl(tenant.googleMapsUrl);
+  if (direct) {
+    return direct;
+  }
+  const query = buildStoreGoogleMapsQuery(tenant.storeAddress, tenant.brandName);
+  if (query) {
+    return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}`;
   }
   if (tenant.latitude != null && tenant.longitude != null) {
     return `https://www.google.com/maps/dir/?api=1&destination=${tenant.latitude},${tenant.longitude}`;

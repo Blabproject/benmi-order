@@ -1054,11 +1054,43 @@ function renderStoreOperatingHours() {
     }
 }
 
-function buildStoreAddressMapsUrl(rawAddress) {
+function extractSafeGoogleMapsUrl(raw) {
+    if (typeof raw !== 'string') return '';
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed.length > 2048) return '';
+    const candidates = trimmed.match(/https?:\/\/[^\s<>()'"\u3000]+/gi) || [];
+    for (const candidate of candidates) {
+        const cleaned = candidate.replace(/[.,;!?】）)」]+$/g, '').replace(/^http:\/\//i, 'https://');
+        try {
+            const parsed = new URL(cleaned);
+            if (parsed.protocol !== 'https:' || parsed.username || parsed.password) continue;
+            const host = parsed.hostname.toLowerCase();
+            const pathname = parsed.pathname || '';
+            const allowed =
+                (host === 'maps.app.goo.gl' && pathname.length > 1) ||
+                (host === 'goo.gl' && /^\/maps(\/|$)/i.test(pathname)) ||
+                (host === 'g.page' && pathname.length > 1) ||
+                /^maps\.google\.[a-z]{2,3}(\.[a-z]{2})?$/i.test(host) ||
+                (/^(?:www\.)?google\.[a-z]{2,3}(\.[a-z]{2})?$/i.test(host) && /^\/maps(\/|$)/i.test(pathname));
+            if (allowed) return parsed.toString();
+        } catch {
+            // Try next candidate.
+        }
+    }
+    return '';
+}
+
+function buildStoreAddressMapsUrl(rawAddress, googleMapsUrl, brandName) {
+    const direct = extractSafeGoogleMapsUrl(googleMapsUrl);
+    if (direct) return direct;
     if (!rawAddress) return '';
     const primaryLine = String(rawAddress).split(/\r?\n/).map((line) => line.trim()).find(Boolean) || '';
     if (!primaryLine) return '';
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(primaryLine)}`;
+    const brand = String(brandName || '').trim();
+    const query = brand && !primaryLine.toLowerCase().includes(brand.toLowerCase())
+        ? `${brand} ${primaryLine}`
+        : primaryLine;
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
 function openStoreAddressMap(event) {
@@ -1130,7 +1162,7 @@ function applyTenantTheme(tenant, skipLocaleInit = false) {
         addrEl.innerText = localizedAddress || '';
         if (addrRow) {
             addrRow.style.display = localizedAddress ? 'flex' : 'none';
-            const mapsUrl = buildStoreAddressMapsUrl(localizedAddress);
+            const mapsUrl = buildStoreAddressMapsUrl(localizedAddress, tenant.googleMapsUrl, localizedBrand);
             const primaryAddrLine = String(localizedAddress || '').split(/\r?\n/).map((line) => line.trim()).find(Boolean) || '';
             if (addrRow.tagName === 'A') {
                 addrRow.href = mapsUrl || '#';

@@ -246,6 +246,7 @@ export interface TenantPublicConfigDto {
   paymentMethods: string[];
   logoUrl: string | null;
   storeAddress: string | null;
+  googleMapsUrl?: string | null;
   announcement: string | null;
   storeNotice: StoreNoticeDto | null;
   aiSettings?: AiSettingsDto;

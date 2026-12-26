@@ -254,6 +254,54 @@ export function StoreInfoSettings() {
               placeholder="請輸入門市地址（例如：新北市土城區中央路二段135號）"
             />
           </div>
+          <div>
+            <label
+              htmlFor="setting-store-maps-url-input"
+              id="i18n-setting-maps-url-label"
+              style={{ display: "block", fontWeight: "800", fontSize: "var(--pos-text-meta)", color: "#0f172a", marginBottom: "6px" }}
+            >Google 地圖連結（選填）</label>
+            <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+              <Input
+                type="url"
+                id="setting-store-maps-url-input"
+                className="form-input"
+                style={{ flex: "1 1 260px", minWidth: 0, padding: "12px 14px", fontSize: "var(--pos-text-body)", fontWeight: "600" }}
+                placeholder="https://maps.app.goo.gl/..."
+                onInput={() => actions.syncStoreMapsUrlTestButton()}
+                onBlur={() => actions.normalizeStoreMapsUrlInput()}
+              />
+              <Button
+                type="button"
+                id="btn-test-maps-url"
+                className="btn btn-ghost"
+                variant="outline"
+                disabled
+                style={{ border: "1.5px solid #cbd5e1", background: "#fff", padding: "10px 16px", minHeight: "48px", fontSize: "var(--pos-text-meta)", fontWeight: "800", borderRadius: "10px", display: "inline-flex", alignItems: "center", gap: "6px", flexShrink: 0 }}
+                onClick={() => actions.testStoreMapsUrlSetting()}
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                  <polyline points="15 3 21 3 21 9" />
+                  <line x1="10" y1="14" x2="21" y2="3" />
+                </svg>
+                <span id="i18n-btn-test-maps-url">測試連結</span>
+              </Button>
+            </div>
+            <div
+              id="i18n-setting-maps-url-hint"
+              style={{ fontSize: "var(--pos-text-meta)", color: "var(--muted)", marginTop: "6px", lineHeight: "1.45" }}
+            >從 Google 地圖點「分享 → 複製連結」貼上，顧客點擊地址即可直接開啟店家專頁；留空則自動以店名與地址搜尋</div>
+          </div>
         </Card>
       </div>
     </SettingsPanel>

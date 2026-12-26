@@ -6,6 +6,7 @@ import { resolveSecret } from '../utils/secrets';
 import { tenantIsDeleted } from '../utils/tenant-lifecycle';
 import { parseAISettings } from '../modules/ai-settings';
 import { writeConfigWithHoursGuard } from '../modules/operating-shifts';
+import { sanitizeStoredGoogleMapsUrl } from '../utils/google-maps';
 import type {
   TenantRepository,
   TenantConfigRow,
@@ -90,6 +91,7 @@ export function createTenantRepository(
               if (parsed.deliveryPolicy) parsed.deliveryPolicy = normalizeMultiline(parsed.deliveryPolicy);
               if (parsed.operatingHours) parsed.operatingHours = normalizeMultiline(parsed.operatingHours);
               if (parsed.storeAddress) parsed.storeAddress = normalizeMultiline(parsed.storeAddress);
+              if (parsed.googleMapsUrl !== undefined) parsed.googleMapsUrl = sanitizeStoredGoogleMapsUrl(parsed.googleMapsUrl);
               if (parsed.announcement) parsed.announcement = normalizeMultiline(parsed.announcement);
               if (Array.isArray(parsed.quickReplies)) {
                 parsed.quickReplies = parsed.quickReplies.map((qr: any) => ({
@@ -146,6 +148,7 @@ export function createTenantRepository(
               brandColor: row.brand_color || '#00b900',
               logoUrl: row.logo_url || null,
               storeAddress: normalizeMultiline(row.store_address),
+              googleMapsUrl: sanitizeStoredGoogleMapsUrl(row.google_maps_url),
               announcement: normalizeMultiline(row.announcement),
               storeNotice: parseStoreNotice(row.store_notice),
               operatingHours: normalizeMultiline(row.operating_hours),
@@ -426,6 +429,13 @@ export function createTenantRepository(
         await db.prepare(
           'UPDATE tenant_config SET dine_in_table_mode = ?, updated_at = CURRENT_TIMESTAMP WHERE tenant_id = ?'
         ).bind(input.dineInTableMode, tenantId).run();
+      }
+
+      if (input.googleMapsUrl !== undefined && await hasTenantConfigColumn('google_maps_url')) {
+        const normalizedMapsUrl = input.googleMapsUrl ? String(input.googleMapsUrl).trim() : null;
+        await db.prepare(
+          'UPDATE tenant_config SET google_maps_url = ?, updated_at = CURRENT_TIMESTAMP WHERE tenant_id = ?'
+        ).bind(normalizedMapsUrl || null, tenantId).run();
       }
 
       await invalidateCache(tenantId);
@@ -775,9 +785,11 @@ export function createTenantRepository(
       categories: MarketplaceCategoryRow[];
     }> {
       if (!db) return { tenants: [], categories: [] };
+      const hasGoogleMapsCol = await hasTenantConfigColumn('google_maps_url');
       const [tenantsRes, categoriesRes] = await db.batch([
         db.prepare(`
           SELECT tenant_id, brand_name, announcement, brand_color, logo_url, store_address,
+                 ${hasGoogleMapsCol ? 'google_maps_url,' : ''}
                  operating_hours, delivery_policy, 
                  COALESCE(allow_dine_in, 1) AS allow_dine_in, 
                  COALESCE(allow_scheduled_pickup, 1) AS allow_scheduled_pickup,

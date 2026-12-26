@@ -191,6 +191,14 @@ export function applyLanguageToDOM(): void {
   const tableLabel = document.getElementById('table-editor-label') as HTMLInputElement | null;
   if (tableLabel) tableLabel.placeholder = t('tableNamePlaceholder');
 
+  setElText('i18n-setting-maps-url-label', dict.settingMapsUrlLabel);
+  setElText('i18n-setting-maps-url-hint', dict.settingMapsUrlHint);
+  setElText('i18n-btn-test-maps-url', dict.btnTestMapsUrl);
+  const mapsUrlInput = document.getElementById('setting-store-maps-url-input') as HTMLInputElement | null;
+  if (mapsUrlInput && dict.settingMapsUrlPlaceholder) {
+    mapsUrlInput.placeholder = dict.settingMapsUrlPlaceholder;
+  }
+
   const paymentPos = w.PaymentPOS as { translate?: () => void } | undefined;
   if (paymentPos && typeof paymentPos.translate === 'function') {
     paymentPos.translate();

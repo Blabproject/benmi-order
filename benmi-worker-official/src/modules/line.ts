@@ -416,11 +416,16 @@ export function handleQuickReply(text: string, tenantCtx?: TenantContext | null)
   // 3. Address
   const addressTriggers = QUICK_REPLY_TRIGGERS.address;
   if (addressTriggers.some(k => lowerMsg.includes(k))) {
-    if (tenantCtx?.storeAddress) {
-      return tenantCtx.storeAddress;
+    const addr = tenantCtx?.storeAddress || ((tenantCtx?.tenantId === 'benmi' || !tenantCtx) ? '新北市土城區中央路二段135號' : '');
+    const mapsUrl = tenantCtx?.googleMapsUrl || '';
+    if (addr && mapsUrl) {
+      return `${addr}\n${mapsUrl}`;
     }
-    if (tenantCtx?.tenantId === 'benmi' || !tenantCtx) {
-      return "新北市土城區中央路二段135號";
+    if (addr) {
+      return addr;
+    }
+    if (mapsUrl) {
+      return mapsUrl;
     }
     return isVi ? "Hiện tại quán chưa cập nhật địa chỉ cửa hàng." : "目前尚未設定店家地址，敬請見諒。";
   }

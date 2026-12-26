@@ -10,7 +10,7 @@
     <link rel="preload" href="/js/store-notice-format.js?v=20261111_store_notice_v1" as="script">
     <link rel="preload" href="/js/menu-schedule.js?v=20261207_switcher_default_v2" as="script">
     <link rel="preload" href="/js/client-i18n.js?v=20261226_address_maps_v1" as="script">
-    <link rel="preload" href="/js/client-core.js?v=20261226_address_maps_v1" as="script">
+    <link rel="preload" href="/js/client-core.js?v=20261226_google_maps_url_v1" as="script">
     <link rel="preload" href="/js/client-menu.js?v=20261206_takeaway_add_ons_v1" as="script">
     <link rel="stylesheet" href="/index.css?v=20261226_address_maps_v1">
     <style>html.tenant-resolution-failed body > :not(#tenant-resolution-error) { display: none !important; }</style>
@@ -470,9 +470,34 @@
                 if (addrEl && _storeAddr) {
                     addrEl.innerText = _storeAddr;
                     if (addrRow) {
-                        const _addrPrimary = String(_storeAddr).split(/\r?\n/).map(s => s.trim()).find(Boolean) || '';
-                        if (_addrPrimary) {
-                            addrRow.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(_addrPrimary);
+                        let _directMaps = '';
+                        if (typeof theme.googleMapsUrl === 'string' && theme.googleMapsUrl.trim()) {
+                            try {
+                                const _mu = new URL(theme.googleMapsUrl.trim().replace(/^http:\/\//i, 'https://'));
+                                const _mh = _mu.hostname.toLowerCase();
+                                const _mp = _mu.pathname || '';
+                                if (_mu.protocol === 'https:' && !_mu.username && !_mu.password && (
+                                    (_mh === 'maps.app.goo.gl' && _mp.length > 1) ||
+                                    (_mh === 'goo.gl' && /^\/maps(\/|$)/i.test(_mp)) ||
+                                    (_mh === 'g.page' && _mp.length > 1) ||
+                                    /^maps\.google\.[a-z]{2,3}(\.[a-z]{2})?$/i.test(_mh) ||
+                                    (/^(?:www\.)?google\.[a-z]{2,3}(\.[a-z]{2})?$/i.test(_mh) && /^\/maps(\/|$)/i.test(_mp))
+                                )) {
+                                    _directMaps = _mu.toString();
+                                }
+                            } catch (e) { }
+                        }
+                        if (_directMaps) {
+                            addrRow.href = _directMaps;
+                        } else {
+                            const _addrPrimary = String(_storeAddr).split(/\r?\n/).map(s => s.trim()).find(Boolean) || '';
+                            if (_addrPrimary) {
+                                const _brandClean = String(_brandName || '').trim();
+                                const _addrQuery = _brandClean && !_addrPrimary.toLowerCase().includes(_brandClean.toLowerCase())
+                                    ? (_brandClean + ' ' + _addrPrimary)
+                                    : _addrPrimary;
+                                addrRow.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(_addrQuery);
+                            }
                         }
                         addrRow.style.display = "flex";
                     }
@@ -1233,7 +1258,7 @@
     <script src="/js/client-pricing-wasm.js?v=20261128_category_bundle_v1"></script>
     <script src="/js/store-notice-format.js?v=20261111_store_notice_v1"></script>
     <script src="/js/client-i18n.js?v=20261226_address_maps_v1"></script>
-    <script src="/js/client-core.js?v=20261226_address_maps_v1"></script>
+    <script src="/js/client-core.js?v=20261226_google_maps_url_v1"></script>
     <script src="/js/client-menu.js?v=20261206_takeaway_add_ons_v1"></script>
     <script src="/js/client-customizations.js?v=20261118_multi_portion_copy_v1"></script>
     <script src="/js/client-bundle.js?v=20261125_staff_only_v1"></script>

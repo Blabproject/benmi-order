@@ -1,4 +1,5 @@
 import { escapeNoticeHtml, renderStoreNoticeBody } from '@shared/contracts/store-notice-format';
+import { extractAndNormalizeGoogleMapsUrl } from '@shared/contracts/google-maps';
 import type { OperatingShift } from '../store-status-logic';
 import {
   buttonById,
@@ -408,9 +409,51 @@ export async function saveOperatingHours(
   );
 }
 
+export function syncStoreMapsUrlTestButton(): void {
+  const mapsInput = inputById('setting-store-maps-url-input');
+  const testBtn = buttonById('btn-test-maps-url');
+  if (!testBtn) return;
+  const result = extractAndNormalizeGoogleMapsUrl(mapsInput ? mapsInput.value : '');
+  testBtn.disabled = !(result.ok && Boolean(result.value));
+}
+
+export function normalizeStoreMapsUrlInput(): void {
+  const mapsInput = inputById('setting-store-maps-url-input');
+  if (mapsInput && mapsInput.value.trim()) {
+    const result = extractAndNormalizeGoogleMapsUrl(mapsInput.value);
+    if (result.ok && result.value && result.value !== mapsInput.value) {
+      mapsInput.value = result.value;
+    }
+  }
+  syncStoreMapsUrlTestButton();
+}
+
+export function testStoreMapsUrlSetting(): void {
+  const mapsInput = inputById('setting-store-maps-url-input');
+  const result = extractAndNormalizeGoogleMapsUrl(mapsInput ? mapsInput.value : '');
+  if (!result.ok || !result.value) {
+    alert(tr('mapsUrlInvalidError'));
+    syncStoreMapsUrlTestButton();
+    return;
+  }
+  if (mapsInput) mapsInput.value = result.value;
+  syncStoreMapsUrlTestButton();
+  window.open(result.value, '_blank', 'noopener,noreferrer');
+}
+
 export async function saveStoreAddressSetting(): Promise<void> {
   const addrInput = byId<HTMLTextAreaElement>('setting-store-address-input');
+  const mapsInput = inputById('setting-store-maps-url-input');
   const newAddress = addrInput ? addrInput.value.replace(/\r\n/g, '\n').trim() : '';
+  const mapsResult = extractAndNormalizeGoogleMapsUrl(mapsInput ? mapsInput.value : '');
+  if (!mapsResult.ok) {
+    alert(tr('mapsUrlInvalidError'));
+    syncStoreMapsUrlTestButton();
+    return;
+  }
+  const normalizedMapsUrl = mapsResult.value || '';
+  if (mapsInput) mapsInput.value = normalizedMapsUrl;
+  syncStoreMapsUrlTestButton();
   const btn = buttonById('btn-save-address-setting');
   const oldText = btn ? btn.innerText : '';
   if (btn) {
@@ -421,10 +464,10 @@ export async function saveStoreAddressSetting(): Promise<void> {
     const res = await settingsApiFetch(`${getWorkerBase()}/api/config?tenant_id=${getTenantId()}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ storeAddress: newAddress })
+      body: JSON.stringify({ storeAddress: newAddress, googleMapsUrl: normalizedMapsUrl })
     });
     if (!res.ok) throw new Error(`API returned ${res.status}`);
-    updateLocalTenantBranding({ storeAddress: newAddress });
+    updateLocalTenantBranding({ storeAddress: newAddress, googleMapsUrl: normalizedMapsUrl || null });
     alert(tr('saveSuccess'));
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
@@ -727,19 +770,29 @@ export async function deleteStoreLogoSetting(): Promise<void> {
 }
 
 export async function saveAllStoreInfoSettings(): Promise<void> {
+  const tenantId = getTenantId();
+  const workerBase = getWorkerBase();
+  const addrInput = byId<HTMLTextAreaElement>('setting-store-address-input');
+  const mapsInput = inputById('setting-store-maps-url-input');
+  const annInput = inputById('setting-store-announcement-input');
+  const newAddress = addrInput ? addrInput.value.replace(/\r\n/g, '\n').trim() : '';
+  const mapsResult = extractAndNormalizeGoogleMapsUrl(mapsInput ? mapsInput.value : '');
+  if (!mapsResult.ok) {
+    alert(tr('mapsUrlInvalidError'));
+    syncStoreMapsUrlTestButton();
+    return;
+  }
+  const normalizedMapsUrl = mapsResult.value || '';
+  if (mapsInput) mapsInput.value = normalizedMapsUrl;
+  syncStoreMapsUrlTestButton();
+  const newAnnouncement = annInput ? annInput.value.trim() : '';
+
   const btn = buttonById('btn-save-all-store-info');
   const oldText = btn ? btn.innerText : '';
   if (btn) {
     btn.innerText = tr('saving');
     btn.disabled = true;
   }
-
-  const tenantId = getTenantId();
-  const workerBase = getWorkerBase();
-  const addrInput = byId<HTMLTextAreaElement>('setting-store-address-input');
-  const annInput = inputById('setting-store-announcement-input');
-  const newAddress = addrInput ? addrInput.value.replace(/\r\n/g, '\n').trim() : '';
-  const newAnnouncement = annInput ? annInput.value.trim() : '';
 
   try {
     let finalLogoUrl = settingsState.currentStoreLogoUrl;
@@ -758,6 +811,7 @@ export async function saveAllStoreInfoSettings(): Promise<void> {
 
     const payload: Record<string, unknown> = {
       storeAddress: newAddress,
+      googleMapsUrl: normalizedMapsUrl,
       announcement: newAnnouncement
     };
     const storeNotice = readStoreNoticeForm();
@@ -786,6 +840,7 @@ export async function saveAllStoreInfoSettings(): Promise<void> {
 
     updateLocalTenantBranding({
       storeAddress: newAddress,
+      googleMapsUrl: normalizedMapsUrl || null,
       announcement: newAnnouncement,
       ...(finalLogoUrl ? { logoUrl: finalLogoUrl } : {})
     });
@@ -813,6 +868,7 @@ export async function loadOperatingHours(deps: StoreProfileControllerDeps): Prom
     if (cachedStr) {
       const cached = JSON.parse(cachedStr) as {
         storeAddress?: string | null;
+        googleMapsUrl?: string | null;
         announcement?: string | null;
         logoUrl?: string | null;
       };
@@ -820,6 +876,11 @@ export async function loadOperatingHours(deps: StoreProfileControllerDeps): Prom
         const addrInput = byId<HTMLTextAreaElement>('setting-store-address-input');
         if (addrInput && !addrInput.value) addrInput.value = cached.storeAddress || '';
       }
+      if (cached.googleMapsUrl !== undefined && cached.googleMapsUrl !== null) {
+        const mapsInput = inputById('setting-store-maps-url-input');
+        if (mapsInput && !mapsInput.value) mapsInput.value = cached.googleMapsUrl || '';
+      }
+      syncStoreMapsUrlTestButton();
       if (cached.announcement !== undefined && cached.announcement !== null) {
         const annInput = inputById('setting-store-announcement-input');
         if (annInput && !annInput.value) annInput.value = cached.announcement || '';
@@ -915,6 +976,11 @@ export async function loadOperatingHours(deps: StoreProfileControllerDeps): Prom
         const addrInput = byId<HTMLTextAreaElement>('setting-store-address-input');
         if (addrInput) addrInput.value = String(data.storeAddress || '');
       }
+      if (data.googleMapsUrl !== undefined) {
+        const mapsInput = inputById('setting-store-maps-url-input');
+        if (mapsInput) mapsInput.value = data.googleMapsUrl ? String(data.googleMapsUrl) : '';
+      }
+      syncStoreMapsUrlTestButton();
       if (data.announcement !== undefined && data.announcement !== null) {
         const annInput = inputById('setting-store-announcement-input');
         if (annInput) annInput.value = String(data.announcement || '');

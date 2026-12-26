@@ -227,6 +227,7 @@ export interface BootstrapResponse {
     brandColorDark: string;
     logoUrl: string | null;
     storeAddress: string | null;
+    googleMapsUrl?: string | null;
     announcement?: string | null;
     storeNotice?: { enabled: boolean; title: string; body: string; version: string } | null;
     operatingHours: string | null;
@@ -1264,6 +1265,7 @@ export async function getTenantBootstrap(request: Request, env: Env): Promise<Re
         brandColorDark: brandColorDark || '#047857',
         logoUrl,
         storeAddress,
+        googleMapsUrl: tenantCtx?.googleMapsUrl || null,
         announcement: tenantCtx?.announcement || null,
         storeNotice: tenantCtx?.storeNotice && tenantCtx.storeNotice.enabled ? tenantCtx.storeNotice : null,
         operatingHours,

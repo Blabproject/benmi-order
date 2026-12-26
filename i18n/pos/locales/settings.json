@@ -491,6 +491,26 @@
     "zh-TW": "請輸入門市地址",
     "vi": "Nhập địa chỉ cửa hàng"
   },
+  "settingMapsUrlLabel": {
+    "zh-TW": "Google 地圖連結（選填）",
+    "vi": "Link Google Maps (tùy chọn)"
+  },
+  "settingMapsUrlHint": {
+    "zh-TW": "從 Google 地圖點「分享 → 複製連結」貼上，顧客點擊地址即可直接開啟店家專頁；留空則自動以店名與地址搜尋",
+    "vi": "Sao chép liên kết từ nút Chia sẻ trên Google Maps và dán vào đây để mở đúng trang quán; để trống sẽ tự tìm theo tên quán và địa chỉ"
+  },
+  "settingMapsUrlPlaceholder": {
+    "zh-TW": "https://maps.app.goo.gl/...",
+    "vi": "https://maps.app.goo.gl/..."
+  },
+  "btnTestMapsUrl": {
+    "zh-TW": "測試連結",
+    "vi": "Mở thử"
+  },
+  "mapsUrlInvalidError": {
+    "zh-TW": "請輸入有效的 Google 地圖連結（例如 https://maps.app.goo.gl/... 或 https://www.google.com/maps/...）",
+    "vi": "Vui lòng nhập đường dẫn Google Maps hợp lệ (ví dụ https://maps.app.goo.gl/... hoặc https://www.google.com/maps/...)"
+  },
   "settingAnnouncementTitle": {
     "zh-TW": "門市公告設定",
     "vi": "Thông báo của quán"
