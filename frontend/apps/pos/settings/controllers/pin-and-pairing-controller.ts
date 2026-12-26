@@ -87,13 +87,13 @@ export function clearStorePinChangeForm(): void {
   resetStorePinChangeForm(true);
 }
 
-export function beginStorePinChangeForPayments(scope: string, currentDefaultPin = '88888888'): void {
+export function beginStorePinChangeForPayments(scope: string, currentDefaultPin = '12345678'): void {
   if (scope !== `${getWorkerBase()}|${getTenantId()}`) return;
   resetStorePinChangeForm();
   settingsState.storePinChangeOrigin = { scope };
   const currentInput = inputById('store-pin-current');
   if (currentInput) {
-    currentInput.value = currentDefaultPin === '12345678' ? '12345678' : '88888888';
+    currentInput.value = currentDefaultPin === '88888888' ? '88888888' : '12345678';
   }
   renderStorePinChangeState();
   byId('store-pin-form')?.scrollIntoView({ block: 'start' });

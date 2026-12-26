@@ -115,10 +115,10 @@ describe('createPaymentWorkspaceStore', () => {
     expect(store.getSnapshot().scope).toBe('https://worker.test|b');
   });
 
-  it('passes 88888888 or legacy 12345678 to startPinChange based on defaultPinKind', async () => {
+  it('passes 12345678 or legacy 88888888 to startPinChange based on defaultPinKind', async () => {
     const cases: Array<{ defaultPinKind: 'current' | 'legacy'; expectedPin: string }> = [
-      { defaultPinKind: 'current', expectedPin: '88888888' },
-      { defaultPinKind: 'legacy', expectedPin: '12345678' }
+      { defaultPinKind: 'current', expectedPin: '12345678' },
+      { defaultPinKind: 'legacy', expectedPin: '88888888' }
     ];
 
     for (const { defaultPinKind, expectedPin } of cases) {

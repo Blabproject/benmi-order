@@ -21,7 +21,7 @@ interface Payment { id:string;tenant_id:string;order_key:string;connection_id:st
  confirmation_guard_version:number;confirmation_started_at:number|null;cancel_requested_at:number|null;
  result_code:string|null;paid_at:number|null;refunded_at:number|null;lease_token:string|null;lease_until:number;attempts:number;created_at:number;updated_at:number }
 class PaymentError extends Error { constructor(readonly code:string,readonly status=400,readonly details?:Record<string,unknown>){super(code);} }
-const LEGACY_DEFAULT_PASSWORD='12345678';
+const LEGACY_DEFAULT_PASSWORD='88888888';
 const SHARED_DEFAULT_PINS=new Set([DEFAULT_PASSWORD,LEGACY_DEFAULT_PASSWORD]);
 function assertNonDefaultPaymentPin(stored:string):void{
  if(SHARED_DEFAULT_PINS.has(stored))throw new PaymentError('PAYMENT_PIN_CHANGE_REQUIRED',409,{defaultPinKind:stored===LEGACY_DEFAULT_PASSWORD?'legacy':'current'});

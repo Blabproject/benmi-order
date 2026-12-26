@@ -848,8 +848,8 @@
     "vi": "Mã PIN Quản Lý"
   },
   "activationPinPlaceholder": {
-    "zh-TW": "預設 88888888",
-    "vi": "Mặc định 88888888"
+    "zh-TW": "預設 12345678",
+    "vi": "Mặc định 12345678"
   },
   "btnSubmitActivation": {
     "zh-TW": "啟用終端並開始接單",

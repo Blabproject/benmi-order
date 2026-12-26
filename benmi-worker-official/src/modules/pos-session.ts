@@ -3,6 +3,19 @@ import { TenantContext, tenantHasFeature } from '../types/tenant';
 import { json } from '../utils/http';
 import { tenantIsDeleted } from '../utils/tenant-lifecycle';
 import { getStoredPassword } from './auth';
+import {
+  clearLoginFailures,
+  extractClientIp,
+  extractUserAgent,
+  formatPowerUserSessionPinHash,
+  getPowerUserRateLimitScope,
+  isCandidatePowerUserPassword,
+  isLoginRateLimited,
+  POWER_USER_SESSION_TTL_MS,
+  recordLoginFailure,
+  recordPowerUserAuditLog,
+  verifyPosPowerUserPassword,
+} from './power-user-auth';
 import { generateBearerToken, sha256Hex, verifyStaffSession } from './staff';
 import { resolveTenantContext } from './tenant';
 
@@ -63,17 +76,19 @@ export function isProtectedPosRoute(method: string, path: string): boolean {
   return false;
 }
 
-/** Enforces a verified store PIN session only when `pos_web_login` is enabled for the tenant. */
+/** Enforces a verified store PIN (or Power User when allowed) session only when `pos_web_login` is enabled for the tenant. */
 export async function requirePosSessionIfEnabled(
   request: Request,
   env: Env,
-  tenantCtx?: TenantContext | null
+  tenantCtx?: TenantContext | null,
+  options?: { allowPowerUser?: boolean }
 ): Promise<Response | null> {
   if (!tenantCtx || !tenantHasFeature(tenantCtx, 'pos_web_login')) {
     return null;
   }
 
-  const session = await verifyStaffSession(request, env, tenantCtx.tenantId);
+  const allowPowerUser = options?.allowPowerUser ?? true;
+  const session = await verifyStaffSession(request, env, tenantCtx.tenantId, { allowPowerUser });
   if (!session) {
     return json(
       {
@@ -89,8 +104,7 @@ export async function requirePosSessionIfEnabled(
 }
 
 function getRateLimitScope(request: Request, tenantId: string): { scope: string; windowKey: number } {
-  const forwarded = request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim();
-  const ip = request.headers.get('CF-Connecting-IP') || forwarded || 'unknown';
+  const ip = extractClientIp(request);
   return {
     scope: `pos_login:${tenantId}:${ip}`,
     windowKey: Math.floor(Date.now() / POS_LOGIN_WINDOW_MS),
@@ -164,11 +178,12 @@ export async function handlePosSessionRoute(
       return json({ ok: false, error: 'INVALID_TENANT' }, 404, NO_STORE_HEADERS);
     }
 
-    const session = await verifyStaffSession(request, env, resolvedCtx.tenantId);
+    const session = await verifyStaffSession(request, env, resolvedCtx.tenantId, { allowPowerUser: true });
     return json(
       {
         ok: true,
         authenticated: Boolean(session),
+        auth_mode: session ? session.authMode : null,
         posWebLoginRequired: tenantHasFeature(resolvedCtx, 'pos_web_login'),
         tenant_id: resolvedCtx.tenantId,
         brand_name: resolvedCtx.brandName,
@@ -233,13 +248,58 @@ export async function handlePosSessionRoute(
 
     const storedPassword = await getStoredPassword(env, resolvedCtx.tenantId, resolvedCtx);
     const [inputHash, storedHash] = await Promise.all([sha256Hex(pin), sha256Hex(storedPassword)]);
+    let authMode: 'store_pin' | 'power_user' = 'store_pin';
+    let sessionPinHash = storedHash;
+    let sessionTtlMs = POS_SESSION_TTL_MS;
+    let powerUserScope: { scope: string; windowKey: number } | null = null;
+
     if (inputHash !== storedHash) {
-      await recordFailedLoginAttempt(env, scope, windowKey);
-      return json(
-        { ok: false, error: 'INVALID_PIN', message: '管理 PIN 碼錯誤 / Mã PIN quản lý không chính xác' },
-        401,
-        NO_STORE_HEADERS
-      );
+      if (isCandidatePowerUserPassword(pin)) {
+        powerUserScope = getPowerUserRateLimitScope(request);
+        if (await isLoginRateLimited(env, powerUserScope.scope, powerUserScope.windowKey)) {
+          return json(
+            {
+              ok: false,
+              error: 'POS_LOGIN_RATE_LIMIT',
+              message: 'PIN 碼錯誤次數過多，請稍後再試 / Nhập sai mã PIN quá nhiều lần, vui lòng thử lại sau',
+            },
+            429,
+            NO_STORE_HEADERS
+          );
+        }
+
+        const powerResult = await verifyPosPowerUserPassword(env, pin);
+        if (powerResult.ok) {
+          authMode = 'power_user';
+          sessionPinHash = formatPowerUserSessionPinHash(powerResult.hashVersion);
+          sessionTtlMs = POWER_USER_SESSION_TTL_MS;
+        } else {
+          await recordFailedLoginAttempt(env, scope, windowKey);
+          await recordLoginFailure(env, powerUserScope.scope, powerUserScope.windowKey);
+          if (powerResult.configuredEnabled) {
+            await recordPowerUserAuditLog(env, {
+              event_type: 'login_failed',
+              tenant_id: resolvedCtx.tenantId,
+              endpoint: '/api/pos/session',
+              ip_address: extractClientIp(request),
+              user_agent: extractUserAgent(request),
+              success: false,
+            });
+          }
+          return json(
+            { ok: false, error: 'INVALID_PIN', message: '管理 PIN 碼錯誤 / Mã PIN quản lý không chính xác' },
+            401,
+            NO_STORE_HEADERS
+          );
+        }
+      } else {
+        await recordFailedLoginAttempt(env, scope, windowKey);
+        return json(
+          { ok: false, error: 'INVALID_PIN', message: '管理 PIN 碼錯誤 / Mã PIN quản lý không chính xác' },
+          401,
+          NO_STORE_HEADERS
+        );
+      }
     }
 
     if (!env.DB) {
@@ -247,15 +307,41 @@ export async function handlePosSessionRoute(
     }
 
     await clearFailedLoginAttempts(env, scope);
+    if (powerUserScope) {
+      await clearLoginFailures(env, powerUserScope.scope);
+    }
 
     const token = generateBearerToken();
     const tokenHash = await sha256Hex(token);
-    const expiresAt = new Date(Date.now() + POS_SESSION_TTL_MS).toISOString();
+    const expiresAt = new Date(Date.now() + sessionTtlMs).toISOString();
 
-    await env.DB.prepare(
-      `INSERT INTO staff_sessions (token_hash, tenant_id, pin_hash, expires_at, created_at)
-       VALUES (?, ?, ?, datetime(?, 'utc'), datetime('now'))`
-    ).bind(tokenHash, resolvedCtx.tenantId, storedHash, expiresAt).run();
+    try {
+      await env.DB.prepare(
+        `INSERT INTO staff_sessions (token_hash, tenant_id, pin_hash, auth_mode, expires_at, created_at)
+         VALUES (?, ?, ?, ?, datetime(?, 'utc'), datetime('now'))`
+      ).bind(tokenHash, resolvedCtx.tenantId, sessionPinHash, authMode, expiresAt).run();
+    } catch (insertErr) {
+      if (authMode === 'store_pin' && String(insertErr).includes('no such column') && String(insertErr).includes('auth_mode')) {
+        await env.DB.prepare(
+          `INSERT INTO staff_sessions (token_hash, tenant_id, pin_hash, expires_at, created_at)
+           VALUES (?, ?, ?, datetime(?, 'utc'), datetime('now'))`
+        ).bind(tokenHash, resolvedCtx.tenantId, sessionPinHash, expiresAt).run();
+      } else {
+        throw insertErr;
+      }
+    }
+
+    if (authMode === 'power_user') {
+      await recordPowerUserAuditLog(env, {
+        event_type: 'login_success',
+        tenant_id: resolvedCtx.tenantId,
+        endpoint: '/api/pos/session',
+        ip_address: extractClientIp(request),
+        user_agent: extractUserAgent(request),
+        success: true,
+        detail: { expires_at: expiresAt },
+      });
+    }
 
     return json(
       {
@@ -264,6 +350,7 @@ export async function handlePosSessionRoute(
         expires_at: expiresAt,
         tenant_id: resolvedCtx.tenantId,
         brand_name: resolvedCtx.brandName,
+        auth_mode: authMode,
       },
       200,
       NO_STORE_HEADERS

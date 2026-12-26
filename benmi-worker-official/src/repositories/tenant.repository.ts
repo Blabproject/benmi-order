@@ -20,7 +20,7 @@ import type {
 const TENANT_CACHE_TTL = 300; // 5 minutes
 const MARKETPLACE_CACHE_KEY = 'marketplace:tenants_catalog';
 const MARKETPLACE_CACHE_TTL = 300; // 5 minutes
-const DEFAULT_STORE_PASSWORD = '88888888';
+const DEFAULT_STORE_PASSWORD = '12345678';
 
 function normalizeFeatureList(raw: unknown): string[] {
   let list: unknown[] = [];

@@ -124,11 +124,11 @@ test('payment sessions validate current PIN, distinguish default PIN, and reject
   f.db.exec("UPDATE staff_sessions SET revoked_at=datetime('now')");
   assert.equal((await f.route('/api/payments/session',undefined,f.token,tenant,fresh.token)).status,401);
   stored='12345678';
-  const defaultLogin=await f.route('/api/payments/session',{password:stored});
-  assert.equal(defaultLogin.status,409);assert.equal(defaultLogin.code,'PAYMENT_PIN_CHANGE_REQUIRED');assert.equal(defaultLogin.defaultPinKind,'legacy');
-  stored='88888888';
   const currentDefaultLogin=await f.route('/api/payments/session',{password:stored});
   assert.equal(currentDefaultLogin.status,409);assert.equal(currentDefaultLogin.code,'PAYMENT_PIN_CHANGE_REQUIRED');assert.equal(currentDefaultLogin.defaultPinKind,'current');
+  stored='88888888';
+  const legacyDefaultLogin=await f.route('/api/payments/session',{password:stored});
+  assert.equal(legacyDefaultLogin.status,409);assert.equal(legacyDefaultLogin.code,'PAYMENT_PIN_CHANGE_REQUIRED');assert.equal(legacyDefaultLogin.defaultPinKind,'legacy');
   assert.equal((await f.route('/api/payments/session',{password:'wrong'})).status,401);
  }finally{f.db.close();}
 });

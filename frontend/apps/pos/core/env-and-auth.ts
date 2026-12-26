@@ -1,5 +1,5 @@
 import { callSymbol, getWindowObj, resolveSymbol, writeSymbol } from './runtime-helpers';
-import { usePosSessionStore } from '../stores/pos-session-store';
+import { usePosSessionStore, type PosAuthMode } from '../stores/pos-session-store';
 
 export interface TenantBrandingData {
   brandName?: string;
@@ -27,6 +27,7 @@ const RESERVED_PATHS = [
 ];
 
 export const POS_AUTH_STORAGE_PREFIX = 'pos_session_token_';
+export const POS_AUTH_MODE_STORAGE_PREFIX = 'pos_auth_mode_';
 
 let posHistoryControllerRef: PosHistoryControllerLike | null = null;
 let posHistoryReadyTenant = '';
@@ -340,6 +341,72 @@ export function setPosSessionToken(token?: string, tenantId?: string): void {
   notifyPosAuthChange();
 }
 
+export function getPosAuthMode(tenantId?: string): PosAuthMode {
+  const tid = String(tenantId || getTenantIdFromUrl() || '').trim();
+  if (!tid) return null;
+  const key = POS_AUTH_MODE_STORAGE_PREFIX + tid;
+  if (typeof localStorage !== 'undefined') {
+    try {
+      const val = localStorage.getItem(key)?.trim();
+      if (val === 'power_user' || val === 'store_pin') return val;
+    } catch {
+      // Ignore storage access errors.
+    }
+  }
+  if (typeof sessionStorage !== 'undefined') {
+    try {
+      const val = sessionStorage.getItem(key)?.trim();
+      if (val === 'power_user' || val === 'store_pin') return val;
+    } catch {
+      // Ignore storage access errors.
+    }
+  }
+  const current = usePosSessionStore.getState().authMode;
+  return current === 'power_user' || current === 'store_pin' ? current : null;
+}
+
+export function setPosAuthMode(mode: PosAuthMode, tenantId?: string): void {
+  const tid = String(tenantId || getTenantIdFromUrl() || '').trim();
+  if (!tid) return;
+  const key = POS_AUTH_MODE_STORAGE_PREFIX + tid;
+  const clean: PosAuthMode = mode === 'power_user' || mode === 'store_pin' ? mode : null;
+  if (!clean) {
+    clearPosAuthMode(tid);
+    return;
+  }
+  if (typeof sessionStorage !== 'undefined') {
+    try {
+      sessionStorage.setItem(key, clean);
+    } catch {
+      // Ignore storage errors.
+    }
+  }
+  safePosStorageSet(key, clean, tid, true);
+  usePosSessionStore.getState().setAuthMode(clean);
+  notifyPosAuthChange();
+}
+
+export function clearPosAuthMode(tenantId?: string): void {
+  const tid = String(tenantId || getTenantIdFromUrl() || '').trim();
+  if (!tid) return;
+  const key = POS_AUTH_MODE_STORAGE_PREFIX + tid;
+  if (typeof sessionStorage !== 'undefined') {
+    try {
+      sessionStorage.removeItem(key);
+    } catch {
+      // Ignore.
+    }
+  }
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Ignore.
+    }
+  }
+  usePosSessionStore.getState().setAuthMode(null);
+}
+
 export function clearPosSessionToken(tenantId?: string): void {
   const tid = String(tenantId || getTenantIdFromUrl() || '').trim();
   if (!tid) return;
@@ -361,6 +428,7 @@ export function clearPosSessionToken(tenantId?: string): void {
       // Ignore.
     }
   }
+  clearPosAuthMode(tid);
   usePosSessionStore.getState().setAuthToken('');
   notifyPosAuthChange();
 }
@@ -561,7 +629,12 @@ export async function verifyStoredPosSession(
       headers: { Authorization: 'Bearer ' + token }
     });
     if (!res.ok) return { authenticated: false, checked: true };
-    const data = (await res.json().catch(() => ({}))) as { authenticated?: boolean };
+    const data = (await res.json().catch(() => ({}))) as { authenticated?: boolean; auth_mode?: string | null };
+    if (data && data.authenticated) {
+      setPosAuthMode(data.auth_mode === 'power_user' ? 'power_user' : 'store_pin', tid);
+    } else {
+      clearPosAuthMode(tid);
+    }
     return { authenticated: Boolean(data && data.authenticated), checked: true };
   } catch {
     return { authenticated: true, checked: false };

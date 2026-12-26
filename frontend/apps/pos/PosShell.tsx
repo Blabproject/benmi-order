@@ -3,6 +3,8 @@ import { Button } from '@shared/ui/button';
 import { ClockIcon, HelpCircleIcon, InboxIcon, ModifyIcon } from '@shared/ui/PosIcons';
 import { BlabAiSidebarIcon } from './BlabAiSidebarIcon';
 import { flushSyncSafe } from './core/flush-sync';
+import { usePosSessionStore } from './stores/pos-session-store';
+import { logoutPosSession } from './settings/controllers/pin-and-pairing-controller';
 
 declare function t(key: string, params?: Record<string, number>): string;
 declare function toggleSidebar(force?: boolean): void;
@@ -217,6 +219,49 @@ export function PosSidebar() {
   );
 }
 
+function ShieldIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+    </svg>
+  );
+}
+
+function PosPowerUserBadge() {
+  const authMode = usePosSessionStore((s) => s.authMode);
+  usePosSessionStore((s) => s.locale);
+  if (authMode !== 'power_user') return null;
+  const label = typeof t === 'function' ? t('powerUserBadge') || 'Power User' : 'Power User';
+  const logoutLabel = typeof t === 'function' ? t('powerUserLogoutBtn') || '登出' : '登出';
+  return (
+    <div className="pos-power-user-pill" id="pos-power-user-pill" role="status">
+      <ShieldIcon />
+      <span className="pos-power-user-pill-label" id="i18n-power-user-badge">
+        {label}
+      </span>
+      <button
+        type="button"
+        className="pos-power-user-logout-btn"
+        id="btn-power-user-logout"
+        onClick={() => void logoutPosSession()}
+        aria-label={logoutLabel}
+      >
+        {logoutLabel}
+      </button>
+    </div>
+  );
+}
+
 export function PosTopbarLeft() {
   return (
     <>
@@ -247,6 +292,7 @@ export function PosTopbarLeft() {
           即時訂單
         </span>
       </div>
+      <PosPowerUserBadge />
     </>
   );
 }

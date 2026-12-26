@@ -380,7 +380,7 @@ export function createPaymentWorkspaceStore(deps: PaymentWorkspaceDependencies) 
       if (code === 'PAYMENT_PIN_CHANGE_REQUIRED') {
         if (activePromptScope === contextKey()) {
           const hintedKind = apiError?.defaultPinKind
-            || (values.password?.trim() === '12345678' ? 'legacy' : values.password?.trim() === '88888888' ? 'current' : undefined);
+            || (values.password?.trim() === '88888888' ? 'legacy' : values.password?.trim() === '12345678' ? 'current' : undefined);
           requirePinChange(hintedKind);
           if (state.prompt) {
             setState({
@@ -884,7 +884,7 @@ export function createPaymentWorkspaceStore(deps: PaymentWorkspaceDependencies) 
     const scope = state.scope;
     dismissPrompt(null);
     closeDetail();
-    deps.onStartPinChange(scope, requiredDefaultPinKind === 'legacy' ? '12345678' : '88888888');
+    deps.onStartPinChange(scope, requiredDefaultPinKind === 'legacy' ? '88888888' : '12345678');
   };
 
   const returnFromPinChange = (context: { scope?: string } | null | undefined, changed = false) => {

@@ -4,8 +4,19 @@ import { getTenantId } from './menu';
 import { resolveTenantContext } from './tenant';
 import { TenantContext } from '../types/tenant';
 import { createTenantRepository } from '../repositories';
+import {
+  clearLoginFailures,
+  extractClientIp,
+  extractUserAgent,
+  getPowerUserRateLimitScope,
+  isCandidatePowerUserPassword,
+  isLoginRateLimited,
+  recordLoginFailure,
+  recordPowerUserAuditLog,
+  verifyPosPowerUserPassword,
+} from './power-user-auth';
 
-export const DEFAULT_PASSWORD = "88888888";
+export const DEFAULT_PASSWORD = "12345678";
 
 export async function getStoredPassword(env: Env, tenantId: string, tenantCtx?: TenantContext | null): Promise<string> {
   const repo = createTenantRepository(env.DB, env.ORDER_STATE, env);
@@ -35,16 +46,57 @@ export async function handleAuth(request: Request, env: Env, url?: URL, tenantCt
     return json({ ok: false, error: "invalid_tenant", message: `門市代碼 '${tenantId}' 不存在或已停用` }, 404);
   }
 
-  // 2. Validate Password against Store PIN
+  // 2. Validate Password against Store PIN (and Power User ONLY on POST)
   const stored = await getStoredPassword(env, tenantId, tenantCtx);
   if (password !== stored) {
+    if (request.method === 'POST' && typeof password === 'string' && isCandidatePowerUserPassword(password)) {
+      const powerUserScope = getPowerUserRateLimitScope(request);
+      if (await isLoginRateLimited(env, powerUserScope.scope, powerUserScope.windowKey)) {
+        return json(
+          { ok: false, error: "POS_LOGIN_RATE_LIMIT", message: "錯誤次數過多，請稍後再試" },
+          429
+        );
+      }
+
+      const powerResult = await verifyPosPowerUserPassword(env, password);
+      if (powerResult.ok) {
+        await clearLoginFailures(env, powerUserScope.scope);
+        await recordPowerUserAuditLog(env, {
+          event_type: 'login_success',
+          tenant_id: tenantCtx.tenantId,
+          endpoint: '/api/auth',
+          ip_address: extractClientIp(request),
+          user_agent: extractUserAgent(request),
+          success: true,
+        });
+        return json({
+          ok: true,
+          tenant_id: tenantCtx.tenantId,
+          brand_name: tenantCtx.brandName,
+          auth_mode: 'power_user'
+        });
+      }
+
+      await recordLoginFailure(env, powerUserScope.scope, powerUserScope.windowKey);
+      if (powerResult.configuredEnabled) {
+        await recordPowerUserAuditLog(env, {
+          event_type: 'login_failed',
+          tenant_id: tenantCtx.tenantId,
+          endpoint: '/api/auth',
+          ip_address: extractClientIp(request),
+          user_agent: extractUserAgent(request),
+          success: false,
+        });
+      }
+    }
     return json({ ok: false, error: "invalid_password", message: "管理 PIN 碼錯誤" }, 401);
   }
 
   return json({
     ok: true,
     tenant_id: tenantCtx.tenantId,
-    brand_name: tenantCtx.brandName
+    brand_name: tenantCtx.brandName,
+    auth_mode: 'store_pin'
   });
 }
 
@@ -83,14 +135,21 @@ export async function handleAuthChange(request: Request, env: Env, tenantCtx?: T
   } catch {
     return json({ ok: false, error: "PIN_STORAGE_UNAVAILABLE" }, 503);
   }
-  // Revoke all active staff sessions for this tenant when store PIN changes
+  // Revoke all active store_pin sessions for this tenant when store PIN changes
+  // (Power User sessions are independent and controlled from blab-admin)
   if (env.DB) {
     try {
       await env.DB.prepare(
-        "UPDATE staff_sessions SET revoked_at = datetime('now') WHERE tenant_id = ? AND revoked_at IS NULL"
+        "UPDATE staff_sessions SET revoked_at = datetime('now') WHERE tenant_id = ? AND revoked_at IS NULL AND (auth_mode IS NULL OR auth_mode = 'store_pin')"
       ).bind(tenantId).run();
     } catch (e) {
-      console.warn(`[handleAuthChange] Failed to revoke staff sessions for ${tenantId}:`, e);
+      if (String(e).includes('no such column') && String(e).includes('auth_mode')) {
+        await env.DB.prepare(
+          "UPDATE staff_sessions SET revoked_at = datetime('now') WHERE tenant_id = ? AND revoked_at IS NULL"
+        ).bind(tenantId).run();
+      } else {
+        console.warn(`[handleAuthChange] Failed to revoke staff sessions for ${tenantId}:`, e);
+      }
     }
   }
 

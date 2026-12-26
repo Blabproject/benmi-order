@@ -8,6 +8,7 @@ import { SettingsPanel } from './SettingsPanel';
 
 export function DeviceSettings() {
   const locale = usePosSessionStore((s) => s.locale);
+  const authMode = usePosSessionStore((s) => s.authMode);
   const trPos = (key: Parameters<typeof translatePos>[1]) => translatePos(locale, key);
   const getShowLogout = () => {
     if (typeof window === 'undefined') return false;
@@ -150,6 +151,19 @@ export function DeviceSettings() {
             >返回付款管理</Button>
           </div>
         </form>
+        {authMode === 'power_user' && (
+          <div className="pos-power-user-banner" id="setting-power-user-banner" role="status">
+            <div className="pos-power-user-banner-head">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+              </svg>
+              <span>{tr('powerUserBadge', 'Power User')}</span>
+            </div>
+            <div className="pos-power-user-banner-desc">
+              {tr('powerUserSessionHint', '目前使用平台 Power User 權限登入（4 小時有效），可隨時登出。')}
+            </div>
+          </div>
+        )}
         <div id="setting-pos-logout-row" hidden={!showLogout} style={{ borderTop: "1px solid #f1f5f9", paddingTop: "16px", marginBottom: "16px", display: showLogout ? "flex" : "none", justifyContent: "space-between", alignItems: "center", gap: "16px", flexWrap: "wrap" }}>
           <div>
             <div style={{ fontSize: "var(--pos-text-body)", fontWeight: "700", color: "#1e293b" }} id="i18n-pos-logout-title">{tr('posLogoutTitle', '登出此裝置 POS')}</div>
