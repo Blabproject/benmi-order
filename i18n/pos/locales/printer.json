@@ -103,6 +103,14 @@
     "zh-TW": "未連線印表機",
     "vi": "Chưa kết nối máy in"
   },
+  "printerStatusChecking": {
+    "zh-TW": "連線確認中...",
+    "vi": "Đang kiểm tra kết nối..."
+  },
+  "printerStatusDisconnectedShort": {
+    "zh-TW": "未連線",
+    "vi": "Chưa kết nối"
+  },
   "printerDisabled": {
     "zh-TW": "已停用",
     "vi": "Đã tắt"
@@ -146,6 +154,38 @@
   "printerBtNoDevices": {
     "zh-TW": "未發現已配對裝置，請先至 Android 設定中完成配對",
     "vi": "Chưa tìm thấy máy in Bluetooth nào. Vui lòng ghép đôi trong Cài đặt Android trước"
+  },
+  "printerBtConnecting": {
+    "zh-TW": "正在搜尋已配對裝置...",
+    "vi": "Đang tìm thiết bị Bluetooth đã ghép đôi..."
+  },
+  "printerBtSelectToConnect": {
+    "zh-TW": "已找到 {count} 個已配對裝置，請選擇印表機",
+    "vi": "Tìm thấy {count} thiết bị đã ghép đôi, vui lòng chọn máy in"
+  },
+  "printerBtSelectedDisabled": {
+    "zh-TW": "已選擇 {name}（請先啟用印表機以連線）",
+    "vi": "Đã chọn {name} (vui lòng kích hoạt máy in để kết nối)"
+  },
+  "printerBtCheckingConnection": {
+    "zh-TW": "正在確認與 {name} 的連線...",
+    "vi": "Đang kiểm tra kết nối với {name}..."
+  },
+  "printerBtConnected": {
+    "zh-TW": "已連線：{name}",
+    "vi": "Đã kết nối: {name}"
+  },
+  "printerBtConnectionFailed": {
+    "zh-TW": "無法連線至 {name}，請確認印表機已開機",
+    "vi": "Chưa kết nối được tới {name}, hãy kiểm tra máy in đã bật"
+  },
+  "printerBtScanFailed": {
+    "zh-TW": "無法取得藍牙裝置清單：{reason}",
+    "vi": "Không thể lấy danh sách Bluetooth: {reason}"
+  },
+  "printerBtScanFailedGeneric": {
+    "zh-TW": "無法取得藍牙裝置清單",
+    "vi": "Không thể lấy danh sách Bluetooth"
   },
   "printerIpLabel": {
     "zh-TW": "IP 位址 (LAN / Wi-Fi)",

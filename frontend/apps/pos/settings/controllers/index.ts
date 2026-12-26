@@ -25,7 +25,8 @@ import {
   testPOSPrinterStation,
   updatePrintActionAvailability,
   updatePrintModeCardStyles,
-  updateSettingsPrinterStatusDisplay
+  updateSettingsPrinterStatusDisplay,
+  verifyPOSPrinterConnection
 } from './printer-and-nav-controller';
 import {
   byId,
@@ -289,6 +290,7 @@ export function installSettingsGlobals(): void {
     savePOSPrinterSettings,
     testPOSPrinterStation,
     updateSettingsPrinterStatusDisplay,
+    verifyPOSPrinterConnection,
     isPOSSettingAvailable,
     switchSettingTab,
     scrollToSettingSection: switchSettingTab,

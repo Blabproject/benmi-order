@@ -35,6 +35,21 @@ function PrinterStation({ station }: { station: 'cashier' | 'kitchen' }) {
               style={{ fontSize: "var(--pos-text-meta)", padding: "3px 10px" }}
             >
               <span className="printer-status-dot offline" id={`printer-${station}-status-dot`} />
+              <svg
+                className="printer-status-check-icon"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
               <span id={`printer-${station}-status-text`}>{t('printerStatusNone')}</span>
             </div>
           </div>
@@ -114,7 +129,7 @@ function PrinterStation({ station }: { station: 'cashier' | 'kitchen' }) {
           <NativeSelect id={`printer-${station}-bt-device`} className="form-input form-select">
             <option value="" className="i18n-opt-bt-placeholder">{t('printerBtSelectPlaceholder')}</option>
           </NativeSelect>
-          <div id={`printer-${station}-bt-status`} style={{ fontSize: "var(--pos-text-meta)", color: "var(--muted)", marginTop: "6px" }} />
+          <div id={`printer-${station}-bt-status`} className="printer-bt-status" style={{ fontSize: "var(--pos-text-meta)", marginTop: "6px" }} />
         </div>
       </div>
       <div id={`printer-${station}-escpos-box`} style={cashier ? undefined : { display: "none" }}>
@@ -222,6 +237,21 @@ export function PrinterSettings() {
             type="button"
           >
             <span className="printer-status-dot offline" id="printer-status-dot" />
+            <svg
+              className="printer-status-check-icon"
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
             <svg
               width="15"
               height="15"

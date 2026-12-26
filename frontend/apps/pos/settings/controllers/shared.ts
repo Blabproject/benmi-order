@@ -90,6 +90,7 @@ export interface PrinterServiceApi {
   isPrinterBusy(): boolean;
   isStationConfigured(station: string): boolean;
   getPairedBluetoothDevices(): Promise<{ devices?: Array<{ name: string; address: string }> }>;
+  testConnection?(config: PrinterStationConfig): Promise<unknown>;
   testPrint(station: string, config: PrinterStationConfig): Promise<void>;
   transmitReceiptBitmap(base64Png: string, config: PrinterStationConfig | undefined, jobName: string): Promise<void>;
 }

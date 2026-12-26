@@ -75,6 +75,12 @@
   transform: translateY(-1px);
 }
 
+.settings-printer-status-pill.checking {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+}
+
 .settings-printer-status-pill.disconnected {
   background: #f8fafc;
   border: 1px solid #e2e8f0;
@@ -99,8 +105,54 @@
   box-shadow: 0 0 0 2.5px var(--settings-green-ring);
 }
 
+.printer-status-dot.checking {
+  background: #f59e0b;
+}
+
 .printer-status-dot.offline {
   background: #94a3b8;
+}
+
+.printer-status-check-icon {
+  display: none;
+  flex-shrink: 0;
+  color: var(--settings-green);
+}
+
+.settings-printer-status-pill.connected .printer-status-dot {
+  display: none;
+}
+
+.settings-printer-status-pill.connected .printer-status-check-icon {
+  display: inline-block;
+}
+
+.printer-bt-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.printer-bt-status.is-connected {
+  color: var(--settings-green-text);
+  font-weight: 700;
+}
+
+.printer-bt-status.is-connected svg {
+  color: var(--settings-green);
+  flex-shrink: 0;
+}
+
+.printer-bt-status.is-checking {
+  color: #92400e;
+  font-weight: 600;
+}
+
+.printer-bt-status.is-disconnected {
+  color: #b91c1c;
+  font-weight: 600;
 }
 
 /* ========================================================

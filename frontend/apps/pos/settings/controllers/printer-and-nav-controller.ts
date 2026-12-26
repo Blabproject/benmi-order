@@ -15,7 +15,351 @@ export interface PrinterNavControllerDeps {
   resetStorePinChangeForm: (preserveOrigin?: boolean) => void;
 }
 
+export type PrinterStationId = 'cashier' | 'kitchen';
+export type PrinterConnectionState = 'unconfigured' | 'checking' | 'connected' | 'disconnected';
+
+interface StationConnectionRecord {
+  targetKey: string;
+  state: PrinterConnectionState;
+  error?: string;
+}
+
+function createDefaultConnectionMap(): Record<PrinterStationId, StationConnectionRecord> {
+  return {
+    cashier: { targetKey: '', state: 'unconfigured' },
+    kitchen: { targetKey: '', state: 'unconfigured' }
+  };
+}
+
 let printerAutoSaveDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+let stationConnectionMap: Record<PrinterStationId, StationConnectionRecord> = createDefaultConnectionMap();
+let stationProbeSeq: Record<PrinterStationId, number> = { cashier: 0, kitchen: 0 };
+let pairedBtDeviceCount: Record<PrinterStationId, number | null> = { cashier: null, kitchen: null };
+let pairedBtScanError: Record<PrinterStationId, string | null> = { cashier: null, kitchen: null };
+let pairedBtScanning: Record<PrinterStationId, boolean> = { cashier: false, kitchen: false };
+let btProbeChain: Promise<void> = Promise.resolve();
+
+export function resetPrinterConnectionStateForTest(): void {
+  if (printerAutoSaveDebounceTimer !== null) {
+    clearTimeout(printerAutoSaveDebounceTimer);
+    printerAutoSaveDebounceTimer = null;
+  }
+  stationConnectionMap = createDefaultConnectionMap();
+  stationProbeSeq = { cashier: 0, kitchen: 0 };
+  pairedBtDeviceCount = { cashier: null, kitchen: null };
+  pairedBtScanError = { cashier: null, kitchen: null };
+  pairedBtScanning = { cashier: false, kitchen: false };
+  btProbeChain = Promise.resolve();
+}
+
+function toStationId(station: string): PrinterStationId {
+  return station === 'kitchen' ? 'kitchen' : 'cashier';
+}
+
+function getStationTargetKey(cfg: PrinterStationConfig | undefined | null): string {
+  if (!cfg || !cfg.enabled) return '';
+  if (cfg.interface_type === 'bluetooth') {
+    const mac = String(cfg.mac_address || '').trim();
+    return mac ? `bluetooth|${mac}` : '';
+  }
+  const ip = String(cfg.ip || '').trim();
+  const port = Number(cfg.port) || 9100;
+  return ip ? `network|${ip}:${port}` : '';
+}
+
+function isPrinterSettingsPanelActive(): boolean {
+  return Boolean(byId('setting-card-printer')?.classList.contains('active'));
+}
+
+function trParams(key: string, params: Record<string, string | number>, fallback: string): string {
+  const host = getHost();
+  let template = fallback;
+  if (typeof host.t === 'function') {
+    const val = host.t(key, params);
+    if (typeof val === 'string' && val.length > 0 && val !== key) {
+      template = val;
+    }
+  }
+  let out = template;
+  for (const [paramKey, paramValue] of Object.entries(params)) {
+    out = out.split(`{${paramKey}}`).join(String(paramValue));
+  }
+  return out;
+}
+
+function createCheckCircleSvg(): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('width', '14');
+  svg.setAttribute('height', '14');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2.5');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+
+  const circle = document.createElementNS(ns, 'circle');
+  circle.setAttribute('cx', '12');
+  circle.setAttribute('cy', '12');
+  circle.setAttribute('r', '10');
+  svg.appendChild(circle);
+
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', 'm9 12 2 2 4-4');
+  svg.appendChild(path);
+
+  return svg;
+}
+
+function isViLocale(): boolean {
+  const host = getHost();
+  return (
+    getCurrentLocale() === 'vi' ||
+    host.currentLang === 'vi' ||
+    host.currentLanguage === 'vi'
+  );
+}
+
+function renderBluetoothStatusLine(station: PrinterStationId, stationCfg: PrinterStationConfig): void {
+  const statusEl = byId(station === 'kitchen' ? 'printer-kitchen-bt-status' : 'printer-cashier-bt-status');
+  if (!statusEl) return;
+
+  const isVi = isViLocale();
+  const selectEl = selectById(station === 'kitchen' ? 'printer-kitchen-bt-device' : 'printer-cashier-bt-device');
+  const mac = String(stationCfg.mac_address || '').trim();
+  const selectedOptName =
+    mac && selectEl && selectEl.value === mac ? selectEl.selectedOptions?.[0]?.dataset?.name || '' : '';
+  const deviceName = String(stationCfg.device_name || selectedOptName || mac).trim();
+  const targetKey = getStationTargetKey(stationCfg);
+
+  statusEl.textContent = '';
+
+  if (pairedBtScanning[station]) {
+    statusEl.className = 'printer-bt-status is-checking';
+    statusEl.dataset.state = 'checking';
+    statusEl.textContent = tr(
+      'printerBtConnecting',
+      isVi ? 'Đang tìm thiết bị Bluetooth đã ghép đôi...' : '正在搜尋已配對裝置...'
+    );
+    return;
+  }
+
+  const scanError = pairedBtScanError[station];
+  if (scanError && !mac) {
+    statusEl.className = 'printer-bt-status is-disconnected';
+    statusEl.dataset.state = 'error';
+    statusEl.textContent = scanError
+      ? trParams(
+          'printerBtScanFailed',
+          { reason: scanError },
+          isVi ? 'Không thể lấy danh sách Bluetooth: {reason}' : '無法取得藍牙裝置清單：{reason}'
+        )
+      : tr(
+          'printerBtScanFailedGeneric',
+          isVi ? 'Không thể lấy danh sách Bluetooth' : '無法取得藍牙裝置清單'
+        );
+    return;
+  }
+
+  if (!mac) {
+    statusEl.className = 'printer-bt-status';
+    statusEl.dataset.state = 'idle';
+    const count = pairedBtDeviceCount[station];
+    if (count === 0) {
+      statusEl.textContent = tr(
+        'printerBtNoDevices',
+        isVi
+          ? 'Chưa tìm thấy máy in Bluetooth nào. Vui lòng ghép đôi trong Cài đặt Android trước'
+          : '未發現已配對裝置，請先至 Android 設定中完成配對'
+      );
+    } else if (count !== null && count > 0) {
+      statusEl.textContent = trParams(
+        'printerBtSelectToConnect',
+        { count },
+        isVi
+          ? 'Tìm thấy {count} thiết bị đã ghép đôi, vui lòng chọn máy in'
+          : '已找到 {count} 個已配對裝置，請選擇印表機'
+      );
+    }
+    return;
+  }
+
+  if (!stationCfg.enabled) {
+    statusEl.className = 'printer-bt-status';
+    statusEl.dataset.state = 'idle';
+    statusEl.textContent = trParams(
+      'printerBtSelectedDisabled',
+      { name: deviceName },
+      isVi
+        ? 'Đã chọn {name} (vui lòng kích hoạt máy in để kết nối)'
+        : '已選擇 {name}（請先啟用印表機以連線）'
+    );
+    return;
+  }
+
+  const conn = stationConnectionMap[station];
+  if (targetKey && conn.targetKey === targetKey && conn.state === 'connected') {
+    statusEl.className = 'printer-bt-status is-connected';
+    statusEl.dataset.state = 'connected';
+    statusEl.appendChild(createCheckCircleSvg());
+    const textSpan = document.createElement('span');
+    textSpan.textContent = trParams(
+      'printerBtConnected',
+      { name: deviceName },
+      isVi ? 'Đã kết nối: {name}' : '已連線：{name}'
+    );
+    statusEl.appendChild(textSpan);
+    return;
+  }
+
+  if (targetKey && conn.targetKey === targetKey && conn.state === 'checking') {
+    statusEl.className = 'printer-bt-status is-checking';
+    statusEl.dataset.state = 'checking';
+    statusEl.textContent = trParams(
+      'printerBtCheckingConnection',
+      { name: deviceName },
+      isVi ? 'Đang kiểm tra kết nối với {name}...' : '正在確認與 {name} 的連線...'
+    );
+    return;
+  }
+
+  statusEl.className = 'printer-bt-status is-disconnected';
+  statusEl.dataset.state = 'error';
+  statusEl.textContent = trParams(
+    'printerBtConnectionFailed',
+    { name: deviceName },
+    isVi
+      ? 'Chưa kết nối được tới {name}, hãy kiểm tra máy in đã bật'
+      : '無法連線至 {name}，請確認印表機已開機'
+  );
+}
+
+function reconcileStationConnectionMap(): void {
+  const printerService = getHost().PrinterService;
+  if (!printerService) return;
+  const settings = printerService.getSettings() || {};
+  (['cashier', 'kitchen'] as const).forEach(st => {
+    const targetKey = getStationTargetKey(settings[st] || {});
+    if (!targetKey) {
+      stationProbeSeq[st] += 1;
+      stationConnectionMap[st] = { targetKey: '', state: 'unconfigured' };
+    } else if (stationConnectionMap[st].targetKey !== targetKey) {
+      stationProbeSeq[st] += 1;
+      stationConnectionMap[st] = { targetKey, state: 'disconnected' };
+    }
+  });
+}
+
+export async function verifyPOSPrinterConnection(
+  station: string,
+  options?: { force?: boolean }
+): Promise<boolean> {
+  const st = toStationId(station);
+  const printerService = getHost().PrinterService;
+  if (!printerService) return false;
+
+  const settings = printerService.getSettings() || {};
+  const stationCfg: PrinterStationConfig = settings[st] || {};
+  const targetKey = getStationTargetKey(stationCfg);
+
+  if (!targetKey) {
+    stationProbeSeq[st] += 1;
+    stationConnectionMap[st] = { targetKey: '', state: 'unconfigured' };
+    updateSettingsPrinterStatusDisplay();
+    return false;
+  }
+
+  const currentConn = stationConnectionMap[st];
+  if (
+    !options?.force &&
+    currentConn.targetKey === targetKey &&
+    (currentConn.state === 'connected' || currentConn.state === 'checking')
+  ) {
+    updateSettingsPrinterStatusDisplay();
+    return currentConn.state === 'connected';
+  }
+
+  if (typeof printerService.testConnection !== 'function') {
+    stationProbeSeq[st] += 1;
+    stationConnectionMap[st] = { targetKey, state: 'disconnected' };
+    updateSettingsPrinterStatusDisplay();
+    return false;
+  }
+
+  if (stationCfg.interface_type === 'bluetooth' && printerService.isPrinterBusy?.()) {
+    if (currentConn.targetKey !== targetKey) {
+      stationConnectionMap[st] = { targetKey, state: 'disconnected' };
+    }
+    updateSettingsPrinterStatusDisplay();
+    return stationConnectionMap[st].state === 'connected';
+  }
+
+  const seq = ++stationProbeSeq[st];
+  stationConnectionMap[st] = { targetKey, state: 'checking' };
+  updateSettingsPrinterStatusDisplay();
+
+  const runProbe = async (): Promise<boolean> => {
+    const preCheckCfg: PrinterStationConfig = (printerService.getSettings() || {})[st] || {};
+    if (stationProbeSeq[st] !== seq || getStationTargetKey(preCheckCfg) !== targetKey) {
+      return false;
+    }
+
+    if (stationCfg.interface_type === 'bluetooth' && printerService.isPrinterBusy?.()) {
+      return false;
+    }
+
+    try {
+      const result = await printerService.testConnection!(stationCfg);
+      const latestCfg: PrinterStationConfig = (printerService.getSettings() || {})[st] || {};
+      if (stationProbeSeq[st] !== seq || getStationTargetKey(latestCfg) !== targetKey) {
+        return false;
+      }
+      if (result && typeof result === 'object' && (result as { success?: boolean }).success === false) {
+        stationConnectionMap[st] = { targetKey, state: 'disconnected' };
+        updateSettingsPrinterStatusDisplay();
+        return false;
+      }
+      stationConnectionMap[st] = { targetKey, state: 'connected' };
+      updateSettingsPrinterStatusDisplay();
+      return true;
+    } catch (err) {
+      const latestCfg: PrinterStationConfig = (printerService.getSettings() || {})[st] || {};
+      if (stationProbeSeq[st] !== seq || getStationTargetKey(latestCfg) !== targetKey) {
+        return false;
+      }
+      const msg = err instanceof Error ? err.message : String(err);
+      stationConnectionMap[st] = { targetKey, state: 'disconnected', error: msg };
+      updateSettingsPrinterStatusDisplay();
+      return false;
+    }
+  };
+
+  if (stationCfg.interface_type === 'bluetooth') {
+    let probeResult = false;
+    const queued = btProbeChain.then(
+      async () => {
+        probeResult = await runProbe();
+      },
+      async () => {
+        probeResult = await runProbe();
+      }
+    );
+    btProbeChain = queued;
+    await queued;
+    return probeResult;
+  }
+
+  return runProbe();
+}
+
+function verifyConfiguredPrinters(options?: { force?: boolean }): Promise<[boolean, boolean]> {
+  return Promise.all([
+    verifyPOSPrinterConnection('cashier', options),
+    verifyPOSPrinterConnection('kitchen', options)
+  ]);
+}
 
 export function onTsplSizeChange(station: string): void {
   const isKitchen = station === 'kitchen';
@@ -71,22 +415,26 @@ export async function refreshPairedBluetoothDevices(
 ): Promise<void> {
   const printerService = getHost().PrinterService;
   if (!printerService) return;
-  const stations = station === 'all' ? ['cashier', 'kitchen'] : [station];
+  const stations: PrinterStationId[] = station === 'all' ? ['cashier', 'kitchen'] : [toStationId(station)];
   const savedSettings = printerService.getSettings() || {};
 
   for (const st of stations) {
-    const statusEl = byId(st === 'kitchen' ? 'printer-kitchen-bt-status' : 'printer-cashier-bt-status');
     const selectEl = selectById(st === 'kitchen' ? 'printer-kitchen-bt-device' : 'printer-cashier-bt-device');
     const savedSt: PrinterStationConfig = (st === 'kitchen' ? savedSettings.kitchen : savedSettings.cashier) || {};
     const explicitMac = targetMacs && targetMacs[st] !== undefined ? targetMacs[st] : null;
     const preservedMac = (explicitMac !== null ? explicitMac : selectEl?.value || savedSt.mac_address || '').trim();
     const preservedName = (selectEl?.selectedOptions?.[0]?.dataset?.name || savedSt.device_name || '').trim();
 
-    if (statusEl) statusEl.innerText = tr('printerBtConnecting', '正在搜尋已配對裝置...');
+    pairedBtScanning[st] = true;
+    pairedBtScanError[st] = null;
+    renderBluetoothStatusLine(st, savedSt);
 
+    let scanFailed = false;
     try {
       const res = await printerService.getPairedBluetoothDevices();
       const devices = res?.devices || [];
+      pairedBtDeviceCount[st] = devices.length;
+      pairedBtScanError[st] = null;
 
       if (selectEl) {
         const currentVal = preservedMac || selectEl.value || '';
@@ -96,7 +444,6 @@ export async function refreshPairedBluetoothDevices(
           if (currentVal) {
             ensureSavedBtOptionSelected(selectEl, currentVal, preservedName);
           }
-          if (statusEl) statusEl.innerText = tr('printerBtNoDevices', '未發現已配對裝置，請先至 Android 設定中完成配對');
         } else {
           let matched = false;
           devices.forEach(dev => {
@@ -113,16 +460,33 @@ export async function refreshPairedBluetoothDevices(
           if (currentVal && !matched) {
             ensureSavedBtOptionSelected(selectEl, currentVal, preservedName);
           }
-          if (statusEl) statusEl.innerText = `✅ ${devices.length} 個已配對藍牙裝置`;
         }
       }
     } catch (err) {
+      scanFailed = true;
       console.warn('[PrinterSettings] BT scan error:', err);
       if (selectEl && preservedMac) {
         ensureSavedBtOptionSelected(selectEl, preservedMac, preservedName);
       }
       const msg = err instanceof Error ? err.message : String(err);
-      if (statusEl) statusEl.innerText = `⚠️ ${msg || '無法取得藍牙裝置清單'}`;
+      pairedBtScanError[st] = msg || tr('printerBtScanFailedGeneric', '無法取得藍牙裝置清單');
+    } finally {
+      pairedBtScanning[st] = false;
+    }
+
+    const currentSettings = printerService.getSettings() || {};
+    const currentStCfg: PrinterStationConfig = currentSettings[st] || {};
+    const targetKey = getStationTargetKey(currentStCfg);
+
+    if (scanFailed && targetKey.startsWith('bluetooth|')) {
+      stationProbeSeq[st] += 1;
+      stationConnectionMap[st] = { targetKey, state: 'disconnected', error: pairedBtScanError[st] || undefined };
+    }
+
+    updateSettingsPrinterStatusDisplay();
+
+    if (!scanFailed && isPrinterSettingsPanelActive() && targetKey.startsWith('bluetooth|')) {
+      void verifyPOSPrinterConnection(st, { force: targetMacs === null });
     }
   }
 }
@@ -183,10 +547,7 @@ export function updatePrintActionAvailability(): void {
 
 export function updateSettingsPrinterStatusDisplay(): void {
   const host = getHost();
-  const isVi =
-    getCurrentLocale() === 'vi' ||
-    host.currentLang === 'vi' ||
-    host.currentLanguage === 'vi';
+  const isVi = isViLocale();
 
   const lblCashier = tr('printerStationCashierShort', isVi ? 'Thu ngân' : '櫃檯');
   const lblKitchen = tr('printerStationKitchenShort', isVi ? 'Bếp' : '廚房');
@@ -195,6 +556,8 @@ export function updateSettingsPrinterStatusDisplay(): void {
   const lblDisabled = tr('printerDisabled', isVi ? 'Đã tắt' : '已停用');
   const lblNone = tr('printerStatusNone', isVi ? 'Chưa kết nối máy in' : '未連線印表機');
   const lblNotConfigured = tr('printerNotConfigured', isVi ? 'Chưa thiết lập' : '未設定連線');
+  const lblChecking = tr('printerStatusChecking', isVi ? 'Đang kiểm tra kết nối...' : '連線確認中...');
+  const lblDisconnected = tr('printerStatusDisconnectedShort', isVi ? 'Chưa kết nối' : '未連線');
 
   let cashier: PrinterStationConfig = {};
   let kitchen: PrinterStationConfig = {};
@@ -211,7 +574,26 @@ export function updateSettingsPrinterStatusDisplay(): void {
     kitchen.enabled = kitEl ? kitEl.checked : false;
   }
 
+  const getStationSummary = (station: PrinterStationId, stationCfg: PrinterStationConfig) => {
+    const targetKey = getStationTargetKey(stationCfg);
+    const conn = stationConnectionMap[station];
+    const effectiveState: PrinterConnectionState = !targetKey
+      ? 'unconfigured'
+      : conn.targetKey === targetKey
+        ? conn.state
+        : 'disconnected';
+    let desc = '';
+    if (stationCfg.interface_type === 'bluetooth') {
+      const name = String(stationCfg.device_name || stationCfg.mac_address || '').trim();
+      if (name) desc = `${name} (${lblBT})`;
+    } else if (String(stationCfg.ip || '').trim()) {
+      desc = `${String(stationCfg.ip).trim()}:${stationCfg.port || 9100} (${lblLAN})`;
+    }
+    return { targetKey, effectiveState, desc };
+  };
+
   const updateStationPill = (
+    station: PrinterStationId,
     stationCfg: PrinterStationConfig,
     pillId: string,
     dotId: string,
@@ -224,61 +606,76 @@ export function updateSettingsPrinterStatusDisplay(): void {
     if (!stationCfg.enabled) {
       if (dot) dot.className = 'printer-status-dot offline';
       pill.className = 'settings-printer-status-pill disconnected';
-      text.innerText = lblDisabled;
+      text.textContent = lblDisabled;
       return;
     }
-    let desc = '';
-    if (stationCfg.interface_type === 'bluetooth') {
-      const name = stationCfg.device_name || stationCfg.mac_address;
-      if (name) desc = `${name} (${lblBT})`;
-    } else if (stationCfg.ip) {
-      desc = `${stationCfg.ip}:${stationCfg.port || 9100} (${lblLAN})`;
+    const { targetKey, effectiveState, desc } = getStationSummary(station, stationCfg);
+    if (!targetKey || !desc) {
+      if (dot) dot.className = 'printer-status-dot offline';
+      pill.className = 'settings-printer-status-pill disconnected';
+      text.textContent = lblNotConfigured;
+      return;
     }
-    if (desc) {
+    if (effectiveState === 'connected') {
       if (dot) dot.className = 'printer-status-dot online';
       pill.className = 'settings-printer-status-pill connected';
-      text.innerText = desc;
+      text.textContent = desc;
+    } else if (effectiveState === 'checking') {
+      if (dot) dot.className = 'printer-status-dot checking';
+      pill.className = 'settings-printer-status-pill checking';
+      text.textContent = `${desc} · ${lblChecking}`;
     } else {
       if (dot) dot.className = 'printer-status-dot offline';
       pill.className = 'settings-printer-status-pill disconnected';
-      text.innerText = lblNotConfigured;
+      text.textContent = `${desc} · ${lblDisconnected}`;
     }
   };
 
-  updateStationPill(cashier, 'printer-cashier-status-pill', 'printer-cashier-status-dot', 'printer-cashier-status-text');
-  updateStationPill(kitchen, 'printer-kitchen-status-pill', 'printer-kitchen-status-dot', 'printer-kitchen-status-text');
+  updateStationPill('cashier', cashier, 'printer-cashier-status-pill', 'printer-cashier-status-dot', 'printer-cashier-status-text');
+  updateStationPill('kitchen', kitchen, 'printer-kitchen-status-pill', 'printer-kitchen-status-dot', 'printer-kitchen-status-text');
+
+  renderBluetoothStatusLine('cashier', cashier);
+  renderBluetoothStatusLine('kitchen', kitchen);
 
   const statusBar = byId('settings-printer-status-bar');
   const statusDot = byId('printer-status-dot');
   const statusText = byId('settings-printer-status-text');
   if (statusBar && statusText) {
-    const activePrinters: string[] = [];
-    if (cashier.enabled) {
+    const cashierInfo = getStationSummary('cashier', cashier);
+    const kitchenInfo = getStationSummary('kitchen', kitchen);
+    const connectedPrinters: string[] = [];
+
+    if (cashier.enabled && cashierInfo.targetKey && cashierInfo.effectiveState === 'connected') {
       const name =
         cashier.interface_type === 'bluetooth'
-          ? cashier.device_name || cashier.mac_address || lblBT
-          : cashier.ip
-            ? `${cashier.ip}:${cashier.port || 9100}`
-            : lblLAN;
-      activePrinters.push(`${lblCashier}: ${name}`);
+          ? String(cashier.device_name || cashier.mac_address || '').trim()
+          : `${String(cashier.ip || '').trim()}:${cashier.port || 9100}`;
+      connectedPrinters.push(`${lblCashier}: ${name}`);
     }
-    if (kitchen.enabled) {
+    if (kitchen.enabled && kitchenInfo.targetKey && kitchenInfo.effectiveState === 'connected') {
       const name =
         kitchen.interface_type === 'bluetooth'
-          ? kitchen.device_name || kitchen.mac_address || lblBT
-          : kitchen.ip
-            ? `${kitchen.ip}:${kitchen.port || 9100}`
-            : lblLAN;
-      activePrinters.push(`${lblKitchen}: ${name}`);
+          ? String(kitchen.device_name || kitchen.mac_address || '').trim()
+          : `${String(kitchen.ip || '').trim()}:${kitchen.port || 9100}`;
+      connectedPrinters.push(`${lblKitchen}: ${name}`);
     }
-    if (activePrinters.length > 0) {
+
+    const anyChecking =
+      (cashier.enabled && cashierInfo.targetKey && cashierInfo.effectiveState === 'checking') ||
+      (kitchen.enabled && kitchenInfo.targetKey && kitchenInfo.effectiveState === 'checking');
+
+    if (connectedPrinters.length > 0) {
       if (statusDot) statusDot.className = 'printer-status-dot online';
       statusBar.className = 'settings-printer-status-pill connected';
-      statusText.innerText = activePrinters.join(' | ');
+      statusText.textContent = connectedPrinters.join(' | ');
+    } else if (anyChecking) {
+      if (statusDot) statusDot.className = 'printer-status-dot checking';
+      statusBar.className = 'settings-printer-status-pill checking';
+      statusText.textContent = lblChecking;
     } else {
       if (statusDot) statusDot.className = 'printer-status-dot offline';
       statusBar.className = 'settings-printer-status-pill disconnected';
-      statusText.innerText = lblNone;
+      statusText.textContent = lblNone;
     }
   }
 }
@@ -371,8 +768,25 @@ export function savePOSPrinterSettings(silent = false): boolean {
   };
 
   const success = printerService.saveSettings(newSettings);
+  const stationsToVerify: PrinterStationId[] = [];
+  (['cashier', 'kitchen'] as const).forEach(st => {
+    const nextKey = getStationTargetKey(newSettings[st]);
+    if (!nextKey) {
+      stationProbeSeq[st] += 1;
+      stationConnectionMap[st] = { targetKey: '', state: 'unconfigured' };
+    } else if (stationConnectionMap[st].targetKey !== nextKey) {
+      stationProbeSeq[st] += 1;
+      stationConnectionMap[st] = { targetKey: nextKey, state: 'disconnected' };
+      if (isPrinterSettingsPanelActive()) {
+        stationsToVerify.push(st);
+      }
+    }
+  });
   updateSettingsPrinterStatusDisplay();
   updatePrintActionAvailability();
+  for (const st of stationsToVerify) {
+    void verifyPOSPrinterConnection(st, { force: true });
+  }
   const status = byId('printer-save-status');
   if (status) {
     status.textContent = tr(success ? 'printerSavedLocally' : 'printerSaveFailed');
@@ -507,8 +921,12 @@ export function loadPOSPrinterSettings(): void {
   void refreshPairedBluetoothDevices('all', targetMacs);
 
   attachPrinterAutoSave();
+  reconcileStationConnectionMap();
   updateSettingsPrinterStatusDisplay();
   updatePrintActionAvailability();
+  if (isPrinterSettingsPanelActive()) {
+    void verifyConfiguredPrinters();
+  }
 }
 
 export async function testPOSPrinterStation(station: string): Promise<void> {
@@ -558,14 +976,26 @@ export async function testPOSPrinterStation(station: string): Promise<void> {
     targetConfig.mac_address = mac;
     targetConfig.device_name = name;
     savePOSPrinterSettings(true);
+    const st = toStationId(station);
+    const testedTargetKey = getStationTargetKey((printerService.getSettings() || {})[st]);
 
     showSettingsToast(`📡 正在傳送測試列印 [${protocol.toUpperCase()}] 至藍牙印表機 [${name}]...`);
     try {
       await printerService.testPrint(station, targetConfig);
+      if (testedTargetKey && getStationTargetKey((printerService.getSettings() || {})[st]) === testedTargetKey) {
+        stationProbeSeq[st] += 1;
+        stationConnectionMap[st] = { targetKey: testedTargetKey, state: 'connected' };
+        updateSettingsPrinterStatusDisplay();
+      }
       showSettingsToast(`✅ 藍牙測試列印成功 [${name}]`);
     } catch (err) {
       console.error('BT Test print error:', err);
       const msg = err instanceof Error ? err.message : String(err);
+      if (testedTargetKey && getStationTargetKey((printerService.getSettings() || {})[st]) === testedTargetKey) {
+        stationProbeSeq[st] += 1;
+        stationConnectionMap[st] = { targetKey: testedTargetKey, state: 'disconnected', error: msg };
+        updateSettingsPrinterStatusDisplay();
+      }
       showSettingsToast(`❌ 藍牙列印失敗: ${msg}`);
     }
   } else {
@@ -579,14 +1009,26 @@ export async function testPOSPrinterStation(station: string): Promise<void> {
     targetConfig.ip = ip;
     targetConfig.port = port;
     savePOSPrinterSettings(true);
+    const st = toStationId(station);
+    const testedTargetKey = getStationTargetKey((printerService.getSettings() || {})[st]);
 
     showSettingsToast(`🖨️ 正在傳送測試列印 [${protocol.toUpperCase()}] 至 ${ip}:${port}...`);
     try {
       await printerService.testPrint(station, targetConfig);
+      if (testedTargetKey && getStationTargetKey((printerService.getSettings() || {})[st]) === testedTargetKey) {
+        stationProbeSeq[st] += 1;
+        stationConnectionMap[st] = { targetKey: testedTargetKey, state: 'connected' };
+        updateSettingsPrinterStatusDisplay();
+      }
       showSettingsToast(`✅ 測試列印已送出至 ${ip}:${port}`);
     } catch (err) {
       console.error('Test print error:', err);
       const msg = err instanceof Error ? err.message : String(err);
+      if (testedTargetKey && getStationTargetKey((printerService.getSettings() || {})[st]) === testedTargetKey) {
+        stationProbeSeq[st] += 1;
+        stationConnectionMap[st] = { targetKey: testedTargetKey, state: 'disconnected', error: msg };
+        updateSettingsPrinterStatusDisplay();
+      }
       showSettingsToast(`❌ 測試列印失敗: ${msg}`);
     }
   }
@@ -648,6 +1090,7 @@ export function switchSettingTab(cardId: string, deps: PrinterNavControllerDeps)
   }
   if (targetId === 'setting-card-printer') {
     updateSettingsPrinterStatusDisplay();
+    void verifyConfiguredPrinters({ force: true });
   }
 
   const container = byId('settings-scroll-container');
