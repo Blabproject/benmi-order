@@ -582,5 +582,10 @@
     "zh-TW": "Tag：",
     "en": "Tag: ",
     "vi": "Tag: "
+  },
+  "open_in_google_maps": {
+    "zh-TW": "在 Google 地圖中搜尋 {address}",
+    "en": "Search {address} on Google Maps",
+    "vi": "Tìm {address} trên Google Maps"
   }
 }

@@ -392,6 +392,40 @@ html.is-edit-order-loading #cart-summary {
     min-width: 0;
 }
 
+.store-address-link {
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    border-radius: 6px;
+}
+
+.store-address-link .store-detail-text {
+    flex: 0 1 auto;
+}
+
+.store-address-link:hover .store-detail-text {
+    text-decoration: underline;
+    text-decoration-color: #cbd5e1;
+    text-underline-offset: 2px;
+}
+
+.store-address-link:active {
+    opacity: 0.7;
+}
+
+.store-address-link:focus-visible {
+    outline: 2px solid var(--brand-color, #16a34a);
+    outline-offset: 2px;
+}
+
+.store-address-external-icon {
+    color: #9ca3af;
+    flex-shrink: 0;
+    margin-top: 3px;
+    opacity: 0.85;
+}
+
 .store-hours-toggle {
     display: flex;
     align-items: center;

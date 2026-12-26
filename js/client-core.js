@@ -1054,6 +1054,32 @@ function renderStoreOperatingHours() {
     }
 }
 
+function buildStoreAddressMapsUrl(rawAddress) {
+    if (!rawAddress) return '';
+    const primaryLine = String(rawAddress).split(/\r?\n/).map((line) => line.trim()).find(Boolean) || '';
+    if (!primaryLine) return '';
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(primaryLine)}`;
+}
+
+function openStoreAddressMap(event) {
+    const addrRow = document.getElementById('store-address-row');
+    const url = addrRow && typeof addrRow.getAttribute === 'function' ? (addrRow.getAttribute('href') || '') : '';
+    if (!url || url === '#') {
+        if (event && typeof event.preventDefault === 'function') event.preventDefault();
+        return false;
+    }
+    try {
+        if (typeof liff !== 'undefined' && typeof liff.isInClient === 'function' && liff.isInClient() && typeof liff.openWindow === 'function') {
+            if (event && typeof event.preventDefault === 'function') event.preventDefault();
+            liff.openWindow({ url, external: true });
+            return false;
+        }
+    } catch {
+        // Fallback to native anchor navigation.
+    }
+    return true;
+}
+
 function applyTenantTheme(tenant, skipLocaleInit = false) {
     if (!tenant) return;
     const tenantId = getTenantIdFromUrl();
@@ -1102,7 +1128,26 @@ function applyTenantTheme(tenant, skipLocaleInit = false) {
     const addrRow = document.getElementById('store-address-row');
     if (addrEl) {
         addrEl.innerText = localizedAddress || '';
-        if (addrRow) addrRow.style.display = localizedAddress ? 'flex' : 'none';
+        if (addrRow) {
+            addrRow.style.display = localizedAddress ? 'flex' : 'none';
+            const mapsUrl = buildStoreAddressMapsUrl(localizedAddress);
+            const primaryAddrLine = String(localizedAddress || '').split(/\r?\n/).map((line) => line.trim()).find(Boolean) || '';
+            if (addrRow.tagName === 'A') {
+                addrRow.href = mapsUrl || '#';
+            }
+            if (typeof addrRow.setAttribute === 'function') {
+                if (mapsUrl && primaryAddrLine) {
+                    const label = typeof ct === 'function'
+                        ? ct('open_in_google_maps', { address: primaryAddrLine })
+                        : primaryAddrLine;
+                    addrRow.setAttribute('aria-label', label);
+                    addrRow.setAttribute('title', label);
+                } else if (typeof addrRow.removeAttribute === 'function') {
+                    addrRow.removeAttribute('aria-label');
+                    addrRow.removeAttribute('title');
+                }
+            }
+        }
     }
 
     const logoEl = document.getElementById('store-logo');

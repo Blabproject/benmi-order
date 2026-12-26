@@ -6,13 +6,13 @@
     <link rel="stylesheet" href="/css/staff-order.css?v=20261206_staff_card_align_v1">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title id="page-title" data-i18n="page_default_title">線上點餐</title>
-    <link rel="preload" href="/index.css?v=20261211_css_modular_v1" as="style">
+    <link rel="preload" href="/index.css?v=20261226_address_maps_v1" as="style">
     <link rel="preload" href="/js/store-notice-format.js?v=20261111_store_notice_v1" as="script">
     <link rel="preload" href="/js/menu-schedule.js?v=20261207_switcher_default_v2" as="script">
-    <link rel="preload" href="/js/client-i18n.js?v=20261222_customer_cancel_v1" as="script">
-    <link rel="preload" href="/js/client-core.js?v=20261223_my_orders_fastopen_v1" as="script">
+    <link rel="preload" href="/js/client-i18n.js?v=20261226_address_maps_v1" as="script">
+    <link rel="preload" href="/js/client-core.js?v=20261226_address_maps_v1" as="script">
     <link rel="preload" href="/js/client-menu.js?v=20261206_takeaway_add_ons_v1" as="script">
-    <link rel="stylesheet" href="/index.css?v=20261211_css_modular_v1">
+    <link rel="stylesheet" href="/index.css?v=20261226_address_maps_v1">
     <style>html.tenant-resolution-failed body > :not(#tenant-resolution-error) { display: none !important; }</style>
     <script>
         try {
@@ -278,7 +278,10 @@
             </div>
         </div>
         <div class="store-details">
-            <div class="store-detail-row" id="store-address-row" style="display: none;">
+            <a class="store-detail-row store-address-link" id="store-address-row" href="#"
+                target="_blank" rel="noopener noreferrer"
+                onclick="if (typeof openStoreAddressMap === 'function') return openStoreAddressMap(event);"
+                style="display: none;">
                 <svg class="detail-svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ef4444"
                     stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
                     style="margin-top: 2px;">
@@ -286,7 +289,14 @@
                     <circle cx="12" cy="10" r="3"></circle>
                 </svg>
                 <span id="store-address" class="store-detail-text"></span>
-            </div>
+                <svg class="detail-svg-icon store-address-external-icon" width="12" height="12" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                    aria-hidden="true">
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                    <polyline points="15 3 21 3 21 9"></polyline>
+                    <line x1="10" y1="14" x2="21" y2="3"></line>
+                </svg>
+            </a>
             <div class="store-detail-row store-hours-row" id="store-hours-row" onclick="toggleStoreHours(event)"
                 style="cursor: pointer; display: none;">
                 <div style="flex: 1; min-width: 0;">
@@ -459,7 +469,13 @@
                 const addrRow = document.getElementById("store-address-row");
                 if (addrEl && _storeAddr) {
                     addrEl.innerText = _storeAddr;
-                    if (addrRow) addrRow.style.display = "flex";
+                    if (addrRow) {
+                        const _addrPrimary = String(_storeAddr).split(/\r?\n/).map(s => s.trim()).find(Boolean) || '';
+                        if (_addrPrimary) {
+                            addrRow.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(_addrPrimary);
+                        }
+                        addrRow.style.display = "flex";
+                    }
                 }
 
                 const logoEl = document.getElementById("store-logo");
@@ -1216,8 +1232,8 @@
     <script src="/js/menu-schedule.js?v=20261207_switcher_default_v2"></script>
     <script src="/js/client-pricing-wasm.js?v=20261128_category_bundle_v1"></script>
     <script src="/js/store-notice-format.js?v=20261111_store_notice_v1"></script>
-    <script src="/js/client-i18n.js?v=20261222_customer_cancel_v1"></script>
-    <script src="/js/client-core.js?v=20261223_my_orders_fastopen_v1"></script>
+    <script src="/js/client-i18n.js?v=20261226_address_maps_v1"></script>
+    <script src="/js/client-core.js?v=20261226_address_maps_v1"></script>
     <script src="/js/client-menu.js?v=20261206_takeaway_add_ons_v1"></script>
     <script src="/js/client-customizations.js?v=20261118_multi_portion_copy_v1"></script>
     <script src="/js/client-bundle.js?v=20261125_staff_only_v1"></script>
