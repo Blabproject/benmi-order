@@ -394,6 +394,8 @@ html.is-edit-order-loading #cart-summary {
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     border-radius: 6px;
+    align-self: flex-start;
+    max-width: 100%;
 }
 
 .store-address-link .store-detail-text {

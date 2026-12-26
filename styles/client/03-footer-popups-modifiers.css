@@ -894,24 +894,21 @@
     }
 
     .store-details {
-        flex-direction: row;
-        flex-wrap: wrap;
-        align-items: flex-start;
-        gap: 4px 18px;
+        flex-direction: column;
+        gap: 6px;
     }
 
     #store-address-row {
-        flex: 0 1 auto;
-        padding-block: 3px;
+        padding-block: 2px;
     }
 
     #store-hours-row {
-        flex: 1 1 300px;
+        width: 100%;
         min-width: 0;
     }
 
     #store-announcement-row {
-        flex: 1 0 100%;
+        width: 100%;
     }
 
     #checkout-dining-option-group .dining-segmented-control {
